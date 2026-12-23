@@ -596,7 +596,7 @@ CameraView::CameraView()
 void CameraView::ResetMatrices()
 {
 	Matrix matrix;
-	matrix.SetInverse(m_placeMatrix);
+	matrix.SetInverse(m_matrix);
 	for (int i = 0; i < 8; i++)
 		m_viewMatrices[i] = matrix;
 }
@@ -607,5 +607,5 @@ void CameraView::UpdateMatrices()
 {
 	for (int i = 7; i > 0; i--)
 		m_viewMatrices[i] = m_viewMatrices[i - 1];
-	m_viewMatrices[0].SetInverse(m_placeMatrix);
+	m_viewMatrices[0].SetInverse(m_matrix);
 }

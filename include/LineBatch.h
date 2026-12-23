@@ -24,6 +24,13 @@ class IndexBuffer;
 
 class Material;
 
+// name: inferred - matrices of the bones of a node. 0x475c90 and 0x4ef570 hand on the address of the pair ObjectNode +0x114
+struct BoneMatrices
+{
+	int m_count;		// +0x00
+	Matrix *m_matrices;	// +0x04
+};
+
 // name: inferred - what is drawn, also the parts of a model, one for each material: vertex format, kind of primitive and the part of the buffers, filled in 0x506260
 struct DrawCall
 {
@@ -32,21 +39,30 @@ struct DrawCall
 	~DrawCall() {}	// evidence: 0x4c9100 and 0x4b9000 free arrays 4 bytes in front of them, so there is a destructor
 
 	Material *m_material;	// +0x00, 0x476cd0 gives it to BeginMaterial
-	int m_unk4;			// +0x04
-	int m_unk8;			// +0x08
+	const BoneMatrices *m_bones;	// +0x04, 0x475c90 sets it
+	union
+	{
+		unsigned int m_unk8;	// +0x08
+		struct
+		{
+			unsigned int m_layer : 8;	// name: inferred - number of the list that 0x4ef570 and 0x473bb0 add it to
+			unsigned int m_unk9 : 23;
+			unsigned int m_unk11 : 1;
+		};
+	};
 	DWORD m_format;		// +0x0C
 	int m_vertexSize;	// +0x10
 	D3DPRIMITIVETYPE m_primitiveType;	// +0x14
-	short m_numVertices;	// +0x18
-	short m_numPrimitives;	// +0x1A
-	short m_numIndices;	// +0x1C
-	short m_firstVertex;	// +0x1E
-	short m_unk20;		// +0x20
-	short m_firstIndex;	// +0x22
+	unsigned short m_numVertices;	// +0x18
+	unsigned short m_numPrimitives;	// +0x1A
+	unsigned short m_numIndices;	// +0x1C
+	unsigned short m_firstVertex;	// +0x1E
+	unsigned short m_unk20;		// +0x20
+	unsigned short m_firstIndex;	// +0x22
 	VertexBuffer *m_vertexBuffer;	// +0x24
 	IndexBuffer *m_indexBuffer;	// +0x28
 	char *m_memory;		// +0x2C, see BUFFER_MEMORY
-	int m_unk30;		// +0x30
+	unsigned short *m_indices;		// +0x30, in the memory of the program like m_memory
 };
 
 // name: inferred - lines, two vertices for each

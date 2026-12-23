@@ -4,6 +4,7 @@
 #define CAMERA_H
 
 #include "Array.h"
+#include "DynamicObject.h"
 #include "File.h"
 #include "GameString.h"
 #include "LuaTable.h"
@@ -626,21 +627,16 @@ public:
 	Vector2 m_max;				// +0x18
 };
 
-// name: inferred - the place and the lens from that a part of the screen is drawn. Not finished: the constructor 0x4f2f70
-// stores the vtable 0x667188 and calls the constructor of Dummy, the matrices are those of Dummy
-class CameraView
+// VTABLE: FLATOUT 0x00667188
+// INSTANCE: FLATOUT 0x004f2fd0 ??_GCameraView@@UAEPAXI@Z
+// name: inferred - the place and the lens from that a part of the screen is drawn. The constructor 0x4f2f70 calls the one of Dummy
+class CameraView : public Dummy
 {
 public:
 	CameraView();				// 0x004f2f70
 	void ResetMatrices();		// 0x004f3030
 	void UpdateMatrices();		// 0x004f30e0
 
-	int m_unk0;					// +0x000
-	int m_unk4;					// +0x004, 3, see Dummy::m_unk4
-	int m_unk8[14];				// +0x008
-	Matrix m_placeMatrix;		// +0x040, axes and position
-	Matrix m_matrix;			// +0x080, the same after the parents
-	int m_unkC0[12];			// +0x0C0
 	ViewVolume m_volume;		// +0x0F0
 	float m_nearClipping;		// +0x10C
 	float m_farClipping;		// +0x110

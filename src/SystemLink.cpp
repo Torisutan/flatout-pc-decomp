@@ -54,7 +54,7 @@ NetId SystemLinkSessionList::GetNetId()
 // name: inferred - the script function of this name calls this virtual function
 NetworkId SystemLinkSessionList::GetSessionId()
 {
-	return m_sessions[m_sessionNum].m_message.m_info.m_sessionId;
+	return NetworkId(m_sessions[m_sessionNum].m_message.m_info.m_sessionId);
 }
 
 // FUNCTION: FLATOUT 0x0049c950
@@ -137,7 +137,7 @@ SessionInfo SystemLinkSessionList::GetSessionInfo()
 void SystemLinkSessionList::OnSessionFound(void *list, const SessionInfoMessage *message)
 {
 	SystemLinkSessionList *sessionList = (SystemLinkSessionList *)list;
-	NetworkId sessionId = message->m_info.m_sessionId;
+	NetworkId sessionId(message->m_info.m_sessionId);
 	int index = sessionList->FindSession(sessionId);
 	SystemLinkSessionEntry entry;
 	entry.m_message = *message;
@@ -154,7 +154,7 @@ int SystemLinkSessionList::FindSession(const NetworkId &sessionId)
 {
 	for (unsigned int i = 0; i < m_sessions.GetCount(); i++)
 	{
-		if (sessionId == m_sessions[i].m_message.m_info.m_sessionId)
+		if (memcmp(&sessionId, &m_sessions[i].m_message.m_info.m_sessionId, sizeof(NetworkId)) == 0)
 			return i;
 	}
 	return -1;

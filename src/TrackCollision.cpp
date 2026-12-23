@@ -57,9 +57,9 @@ void Ray::Update()
 // name: inferred - constructor
 TrackCollision::TrackCollision()
 {
-	m_unk4C = NULL;
-	m_vertices = NULL;
 	m_nodes = NULL;
+	m_triangles = NULL;
+	m_vertices = NULL;
 	m_unk54 = 0;
 }
 
@@ -67,9 +67,9 @@ TrackCollision::TrackCollision()
 // name: inferred - destructor
 TrackCollision::~TrackCollision()
 {
-	free(m_unk4C);
-	free(m_vertices);
 	free(m_nodes);
+	free(m_triangles);
+	free(m_vertices);
 }
 
 // FUNCTION: FLATOUT 0x004b4440
@@ -93,21 +93,21 @@ bool TrackCollision::Load(const char *name)
 			file.Read(&unused, sizeof(unused));
 			int size;
 			file.Read(&size, sizeof(size));
-			void *nodes = malloc(size);
-			file.Read(nodes, size);
-			m_nodes = nodes;
+			unsigned char *vertices = (unsigned char *)malloc(size);
+			file.Read(vertices, size);
+			m_vertices = vertices;
 			file.Read(&value, sizeof(value));
-			m_vertices = (Vector3 *)malloc(value * sizeof(Vector3));
-			file.Read(m_vertices, value * sizeof(Vector3));
+			m_triangles = (TrackTriangle *)malloc(value * sizeof(TrackTriangle));
+			file.Read(m_triangles, value * sizeof(TrackTriangle));
 			file.Read(m_unk30, sizeof(m_unk30));
 			file.Read(&m_scale, sizeof(m_scale));
 			file.Read(&m_halfSizeScale, sizeof(m_halfSizeScale));
 			file.Read(&m_inverseScale, sizeof(m_inverseScale));
-			file.Read(&m_unk24, sizeof(m_unk24));
+			file.Read(&m_inverseHalfSizeScale, sizeof(m_inverseHalfSizeScale));
 			int count;
 			file.Read(&count, sizeof(count));
-			m_unk4C = malloc(count * 16);
-			file.Read(m_unk4C, count * 16);
+			m_nodes = (TrackCollisionNode *)malloc(count * sizeof(TrackCollisionNode));
+			file.Read(m_nodes, count * sizeof(TrackCollisionNode));
 		}
 	}
 	file.Close();

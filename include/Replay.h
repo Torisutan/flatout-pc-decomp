@@ -5,27 +5,20 @@
 
 #include <stdlib.h>
 #include "Memory.h"
+#include "Network.h"
+#include "Ragdoll.h"
 
 class Car;
 
 #pragma pack(push, 1)
-// name: inferred - controls of a car at one time, 0x433d70 reads and writes it with a step of 46 bytes
-struct ControlFrame
-{
-	int m_time;				// +0x00
-	unsigned char m_unk4;	// +0x04
-	unsigned char m_unk5;	// +0x05
-	unsigned char m_unk6;	// +0x06
-	signed char m_unk7;		// +0x07
-	char m_pad8[0x25];		// +0x08
-	unsigned char m_flags;	// +0x2D
-};
-
 // name: inferred - movement of a car and its parts at one time, 0x433fd0 uses it with a step of 235 bytes
 struct MotionFrame
 {
 	int m_time;				// +0x00
-	char m_pad4[0xE7];		// +0x04
+	unsigned char m_rotations[MAX_RAGDOLL_BODIES][5];	// +0x04, a PackedDirection and 16 bits for w
+	unsigned char m_positions[MAX_RAGDOLL_BODIES][6];	// +0x3B, 17, 14 and 17 bits
+	unsigned char m_speeds[MAX_RAGDOLL_BODIES][5];	// +0x7D, 14, 12 and 14 bits
+	unsigned char m_angularSpeeds[MAX_RAGDOLL_BODIES][5];	// +0xB4, 14, 12 and 14 bits
 };
 #pragma pack(pop)
 
@@ -34,12 +27,13 @@ class ControlTrack
 {
 public:
 	void Allocate();	// 0x00433d20
+	void Update(Car *car, int time);	// 0x00433d70
 
 	int m_maxFrames;			// +0x00
 	int m_numFrames;			// +0x04
-	ControlFrame *m_frames;		// +0x08
-	ControlFrame *m_last;		// +0x0C
-	ControlFrame *m_current;	// +0x10
+	CarState *m_frames;		// +0x08
+	CarState *m_last;		// +0x0C
+	CarState *m_current;	// +0x10
 	int m_time;					// +0x14
 	int m_mode;					// +0x18
 
@@ -54,6 +48,7 @@ class MotionTrack
 {
 public:
 	void Allocate();	// 0x00433f80
+	void Update(Ragdoll *ragdoll, int time);	// 0x00433fd0
 
 	int m_maxFrames;			// +0x00
 	int m_numFrames;			// +0x04

@@ -33,13 +33,24 @@ const luaL_reg VoiceManagerPlayer::s_functions[] =
 	{ NULL, NULL }
 };
 
+// FUNCTION: FLATOUT 0x004a01d0
+// name: inferred - another machine tells the state of one of its players
+void VoiceManager::OnMessage(const VoiceMessage *message)
+{
+	VoiceManagerPlayer *player = GetPlayer(NetworkId(message->m_userId));
+	if (player && !player->m_unk1C)
+	{
+		player->SetUnk13(message->m_unk13);
+		player->SetVoiceThroughSpeakers(message->m_unk11);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004a0210
 // name: script - registered in the table 0x659ed8
 int VoiceManager::GetPlayer(lua_State *L)
 {
 	VoiceManager *manager = GetObject<VoiceManager>(L, 1);
-	NetworkId user = *(NetworkId *)lua_touserdata(L, 2);
-	PushObject(L, manager->GetPlayer(user));
+	PushObject(L, manager->GetPlayer(*(NetworkId *)LuaValue(L, 2).ToUserData()));
 	return 1;
 }
 
@@ -102,6 +113,51 @@ int VoiceManager::IsVoiceMailStopped(lua_State *L)
 	return 1;
 }
 
+// FUNCTION: FLATOUT 0x004a04f0
+// name: inferred - sets the member and tells it all machines
+void VoiceManagerPlayer::SetUnk13(bool unk)
+{
+	if (unk == m_unk13)
+		return;
+	m_unk13 = unk;
+	if (!m_unk1C)
+		return;
+	VoiceMessage message;
+	message.m_unk13 = m_unk13;
+	message.m_unk11 = m_unk11;
+	message.m_userId = m_userId.m_id;
+	message.m_passOn = false;
+	message.m_toAll = true;
+	message.m_connection = -1;
+	if (g_network)
+		g_network->SendToAll(&message, 1, g_noConnections);
+}
+
+// FUNCTION: FLATOUT 0x004a0560
+// name: inferred - tells the state to one machine or to all, a client may ask the host to pass it on
+void VoiceManagerPlayer::SendState(int connection, bool passOn, bool toAll)
+{
+	if (m_unk1C)
+	{
+		VoiceMessage message;
+		message.m_unk13 = m_unk13;
+		message.m_unk11 = m_unk11;
+		message.m_userId = m_userId.m_id;
+		message.m_passOn = passOn;
+		message.m_toAll = toAll;
+		message.m_connection = connection;
+		if (g_network)
+		{
+			if (passOn && !g_network->m_isHost)
+				g_network->Send(g_network->m_hostConnection, &message, 1);
+			else if (toAll)
+				g_network->SendToAll(&message, 1, g_noConnections);
+			else
+				g_network->Send(connection, &message, 1);
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x004a0610
 // name: script - registered in the table 0x659f18
 int VoiceManagerPlayer::GetHeadsetConnected(lua_State *L)
@@ -145,8 +201,7 @@ int VoiceManagerPlayer::SetMode(lua_State *L)
 int VoiceManagerPlayer::PlayerIsMuted(lua_State *L)
 {
 	VoiceManagerPlayer *player = GetObject<VoiceManagerPlayer>(L, 1);
-	NetworkId user = *(NetworkId *)lua_touserdata(L, 2);
-	lua_pushboolean(L, player->IsMuted(user));
+	lua_pushboolean(L, player->IsMuted(*(NetworkId *)LuaValue(L, 2).ToUserData()));
 	return 1;
 }
 
@@ -155,7 +210,7 @@ int VoiceManagerPlayer::PlayerIsMuted(lua_State *L)
 int VoiceManagerPlayer::SetPlayerMuted(lua_State *L)
 {
 	VoiceManagerPlayer *player = GetObject<VoiceManagerPlayer>(L, 1);
-	NetworkId user = *(NetworkId *)lua_touserdata(L, 2);
+	NetworkId user = *(NetworkId *)LuaValue(L, 2).ToUserData();
 	if (LuaValue(L, 3).ToBool())
 		player->Mute(user);
 	else

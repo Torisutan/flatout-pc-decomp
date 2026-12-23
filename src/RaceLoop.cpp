@@ -252,7 +252,8 @@ void RaceLoop::UpdateCameraButtons()
 	}
 	screens->m_screens[0]->m_unk344->m_player = m_race->GetPlayer(m_watchedPlayer);
 	screens->m_screens[0]->m_unk348->m_player = m_race->GetPlayer(m_watchedPlayer);
-	for (int i = 0; i < m_race->m_numViewports; i++)
+	int numViewports = m_race->m_numViewports;
+	for (int i = 0; i < numViewports; i++)
 	{
 		Player *player = m_race->m_viewports[i].m_player;
 		if (player && player->m_unk328 == 1 && !player->m_car->m_ragdoll.m_isSimulated && !player->m_unk374 && player->m_unk2B0->IsMenuButtonPressed(9))
@@ -260,7 +261,7 @@ void RaceLoop::UpdateCameraButtons()
 			screens->m_screens[i]->m_unk344->Next();
 			if (screens->m_screens[i]->m_unk344->m_index == 2 && g_game->m_eventType == EVENTTYPE_STUNT)
 				screens->m_screens[i]->m_unk344->Next();
-			if (!g_game->IsTakingTurns())
+			if (g_game->m_gameMode != GAMEMODE_SPLITSCREEN || g_game->m_eventType == EVENTTYPE_STUNT)
 				g_unk6C029C = screens->m_screens[i]->m_unk344->m_index;
 		}
 	}

@@ -19,6 +19,7 @@ extern unsigned int g_numFontManagerUsers;			// 0x006c529c
 extern unsigned int g_numScoringManagerUsers;		// 0x006c52a0
 extern unsigned int g_numGameUsers;					// 0x006c52a4
 extern unsigned int g_numPlayerInventoryUsers;		// 0x006c52a8
+extern unsigned int g_numDriverListUsers;			// 0x006c52ac
 
 extern HINSTANCE g_instance;		// 0x006bffb4, name: inferred - first argument of WinMain
 extern int g_setupOnly;				// 0x006c0044, name: string - set by "setup" and "-setup"
@@ -54,6 +55,8 @@ void RunMenu(int level, int playerCar);	// 0x004a74c0
 void CreateControllerManager();		// 0x004a75b0
 void CreateScriptHost();			// 0x004a7620
 void ReleaseScriptHost();			// 0x004a7670
+void CreateDriverList();			// 0x004a76e0
+void ReleaseDriverList();			// 0x004a7740
 void CreatePlayerInventory();		// 0x004a7790
 void CreateGame();					// 0x004a77e0
 void CreateScoringManager();		// 0x004a7840

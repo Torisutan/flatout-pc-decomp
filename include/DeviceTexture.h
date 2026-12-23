@@ -63,6 +63,14 @@ enum
 	FORMAT_IS_TARGET_CUBE = 0x80,
 };
 
+// name: inferred - bits of the flags of FindTextureFormat 0x50be50, the lower two choose in 0x50c460 how much smaller the texture gets
+enum
+{
+	TEXTURE_TRUE_COLOR = 0x08,		// 24 or 32 bits before 16 bits, not compressed
+	TEXTURE_NOT_COMPRESSED = 0x10,
+	TEXTURE_COMPRESSED = 0x20
+};
+
 // VTABLE: FLATOUT 0x00667b80
 // INSTANCE: FLATOUT 0x0050ca90 ??_GDeviceTexture@@UAEPAXI@Z
 // name: inferred - a texture with its Direct3D object

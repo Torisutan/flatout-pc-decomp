@@ -12,5 +12,6 @@ void FactorLDLT(float *A, float *d, int n);	// 0x005030c0
 void SolveLDLT(const float *L, const float *d, float *b, int n);	// 0x00502f00
 void SolveL(const float *L, float *b, int n);	// 0x00502d90
 void SolveLTransposed(const float *L, float *b, int n);	// 0x00502e30
+void LDLTAddTL(float *L, float *d, const float *a, int n, float *W);	// 0x005028f0
 
 #endif

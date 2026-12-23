@@ -49,6 +49,16 @@ inline unsigned int HaveDifferentSigns(const float &a, const float &b)
 	return (*(unsigned int *)&a ^ *(unsigned int *)&b) & 0x80000000;
 }
 
+// name: inferred - limits a value to 0..1 by comparing the bits of the float, expanded twice in 0x4fdd10 and in 0x473700
+inline void ClampToOne(float &value)
+{
+	int &bits = *(int *)&value;
+	if (bits < 0)
+		bits = 0;
+	else if (bits > 0x3f800000)
+		bits = 0x3f800000;
+}
+
 // name: inferred - 0 to 1 as a byte, expanded in 0x42a980 and 0x44a4f0
 inline unsigned char PackUnit(float value)
 {

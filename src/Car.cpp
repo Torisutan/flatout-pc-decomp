@@ -4,9 +4,12 @@
 #include "CarLights.h"
 #include "CollisionSound.h"
 #include "DebrisParticles.h"
+#include "FloatToInt.h"
 #include "Game.h"
 #include "Inventory.h"
+#include "LoadingScreen.h"
 #include "LuaTable.h"
+#include "Network.h"
 #include "NetworkMessage.h"
 #include "Race.h"
 #include "Random.h"
@@ -247,6 +250,7 @@ void Car::UpdateDamping(int wheel)
 void Car::RepairAll()
 {
 	int i;
+	CarWindow *window;
 	Repair(REPAIR_BODY);
 	m_performance.m_engine.m_health = 1.0f;
 	m_performance.m_engine.m_unk124 = 1.0f;
@@ -260,14 +264,15 @@ void Car::RepairAll()
 	}
 	for (i = 0; i < 4; i++)
 		m_wheels[i].m_brakeHealth = 1.0f;
-	for (i = 0; i < 4; i++)
+	window = m_windows;
+	for (i = 0; i < 4; i++, window++)
 	{
-		Material *material = m_windows[i].m_material;
+		Material *material = window->m_material;
 		if (material)
 		{
-			material->m_texture = m_windows[i].m_texture;
+			material->m_texture = window->m_texture;
 			material->m_shader = g_renderDevice->GetShader(6);
-			m_windows[i].m_isBroken = false;
+			window->m_isBroken = false;
 		}
 	}
 	for (i = 0; i < m_lights.GetCount(); i++)
@@ -275,13 +280,81 @@ void Car::RepairAll()
 	m_performance.m_engine.m_nitro = 0.0f;
 }
 
+// FUNCTION: FLATOUT 0x00416b60
+// name: inferred - repairs one kind of damage, the loading screen goes on in between
+void Car::Repair(int what)
+{
+	int i;
+	CarWindow *window;
+	switch (what)
+	{
+	case REPAIR_BODY:
+		m_unk377C = 0.0f;
+		for (DynamicObject **p = m_parts.Begin(); p != m_parts.End(); p++)
+		{
+			(*p)->Unk14(&m_state);
+			if (g_loadingScreen)
+				g_loadingScreen->Update();
+		}
+		if (m_unk10D8)
+			m_unk10D8->Reset();
+		m_box = m_startBox;
+		m_body.SetBox(m_startBox.m_center, m_startBox.m_halfSize);
+		for (i = 0; i < 4; i++)
+			m_unk114[i] = m_unkCC[i];
+		m_unk10DC = 0;
+		break;
+	case REPAIR_ENGINE:
+		m_performance.m_engine.m_health = 1.0f;
+		break;
+	case REPAIR_UNK2:
+		m_performance.m_engine.m_unk124 = 1.0f;
+		break;
+	case REPAIR_UNK3:
+		m_performance.m_engine.m_unk128 = 1.0f;
+		break;
+	case REPAIR_WHEELS:
+		for (i = 0; i < 4; i++)
+			m_wheels[i].m_unk178 = 1.0f;
+		break;
+	case REPAIR_SUSPENSION:
+		for (i = 0; i < 4; i++)
+		{
+			m_wheelSuspension[i].m_health = 1.0f;
+			UpdateDamping(i);
+		}
+		break;
+	case REPAIR_BRAKES:
+		for (i = 0; i < 4; i++)
+			m_wheels[i].m_brakeHealth = 1.0f;
+		break;
+	case REPAIR_WINDOWS:
+		window = m_windows;
+		for (i = 0; i < 4; i++, window++)
+		{
+			Material *material = window->m_material;
+			if (material)
+			{
+				material->m_texture = window->m_texture;
+				material->m_shader = g_renderDevice->GetShader(6);
+				window->m_isBroken = false;
+			}
+		}
+		break;
+	case REPAIR_LIGHTS:
+		for (i = 0; i < (int)m_lights.GetCount(); i++)
+			m_lights[i]->m_isWorking = 1;
+		break;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00416e40
 // name: inferred - from 0 to 1, made of the engine, the body and the parts that hang loose or are lost; 0x416000 compares it with 0.75
 float Car::Unk416e40() const
 {
 	float damage = (1.0f - m_performance.m_engine.m_health) * 0.5f + m_unk377C * 1.25f;
-	float part = 1.0f / (int)m_parts.GetCount();
-	for (DynamicObject **p = m_parts.m_begin; p != m_parts.m_end; p++)
+	float part = 1.0f / m_parts.GetCount();
+	for (DynamicObject **p = m_parts.Begin(); p != m_parts.End(); p++)
 	{
 		int state = (*p)->m_unk10;
 		if (state == 2 || state == 3)
@@ -335,6 +408,19 @@ void Car::Unk419810(PhysicsWorld *world)
 	Unk417bd0(time);
 }
 
+// FUNCTION: FLATOUT 0x00419890
+// name: inferred - updates the parts of the car and remembers the time of the last contact, 0x44bc20 calls it for each car
+void Car::Unk419890()
+{
+	if (m_player->m_unk320 && m_recorderState != RECORDER_PLAY)
+		CheckReset(m_unk12BC);
+	int count = m_parts.GetCount();
+	for (int i = 0; i < count; i++)
+		m_parts[i]->Unk20(m_world, m_world->m_seconds);
+	if (m_body.m_contacts->m_end != m_body.m_contacts->m_begin)
+		m_unk505C = m_unk37BC;
+}
+
 // FUNCTION: FLATOUT 0x0041aad0
 // name: inferred - shares the torque of the brakes between the wheels, damaged ones brake less
 void Car::UpdateBrakes()
@@ -383,10 +469,10 @@ void Car::LoadTextures(const String &directory)
 // name: inferred - part whose node has the name, 0 when there is none
 DynamicObject *Car::FindPart(const char *name) const
 {
-	for (int i = 0; i < (int)m_parts.GetCount(); i++)
+	for (int i = 0; i < m_parts.GetCount(); i++)
 	{
-		if (strcmp(m_parts.m_begin[i]->m_node->m_name.c_str(), name) == 0)
-			return m_parts.m_begin[i];
+		if (strcmp(m_parts.Begin()[i]->m_node->m_name.c_str(), name) == 0)
+			return m_parts.Begin()[i];
 	}
 	return NULL;
 }
@@ -431,6 +517,185 @@ void Car::SetRecorderState(int state)
 	}
 }
 
+// FUNCTION: FLATOUT 0x00429d90
+// name: inferred - the opposite of WriteState; the lids keep their place in the car
+void Car::ReadState(const CarState *state)
+{
+	Matrix matrix = m_body.m_matrix;
+	Matrix lidMatrices[2];
+	if (m_lids[0])
+		lidMatrices[0] = m_lids[0]->m_body.m_matrix;
+	if (m_lids[1])
+		lidMatrices[1] = m_lids[1]->m_body.m_matrix;
+	bool isReleased = state->m_unk2DBit5;
+	if (isReleased)
+	{
+		Quaternion rotation;
+		Vector3 axis;
+		((const PackedDirection *)state->m_rotation)->Unpack(axis);
+		float w = UnitToRange(BitsToUnit<16>(GetBits<24, 16>(state->m_rotation)), -1.0f, 1.0f);
+		float scale = sqrtf(1.0f - w * w);
+		rotation.x = axis.x * scale;
+		rotation.y = axis.y * scale;
+		rotation.z = axis.z * scale;
+		rotation.w = w;
+		m_releaseMatrix.SetFromQuaternion(rotation);
+		m_releaseStrength = UnpackUnit(state->m_brake);
+		m_releaseSpeed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_speed)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_speed)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_speed)), -100.0f, 100.0f));
+		m_releaseAngularSpeed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), -20.0f, 20.0f),
+			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed)), -20.0f, 20.0f),
+			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed)), -20.0f, 20.0f));
+		m_releasePosition = Vector3(UnitToRange(BitsToUnit<24>(GetBits<0, 24>(state->m_position)), -1000.0f, 1000.0f),
+			UnitToRange(BitsToUnit<16>(GetBits<24, 16>(state->m_position)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<24>(GetBits<40, 24>(state->m_position)), -1000.0f, 1000.0f));
+		if (g_game->m_eventType == EVENTTYPE_STUNT)
+		{
+			m_unk1E44 = UnpackUnit(state->m_throttle);
+			m_throttle = 0.0f;
+		}
+		else
+			m_throttle = UnpackUnit(state->m_throttle);
+	}
+	else
+	{
+		m_body.m_unk120 = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), -20.0f, 20.0f),
+			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed)), -20.0f, 20.0f),
+			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed)), -20.0f, 20.0f));
+		m_body.m_speed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_speed)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_speed)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_speed)), -100.0f, 100.0f));
+		Quaternion rotation;
+		Vector3 axis;
+		((const PackedDirection *)state->m_rotation)->Unpack(axis);
+		float w = UnitToRange(BitsToUnit<16>(GetBits<24, 16>(state->m_rotation)), -1.0f, 1.0f);
+		float scale = sqrtf(1.0f - w * w);
+		rotation.x = axis.x * scale;
+		rotation.y = axis.y * scale;
+		rotation.z = axis.z * scale;
+		rotation.w = w;
+		m_body.SetRotation(rotation);
+		m_body.SetPosition(Vector3(UnitToRange(BitsToUnit<24>(GetBits<0, 24>(state->m_position)), -1000.0f, 1000.0f),
+			UnitToRange(BitsToUnit<16>(GetBits<24, 16>(state->m_position)), -100.0f, 100.0f),
+			UnitToRange(BitsToUnit<24>(GetBits<40, 24>(state->m_position)), -1000.0f, 1000.0f)));
+		m_throttle = UnpackUnit(state->m_throttle);
+		SetBrake(UnpackUnit(state->m_brake));
+	}
+	m_unk12B4 = UnpackUnit(state->m_unk6);
+	m_steering = state->m_steering * (1.0f / 127.0f);
+	m_performance.m_gearbox.ChangeToGear(state->m_gear - 1);
+	m_performance.m_engine.m_rpm = state->m_rpm;
+	m_performance.m_engine.m_angularVelocity = m_performance.m_engine.m_rpm * (3.1415927f / 30.0f);
+	for (int i = 0; i < 4; i++)
+	{
+		m_wheels[i].m_matrix.m[3][1] = m_wheels[i].m_unk130.y - UnpackUnit(state->m_springs[i]) * m_wheelSuspension[i].m_maxLength;
+		if (i < 2)
+			m_wheels[i].m_angularVelocity = UnitToRange(BitsToUnit<8>(GetBits<0, 8>(&state->m_wheelSpeeds[i])), -256.0f, 256.0f);
+		m_wheelSuspension[i].m_springSpeed = UnitToRange(BitsToUnit<8>(GetBits<0, 8>(&state->m_springSpeeds[i])), -10.0f, 10.0f);
+		m_wheelSuspension[i].m_length = m_wheels[i].m_unk130.y - m_wheels[i].m_matrix.m[3][1];
+	}
+	m_performance.m_differential.m_angularVelocity = UnitToRange(BitsToUnit<16>(GetBits<0, 16>(state->m_differentialSpeed)), -450.0f, 450.0f);
+	m_wheels[3].m_angularVelocity = UnitToRange(BitsToUnit<16>(GetBits<0, 16>(state->m_differentialSpeed)), -450.0f, 450.0f);
+	m_wheels[2].m_angularVelocity = UnitToRange(BitsToUnit<16>(GetBits<0, 16>(state->m_differentialSpeed)), -450.0f, 450.0f);
+	Unk41a7a0();
+	Matrix newMatrix = m_body.m_matrix;
+	for (int j = 0; j < 2; j++)
+	{
+		DynamicObject *lid = m_lids[j];
+		if (lid && lid->m_unk10 == 1)
+		{
+			Matrix inverse;
+			inverse.SetInverseColumn(0, matrix);
+			inverse.SetInverseColumn(1, matrix);
+			inverse.SetInverseColumn(2, matrix);
+			inverse.SetLastColumn();
+			Matrix relative;
+			relative.SetProduct(lidMatrices[j], inverse);
+			Matrix lidMatrix;
+			lidMatrix.SetProduct(relative, newMatrix);
+			lid->m_body.SetMatrix(lidMatrix);
+		}
+	}
+	if (isReleased)
+	{
+		if (g_game->m_eventType == EVENTTYPE_STUNT)
+			Unk4150f0(m_releaseStrength, m_unk1E44);
+		else
+			Unk414580(m_releaseStrength);
+	}
+	if (state->m_isDriving)
+		m_ragdoll.SetSimulated(0);
+}
+
+// FUNCTION: FLATOUT 0x0042c280
+// name: inferred - asks the race to put the car back when it touches ground of kind 2 or was in the air for too long
+void Car::CheckReset(float time)
+{
+	int numContacts = m_contacts.GetCount();
+	int numWheels = 0;
+	int numForbidden = 0;
+	for (int i = 0; i < 4; i++)
+	{
+		if (m_wheels[i].m_unk170)
+		{
+			numWheels++;
+			switch (g_scene->m_groundKinds[m_wheelSurfaces[i]].m_kind)
+			{
+			case 0:
+				continue;
+			case 1:
+				continue;
+			case 2:
+				numForbidden++;
+				continue;
+			}
+		}
+	}
+	int reset = 0;
+	if (numForbidden > 0)
+	{
+		reset = 1;
+		m_resetReason = RESETREASON_NONE;
+		m_resetTime = 0.0f;
+	}
+	else if (numWheels || numContacts)
+	{
+		m_resetReason = RESETREASON_NONE;
+		m_resetTime = 0.0f;
+	}
+	else
+	{
+		if (m_resetReason != RESETREASON_AIR)
+			m_resetTime = 0.0f;
+		m_resetReason = RESETREASON_AIR;
+		m_resetTime += time;
+		if (m_resetTime > g_resetTimeAir)
+			reset = 1;
+	}
+	switch (m_resetReason)
+	{
+	case RESETREASON_AIR:
+		if (g_game->m_eventType != EVENTTYPE_DERBY && g_game->m_eventType != EVENTTYPE_STUNT && m_resetTime > g_resetTimeAir)
+			reset = 1;
+		break;
+	case RESETREASON_JAM:
+		if (m_resetTime > g_resetTimeJam)
+			reset = 1;
+		break;
+	case RESETREASON_OUT_OF_TRACK:
+		if (m_resetTime > g_resetTimeOutOfTrack)
+			reset = 1;
+		break;
+	case RESETREASON_ILLEGAL:
+		if (m_resetTime > g_resetTimeIllegal1)
+			reset = 1;
+		break;
+	}
+	if (reset)
+		g_race->Unk20(m_player);
+}
+
 // FUNCTION: FLATOUT 0x0042c400
 // name: inferred - puts the car into the world or takes it out
 void Car::Unk42c400(bool active)
@@ -446,7 +711,7 @@ void Car::Unk42c400(bool active)
 	}
 	else
 	{
-		RemoveFromWorld(m_world, &g_scene->m_nodes);
+		RemoveFromWorld(&g_scene->m_nodes, m_world);
 		for (int i = 0; i < 4; i++)
 			m_skidMarks[i].Clear();
 		m_ragdoll.SetSimulated(0);
@@ -548,22 +813,13 @@ Material *Car::AddMaterial(const MaterialRecord *record)
 	else
 		setting = g_renderDevice->GetUnk2C8(type);
 	material->m_unk90 = setting;
-	material->m_unk20.x = record->m_unkA0[0];
-	material->m_unk20.y = record->m_unkA0[1];
-	material->m_unk20.z = record->m_unkA0[2];
-	material->m_unk20.w = record->m_unkA0[3];
-	material->m_unk40.x = record->m_unkB0[0];
-	material->m_unk40.y = record->m_unkB0[1];
-	material->m_unk40.z = record->m_unkB0[2];
-	material->m_unk40.w = record->m_unkB0[3];
+	material->m_unk20.Set(record->m_unkA0[0], record->m_unkA0[1], record->m_unkA0[2], record->m_unkA0[3]);
+	material->m_unk40.Set(record->m_unkB0[0], record->m_unkB0[1], record->m_unkB0[2], record->m_unkB0[3]);
 	material->m_unk50.x = record->m_unk90[0];
 	material->m_unk50.y = record->m_unk90[1];
 	material->m_unk50.z = record->m_unk90[2];
 	material->m_unk50.w = record->m_unk90[3];
-	material->m_unk30.x = record->m_unkC0[0];
-	material->m_unk30.y = record->m_unkC0[1];
-	material->m_unk30.z = record->m_unkC0[2];
-	material->m_unk30.w = record->m_unkC0[3];
+	material->m_unk30.Set(record->m_unkC0[0], record->m_unkC0[1], record->m_unkC0[2], record->m_unkC0[3]);
 	material->m_unk60 = record->m_unkD0;
 
 	switch (type)

@@ -243,6 +243,6 @@ typedef void (*CopyPictureFunction)(unsigned char *destination, int destinationP
 extern CopyPictureFunction g_copyPicture[3];	// 0x0068bd9c
 
 // name: inferred - expanded in the constructor of the GUI 0x43cfa0
-inline Video::Video() : m_player(new VideoPlayer) {}
+inline Video::Video() { m_player = new VideoPlayer; }
 
 #endif

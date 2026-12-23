@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile src/ with /GL, link once with /LTCG, and compare every marked function with v1.1. The only writer of docs/ledger.json.
+"""Compile src/ with /GL, link once with /LTCG, and compare every marked function with v1.1. The only writer of docs/ledger.json and docs/instances.json.
 
   python tools/match.py [0xADDR ...] [-v]     build, check everything, show the named functions, and record the result
                                               (recording is refused on rule violations or regressions; --dry never records)
@@ -14,7 +14,7 @@ Verdicts: MATCHED  bytes identical and every address operand verified
 import bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')); import common as C, status
-BUILD = os.environ.get('FO_BUILD', C.P('build')); LEDGER = C.P('docs', 'ledger.json'); ATT = C.P('docs', 'attempts.json'); JOURNAL = C.P('docs', 'journal.jsonl')
+BUILD = os.environ.get('FO_BUILD', C.P('build')); MADE = C.P('docs', 'instances.json'); LEDGER = C.P('docs', 'ledger.json'); ATT = C.P('docs', 'attempts.json'); JOURNAL = C.P('docs', 'journal.jsonl')
 FMARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})'); VMARK = re.compile(r'^\s*//\s*VTABLE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})')
 XMARK = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8})+)\s*$')              # helper without a copy of its own: retail functions that contain it
 IMARK = re.compile(r'^\s*//\s*INSTANCE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # template instance: retail address and decorated name
@@ -307,7 +307,7 @@ def listing(chk, x, va):
             for t in a[i1:i2]: print('  our %04x  %s' % t)
             for t in b[j1:j2]: print('  ret %04x  %s' % t)
 
-def record(new, chk, lost, texts, dry):
+def record(new, chk, lost, texts, dry, made={}):
     """Automatic tracking: attempts, journal, ledger, backup, STATUS.md. Nothing here is written by hand."""
     now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'); led = load(LEDGER); att = load(ATT); ev = []
     for k, r in new.items():
@@ -328,6 +328,7 @@ def record(new, chk, lost, texts, dry):
         if o.get('status') != r['status']: ev.append({'t': now, 'fn': k, 'name': r['name'], 'from': o.get('status', 'OPEN'), 'to': r['status'], 'size': r['size'], 'tries': att[k]['tries']})
     for k in set(led) - set(new): ev.append({'t': now, 'fn': k, 'name': led[k]['name'], 'from': led[k]['status'], 'to': 'OPEN'})
     keep = lambda r: {x: r[x] for x in ('name', 'file', 'size', 'status', 'src', 'review') if x in r}
+    json.dump({k: {x: r[x] for x in ('name', 'kind', 'size', 'status')} for k, r in made.items()}, open(MADE, 'w', newline='\n'), indent=1, sort_keys=True)
     json.dump({k: keep(r) for k, r in new.items()}, open(LEDGER, 'w', newline='\n'), indent=1, sort_keys=True)
     if ev:
         with open(JOURNAL, 'a', newline='\n') as h: [h.write(json.dumps(e) + '\n') for e in ev]
@@ -338,6 +339,37 @@ def record(new, chk, lost, texts, dry):
                     if os.path.isfile(f) and 'evidence' not in f: z.write(f, os.path.relpath(f, C.ROOT))
         for e in ev: print('recorded %s %s: %s -> %s' % (e['fn'], e['name'], e['from'], e['to']))
     status.render(); return 0
+
+def origin(q, text):
+    """Who made the function behind an INSTANCE line: 'compiler' (deleting destructors, array loops, special members that our class does not declare),
+    'library' (made from a template of the C++ library) or 'own' (from a template or an inline member that stands in our source)."""
+    if re.match(r'\?\?_[0-9A-Z]', q): return 'compiler'
+    f = re.match(r'\?\?\$(\w+)@', q); m = re.match(r'\?\?(\w)\??\$?(\w+)@', q); g = re.match(r'\?(\w+)@(?:\?\$)?(\w+)@', q)
+    if f: return 'own' if re.search(r'\btemplate\s*<[^;{}]*\b%s\s*\(' % f.group(1), text) else 'library'
+    c = (m or g).group(2) if m or g else ''; h = re.search(r'\b(?:class|struct)\s+%s\b[^;{}()]*\{' % re.escape(c), text) if c else None
+    if not h: return 'library' if '@std@@' in q else 'own'
+    if m and m.group(1) in '014':
+        d = 1; e = h.end()
+        while d and e < len(text): d += {'{': 1, '}': -1}.get(text[e], 0); e += 1
+        body = text[h.end():e]; copy = bool(re.search('@AB[UV]0@', q)) and m.group(1) == '0'
+        want = {'0': r'(?<![~\w])%s\s*\(\s*const\s+%s\b' % (c, c) if copy else r'(?<![~\w])%s\s*\((?!\s*const\s+%s\b)' % (c, c), '1': r'~\s*%s\s*\(' % c, '4': r'\boperator\s*=\s*\('}[m.group(1)]
+        if not re.search(want, body): return 'compiler'
+    return 'own'
+
+def instances(chk, files):
+    """Every INSTANCE address without a function of its own in the source, compared like a marked function: {addr: name, kind, size, status}."""
+    text = '\n'.join(strip(l) for f in files for l in open(f, encoding='latin1').read().split('\n')); by = {}; rank = {'MATCHED': 0, 'CANDIDATE': 1, 'DIFF': 2}; o = {}; at = {}
+    for x, ns in chk.i.syms.items():
+        for n in ns: at.setdefault(n, x)
+    for f in files:
+        for l in open(f, encoding='latin1').read().split('\n'):
+            m = IMARK.match(l)
+            if m: by.setdefault(int(m.group(1), 16), set()).add(m.group(2))
+    for va, ns in by.items():
+        if va in chk.marked or va not in chk.F or va >= status.LUA: continue
+        r = [(*chk.compare(at[n], va)[:2], n) for n in sorted(ns) if n in at] or [('DIFF', ['not in the linked image'], min(ns))]; v, why, n = min(r, key=lambda z: rank[z[0]])
+        o['0x%08x' % va] = {'name': n, 'kind': origin(n, text), 'size': chk.F[va], 'status': v, 'why': '; '.join(why[:1])[:200]}
+    return o
 
 def load(p): return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
 
@@ -382,8 +414,13 @@ def main():
             if m and not any(new.get(a.lower(), {}).get('status') == 'MATCHED' for a in m.group(1).split()): print('NOT RECORDED: none of the functions is MATCHED: %s: %s' % (os.path.relpath(f, C.ROOT), l.strip())); sys.exit(1)
     lost = [k for k, r in led.items() if r['status'] in ('MATCHED', 'DONE') and new.get(k, {}).get('status') != 'MATCHED']
     print('total: ' + ', '.join('%s %d (%d bytes)' % (s, len(z), sum(z)) for s, z in sorted(T.items())))
+    made = instances(chk, inc + src); old = load(MADE); gone = [k for k, r in old.items() if r['status'] == 'MATCHED' and (made.get(k) or new.get(k) or {}).get('status') not in ('MATCHED', 'DONE')]
+    for d in ('own', 'compiler', 'library'): z = [r['status'] for r in made.values() if r['kind'] == d]; print('made by the compiler, %-8s ' % d + ', '.join('%s %d' % (s, z.count(s)) for s in sorted(set(z))))
+    for k in want: 
+        if '0x%08x' % k in made: r = made['0x%08x' % k]; print('0x%08x %s %s, %s: %s' % (k, r['status'], r['name'], r['kind'], r['why']))
     for k in lost: print('REGRESSION', k, led[k]['name'], new.get(k, {}).get('status', 'missing'))
-    sys.exit(record(new, chk, lost, bodies(chk), '--dry' in av))
+    for k in gone: print('REGRESSION', k, old[k]['name'], made.get(k, {}).get('status', 'missing'), made.get(k, {}).get('why', ''))
+    sys.exit(record(new, chk, lost + gone, bodies(chk), '--dry' in av, made))
 
 SELF = {'include/t.h': '''struct LineOfSightIn { char a[0x3c]; float m_max, m_min; char b[0x2c]; int m_c; bool m_d, m_e; LineOfSightIn(); };
 bool Eq(const int &a, const int &b);
@@ -462,6 +499,11 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
                            ('library names', [sorted(c.lib.get(n, ())) for n in ('_memcpy', '_memmove', '?_Xran@_String_base@std@@QBEXXZ', '?_Xlen@_String_base@std@@QBEXXZ')], [[0x5EB890], [0x5E62A0], [0x5219C2], [0x521A02]])):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag)
+    ot = 'template <class T> class Box\n{\n\tvoid Grow();\n};\nstruct Told\n{\n\tTold(const Told &o);\n\t~Told();\n};\nstruct Quiet\n{\n\tint a;\n};\ntemplate <class T> int Make(T *t) { return 0; }\n'
+    for q, w in (('??_GTold@@UAEPAXI@Z', 'compiler'), ('??_9@$BCE@AE', 'compiler'), ('?Grow@?$Box@H@@QAEXXZ', 'own'), ('?Grow@?$Box@V?$basic_string@DU?$char_traits@D@std@@@std@@@@QAEXXZ', 'own'), ('??0Told@@QAE@ABU0@@Z', 'own'), ('??0Told@@QAE@XZ', 'compiler'),
+                 ('??1Told@@QAE@XZ', 'own'), ('??1Quiet@@QAE@XZ', 'compiler'), ('??4Quiet@@QAEAAU0@ABU0@@Z', 'compiler'), ('??$Make@UTold@@@@YAHPAUTold@@@Z', 'own'), ('?append@?$basic_string@DU?$char_traits@D@std@@@std@@QAEAAV12@PBD@Z', 'library'),
+                 ('??$use_facet@V?$numpunct@D@std@@@std@@YAABV?$numpunct@D@0@ABVlocale@0@@Z', 'library'), ('??1Unseen@@QAE@XZ', 'own')):
+        got = origin(q, ot); fail += got != w; print('ok  ' if got == w else 'FAIL', 'origin of', q[:50], got)
     print('selftest failures:', fail); return 1 if fail else 0
 FADE_OPS = []
 for _i in C.cs.disasm(C.retail(0x462F70, 57), 0x462F70):

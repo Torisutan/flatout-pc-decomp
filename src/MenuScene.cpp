@@ -1,9 +1,21 @@
 // Script functions of the MenuScene object.
 // File name: string - class name "MenuScene" 0x661eb8.
 #include "MenuScene.h"
+#include "Bfs.h"
+#include "Camera.h"
 #include "GUI.h"
+#include "LoadingScreen.h"
 #include "LuaObject.h"
 #include "LuaTable.h"
+#include "NodeTree.h"
+#include "ParticleSystem.h"
+#include "RenderDevice.h"
+#include "SceneRenderer.h"
+#include "ScriptHost.h"
+#include "Setup.h"
+#include "Texture.h"
+#include "TrackObject.h"
+#include "Window.h"
 
 const char *MenuScene::s_className;
 
@@ -34,11 +46,187 @@ MenuScene::MenuScene()
 	m_cameraPositionOffset = Vector3(1.0f, 1.0f, 1.0f);
 	m_newCarMatrix.SetIdentity();
 	m_targetMatrix.SetIdentity();
-	m_newTargetMatrix.SetPosition(Vector3(0.0f, 0.0f, 0.0f));
+	m_newTargetMatrix.Reset();
 	m_renderer = NULL;
 	m_world = NULL;
 	m_coordinateMode = 0;
 	m_carSkin = 1;
+}
+
+// FUNCTION: FLATOUT 0x00465290
+// name: inferred - destructor
+MenuScene::~MenuScene()
+{
+	if (m_scene)
+	{
+		delete m_scene;
+		m_scene = NULL;
+	}
+	if (m_world)
+	{
+		delete m_world;
+		m_world = NULL;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00465320
+// name: inferred - makes the scene and loads the menu track, called by 0x462150
+void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
+{
+	m_gui = gui;
+	m_loaded = 0;
+	m_carNumber = -1;
+	m_unk2170[0] = 0;
+	SceneRenderer *renderer = new SceneRenderer;
+	m_renderer = renderer;
+	m_scene = new Scene;
+	CameraView *camera = new CameraView;
+	m_camera = camera;
+	m_particles = new ExhaustParticleSystem;
+	m_smoke = 0;
+	renderer->SetNumViewports(1);
+	camera->m_matrix.SetIdentity();
+	camera->m_worldMatrix.SetIdentity();
+	m_spline.SetNumPoints(3);
+	m_newSpline.SetNumPoints(3);
+	m_unk1EEC = 0;
+	m_setPositionOffset = 0;
+	m_setTargetOffset = 0;
+	m_setCameraTarget = 0;
+	m_coordinateMode = 0;
+	m_setCoordinateMode = 0;
+	m_unk210C = 0;
+	m_unk2170[1] = 0;
+	m_cameraFov = 77.4f * 0.017453292f;
+	m_cameraTargetOffset.Clear();
+	m_cameraPositionOffset = Vector3(1.0f, 1.0f, 1.0f);
+	m_setSmoke = 0;
+	m_resetCar = 0;
+	CameraView *view = m_camera;
+	view->m_nearClipping = 1.0f;
+	view->m_farClipping = 500.0f;
+	view->m_fov = m_cameraFov;
+	m_targetMatrix.SetIdentity();
+	if (!m_world)
+		m_world = new PhysicsWorld;
+
+	Scene *scene = m_scene;
+	g_scene = scene;
+	scene->m_makeMaterial = MakeMenuMaterial;
+	scene->m_makeMaterialObject = NULL;
+	scene->SetFolders("data/Tracks/Menu/", "data/Tracks/Menu/Menu1/", "data/Tracks/Menu/Menu1/A/");
+	scene->Load("data/Tracks/Menu/Menu1/A/data/stage1.ini", "data/global/dynamics/surfaces.bed", "data/global/dynamics/tiredynamics.bed", 1, 0,
+		loadingScreen, 0.2f, 1);
+	scene->LoadObjects("stage1", "data/global/dynamics/dynamic_objects.bed", 0.5f, 2, loadingScreen);
+	loadingScreen->AddProgress(0.1f);
+	scene->Unk4bc860();
+	loadingScreen->AddProgress(0.1f);
+	scene->m_physics = m_world;
+	if (scene->m_objects)
+		m_world->m_matrix = scene->m_objects->m_unk60;
+
+	TextureManager *textures = g_textureManager;
+	TextureManager::SetDirectory("data/cars/shared");
+	TextureManager::SetSharedDirectory("data/cars/shared");
+	textures->Load("common.tga", 2, 0x20);
+	textures->Load("interior.tga", 2, 0x20);
+	textures->Load("lights.tga", 2, 0x20);
+	textures->Load("tire_01.tga", 2, 0x20);
+	textures->Load("tire_02.tga", 2, 0x20);
+	textures->Load("tire_03.tga", 2, 0x20);
+	textures->Load("tire_04.tga", 2, 0x20);
+	textures->Load("windows.tga", 2, 0x20);
+	g_textureDirectory[0] = '\0';
+	g_sharedTextureDirectory[0] = '\0';
+	textures->Load("data/cars/car_1/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_2/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_3/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_4/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_5/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_6/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_7/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_8/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_9/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_10/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_11/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_12/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_13/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_14/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_15/dashboard.tga", 2, 0x24);
+	textures->Load("data/cars/car_16/dashboard.tga", 2, 0x24);
+	loadingScreen->AddProgress(0.1f);
+	loadingScreen->EndPart();
+
+	renderer = m_renderer;
+	scene = m_scene;
+	renderer->SetScene(scene);
+	renderer->m_unk198 = 1;
+	m_particles->SetColor(g_scene->m_unkD60);
+	float width;
+	float height;
+	g_renderDevice->GetAspectRatio(&width, &height);
+	g_displayAdapter->SetState(1, 3);
+	view = m_camera;
+	view->m_farClipping = scene->m_unkDD4;
+	view->m_volume.SetPerspective(view->m_fov, height / width, view->m_nearClipping, view->m_farClipping);
+	g_displayAdapter->SetProjection(view->m_volume);
+	m_unk1EE4 = 0;
+	m_loaded = 1;
+	m_car.Init();
+	m_fadeSpeed = 0.0f;
+	m_unk1EDC = 0.0f;
+}
+
+// FUNCTION: FLATOUT 0x00465910
+// name: inferred - the opposite of Load, called by 0x462010
+void MenuScene::Unload()
+{
+	g_textureManager->ReleaseGroup(1);
+	g_textureManager->ReleaseGroup(2);
+	if (g_scene->m_objects)
+		g_scene->m_objects->Hide(&g_scene->m_nodes, m_world);
+	if (m_scene)
+	{
+		delete m_scene;
+		m_scene = NULL;
+	}
+	if (m_camera)
+	{
+		delete m_camera;
+		m_camera = NULL;
+	}
+	if (m_renderer)
+	{
+		delete m_renderer;
+		m_renderer = NULL;
+	}
+	if (m_world)
+	{
+		delete m_world;
+		m_world = NULL;
+	}
+	ExhaustParticleSystem *particles = m_particles;
+	g_particleRenderer.Remove(particles);
+	if (particles)
+	{
+		delete particles;
+		m_particles = NULL;
+	}
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	m_renderer = NULL;
+	m_world = NULL;
+	m_loaded = 0;
+	if (s_className)
+	{
+		UnregisterLuaClass(L, s_className);
+		lua_pushstring(L, s_className);
+		lua_pushnil(L);
+		lua_rawset(L, LUA_GLOBALSINDEX);
+		s_className = NULL;
+	}
+	while (g_bfsManager && g_bfsManager->m_requests.GetCount())
+		g_bfsManager->UpdateRequests();
+	m_car.Clear();
 }
 
 // FUNCTION: FLATOUT 0x00466620

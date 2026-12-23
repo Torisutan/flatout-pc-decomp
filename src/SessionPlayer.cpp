@@ -113,7 +113,7 @@ PlayerMessage SessionPlayer::GetPlayerMessage(int action) const
 {
 	PlayerMessage message;
 	message.m_connection = m_connection;
-	message.m_userId = m_userId;
+	message.m_userId = m_userId.m_id;
 	message.m_action = action;
 	wcscpy(message.m_name, m_name.c_str());
 	message.m_carNum = m_carNum;
@@ -133,7 +133,7 @@ void SessionPlayer::ReadMessage(const PlayerMessage &message)
 	m_connection = message.m_connection;
 	if (m_voiceManagerPlayer)
 		m_voiceManagerPlayer->m_connection = message.m_connection;
-	m_userId = message.m_userId;
+	m_userId = NetworkId(message.m_userId);
 	m_name = message.m_name;
 	m_carNum = message.m_carNum;
 	m_carSkin = message.m_carSkin;

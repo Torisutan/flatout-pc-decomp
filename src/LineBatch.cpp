@@ -12,7 +12,7 @@ Material g_lineMaterial;
 DrawCall::DrawCall()
 {
 	m_material = 0;
-	m_unk4 = 0;
+	m_bones = NULL;
 	m_unk8 = 0x300;
 	m_numVertices = 0;
 	m_format = 0;
@@ -21,7 +21,7 @@ DrawCall::DrawCall()
 	m_numPrimitives = 0;
 	m_numIndices = 0;
 	m_memory = NULL;
-	m_unk30 = 0;
+	m_indices = 0;
 	m_firstVertex = 0;
 	m_unk20 = 0;
 	m_firstIndex = 0;
@@ -34,7 +34,7 @@ DrawCall::DrawCall()
 void DrawCall::Copy(const DrawCall &call)
 {
 	m_material = call.m_material;
-	m_unk4 = call.m_unk4;
+	m_bones = call.m_bones;
 	m_unk8 = call.m_unk8;
 	m_format = call.m_format;
 	m_vertexSize = call.m_vertexSize;
@@ -48,7 +48,7 @@ void DrawCall::Copy(const DrawCall &call)
 	m_vertexBuffer = call.m_vertexBuffer;
 	m_indexBuffer = call.m_indexBuffer;
 	m_memory = call.m_memory;
-	m_unk30 = call.m_unk30;
+	m_indices = call.m_indices;
 }
 
 // FUNCTION: FLATOUT 0x005060b0

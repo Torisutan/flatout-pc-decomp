@@ -3,11 +3,21 @@
 #ifndef TRACKMAP_H
 #define TRACKMAP_H
 
+#include <string.h>
 #include "VectorMath.h"
 
 // name: inferred - 512 times 512 bits, 0x448c90 tells a driver outside of it the way back
 struct TrackMap
 {
+	// name: inferred - expanded in 0x4688d0
+	TrackMap()
+	{
+		m_width = 512.0f;
+		m_depth = 512.0f;
+		memset(m_outside, 0, sizeof(m_outside));
+		m_topLeft = Vector2(-1000.0f, 1000.0f);
+		m_bottomRight = Vector2(1000.0f, -1000.0f);
+	}
 	void Load(const char *path);				// 0x004684d0
 	int Contains(const Vector3 &point) const;	// 0x00468360
 

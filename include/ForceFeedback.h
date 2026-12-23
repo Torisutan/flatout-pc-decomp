@@ -5,6 +5,7 @@
 
 #define DIRECTINPUT_VERSION 0x0800
 #include <windows.h>
+#include "FloatToInt.h"
 #include "Controller.h"
 #include <dinput.h>
 
@@ -285,16 +286,6 @@ enum
 extern DIACTION g_deviceActions[NUM_DEVICE_ACTIONS];	// 0x00694700
 // name: inferred - guidActionMap of the same call
 extern GUID g_actionMapGuid;	// 0x0068b7b0
-
-// name: inferred - limits a value to 0..1 by comparing the bits of the float, expanded twice in 0x4fdd10
-inline void ClampToOne(float &value)
-{
-	int &bits = *(int *)&value;
-	if (bits < 0)
-		bits = 0;
-	else if (bits > 0x3f800000)
-		bits = 0x3f800000;
-}
 
 // name: inferred - a player's joystick, vtable 0x667578, constructor 0x4fd480
 // INSTANCE: FLATOUT 0x004fd550 ??_GJoystickController@@UAEPAXI@Z

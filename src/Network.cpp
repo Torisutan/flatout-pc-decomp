@@ -1,5 +1,13 @@
 // The network thread and what the game asks of it.
 // File name: inferred (0x494650..0x496630 are neighbours and most share the class NetworkManager).
+#ifndef WIN32
+#define WIN32		// as the projects of Visual C++ do. Without it WSAEVENT of winsock2.h is a DWORD
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <winsock2.h>
 #include "Network.h"
 #include "CommandLine.h"
 #include "Random.h"
@@ -10,7 +18,6 @@ NetworkManager *g_network;
 unsigned int g_numNetworkUsers;
 NetworkClock g_networkClock;
 Heap g_receivedMessageHeap;
-int Socket::s_numSockets;
 char g_transportMemory[sizeof(NetworkTransport)];
 const char *g_networkVersion = "FO02";
 static NetId s_unk6B3260;	// 0x006b3260, name: inferred - only cleared by the constructor of NetworkManager
@@ -410,7 +417,7 @@ void NetworkManager::Update(int time)
 		for (int i = 0; i < (int)m_transport->m_connections.GetCount(); i++)
 		{
 			int connection = m_transport->m_connections[i]->m_id;
-			if (m_unk58.Find(connection) == m_unk58.m_end && !m_transport->IsDisconnected(connection))
+			if (m_unk58.Find(connection) == m_unk58.GetEnd() && !m_transport->IsDisconnected(connection))
 				ready = false;
 		}
 		if (ready)
@@ -598,7 +605,7 @@ void NetworkManager::OnStartRace(MessagePointer<NetworkMessage> message, const M
 	for (int i = 0; i < (int)m_transport->m_connections.GetCount(); i++)
 	{
 		int id = m_transport->m_connections[i]->m_id;
-		if (m_unk58.Find(id) == m_unk58.m_end && !m_transport->IsDisconnected(id))
+		if (m_unk58.Find(id) == m_unk58.GetEnd() && !m_transport->IsDisconnected(id))
 		{
 			if (id == connection)
 				m_unk58.Add(id);
@@ -626,7 +633,7 @@ void NetworkManager::OnRaceReady(MessagePointer<NetworkMessage> message, const M
 	for (int i = 0; i < (int)m_transport->m_connections.GetCount(); i++)
 	{
 		int id = m_transport->m_connections[i]->m_id;
-		if (m_unk94.Find(id) == m_unk94.m_end && !m_transport->IsDisconnected(id))
+		if (m_unk94.Find(id) == m_unk94.GetEnd() && !m_transport->IsDisconnected(id))
 		{
 			if (id == sender.m_connection)
 				m_unk94.Add(id);

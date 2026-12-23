@@ -107,16 +107,15 @@ File::File(const char *name, int flags, int unused1, int unused2)
 	m_flags = 0;
 	m_stream = NULL;
 	m_inArchive = false;
-	Open(name, flags);
+	Open(name, flags, unused1, unused2);
 }
 
 // FUNCTION: FLATOUT 0x004eeff0
 // name: inferred - a file to read comes from the archives or else from the disk, a file to write from the disk
-bool File::Open(const char *name, int flags)
+bool File::Open(const char *name, int flags, int unused1, int unused2)
 {
 	char path[MAX_PATH];
-	int mode = flags & (STREAM_READ | FILE_NOT_IN_ARCHIVE);
-	if (mode == STREAM_READ && g_bfsManager)
+	if ((flags & (STREAM_READ | FILE_NOT_IN_ARCHIVE)) == STREAM_READ && g_bfsManager)
 	{
 		m_stream = g_bfsManager->Open(name, flags);
 		if (!m_stream)
@@ -131,7 +130,7 @@ bool File::Open(const char *name, int flags)
 	{
 		m_stream = NULL;
 		NormalizePath(path, name, 0);
-		if (mode == STREAM_READ)
+		if ((flags & (STREAM_READ | FILE_NOT_IN_ARCHIVE)) == STREAM_READ)
 			m_stream = OpenBzfStream(path, flags);
 		if (!m_stream)
 		{
@@ -154,12 +153,11 @@ bool File::Open(const char *name, int flags)
 // name: inferred - a stream of an archive belongs to the archive manager
 void File::Close()
 {
-	Stream *stream = m_stream;
-	if (stream)
+	if (m_stream)
 	{
-		stream->Close();
+		m_stream->Close();
 		if (!m_inArchive)
-			delete stream;
+			delete m_stream;
 	}
 	m_stream = NULL;
 	m_flags = 0;

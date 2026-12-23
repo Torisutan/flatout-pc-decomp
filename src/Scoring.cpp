@@ -140,14 +140,14 @@ static int __cdecl CompareResults(const void *first, const void *second)
 			result = a->m_finished ? -1 : 1;
 		else if (a->m_finished)
 		{
-			if (a->m_endTime < b->m_endTime)
+			if (b->m_endTime > a->m_endTime)
 				result = -1;
 			else if (a->m_endTime > b->m_endTime)
 				result = 1;
 			else
 				result = a->m_index < b->m_index ? -1 : 1;
 		}
-		else if (a->m_numLaps > b->m_numLaps)
+		else if (b->m_numLaps < a->m_numLaps)
 			result = -1;
 		else if (a->m_numLaps < b->m_numLaps)
 			result = 1;
@@ -179,18 +179,18 @@ static int __cdecl CompareResults(const void *first, const void *second)
 	}
 	if (g_game->m_eventType == EVENTTYPE_DERBY)
 	{
-		if (a->m_out != b->m_out)
+		if (b->m_out != a->m_out)
 			result = b->m_out ? -1 : 1;
 		else if (a->m_out)
 		{
-			if (a->m_endTime > b->m_endTime)
+			if (b->m_endTime < a->m_endTime)
 				result = -1;
 			else if (a->m_endTime < b->m_endTime)
 				result = 1;
 			else
 				result = a->m_index < b->m_index ? -1 : 1;
 		}
-		else if (a->m_numLaps > b->m_numLaps)
+		else if (b->m_numLaps < a->m_numLaps)
 			result = -1;
 		else if (a->m_numLaps < b->m_numLaps)
 			result = 1;
@@ -375,28 +375,16 @@ void LocalScoring::Unk28()
 	m_unk6C = material;
 	material->m_texture = g_textureManager->Load("data/menu/stunt_scoreholder.tga", 1, 4);
 	material->m_unk14 = 1;
-	material->m_unk40.x = 1.0f;
-	material->m_unk40.y = 1.0f;
-	material->m_unk40.z = 1.0f;
-	material->m_unk40.w = 1.0f;
-	material->m_unk20.x = 1.0f;
-	material->m_unk20.y = 1.0f;
-	material->m_unk20.z = 1.0f;
-	material->m_unk20.w = 1.0f;
+	material->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 	material->m_flags = 0x42;
 	material->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
 	material = new Material("stuntbox");
 	m_unk70 = material;
 	material->m_texture = g_textureManager->Load("data/menu/big_box.tga", 1, 4);
 	material->m_unk14 = 1;
-	material->m_unk40.x = 1.0f;
-	material->m_unk40.y = 1.0f;
-	material->m_unk40.z = 1.0f;
-	material->m_unk40.w = 1.0f;
-	material->m_unk20.x = 1.0f;
-	material->m_unk20.y = 1.0f;
-	material->m_unk20.z = 1.0f;
-	material->m_unk20.w = 1.0f;
+	material->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 	material->m_flags = 0x42;
 	material->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
 }

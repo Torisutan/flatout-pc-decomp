@@ -36,4 +36,30 @@ struct PackedDirection
 	unsigned char m_bytes[4];	// +0x0, the first one is the highest
 };
 
+// name: inferred - the limit where a value does not fit into its bits, expanded in 0x428ee0 and 0x433fd0
+inline unsigned int LimitToBits(float value, float largest)
+{
+	if (value < 0.0f)
+		value = 0.0f;
+	else if (value > largest)
+		value = largest;
+	return (unsigned int)value;
+}
+
+// name: inferred - bits as 0 to 1, expanded in 0x415580, 0x429d90 and 0x433fd0
+template <int count> inline float BitsToUnit(unsigned int value)
+{
+	return value * (1.0f / ((1 << count) - 1));
+}
+
+// name: inferred - from a range to 0 to 1 and back, expanded in the same functions
+inline float RangeToUnit(float value, float low, float high)
+{
+	return (value - low) * (1.0f / (high - low));
+}
+inline float UnitToRange(float value, float low, float high)
+{
+	return value * (high - low) + low;
+}
+
 #endif

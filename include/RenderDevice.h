@@ -13,8 +13,11 @@
 #include "GameString.h"
 #include "LineBatch.h"
 #include "Material.h"
+#include "SignedArray.h"
 #include "VectorMath.h"
+#include "ViewVolume.h"
 
+class Shader;
 
 // VTABLE: FLATOUT 0x00667bfc
 // INSTANCE: FLATOUT 0x0050cd90 ??_GDisplayMode@@UAEPAXI@Z
@@ -44,6 +47,7 @@ struct DeviceDisplayMode : public DisplayMode
 enum
 {
 	ADAPTER_HARDWARE_TRANSFORM = 2,
+	ADAPTER_UNK4 = 4,		// without it the car shadow has no texture, 0x4739d0
 	ADAPTER_PIXEL_SHADER = 8,
 	ADAPTER_COMPRESSED_TEXTURES = 0x10
 };
@@ -113,12 +117,12 @@ public:
 	virtual void SetTextureQuality(int quality) = 0;
 	virtual void SetState(int state, int value) = 0;
 	virtual int GetState(int state) = 0;
-	virtual void Unk68() = 0;
+	virtual void SetBones(unsigned int count, const Matrix *matrices) = 0;
 	virtual int BeginMaterial(Material *material) = 0;
 	virtual void EndMaterial() = 0;
 	virtual void BeginPass(int pass) = 0;
 	virtual void SetMaterial(Material *material) = 0;
-	virtual void SetUnk6C4960(int value) = 0;
+	virtual void SetUnk6C4960(Shader *value) = 0;
 	virtual void Unk80() = 0;
 	virtual void Unk84(int a) = 0;
 	virtual void Unk88(void *camera, int unused) = 0;
@@ -127,8 +131,8 @@ public:
 	virtual void ResetWorldMatrix() = 0;
 	virtual void SetWorldMatrix(const Matrix &matrix) = 0;
 	virtual void SetCameraMatrix(const Matrix &camera) = 0;
-	virtual void UnkA0() = 0;
-	virtual const Vector4 *GetUnk6C508C() = 0;
+	virtual void SetProjection(const ViewVolume &volume) = 0;
+	virtual const ViewVolume *GetViewVolume() = 0;
 	virtual const Matrix *GetWorldMatrix() = 0;
 	virtual const Matrix *GetUnk6C5170() = 0;
 	virtual const Matrix *GetUnk6C5130() = 0;
@@ -196,12 +200,12 @@ public:
 	virtual void SetTextureQuality(int quality);
 	virtual void SetState(int state, int value);	// 0x00506480
 	virtual int GetState(int state);
-	virtual void Unk68();	// 0x00506d30
+	virtual void SetBones(unsigned int count, const Matrix *matrices);	// 0x00506d30
 	virtual int BeginMaterial(Material *material);
 	virtual void EndMaterial();
 	virtual void BeginPass(int pass);
 	virtual void SetMaterial(Material *material);
-	virtual void SetUnk6C4960(int value);
+	virtual void SetUnk6C4960(Shader *value);
 	virtual void Unk80();
 	virtual void Unk84(int a);	// 0x005df660
 	virtual void Unk88(void *camera, int unused);	// 0x00507460
@@ -210,8 +214,8 @@ public:
 	virtual void ResetWorldMatrix();
 	virtual void SetWorldMatrix(const Matrix &matrix);
 	virtual void SetCameraMatrix(const Matrix &camera);	// 0x00507820
-	virtual void UnkA0();	// 0x00507a00
-	virtual const Vector4 *GetUnk6C508C();
+	virtual void SetProjection(const ViewVolume &volume);	// 0x00507a00, name: inferred - makes g_projection from it
+	virtual const ViewVolume *GetViewVolume();
 	virtual const Matrix *GetWorldMatrix();
 	virtual const Matrix *GetUnk6C5170();
 	virtual const Matrix *GetUnk6C5130();
@@ -227,6 +231,7 @@ public:
 	virtual IndexBuffer *GetDynamicIndexBuffer();
 	virtual IndexBuffer *GetQuadIndices();
 	virtual void LoadShaders(const char *fileName, const char *directory);	// 0x00508a60
+	Shader *LoadShader(const char *type, const char *fileName, int priority);
 	virtual Shader *GetShader(int shader);
 	virtual int GetUnk2C8(int index);
 	virtual int GetUnk2CC(int index);
@@ -281,34 +286,8 @@ public:
 	int m_windowed;					// +0x224
 	Shader *m_shaderTable[NUM_SHADERS];			// +0x228
 	int m_unk2C8[NUM_SHADER_SETTINGS][2];		// +0x2C8
-	Array<Shader *> m_shaders;		// +0x408
+	SignedArray<Shader *> m_shaders;		// +0x408
 	float m_time;					// +0x414
-};
-
-// name: inferred - effect of a material
-class Shader
-{
-public:
-	virtual ~Shader();
-	virtual int Begin(Material *material) = 0;
-	virtual void BeginPass(int pass) = 0;
-	virtual void End() = 0;
-	virtual void Draw(DrawCall *call, int unused) = 0;
-
-	// name: inferred - both expanded in 0x508d80 and 0x508dd0
-	void OnLostDevice()
-	{
-		if (m_effect)
-			m_effect->OnLostDevice();
-	}
-	void OnResetDevice()
-	{
-		if (m_effect)
-			m_effect->OnResetDevice();
-	}
-
-	int m_unk4[20];			// +0x04
-	ID3DXEffect *m_effect;	// +0x54
 };
 
 extern RenderDevice *g_renderDevice;	// 0x006c0098
@@ -344,16 +323,22 @@ extern int g_streamStride;					// 0x006c0100
 extern IDirect3DIndexBuffer9 *g_indices;	// 0x006c0110
 extern int g_transformChanged;				// 0x006c5064
 extern int g_lightChanged;					// 0x006c5068
+extern int g_unk6C5074;						// 0x006c5074
 extern int g_worldIsIdentity;				// 0x006948fc
-extern Vector4 g_timeConstant;				// 0x006c4ac0
-extern Vector4 g_unk6C4B40;					// 0x006c4b40
 extern Vector4 g_light[2];					// 0x006c4980
 extern Matrix g_identity;					// 0x006c50b0
 extern Matrix g_worldMatrix;				// 0x006c50f0
 extern Matrix g_unk6C5130;					// 0x006c5130
 extern Matrix g_unk6C5170;					// 0x006c5170
 extern Matrix g_projection;					// 0x006c51b0
-extern Vector4 g_unk6C508C;					// 0x006c508c
+extern ViewVolume g_viewVolume;				// 0x006c508c
+// name: inferred - 0x507a00 stores them for nobody: one by the far distance twice, two elements of g_projection, far and near distance
+extern float g_unk6BFD7C;					// 0x006bfd7c
+extern float g_projection32;				// 0x006bfd80
+extern float g_projection22;				// 0x006bfd84
+extern float g_unk6BFD88;					// 0x006bfd88
+extern float g_farDistance;					// 0x006bfd8c
+extern float g_nearDistance;				// 0x006bfd90
 extern int g_textureQuality;				// 0x006c49cc
 extern unsigned int g_maxTextureWidth;		// 0x006c49d0
 extern unsigned int g_maxTextureHeight;		// 0x006c49d4
@@ -361,7 +346,7 @@ extern Shader *g_shader;					// 0x006c4938
 extern int g_unk6C493C;						// 0x006c493c
 extern Shader *g_unk6C4964;					// 0x006c4964, shader of the lines
 extern Material g_lineMaterial;				// 0x006950d0
-extern int g_unk6C4960;						// 0x006c4960
+extern Shader *g_unk6C4960;						// 0x006c4960
 extern int g_unk6C4954;						// 0x006c4954, state 1
 extern int g_unk6C4950;						// 0x006c4950, state 2
 extern int g_unk6C4958;						// 0x006c4958, state 3

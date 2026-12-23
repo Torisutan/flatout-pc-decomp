@@ -4,6 +4,7 @@
 #define DYNAMICOBJECT_H
 
 #include "Array.h"
+#include "BodyRecord.h"
 #include "CollisionSpace.h"
 #include "GameString.h"
 #include "Joint.h"
@@ -61,16 +62,6 @@ struct BodyGroup
 	void Connect();
 };
 
-// name: inferred - box and floats of a body that 0x4adb40 keeps for the solver
-struct BodyRecord
-{
-	BodyRecord();	// 0x004adb10
-	void Unk4adb40(RigidBody *body, TrackCollision *track, float a, int b);	// 0x004adb40
-
-	int m_unk0[4];			// +0x00
-	CenterBox m_box;		// +0x10
-};
-
 // name: inferred - simulated body, constructed by 0x4ab860. 0x4b3e20 clears the force and calls the callback with the object.
 class RigidBody
 {
@@ -95,6 +86,21 @@ public:
 	{
 		m_matrix = matrix;
 		matrix.GetRotation(m_rotation);
+		m_flags |= 0x10;
+	}
+
+	// name: inferred - both inlined in 0x429d90 and 0x433fd0, each sets the flag
+	void SetRotation(const Quaternion &rotation)
+	{
+		m_rotation = rotation;
+		m_matrix.SetFromQuaternion(rotation);
+		m_flags |= 0x10;
+	}
+	void SetPosition(const Vector3 &position)
+	{
+		m_matrix.m[3][0] = position.x;
+		m_matrix.m[3][1] = position.y;
+		m_matrix.m[3][2] = position.z;
 		m_flags |= 0x10;
 	}
 
@@ -211,7 +217,7 @@ public:
 	float m_radius;				// +0x38
 	Matrix m_matrix;			// +0x40
 	Matrix m_worldMatrix;		// +0x80
-	ObjectNode *m_parent;		// +0xC0
+	Dummy *m_parent;			// +0xC0, a wheel (0x434cb0) or another node
 	ObjectNode *m_firstChild;	// +0xC4
 	ObjectNode *m_next;			// +0xC8
 	String m_name;				// +0xCC, see 0x427900
@@ -228,15 +234,15 @@ public:
 	{
 		m_unk4 = 1;
 		m_state = NULL;
-		m_numBones = 0;
-		m_boneMatrices = NULL;
+		m_bones.m_count = 0;
+		m_bones.m_matrices = NULL;
 	}
 	virtual void Draw(int a, int b, int c);	// 0x004ef570
 
 	void Detach();
 
 	// name: inferred - inlined in 0x428c00 and 0x426db0
-	void SetParent(ObjectNode *parent)
+	void SetParent(Dummy *parent)
 	{
 		if (m_parent)
 			Detach();
@@ -256,8 +262,7 @@ public:
 
 	LodSet m_lods;				// +0xF0
 	ObjectState *m_state;		// +0x110
-	int m_numBones;				// +0x114, matrices, given to it by 0x4c0340
-	Matrix *m_boneMatrices;		// +0x118
+	BoneMatrices m_bones;		// +0x114, given to it by 0x4c0340
 };
 
 enum
@@ -478,7 +483,7 @@ struct SurfaceProperties
 struct GroundKind
 {
 	int m_unk0;				// +0x00
-	int m_kind;				// +0x04, 2 is a road for 0x42c280
+	int m_kind;				// +0x04, on 2 the car is put back at once, see 0x42c280
 	int m_unk8[4];			// +0x08
 	float m_wheelRestitution;	// +0x18, 0x41aa20 multiplies the contact of a wheel with it
 	int m_unk1C[2];			// +0x1C
@@ -531,7 +536,9 @@ struct SceneContents
 	Water *m_water;				// +0xCF8
 	SkyDomeOwner m_sky;			// +0xCFC
 	Flares *m_flares;			// +0xD00
-	int m_unkD04[52];			// +0xD04
+	int m_unkD04[23];			// +0xD04
+	Vector4 m_unkD60;			// +0xD60, Race::LoadPlayers 0x44abd0 copies it to 0x6c0aa0, 0x465320 gives it to the smoke as color
+	int m_unkD70[25];			// +0xD70
 	float m_unkDD4;				// +0xDD4, far clipping of the camera
 	int m_unkDD8[2];			// +0xDD8
 	Material m_unkDE0;			// +0xDE0
@@ -539,13 +546,21 @@ struct SceneContents
 	Material m_unkF20;			// +0xF20
 };
 
+struct MaterialRecord;
+class LoadingScreen;
+
 // VTABLE: FLATOUT 0x006641c4
 // INSTANCE: FLATOUT 0x004b8e90 ??_GScene@@UAEPAXI@Z
 // name: inferred - the scene the objects are in, its constructor 0x4b8a10 makes it the g_scene
 class Scene : public SceneContents
 {
 public:
+	Scene();					// 0x004b8a10
 	virtual ~Scene();
+	// name: inferred - reads the settings of the stage and the data of the track
+	void Load(const char *stage, const char *surfaces, const char *tireDynamics, int c, int d, LoadingScreen *screen, float progress, int e);	// 0x004b9250
+	void LoadObjects(const char *stage, const char *objects, float progress, int detail, LoadingScreen *screen);	// 0x004bc4b0, name: inferred - "geometry/track_bvh.gen" and the dynamic objects
+	void Unk4bc860();			// 0x004bc860
 	void SetFolders(const char *a, const char *b, const char *c);
 	void LoadCollision();
 	void UpdateWires();
@@ -558,9 +573,9 @@ public:
 	DrawCall *m_unk10FC;		// +0x10FC
 	String m_unk1100;			// +0x1100
 	String m_unk111C;			// +0x111C, folder of "geometry/track_bvh.gen"
-	String m_unk1138;			// +0x1138, folder of "geometry/track_cdb.gen" and "lighting/shadowmap_w%i.dat"
-	int m_unk1154;				// +0x1154, a function, given to the objects together with the next one
-	int m_unk1158;				// +0x1158
+	String m_path;			// +0x1138, folder of "geometry/track_cdb.gen" and "lighting/shadowmap_w%i.dat"
+	Material *(*m_makeMaterial)(const MaterialRecord *record, void *object);	// +0x1154, name: inferred - 0x4688d0 stores 0x4686f0
+	void *m_makeMaterialObject;	// +0x1158, name: inferred - second argument of the function
 };
 
 extern Scene *g_scene;	// 0x006c004c
@@ -702,13 +717,13 @@ public:
 	void Init(Car *car, ObjectNode *node);
 	virtual ~DynamicObject();							// 0x00426e80
 	virtual void SetUnk34C(const Vector3 &value);
-	virtual void Unk8(const Array<DynamicObject *> &objects, int a, int b);	// 0x00427900
+	virtual void Unk8(const PointerList<DynamicObject *> &objects, int a, int b);	// 0x00427900
 	virtual void Reset();
 	virtual void ShowAtStart();
 	virtual void Unk14(ObjectState *state);				// 0x00428c80
 	virtual void Show(ObjectState *state);				// 0x00417b10
 	virtual void Hide();								// 0x00428d30
-	virtual void Unk20(int a, float time);								// 0x00427e90
+	virtual void Unk20(PhysicsWorld *world, float time);								// 0x00427e90
 	virtual void Unk24(const Array<Contact> &contacts);								// 0x004286a0
 	virtual void Unk28();								// 0x00428980
 	virtual void Unk2C();								// 0x00428a70

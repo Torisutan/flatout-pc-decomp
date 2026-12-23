@@ -10,9 +10,12 @@
 // name: inferred - place of one character in the texture
 struct Glyph
 {
-	int m_unk0[4];		// +0x00
+	float m_left;		// +0x00, place in the texture, 0x4facd0 copies it to the quad
+	float m_top;		// +0x04
+	float m_right;		// +0x08
+	float m_bottom;		// +0x0C
 	short m_unk10;		// +0x10, the next character is m_unk10 + m_unk14 further
-	short m_unk12;		// +0x12
+	short m_unk12;		// +0x12, width on the screen
 	short m_unk14;		// +0x14
 	short m_unk16;		// +0x16
 };
@@ -36,9 +39,9 @@ union FontCommand
 {
 	struct
 	{
-		unsigned short m_glyph;		// +0x00
-		unsigned short m_type : 4;	// +0x02
-		unsigned short m_unk2 : 12;
+		short m_glyph;		// +0x00
+		short m_type : 4;	// +0x02, 0x4fab60 extends the sign of both
+		short m_unk2 : 12;
 	};
 	float m_position;
 };
@@ -47,6 +50,7 @@ union FontCommand
 class Font
 {
 public:
+	Font(Texture *texture);	// 0x004f06e0
 	~Font();				// 0x004f0790
 	static Font *Load(const char *dataName, const char *textureName);	// 0x004f0590
 
@@ -58,6 +62,7 @@ public:
 	void Draw(float x, float y, const wchar_t *text);	// 0x004f0850
 	void DrawWrapped(float x, float y, float width, const wchar_t *text);	// 0x004f0980
 	void Flush(int more);	// 0x004fab60
+	void DrawGlyph(const Glyph &glyph);	// 0x004facd0
 
 	// name: inferred - the lowest two bits of the flags, 1: centered. 0x459c80 sets them to 0 and puts them back.
 	unsigned int GetAlignment() const { return m_flags & 3; }
@@ -96,7 +101,7 @@ public:
 	float m_scaleX;				// +0x34
 	float m_scaleY;				// +0x38
 	int m_depth;				// +0x3C, Draw calls itself for the dots
-	int m_numCharacters;		// +0x40
+	unsigned int m_numCharacters;	// +0x40
 	unsigned int m_numCommands;	// +0x44
 	FontCommand m_commands[MAX_FONT_COMMANDS];	// +0x48
 };

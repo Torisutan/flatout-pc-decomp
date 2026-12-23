@@ -75,12 +75,12 @@ void DynamicObject::Init(Car *car, ObjectNode *node)
 
 // FUNCTION: FLATOUT 0x00427900
 // name: inferred - third virtual function, finds the parent by its name and makes the start matrix relative to it
-void DynamicObject::Unk8(const Array<DynamicObject *> &objects, int a, int b)
+void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, int a, int b)
 {
 	if (m_parentName.size() > 0)
 	{
 		DynamicObject *parent = 0;
-		for (DynamicObject **p = objects.m_begin; p != objects.m_end; p++)
+		for (DynamicObject **p = objects.Begin(); p != objects.End(); p++)
 		{
 			if (stricmp((*p)->m_node->m_name.c_str(), m_parentName.c_str()) == 0)
 			{

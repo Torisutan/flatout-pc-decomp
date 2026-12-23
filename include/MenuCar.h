@@ -38,6 +38,12 @@ struct LoadBuffer
 		m_size = 0;
 	}
 
+	void Allocate(int capacity)	// expanded in 0x465320
+	{
+		m_capacity = capacity;
+		m_data = malloc(capacity);
+	}
+
 	int m_number;			// +0x00, of the car or of the skin
 	int m_state;			// +0x04
 	int m_size;				// +0x08
@@ -195,6 +201,14 @@ public:
 	MenuCar();								// 0x00460260
 	~MenuCar();								// 0x004603e0
 	void Clear();							// 0x00460520
+	// name: inferred - memory for the files, expanded in 0x465320
+	void Init()
+	{
+		m_carBuffer.Allocate(0x80000);
+		m_skinBuffer.Allocate(0x200000);
+		for (int i = 0; i < MAX_MENU_MODELS; i++)
+			m_models[i].m_unk4 = 1;
+	}
 	ObjectNode *GetNode();					// 0x00460980
 	void Load(int car, int skin);			// 0x004606b0
 	void SetSkin(int skin);					// 0x00460780

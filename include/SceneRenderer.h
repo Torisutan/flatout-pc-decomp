@@ -5,7 +5,8 @@
 
 #include "Light.h"
 
-struct Scene;
+class CameraView;
+class Scene;
 
 // VTABLE: FLATOUT 0x00662968
 // name: inferred - the vtable is stored after the constructor of the light and has no functions of its own
@@ -22,6 +23,7 @@ public:
 	SceneRenderer();						// 0x0047bf60
 	~SceneRenderer();						// 0x0047bff0
 	void SetNumViewports(int count);		// 0x0047c0b0
+	void Draw(CameraView **views);			// 0x0047e080, one view for each viewport
 	void SetScene(Scene *scene);			// 0x0047c200, copies the light of the scene
 
 	SunLight m_light;						// +0x000

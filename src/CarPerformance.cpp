@@ -63,8 +63,8 @@ void Differential::CalculateAcceleration(float torque, float inertia)
 			rightBrake = -rightBrake;
 		}
 		m_acceleration = (rightBrake + rightTorque + leftBrake + leftTorque + torque) / totalInertia;
-		m_leftAcceleration = m_acceleration;
-		m_rightAcceleration = m_acceleration;
+		m_wheelAcceleration[0] = m_acceleration;
+		m_wheelAcceleration[1] = m_acceleration;
 		return;
 	}
 	float coupling = (left->m_angularVelocity - right->m_angularVelocity) * m_unk40;
@@ -100,8 +100,8 @@ void Differential::CalculateAcceleration(float torque, float inertia)
 	}
 	float difference = (rightSum - leftSum + coupling) / wheelInertia;
 	m_acceleration = (rightSum + leftSum + torque) / totalInertia;
-	m_leftAcceleration = m_acceleration - difference;
-	m_rightAcceleration = m_acceleration + difference;
+	m_wheelAcceleration[0] = m_acceleration - difference;
+	m_wheelAcceleration[1] = m_acceleration + difference;
 }
 
 // FUNCTION: FLATOUT 0x00430cf0

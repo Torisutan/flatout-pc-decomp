@@ -16,7 +16,7 @@ public:
 	virtual void Reset();
 	virtual void Unk14(ObjectState *state);
 	virtual void Hide();
-	virtual void Unk20(int a, float time);
+	virtual void Unk20(PhysicsWorld *world, float time);
 	virtual void Unk24(const Array<Contact> &contacts);	// 0x004176e0
 
 	// name: inferred - inlined in 0x417420, 0x417560 and 0x417b60

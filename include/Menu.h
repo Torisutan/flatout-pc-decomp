@@ -17,6 +17,7 @@ enum MenuOrientation
 };
 
 // name: inferred - one entry of the script table "items" 0x665664
+// INSTANCE: FLATOUT 0x004e1f50 ??0MenuItem@@QAE@ABU0@@Z
 struct MenuItem
 {
 	int m_unk0;				// +0x00

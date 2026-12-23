@@ -19,10 +19,12 @@ public:
 	}
 
 	// name: inferred - expanded in 0x48b590: the new elements keep what is in the memory
-	void Resize(unsigned int count) { m_end = m_begin + count; }
+	void Resize(unsigned int count) { m_end = GetBegin() + count; }
 
-	unsigned int GetCount() const { return m_end - m_begin; }
-	T &operator[](unsigned int index) const { return m_begin[index]; }
+	T *GetBegin() const { return m_begin; }
+	T *GetEnd() const { return m_end; }
+	unsigned int GetCount() const { return GetEnd() - GetBegin(); }
+	T &operator[](unsigned int index) const { return GetBegin()[index]; }
 	T *Find(const T &element) const { return std::find(m_begin, m_end, element); }	// expanded in 0x4a4640
 	bool IsEmpty() const { return m_end == m_begin; }
 	T &GetLast() const { return m_end[-1]; }

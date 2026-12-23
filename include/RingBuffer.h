@@ -52,6 +52,14 @@ public:
 	}
 	unsigned int GetCount() const { return m_count; }
 	T &GetFirst() const { return *m_first; }
+	// name: inferred - counts from the first one, expanded in 0x4a1320 and 0x4a26e0
+	T &operator[](int index) const
+	{
+		RingBufferIterator<T, N> position = m_first;
+		for (; index > 0; index--)
+			++position;
+		return *position;
+	}
 	// name: inferred - the oldest value makes room for a new one when all places are taken, 0x48b5f0
 	void Add(const T &value)
 	{
@@ -84,7 +92,7 @@ public:
 		}
 	}
 
-	int m_count;						// +0x00
+	unsigned int m_count;						// +0x00
 	FixedArray<T, N + 1> m_elements;	// +0x04
 	RingBufferIterator<T, N> m_first;					// behind the elements
 	RingBufferIterator<T, N> m_last;					// behind m_first

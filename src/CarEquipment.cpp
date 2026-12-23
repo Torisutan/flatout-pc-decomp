@@ -192,7 +192,7 @@ void Car::SetUpWheels()
 void Car::UpdateNodes()
 {
 	UpdateTree(m_rootNode);
-	for (DynamicObject **part = m_parts.m_begin; part != m_parts.m_end; part++)
+	for (DynamicObject **part = m_parts.Begin(); part != m_parts.End(); part++)
 	{
 		if ((*part)->m_parentNode)
 			UpdateTree((*part)->m_node);

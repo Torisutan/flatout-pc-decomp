@@ -123,12 +123,11 @@ void ConfigRegistry::Load(const char *fileName)
 ConfigEntry *ConfigRegistry::Find(const char *name)
 {
 	int count = m_entries.GetCount();
-	ConfigEntry *entry = m_entries.m_begin;
 	for (int i = 0; i < count; i++)
 	{
+		ConfigEntry *entry = &m_entries[i];
 		if (!strcmp(name, entry->m_name))
 			return entry;
-		entry++;
 	}
 	return NULL;
 }

@@ -85,6 +85,10 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // INSTANCE: FLATOUT 0x0040dc50 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z
 // INSTANCE: FLATOUT 0x00443c70 ??$?8DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z
 // INSTANCE: FLATOUT 0x00443ca0 ?compare@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEHIIPBDI@Z
+// INSTANCE: FLATOUT 0x004e6d50 ?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IG@Z
+// INSTANCE: FLATOUT 0x004e6e20 ??$_Construct@Viterator@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEXViterator@01@0Uforward_iterator_tag@1@@Z
+// INSTANCE: FLATOUT 0x004e6f00 ?replace@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IIABV12@II@Z
+// INSTANCE: FLATOUT 0x00464f60 ??$?9DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z
 // exception handlers of the two _Copy functions, their tables are the same as in the exe
 // The library class exception of libcmt, base of the errors the containers throw:
 // INSTANCE: FLATOUT 0x005e6849 ??1exception@@UAE@XZ

@@ -62,6 +62,8 @@ public:
 	virtual void Process(float time);
 	void Load();
 	float GetEngineSpeed(float rpm);
+	// name: inferred - with full throttle, expanded three times in 0x433700
+	float GetTorque(float rpm) { return GetEngineSpeed(rpm) * (1.0f - (1.0f - m_health) * 0.1f) * m_torqueMax; }
 
 	float m_friction;				// +0x40
 	float m_unk44;					// +0x44
@@ -102,6 +104,7 @@ public:
 	void ChangeToGear(int gear);
 	void ShiftGear(int gear);
 	int GetGearForSpeed() const;		// 0x00433880
+	void CalculateShiftSpeeds(float wheelRadius);	// 0x00433700
 	// name: inferred - 1 when the clutch holds, expanded in 0x450ef0 and 0x430ee0
 	float GetClutch() const
 	{
@@ -145,8 +148,7 @@ public:
 	int m_unk44;					// +0x44
 	int m_unk48;					// +0x48
 	float m_acceleration;			// +0x4C, name: inferred - results of CalculateAcceleration: of the shaft and of both wheels
-	float m_leftAcceleration;		// +0x50
-	float m_rightAcceleration;		// +0x54
+	float m_wheelAcceleration[2];	// +0x50
 };
 
 // name: community - nya-common-fo1 "CarPerformance", re-checked: Car+0x350, holds the three parts above

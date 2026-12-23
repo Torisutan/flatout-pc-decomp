@@ -53,8 +53,10 @@ Material *g_arrowMaterial;
 // name: inferred - places of the gauges and their pictures
 void Player::LoadPictures()
 {
-	float scaleX = g_renderDevice->m_width * (1.0f / 640.0f);
-	float scaleY = g_renderDevice->m_height * (1.0f / 480.0f);
+	float screenWidth = (float)g_renderDevice->m_width;
+	float screenHeight = (float)g_renderDevice->m_height;
+	float scaleX = screenWidth * (1.0f / 640.0f);
+	float scaleY = screenHeight * (1.0f / 480.0f);
 	g_gaugesX = 497.0f;
 	g_gaugesY = 337.0f;
 	g_needleLength = 64.0f;
@@ -124,27 +126,15 @@ void Player::LoadPictures()
 	m_unk20 = material;
 	material->m_texture = textures->Load("rpm_needle.tga", 2, 6);
 	material->m_unk14 = 1;
-	material->m_unk40.x = 0.0f;
-	material->m_unk40.y = 0.0f;
-	material->m_unk40.z = 0.0f;
-	material->m_unk40.w = 0.0f;
-	material->m_unk20.x = 1.0f;
-	material->m_unk20.y = 1.0f;
-	material->m_unk20.z = 1.0f;
-	material->m_unk20.w = 1.0f;
+	material->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 	material->m_flags = 2;
 	material = new Material("MatGears");
 	m_unk24 = material;
 	material->m_texture = textures->Load("overlayGearFonts.tga", 2, 6);
 	material->m_unk14 = 1;
-	material->m_unk40.x = 0.0f;
-	material->m_unk40.y = 0.0f;
-	material->m_unk40.z = 0.0f;
-	material->m_unk40.w = 0.0f;
-	material->m_unk20.x = 1.0f;
-	material->m_unk20.y = 1.0f;
-	material->m_unk20.z = 1.0f;
-	material->m_unk20.w = 1.0f;
+	material->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 	material->m_flags = 2;
 
 	m_unk30.m_texture = textures->Load("nitro_light.tga", 2, 6);
@@ -176,25 +166,20 @@ void Player::FreePictures()
 // name: inferred - the arrow has one material, made from the first description in its file
 Material *MakeArrowMaterial(const MaterialRecord *record, void *object)
 {
-	if (!g_arrowMaterial)
+	Material *material = g_arrowMaterial;
+	if (!material)
 	{
-		Material *material = new Material("overlayarrow");
+		material = new Material("overlayarrow");
 		material->m_unk14 = record->m_unk74;
-		material->m_unk20.x = record->m_unkA0[0];
-		material->m_unk20.y = record->m_unkA0[1];
-		material->m_unk20.z = record->m_unkA0[2];
-		material->m_unk20.w = record->m_unkA0[3];
-		material->m_unk40.x = record->m_unkB0[0];
-		material->m_unk40.y = record->m_unkB0[1];
-		material->m_unk40.z = record->m_unkB0[2];
-		material->m_unk40.w = record->m_unkB0[3];
+		material->m_unk20.Set(record->m_unkA0[0], record->m_unkA0[1], record->m_unkA0[2], record->m_unkA0[3]);
+		material->m_unk40.Set(record->m_unkB0[0], record->m_unkB0[1], record->m_unkB0[2], record->m_unkB0[3]);
 		material->m_shader = g_renderDevice->GetShader(record->m_type);
 		material->m_flags = record->m_flags;
 		material->m_texture = g_textureManager->Load(record->m_textureName.c_str(), 2, 4);
 		material->m_unk4 = (int)g_scene->m_unk4;
 		g_arrowMaterial = material;
 	}
-	return g_arrowMaterial;
+	return material;
 }
 
 // FUNCTION: FLATOUT 0x0044fc50

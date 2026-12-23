@@ -87,7 +87,7 @@ void HingedObject::Unk14(ObjectState *state)
 
 // FUNCTION: FLATOUT 0x00417560
 // name: inferred - ninth virtual function, node follows the body, after a second at rest the object is put back
-void HingedObject::Unk20(int a, float time)
+void HingedObject::Unk20(PhysicsWorld *world, float time)
 {
 	if (m_unk10 == 1)
 	{

@@ -575,9 +575,8 @@ int WindowManager::GetFocus(lua_State *L)
 // name: script - "SetStatusText"
 int WindowManager::SetStatusText(lua_State *L)
 {
-	const char *text = lua_tostring(L, 1);
-	Event *event = MakeEvent(EVENT_STATUS_TEXT, text, 0);
-	g_windowManager->PostEvent(event, NULL);
+	const char *text = LuaValue(L, 1).ToString();
+	g_windowManager->PostEvent(MakeEvent(EVENT_STATUS_TEXT, text, 0), NULL);
 	return 0;
 }
 
@@ -618,6 +617,7 @@ int WindowManager::NewResource(lua_State *L)
 // name: script - "SetSubCoordinates"
 int WindowManager::SetSubCoordinates(lua_State *L)
 {
+	LuaState lua(L);
 	int top = lua_gettop(L);
 	if (lua_type(L, 1) == LUA_TNIL)
 	{
@@ -631,15 +631,13 @@ int WindowManager::SetSubCoordinates(lua_State *L)
 		Resource *resource = (Resource *)lua_touserdata(L, 1);
 		if (resource && lua_type(L, 2) == LUA_TTABLE)
 		{
-			LuaValue coordinates(L, 2);
+			LuaValue coordinates(lua.m_state, 2);
 			float x = coordinates[1].ToFloat();
 			float y = coordinates[2].ToFloat();
 			float width = coordinates[3].ToFloat();
 			float height = coordinates[4].ToFloat();
-			resource->m_subArea.m_position.x = x;
-			resource->m_subArea.m_position.y = y;
-			resource->m_subArea.m_size.x = width;
-			resource->m_subArea.m_size.y = height;
+			resource->m_subArea.SetPosition(x, y);
+			resource->m_subArea.SetSize(width, height);
 		}
 	}
 	lua_settop(L, top);
@@ -650,6 +648,7 @@ int WindowManager::SetSubCoordinates(lua_State *L)
 // name: script - "SetOriginalImageSize"
 int WindowManager::SetOriginalImageSize(lua_State *L)
 {
+	LuaState lua(L);
 	int top = lua_gettop(L);
 	if (lua_type(L, 1) == LUA_TNIL)
 	{
@@ -660,14 +659,13 @@ int WindowManager::SetOriginalImageSize(lua_State *L)
 	}
 	if (lua_isuserdata(L, 1))
 	{
-		Resource *resource = (Resource *)lua_touserdata(L, 1);
+		Resource *resource = (Resource *)LuaValue(L, 1).ToUserData();
 		if (resource && lua_type(L, 2) == LUA_TTABLE)
 		{
-			LuaValue size(L, 2);
-			float width = size[1].ToFloat();
-			float height = size[2].ToFloat();
-			resource->m_originalWidth = width;
+			float width = LuaValue(lua.m_state, 2)[1].ToFloat();
+			float height = LuaValue(lua.m_state, 2)[2].ToFloat();
 			resource->m_originalHeight = height;
+			resource->m_originalWidth = width;
 		}
 	}
 	lua_settop(L, top);
@@ -839,7 +837,8 @@ int WindowManager::GetWindow(lua_State *L)
 // name: script - "GetWindowByHandle"
 int WindowManager::GetWindowByHandle(lua_State *L)
 {
-	unsigned int handle = strtoul(luaL_checkstring(L, 1), NULL, 10);
+	const char *text = luaL_checkstring(L, 1);
+	unsigned int handle = strtoul(text, NULL, 10);
 	Window *window = g_windowManager->GetWindowByHandle(handle);
 	if (window)
 		PushBoundObject(L, window);
@@ -853,12 +852,13 @@ int WindowManager::GetWindowByHandle(lua_State *L)
 int WindowManager::SetTextInput(lua_State *L)
 {
 	size_t length;
+	WideString &input = WindowManager::Get()->m_textInput;
 	const wchar_t *text;
 	if (lua_type(L, 1) == LUA_TNUMBER)
 		text = GetPhrase((unsigned int)lua_tonumber(L, 1));
 	else
 		text = (const wchar_t *)luaL_checklstring(L, 1, &length);
-	WindowManager::Get()->m_textInput = text;
+	input = text;
 	return 0;
 }
 
@@ -867,13 +867,9 @@ int WindowManager::SetTextInput(lua_State *L)
 int WindowManager::GetTextInput(lua_State *L)
 {
 	const wchar_t *text = g_windowManager->m_textInput.c_str();
-	const wchar_t *character = text;
 	int size = 0;
-	while (*character)
-	{
-		character++;
+	for (int i = 0; text[i]; i++)
 		size += sizeof(wchar_t);
-	}
 	lua_pushlstring(L, (const char *)text, size);
 	return 1;
 }
@@ -882,7 +878,7 @@ int WindowManager::GetTextInput(lua_State *L)
 // name: script - "ResetTextInput"
 int WindowManager::ResetTextInput(lua_State *L)
 {
-	WindowManager::Get()->m_textInput = L"";
+	WindowManager::Get()->SetTextInput(L"");
 	return 0;
 }
 
@@ -895,9 +891,9 @@ int WindowManager::GetTextWidth(lua_State *L)
 		text = GetPhrase(LuaValue(L, 1).ToInt());
 	else
 		text = (const wchar_t *)lua_tostring(L, 1);
-	Resource *font = (Resource *)lua_touserdata(L, 2);
-	float width = font->m_renderer->GetTextWidth(text.c_str());
-	lua_pushnumber(L, width);
+	Font *font = ((Resource *)LuaValue(L, 2).ToUserData())->m_renderer;
+	LuaState lua(L);
+	lua.PushNumber(font->GetTextWidth(text.c_str()));
 	return 1;
 }
 
@@ -920,13 +916,13 @@ int WindowManager::SetResourceFade(lua_State *L)
 // name: script - "SetResourceColor"
 int WindowManager::SetResourceColor(lua_State *L)
 {
-	Resource *resource = (Resource *)lua_touserdata(L, 1);
+	Resource *resource = (Resource *)LuaValue(L, 1).ToUserData();
 	LuaValue color(L, 2);
 	int r = color[1].ToInt();
 	int g = color[2].ToInt();
 	int b = color[3].ToInt();
 	int a = color[4].ToInt();
-	resource->m_color.Set((((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (b & 0xFF));
+	resource->m_color.Set(Color(r, g, b, a).m_value);
 	return 0;
 }
 
@@ -1456,9 +1452,9 @@ Window::Window(WindowType type)
 	SetDrawCallback(NULL, NULL);
 	m_toolTip = "";
 	m_color.m_value = 0xFFFFFFFF;
-	m_handle = s_nextHandle++;
-	m_selected = NULL;
 	m_style = g_windowManager->m_defaultStyle;
+	m_selected = NULL;
+	m_handle = s_nextHandle++;
 }
 
 // FUNCTION: FLATOUT 0x004e31b0
@@ -1482,9 +1478,9 @@ Window::Window(int type)
 	SetDrawCallback(NULL, NULL);
 	m_toolTip = "";
 	m_color.m_value = 0xFFFFFFFF;
-	m_handle = s_nextHandle++;
-	m_selected = NULL;
 	m_style = g_windowManager->m_defaultStyle;
+	m_selected = NULL;
+	m_handle = s_nextHandle++;
 }
 
 // FUNCTION: FLATOUT 0x004e32c0
@@ -1564,7 +1560,7 @@ void Window::SetSize(const Vector2 &size)
 // name: inferred - stores what GetSize returns
 void Window::SetSize(float width, float height)
 {
-	m_area.m_size = Vector2(width, height);
+	m_area.SetSize(width, height);
 }
 
 // FUNCTION: FLATOUT 0x004e35d0
@@ -2155,11 +2151,11 @@ int Window::SetColor(lua_State *L)
 		int r, g, b, a;
 		if (lua_type(L, 2) == LUA_TTABLE)
 		{
-			LuaValue color(L, 2);
-			r = color[1].ToInt();
-			g = color[2].ToInt();
-			b = color[3].ToInt();
-			a = color[4].ToInt();
+			LuaValue table(L, 2);
+			r = table[1].ToInt();
+			g = table[2].ToInt();
+			b = table[3].ToInt();
+			a = table[4].ToInt();
 		}
 		else
 		{
@@ -2168,7 +2164,8 @@ int Window::SetColor(lua_State *L)
 			b = LuaValue(L, 4).ToInt();
 			a = LuaValue(L, 5).ToInt();
 		}
-		window->SetColor(Color(r, g, b, a));
+		Color color(r, g, b, a);
+		window->SetColor(color);
 	}
 	return 0;
 }
@@ -2236,15 +2233,7 @@ int Window::GetTitle(lua_State *L)
 	Window *window = GetWindow(L, 1);
 	if (window)
 	{
-		const wchar_t *title = window->m_title.c_str();
-		const wchar_t *character = title;
-		int size = 0;
-		while (*character)
-		{
-			character++;
-			size += sizeof(wchar_t);
-		}
-		lua_pushlstring(L, (const char *)title, size + sizeof(wchar_t));
+		PushWideString(L, window->m_title.c_str());
 	}
 	return 1;
 }
@@ -2358,9 +2347,8 @@ int Window::SetPosition(lua_State *L)
 	Window *window = GetWindow(L, 1);
 	if (window)
 	{
-		float x = lua_tonumber(L, 2);
-		float y = lua_tonumber(L, 3);
-		window->SetPosition(x, y);
+		float x = LuaValue(L, 2).ToFloat();
+		window->SetPosition(x, LuaValue(L, 3).ToFloat());
 	}
 	return 0;
 }
@@ -2372,8 +2360,8 @@ int Window::SetSize(lua_State *L)
 	Window *window = GetWindow(L, 1);
 	if (window)
 	{
-		float width = lua_tonumber(L, 2);
-		window->SetSize(width, lua_tonumber(L, 3));
+		float width = LuaValue(L, 2).ToFloat();
+		window->SetSize(width, LuaValue(L, 3).ToFloat());
 	}
 	return 0;
 }
@@ -3026,10 +3014,10 @@ void Button::Register(lua_State *L)
 // name: inferred - constructor, stores the virtual table 0x665e00
 Button::Button(lua_State *L) : Window(WINDOW_BUTTON)
 {
-	m_unkEC |= 2;
 	m_font = NULL;
 	m_activeBitmap = NULL;
 	m_inactiveBitmap = NULL;
+	m_unkEC |= 2;
 	m_inactiveColor.Set(0x80, 0x80, 0x80, 0xFF);
 	m_activeColor.m_value = 0xFFFFFFFF;
 	m_flags.m_borders = false;
@@ -3138,14 +3126,15 @@ int Button::CreateClone(lua_State *L)
 // name: script - registered in table 0x65d190
 int Button::SetActiveColor(lua_State *L)
 {
+	LuaState lua(L);
 	int top = lua_gettop(L);
 	Button *button = *ToObject<Button>(L, 1);
 	if (button)
 	{
-		int r = LuaValue(L, 2)[1].ToInt();
-		int g = LuaValue(L, 2)[2].ToInt();
-		int b = LuaValue(L, 2)[3].ToInt();
-		int a = LuaValue(L, 2)[4].ToInt();
+		int r = LuaValue(lua.m_state, 2)[1].ToInt();
+		int g = LuaValue(lua.m_state, 2)[2].ToInt();
+		int b = LuaValue(lua.m_state, 2)[3].ToInt();
+		int a = LuaValue(lua.m_state, 2)[4].ToInt();
 		button->m_activeColor.Set(r, g, b, a);
 	}
 	lua_settop(L, top);
@@ -3168,13 +3157,14 @@ int Button::GetActiveColor(lua_State *L)
 // name: script - registered in table 0x65d190
 int Button::SetInactiveColor(lua_State *L)
 {
+	LuaState lua(L);
 	Button *button = *ToObject<Button>(L, 1);
 	if (button)
 	{
-		int r = LuaValue(L, 2)[1].ToInt();
-		int g = LuaValue(L, 2)[2].ToInt();
-		int b = LuaValue(L, 2)[3].ToInt();
-		int a = LuaValue(L, 2)[4].ToInt();
+		int r = LuaValue(lua.m_state, 2)[1].ToInt();
+		int g = LuaValue(lua.m_state, 2)[2].ToInt();
+		int b = LuaValue(lua.m_state, 2)[3].ToInt();
+		int a = LuaValue(lua.m_state, 2)[4].ToInt();
 		button->m_inactiveColor.Set(r, g, b, a);
 	}
 	return 0;
@@ -3206,8 +3196,8 @@ void ButtonGroup::Register(lua_State *L)
 ButtonGroup::ButtonGroup(lua_State *L) : Window(WINDOW_BUTTONGROUP)
 {
 	m_current = m_children.Begin();
-	m_unkEC |= 4;
 	m_unk128 = 0;
+	m_unkEC |= 4;
 	s_ownedByScripts = 0;
 	m_selected = NULL;
 	m_unk134 = 0;
@@ -3347,18 +3337,22 @@ void ButtonGroup::SetSelected(Window *child)
 // name: inferred - selects the next visible child, after the last one comes the first
 void ButtonGroup::SelectNext()
 {
-	if (m_children.End() == m_children.Begin())
-		return;
-	Window **position = m_current;
-	do
+	if (m_children.End() != m_children.Begin())
 	{
-		position++;
-		if (position == m_children.End())
-			position = m_children.Begin();
-	} while (!(*position)->m_visible && position != m_current);
-	m_current = position;
-	SetSelected(*position);
-	StartMenuSound(0);
+		Window **position = m_current;
+		Window **start = position;
+		do
+		{
+			position++;
+			if (position == m_children.End())
+				position = m_children.Begin();
+			if ((*position)->m_visible)
+				break;
+		} while (start != position);
+		m_current = position;
+		SetSelected(*position);
+		StartMenuSound(0);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004e8190
@@ -3368,12 +3362,13 @@ void ButtonGroup::SelectPrevious()
 	if (m_children.End() == m_children.Begin())
 		return;
 	Window **position = m_current;
+	Window **start = position;
 	do
 	{
 		position--;
 		if (position < m_children.Begin())
 			position = m_children.End() - 1;
-	} while (!(*position)->m_visible && position != m_current);
+	} while (!(*position)->m_visible && start != position);
 	m_current = position;
 	SetSelected(*position);
 	StartMenuSound(0);
@@ -3410,10 +3405,10 @@ void Frame::Register(lua_State *L)
 // name: inferred - constructor, stores the virtual table 0x666060
 Frame::Frame(lua_State *L) : Window(WINDOW_FRAME)
 {
-	m_flags.m_titleCentering = 1;
-	m_flags.m_borders = true;
 	m_background = NULL;
 	m_font = NULL;
+	m_flags.m_titleCentering = 1;
+	m_flags.m_borders = true;
 	s_ownedByScripts = 0;
 	Init(L);
 }
@@ -3462,14 +3457,15 @@ void Frame::Draw(unsigned int layer)
 // name: script - registered in table 0x65d1c8
 int Frame::AlignChild(lua_State *L)
 {
+	LuaState lua(L);
 	int top = lua_gettop(L);
 	Frame *frame = *ToObject<Frame>(L, 1);
 	Vector2 position;
-	position.x = lua_tonumber(L, 2);
-	position.y = lua_tonumber(L, 3);
+	position.x = LuaValue(lua.m_state, 2).ToFloat();
+	position.y = LuaValue(lua.m_state, 3).ToFloat();
 	Vector2 spacing;
-	spacing.x = lua_tonumber(L, 4);
-	spacing.y = lua_tonumber(L, 5);
+	spacing.x = LuaValue(lua.m_state, 4).ToFloat();
+	spacing.y = LuaValue(lua.m_state, 5).ToFloat();
 	for (Window **child = frame->m_children.Begin(); child != frame->m_children.End(); child++)
 	{
 		Window *window = *child;
@@ -3502,8 +3498,8 @@ void ListBox::Register(lua_State *L)
 ListBox::ListBox(lua_State *L) : Window(WINDOW_LISTBOX)
 {
 	m_current = m_children.Begin();
-	m_unkEC |= 4;
 	m_unk128 = 0;
+	m_unkEC |= 4;
 	s_ownedByScripts = 0;
 	m_selected = NULL;
 	m_unk134 = 0;
@@ -3994,8 +3990,8 @@ int ListBox::SetSelectedRow(lua_State *L)
 int ListBox::GetSelectedRow(lua_State *L)
 {
 	ListBox *listBox = *ToObject<ListBox>(L, 1);
-	int row = listBox->m_selectedRow + 1;
-	lua_pushnumber(L, (lua_Number)row);
+	LuaState lua(L);
+	lua.PushNumber(listBox->m_selectedRow + 1);
 	return 1;
 }
 
@@ -4068,12 +4064,12 @@ void ColorButton::Register(lua_State *L)
 // name: inferred - constructor of the script class "ColorButton", called by its create function
 ColorButton::ColorButton(lua_State *L) : Window(WINDOW_BUTTON)
 {
+	m_font = NULL;
 	m_unkEC |= 2;
 	m_flags.m_borders = false;
 	m_flags.m_unk3 = false;
 	m_flags.m_sound = true;
 	m_flags.m_titleCentering = 3;
-	m_font = NULL;
 	m_inactiveColor.m_value = 0xFF7F7F7F;
 	m_activeColor.m_value = 0xFFFFFFFF;
 	s_ownedByScripts = 0;
@@ -4402,10 +4398,9 @@ int List::HandleEvent(Event *event, int unk)
 int List::SetPadding(lua_State *L)
 {
 	List *list = *ToObject<List>(L, 1);
-	Vector2 padding;
-	padding.x = lua_tonumber(L, 2);
-	padding.y = lua_tonumber(L, 3);
-	list->m_padding = padding;
+	float x = LuaValue(L, 2).ToFloat();
+	list->m_padding.y = LuaValue(L, 3).ToFloat();
+	list->m_padding.x = x;
 	return 0;
 }
 
@@ -4616,8 +4611,8 @@ void CheckBox::Register(lua_State *L)
 CheckBox::CheckBox(lua_State *L) : Window(WINDOW_CHECKBOX)
 {
 	m_flags.m_borders = false;
-	m_unkEC |= 2;
 	m_flags.m_sound = true;
+	m_unkEC |= 2;
 	m_checked = 0;
 	m_activeBitmap = NULL;
 	m_inactiveBitmap = NULL;
@@ -5251,13 +5246,14 @@ int ProgressBar::SetTickCount(lua_State *L)
 // name: script - registered in table 0x65d320
 int ProgressBar::GetTickCount(lua_State *L)
 {
+	LuaState lua(L);
 	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
 	{
 		LuaValue data = LuaValue(L, 1)["data"];
 		if (lua_isuserdata(L, data.m_index))
 		{
 			ProgressBar *bar = (ProgressBar *)data.ToUserData();
-			lua_pushnumber(L, (lua_Number)(bar->m_tickEnd - 1));
+			lua.PushNumber(bar->m_tickEnd - 1);
 		}
 	}
 	return 1;

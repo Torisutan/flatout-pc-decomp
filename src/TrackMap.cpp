@@ -1,16 +1,21 @@
 // Map of the places that belong to the track, one bit for each.
 // File name: inferred (0x468360).
+#include <stdio.h>
+#include "Bfs.h"
 #include "ConfigRegistry.h"
 #include "DebrisParticles.h"
 #include "DriverList.h"
 #include "File.h"
 #include "FloatToInt.h"
+#include "Game.h"
+#include "LoadingScreen.h"
 #include "LuaTable.h"
 #include "Material.h"
 #include "ParticleSystem.h"
 #include "Race.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
+#include "Settings.h"
 #include "Texture.h"
 #include "TrackMap.h"
 #include "VectorMath.h"
@@ -148,7 +153,7 @@ Material *MakeWaterMaterial(const MaterialRecord *record, void *object)
 		material->m_texture = g_textureManager->Load("data/global/water/water_normal.tga", 1, 0);
 		material->m_unk4 = (int)g_textureManager->Load("data/global/water/water_normal.tga", 1, 0);
 		RaceTrack *track = (RaceTrack *)object;
-		Texture *texture = track->m_unk18;
+		Texture *texture = track->m_unk8;
 		material->m_unk8 = texture;
 		material->m_unkC = texture;
 		if (track->m_water)
@@ -156,6 +161,117 @@ Material *MakeWaterMaterial(const MaterialRecord *record, void *object)
 		return material;
 	}
 	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004688d0
+// name: inferred - constructor, loads the whole track. The first two arguments are the level and the stage
+RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
+{
+	if (g_bfsManager)
+		g_bfsManager->ReadAhead("data/global/dynamics/surfaces.bed", 0);
+	g_scene = this;
+	m_loadingScreen = screen;
+	m_ingameMap = NULL;
+	m_startPlaces[0].m_position = Vector3(0.0f, 5.0f, -7.5f);
+	m_startPlaces[1].m_position = Vector3(1.5f, 5.0f, 3.0f);
+	m_startPlaces[2].m_position = Vector3(-1.5f, 5.0f, 1.0f);
+	m_startPlaces[3].m_position = Vector3(1.5f, 5.0f, -1.0f);
+	m_startPlaces[4].m_position = Vector3(-1.5f, 5.0f, -3.0f);
+	m_startPlaces[5].m_position = Vector3(1.5f, 5.0f, -5.0f);
+	m_startPlaces[6].m_position = Vector3(-1.5f, 5.0f, -7.0f);
+	int i;
+	for (i = 0; i < 7; i++)
+		m_startPlaces[i].m_matrix.SetIdentity();
+	m_numCheckpoints = 0;
+	m_level = a;
+	m_stage = b;
+	m_path = g_game->GetLevelStagePath(a);
+
+	char text[1024];
+	sprintf(text, "%sdata/stage%d.ini", m_path.c_str(), m_stage);
+	String stage(text);
+	int noSunFlare = 0;
+	if (!g_settings.m_sunFlare)
+		noSunFlare = 1;
+	SetFolders(g_game->GetLevelGfxSetPath(m_level), g_game->GetLevelTrackPath(m_level), g_game->GetLevelStagePath(m_level));
+	Load(stage.c_str(), "data/global/dynamics/surfaces.bed", "data/global/dynamics/tiredynamics.bed", c, d, screen, 0.2f, noSunFlare);
+	if (g_bfsManager)
+		g_bfsManager->ReadAhead("data/particle/dirtsystem_default.ini", 1);
+	InitSurfaceTypes("data/particle/surfacesystem_default.ini");
+	screen->AddProgress(0.02f);
+	InitDirtParticles("data/particle/dirtsystem_default.ini");
+	InitSurfaceParticles();
+	InitExhaustParticles();
+	InitWaterParticles();
+	InitDebrisParticles();
+
+	sprintf(text, "stage%d", m_stage);
+	m_makeMaterial = MakeWaterMaterial;
+	m_makeMaterialObject = this;
+	LoadObjects(text, "data/global/dynamics/dynamic_objects.bed", 0.5f, g_settings.m_trackDetail, screen);
+	LoadCollision();
+	screen->AddProgress(0.05f);
+	Unk4bc860();
+	screen->AddProgress(0.1f);
+
+	String name = m_path + "data/startpoints.bed";
+	if (FileExists(name.c_str(), 0))
+	{
+		LuaState lua("unnamed");
+		lua.RunFile(name.c_str(), 0);
+		LuaValue places = lua["Startpoints"];
+		for (i = 0; i < lua["Count"].ToInt(); i++)
+		{
+			int top = lua_gettop(lua.m_state);
+			Vector3 position = places[i + 1]["Position"].ToVector3();
+			LuaValue orientation = places[i + 1]["Orientation"];
+			Matrix matrix;
+			matrix.m[0][3] = 0.0f;
+			matrix.m[1][3] = 0.0f;
+			matrix.m[2][3] = 0.0f;
+			matrix.m[3][0] = 0.0f;
+			matrix.m[3][1] = 0.0f;
+			matrix.m[3][2] = 0.0f;
+			matrix.m[3][3] = 1.0f;
+			matrix.m[0][0] = orientation["x"][1].ToFloat();
+			matrix.m[0][1] = orientation["x"][2].ToFloat();
+			matrix.m[0][2] = orientation["x"][3].ToFloat();
+			matrix.m[1][0] = orientation["y"][1].ToFloat();
+			matrix.m[1][1] = orientation["y"][2].ToFloat();
+			matrix.m[1][2] = orientation["y"][3].ToFloat();
+			matrix.m[2][0] = orientation["z"][1].ToFloat();
+			matrix.m[2][1] = orientation["z"][2].ToFloat();
+			matrix.m[2][2] = orientation["z"][3].ToFloat();
+			m_startPlaces[i].m_position = position;
+			m_startPlaces[i].m_matrix = matrix;
+			lua_settop(lua.m_state, top);
+		}
+	}
+	screen->AddProgress(0.02f);
+
+	m_map = new TrackMap;
+	name = m_path + "data";
+	m_map->Load(name.c_str());
+	screen->AddProgress(0.02f);
+
+	name = m_path + "data/map.bed";
+	if (FileExists(name.c_str(), 0))
+	{
+		LuaState lua("unnamed");
+		lua.RunFile(name.c_str(), 0);
+		LuaValue globals(lua.m_state, LUA_GLOBALSINDEX);
+		m_ingameMap = new IngameMap;
+		g_textureManager->SetDirectory((m_path + "textures/").c_str());
+		g_sharedTextureDirectory[0] = '\0';
+		m_ingameMap->m_map.m_texture = g_textureManager->Load(lua.GetString("MapTexture"), 1, 2);
+		m_ingameMap->m_icons.m_texture = g_textureManager->Load("data/global/overlay/MapIcons.tga", 1, 2);
+		m_ingameMap->SetWorld(globals.GetVector2("WorldTopLeft"), globals.GetVector2("WorldBottomRight"));
+		Vector2 position = globals.GetVector2("ScreenPos");
+		Vector2 size = globals.GetVector2("ScreenSize");
+		m_ingameMap->m_screenPos = position;
+		m_ingameMap->m_screenSize = size;
+	}
+	screen->AddProgress(0.02f);
 }
 
 // FUNCTION: FLATOUT 0x004696a0

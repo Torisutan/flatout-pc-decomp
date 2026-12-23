@@ -1,9 +1,12 @@
 // The connections to other machines.
 // File name: inferred (0x4a1160..0x4a1cc0 are neighbours and share the class).
 #include "Network.h"
+#include "Session.h"
 #include <algorithm>
 
 FixedArray<int, 8> g_noConnections;
+static NetworkMessage s_disconnectMessage(5, 0);	// 0x00694d2c, name: inferred - 0x4a16f0 returns it once for a connection that has ended
+static int s_lastConnection;	// 0x006c5290, name: inferred - the one that sent last, 0x4a1e20
 FixedArray<int, 8> g_unk694D30;
 
 // FUNCTION: FLATOUT 0x004a19b0
@@ -142,4 +145,270 @@ int NetworkTransport::GetUnk3908(int connection) const
 	if (index != -1)
 		return m_connections[index]->m_unk3908;
 	return 0;
+}
+
+// INSTANCE: FLATOUT 0x004a1300 ??_GNetworkTransport@@UAEPAXI@Z
+
+// FUNCTION: FLATOUT 0x004a1060
+// name: inferred - an empty packet with one reference, for data from the socket
+NetworkPacket *NetworkPacket::Create()
+{
+	EnterCriticalSection(&g_packetLock);
+	NetworkPacket *packet = (NetworkPacket *)g_packetPool.Alloc();
+	if (packet)
+	{
+		packet->m_writePosition = 0;
+		packet->m_position = 0;
+		packet->m_size = 0;
+		packet->m_voiceSize = 0;
+		packet->m_numReferences = 1;
+	}
+	LeaveCriticalSection(&g_packetLock);
+	return packet;
+}
+
+// FUNCTION: FLATOUT 0x004a1160
+// name: inferred - constructor, sets the vtable 0x663f1c
+NetworkTransport::NetworkTransport()
+	: m_nextId(1), m_raceMessages(this), m_unkA694(true)
+{
+	m_nextPacket = m_packets.m_first;
+	g_networkClock.Update();
+	m_time = g_networkClock.GetTime();
+	m_sendEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+}
+
+// FUNCTION: FLATOUT 0x004a1320
+// name: inferred - destructor, sets the vtable 0x663f1c
+NetworkTransport::~NetworkTransport()
+{
+	NetworkConnection **connection;
+	for (connection = m_connections.m_begin; connection != m_connections.m_end; connection++)
+		NetworkConnection::Destroy(*connection);
+	for (connection = m_removed.m_begin; connection != m_removed.m_end; connection++)
+		NetworkConnection::Destroy(*connection);
+	for (int i = 0; i < m_packets.m_count; i++)
+		m_packets[i].m_packet->Release();
+}
+
+// FUNCTION: FLATOUT 0x004a14d0
+// name: inferred - tells all connections how much time has passed
+void NetworkTransport::AddTime(int elapsed)
+{
+	m_elapsed = elapsed;
+	for (unsigned int i = 0; i < m_connections.GetCount(); i++)
+		m_connections[i]->AddTime(elapsed);
+}
+
+// FUNCTION: FLATOUT 0x004a1540
+// name: inferred - finds the connection a packet belongs to, a stranger gets one without a number
+void NetworkTransport::Receive(NetworkPacket *packet, const sockaddr_in *address)
+{
+	NetId netId;
+	memset(&netId, 0, sizeof(NetId));
+	if (packet->m_header.m_version != *(int *)g_networkVersion)
+	{
+		packet->Release();
+		return;
+	}
+	netId.m_address = packet->m_header.m_machine;
+	NetworkConnection **position = FindMachine(netId);
+	if (packet->m_header.m_relayed)
+	{
+		int index = FindConnection(packet->m_header.m_connection);
+		if (index != -1)
+		{
+			m_connections[index]->Receive(packet, address);
+			return;
+		}
+	}
+	NetworkConnection *connection;
+	if (position == m_connections.GetEnd())
+	{
+		netId.m_addresses[0] = address->sin_addr.s_addr;
+		netId.m_ports[0] = address->sin_port;
+		void *memory = g_connectionPool.Alloc();
+		connection = memory ? new (memory) NetworkConnection(netId, -1, this, false) : NULL;
+		if (!connection)
+		{
+			packet->Release();
+			return;
+		}
+		m_removed.Add(connection);
+	}
+	else
+		connection = *position;
+	if (!connection)
+	{
+		packet->Release();
+		return;
+	}
+	if (packet->m_header.m_relay && connection->m_id != -1)
+	{
+		int destination = packet->m_header.m_connection;
+		packet->m_header.m_connection = connection->m_id;
+		packet->m_header.m_relay = false;
+		packet->m_header.m_relayed = true;
+		RelayedPacket relayed(destination, packet);
+		m_relayed.Add(relayed);
+		return;
+	}
+	connection->Receive(packet, address);
+}
+
+// FUNCTION: FLATOUT 0x004a16f0
+// name: inferred - takes the next message out of the queue, those of the race are left out. A connection that has ended gives one message and is
+// deleted later
+NetworkMessage *NetworkTransport::GetNextMessage(MessageSender *sender)
+{
+	while (m_packets.m_first != m_packets.m_last)
+	{
+		ReceivedPacket &received = m_packets.GetFirst();
+		NetworkMessage *message = received.m_packet->GetNextUnreadMessage();
+		if (message)
+		{
+			sender->m_connection = received.m_connection;
+			sender->m_netId = received.m_netId;
+			if (message->m_type <= 0x71)
+				return message;
+		}
+		else
+		{
+			received.m_packet->Release();
+			m_packets.Pop();
+		}
+	}
+	if (m_unkA694)
+	{
+		int count = m_connections.GetCount();
+		for (int i = 0; i < count; i++)
+		{
+			if (m_connections[i]->m_disconnect)
+			{
+				if (!m_connections[i]->m_unk4194)
+				{
+					sender->m_netId = m_connections[i]->m_netId;
+					sender->m_connection = m_connections[i]->m_id;
+					m_connections[i]->m_unk4194 = true;
+					return &s_disconnectMessage;
+				}
+				if (m_connections[i]->m_raceNode.m_unk490)
+				{
+					NetworkConnection::Destroy(m_connections[i]);
+					m_connections.Remove(&m_connections[i]);
+					i--;
+					count--;
+				}
+			}
+		}
+	}
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004a1910
+// name: inferred - next message of the packets that CollectPackets has put in the queue, NULL at the end
+NetworkMessage *NetworkTransport::GetNextNewMessage(MessageSender *sender)
+{
+	while (m_nextPacket != m_packets.m_last)
+	{
+		ReceivedPacket &received = *m_nextPacket;
+		NetworkMessage *message = received.m_packet->GetNextMessage();
+		if (message)
+		{
+			sender->m_connection = received.m_connection;
+			sender->m_netId = received.m_netId;
+			return message;
+		}
+		++m_nextPacket;
+	}
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004a1e20
+// name: inferred - passes packets on, sends those of the connections and takes the ones that have arrived
+void NetworkTransport::SendPackets()
+{
+	m_packetSocket.m_socket = &m_socket->m_socket;
+	EnterCriticalSection(&m_lock);
+	g_networkClock.Update();
+	int time = g_networkClock.GetTime();
+	int elapsed = time - m_time;
+	m_time = time;
+	AddTime(elapsed);
+	m_sendRates.Update(m_elapsed);
+	while (m_relayed.m_end != m_relayed.m_begin && m_packetSocket.CanSend())
+	{
+		RelayedPacket relayed = m_relayed.m_end[-1];
+		int index = FindConnection(relayed.m_connection);
+		if (index != -1)
+		{
+			sockaddr_in address = m_connections[index]->GetAddress();
+			m_packetSocket.Send(relayed.m_packet, &address);
+		}
+		else
+			relayed.m_packet->Release();
+		m_relayed.RemoveLast();
+	}
+	if (m_connections.GetCount() > 0)
+	{
+		if (s_lastConnection >= (int)m_connections.GetCount())
+			s_lastConnection = 0;
+		int index = s_lastConnection;
+		do
+		{
+			if (!m_packetSocket.CanSend())
+				break;
+			index++;
+			if (index >= (int)m_connections.GetCount())
+				index = 0;
+			NetworkConnection *connection = m_connections[index];
+			NetworkPacket *packet = connection->GetPacketToSend(m_time);
+			if (packet)
+			{
+				if (g_session && g_session->m_voiceManager)
+				{
+					unsigned short size;
+					g_session->m_voiceManager->GetData(&packet->m_data[packet->m_size], &size, connection->m_id);
+					packet->m_voiceSize = size;
+				}
+				sockaddr_in address = connection->GetAddress();
+				m_packetSocket.Send(packet, &address);
+				if (!m_packetSocket.CanSend())
+					break;
+			}
+		} while (index != s_lastConnection);
+		s_lastConnection = index;
+	}
+	LeaveCriticalSection(&m_lock);
+	m_received.Clear();
+	m_packetSocket.Wait(20, m_sendEvent);
+	sockaddr_in address;
+	DWORD size;
+	NetworkPacket *receivedPacket = m_packetSocket.GetReceivedPacket(&address, &size);
+	if (receivedPacket)
+		m_received.Add(ReceivedData(receivedPacket, address, size));
+	for (int numTries = 0; m_packetSocket.CanReceive() && numTries < 20; )
+	{
+		numTries++;
+		NetworkPacket *packet = NetworkPacket::Create();
+		if (!packet)
+			break;
+		if (m_packetSocket.Receive(packet, &address, &size))
+			m_received.Add(ReceivedData(packet, address, size));
+	}
+	EnterCriticalSection(&m_lock);
+	for (unsigned int i = 0; i < m_received.GetCount(); i++)
+	{
+		ReceivedData &received = m_received[i];
+		NetworkPacket *packet = received.m_packet;
+		address = received.m_address;
+		packet->m_size = (unsigned short)received.m_size - (int)sizeof(PacketHeader);
+		if (g_session && g_session->m_voiceManager)
+			g_session->m_voiceManager->PutData(&packet->m_data[packet->m_size], packet->m_voiceSize);
+		g_networkClock.Update();
+		Receive(packet, &address);
+	}
+	LeaveCriticalSection(&m_lock);
+	if (m_packetSocket.m_sentPacket)
+		m_packetSocket.m_sentPacket->Release();
 }

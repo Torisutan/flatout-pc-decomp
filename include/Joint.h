@@ -1,5 +1,6 @@
 // Connections of simulated bodies.
 // File name: inferred (0x4acbb0, 0x4acbe0 and 0x503d20 set up the joints).
+// Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
 #ifndef JOINT_H
 #define JOINT_H
 
@@ -86,6 +87,8 @@ struct JointMotor
 	float m_limitError;		// +0x2C
 };
 
+float GetHingeAngle(const Quaternion &q, const Vector4 &axis);	// 0x004ac860
+
 // VTABLE: FLATOUT 0x0065dc7c
 // name: inferred - joint with an angle between two limits
 class HingeJoint : public Joint
@@ -97,10 +100,12 @@ public:
 	void SetStartRotation();
 
 	int m_unk34[3];			// +0x34
-	int m_unk40[16];		// +0x40
+	int m_unk40[8];			// +0x40
+	Vector4 m_axis;			// +0x60, in the first body
+	int m_unk70[4];			// +0x70
 	Quaternion m_startRotation;	// +0x80, between the two bodies
 	JointMotor m_motor;		// +0x90
-	float m_unkC0;			// +0xC0
+	float m_unkC0;			// +0xC0, the angle, see 0x4acec0
 	int m_unkC4[3];			// +0xC4
 };
 

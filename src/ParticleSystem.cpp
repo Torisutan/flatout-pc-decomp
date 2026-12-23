@@ -626,7 +626,7 @@ void ParticleRenderer::Update(int timeStep)
 void ParticleRenderer::FindVisible(const CameraView *view, const Car *hiddenCar)
 {
 	m_systems.Clear();
-	const Matrix &matrix = view->m_matrix;
+	const Matrix &matrix = view->m_worldMatrix;
 	Matrix inverse;
 	inverse.m[0][0] = matrix.m[0][0];
 	inverse.m[1][0] = matrix.m[0][1];
@@ -691,7 +691,7 @@ void ParticleRenderer::Draw(const CameraView *view, Material *material, float ne
 	if (!m_initialized)
 		Init();
 	FindVisible(view, hiddenCar);
-	const Matrix &matrix = view->m_matrix;
+	const Matrix &matrix = view->m_worldMatrix;
 	g_particleViewPosition.x = matrix.m[3][0];
 	g_particleViewPosition.y = matrix.m[3][1];
 	g_particleViewPosition.z = matrix.m[3][2];
@@ -751,7 +751,7 @@ void ParticleRenderer::DrawStrips(const CameraView *view)
 	DrawParticleStrips(view);
 	g_displayAdapter->EndMaterial();
 	g_displayAdapter->SetState(6, state);
-	g_displayAdapter->SetCameraMatrix(view->m_matrix);
+	g_displayAdapter->SetCameraMatrix(view->m_worldMatrix);
 }
 
 // FUNCTION: FLATOUT 0x00476e20

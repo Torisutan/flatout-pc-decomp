@@ -75,14 +75,8 @@ IngameMenu::IngameMenu(void *unk50)
 	m_boxMaterial = new Material("stuntbox");
 	m_boxMaterial->m_texture = g_textureManager->Load("data/menu/big_box.tga", 1, 4);
 	m_boxMaterial->m_unk14 = 1;
-	m_boxMaterial->m_unk40.x = 1.0f;
-	m_boxMaterial->m_unk40.y = 1.0f;
-	m_boxMaterial->m_unk40.z = 1.0f;
-	m_boxMaterial->m_unk40.w = 1.0f;
-	m_boxMaterial->m_unk20.x = 1.0f;
-	m_boxMaterial->m_unk20.y = 1.0f;
-	m_boxMaterial->m_unk20.z = 1.0f;
-	m_boxMaterial->m_unk20.w = 1.0f;
+	m_boxMaterial->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_boxMaterial->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 	m_boxMaterial->m_flags = 0x42;
 	m_boxMaterial->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
 	m_unk9C = g_palette[4];
@@ -323,14 +317,8 @@ IngameMenu::IngameMenu(void *unk50)
 		m_infoMeterMaterial = new Material("infometer");
 		m_infoMeterMaterial->m_texture = g_textureManager->Load("data/menu/nitro_indicator.tga", 1, 4);
 		m_infoMeterMaterial->m_unk14 = 1;
-		m_infoMeterMaterial->m_unk40.x = 1.0f;
-		m_infoMeterMaterial->m_unk40.y = 1.0f;
-		m_infoMeterMaterial->m_unk40.z = 1.0f;
-		m_infoMeterMaterial->m_unk40.w = 1.0f;
-		m_infoMeterMaterial->m_unk20.x = 1.0f;
-		m_infoMeterMaterial->m_unk20.y = 1.0f;
-		m_infoMeterMaterial->m_unk20.z = 1.0f;
-		m_infoMeterMaterial->m_unk20.w = 1.0f;
+		m_infoMeterMaterial->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+		m_infoMeterMaterial->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
 		m_infoMeterMaterial->m_flags = 0x42;
 		m_infoMeterMaterial->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
 	}
@@ -1022,16 +1010,13 @@ int IngameMenu::UpdateInfo()
 			break;
 		}
 	}
-	int state;
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_START) || g_controllerManager->IsMenuActionPressed(MENUACTION_OK))
 	{
 		g_scoringManager->m_scoring->m_unk18 = 0;
 		m_infoShown = 1;
-		state = INGAMEMENU_START;
+		return INGAMEMENU_START;
 	}
-	else
-		state = INGAMEMENU_INFO;
-	return state;
+	return INGAMEMENU_INFO;
 }
 
 // FUNCTION: FLATOUT 0x0045b150
@@ -2164,8 +2149,7 @@ void IngameMenu::DrawItems(int selected, float x, float y, float spacing)
 	unsigned int red = (unsigned int)(((from >> 16) & 0xFF) * rest + ((to >> 16) & 0xFF) * part);
 	unsigned int green = (unsigned int)(((from >> 8) & 0xFF) * rest + ((to >> 8) & 0xFF) * part);
 	unsigned int blue = (unsigned int)((from & 0xFF) * rest + (to & 0xFF) * part);
-	unsigned int color = ((((red & 0xFF) << 8) | (green & 0xFF)) << 8) | (from & 0xFF000000) | (blue & 0xFF);
-	unsigned int normalColor = g_palette[5];
+	Color color(red, green, blue, from >> 24);
 	for (int i = 0; i < m_numItems; i++)
 	{
 		Font *itemFont = g_fontManager->GetFont("Ingame10");
@@ -2174,7 +2158,7 @@ void IngameMenu::DrawItems(int selected, float x, float y, float spacing)
 		float width = 0.0f;
 		float height = 0.0f;
 		itemFont->GetTextSize(m_items[i], &width, &height, 0);
-		font->m_color.m_value = i == selected ? color : normalColor;
+		font->m_color.m_value = i == selected ? color.m_value : to;
 		font->Draw(x, y, 0, 0, m_items[i]);
 		y = height + y + spacing;
 	}

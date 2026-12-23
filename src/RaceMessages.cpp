@@ -191,8 +191,8 @@ void RaceMessages::Update(int time)
 // name: inferred - takes a node out of the list
 void RaceMessages::RemoveNode(RaceMessageNode *node)
 {
-	RaceMessageNode **position = std::find(m_nodes.m_begin, m_nodes.m_end, node);
-	if (position != m_nodes.m_end)
+	RaceMessageNode **position = m_nodes.Find(node);
+	if (position != m_nodes.GetEnd())
 		m_nodes.Remove(position);
 }
 

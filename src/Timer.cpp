@@ -37,6 +37,7 @@ void Timer::Update()
 		m_frameTime = count - (unsigned int)m_lastCount;
 		m_time += m_frameTime;
 		m_lastCount = count;
+		m_frameSeconds = m_frameTime * 0.001f;
 	}
 	else
 	{
@@ -44,11 +45,11 @@ void Timer::Update()
 		QueryPerformanceCounter((LARGE_INTEGER *)&count);
 		unsigned __int64 ticks = (count - m_lastCount) * 1000 + m_remainder;
 		m_frameTime = (unsigned int)(ticks / s_frequency);
-		m_remainder = ticks % s_frequency;
 		m_time += m_frameTime;
+		m_remainder = ticks % s_frequency;
 		m_lastCount = count;
+		m_frameSeconds = m_frameTime * 0.001f;
 	}
-	m_frameSeconds = m_frameTime * 0.001f;
 }
 
 // FUNCTION: FLATOUT 0x004ef470

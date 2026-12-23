@@ -27,7 +27,7 @@ struct CarDamageMessage : public NetworkMessage
 // INSTANCE: FLATOUT 0x00663308 ??_7?$MemberHandler@VNetworkRace@@@@6B@
 // INSTANCE: FLATOUT 0x00490940 ?Handle@?$MemberHandler@VNetworkRace@@@@UAEXPBUNetworkMessage@@ABUMessageSender@@@Z
 // INSTANCE: FLATOUT 0x00490950 ?IsEqual@?$MemberHandler@VNetworkRace@@@@UBE_NABVMessageHandler@@@Z
-// INSTANCE: FLATOUT 0x00490980 ?GetObject@?$MemberHandler@VNetworkRace@@@@UBEPAXXZ
+// INSTANCE: FLATOUT 0x00490980 ?GetReceiver@?$MemberHandler@VNetworkRace@@@@UBEPAXXZ
 // INSTANCE: FLATOUT 0x00490990 ??$RemoveHandler@VNetworkRace@@@NetworkManager@@QAEXPAVNetworkRace@@P81@AEXPBUNetworkMessage@@ABUMessageSender@@@Z@Z
 class NetworkRace : public Race
 {

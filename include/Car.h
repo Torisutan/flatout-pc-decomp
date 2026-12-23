@@ -10,6 +10,7 @@
 #include "Material.h"
 #include "NodeSwitch.h"
 #include "PackedVector.h"
+#include "ParticleSystem.h"
 #include "Player.h"
 #include "Ragdoll.h"
 #include "SkidMarks.h"
@@ -40,25 +41,42 @@ public:
 	virtual void Process(float time);	// 0x00435ab0
 	virtual void CollectTorque() {}	// 0x0044b5a0
 	void SetNode(ObjectNode *node);	// 0x00434cb0
+	void UpdateNode();				// 0x00434d80
 
 	Vector3 m_unk130;				// +0x130, starts as the position in WheelSuspension
-	char m_pad13C[0xC];				// +0x13C
+	float m_unk13C;					// +0x13C
+	ObjectNode *m_node;				// +0x140, the tire
+	float m_unk144;					// +0x144
 	float m_radius;					// +0x148
 	float m_unk14C;					// +0x14C
 	float m_inverseRadius;			// +0x150
 	float m_mass;					// +0x154
-	char m_pad158[4];				// +0x158
+	float m_unk158;					// +0x158
 	float m_brakeTorque;			// +0x15C, set by 0x41aad0
-	char m_pad160[0x10];			// +0x160
+	float m_unk160;					// +0x160
+	float m_unk164;					// +0x164
+	float m_angle;					// +0x168, 0 to 2 pi
+	char m_pad16C[4];				// +0x16C
 	int m_unk170;					// +0x170, 0x407ff0 and 0x408160 look for an entry where it is set
 	float m_brakeHealth;			// +0x174, 1 is new, half of the torque is left at 0
 	float m_unk178;					// +0x178, 1 is new
-	char m_pad17C[8];				// +0x17C
+	int m_index;					// +0x17C, the lowest bit is the side of the axle
+	int m_unk180;					// +0x180
 	WheelSurface *m_surface;		// +0x184
-	char m_pad188[0x28];			// +0x188
+	Vector3 m_unk188;				// +0x188
+	Vector3 m_unk194;				// +0x194
+	Vector3 m_unk1A0;				// +0x1A0
+	float m_unk1AC;					// +0x1AC
 	float m_unk1B0;					// +0x1B0, 1 / (pi * radius)
 	float m_unk1B4;					// +0x1B4, ten times that
-	char m_pad1B8[0x28];			// +0x1B8
+	float m_unk1B8;					// +0x1B8
+	float m_unk1BC;					// +0x1BC
+	float m_unk1C0;					// +0x1C0
+	float m_unk1C4;					// +0x1C4
+	float m_unk1C8;					// +0x1C8
+	float m_unk1CC;					// +0x1CC
+	float m_unk1D0;					// +0x1D0
+	char m_pad1D4[0xC];				// +0x1D4
 };
 
 // name: inferred - expanded in 0x42ebd0 and 0x42ec60
@@ -128,7 +146,8 @@ struct WheelSuspension
 	float m_restLength;				// +0x18, this one and the next two with the lift of the tire
 	float m_minLength;				// +0x1C
 	float m_maxLength;				// +0x20
-	char m_pad24[8];				// +0x24
+	float m_length;					// +0x24, name: inferred - now
+	float m_springSpeed;			// +0x28
 	float m_bumperStart;			// +0x2C
 	float m_bumperConst;			// +0x30
 	int m_unk34;					// +0x34
@@ -155,6 +174,21 @@ public:
 	Ragdoll *m_ragdoll;				// +0x28C
 };
 
+extern PointerList<CarNodes *> g_carNodes;	// 0x006c0a70, those of the cars in the world
+
+// name: inferred - expanded twice in 0x42db60
+inline void RemoveCarNodes(CarNodes *nodes)
+{
+	for (CarNodes **other = g_carNodes.Begin(); other != g_carNodes.End(); other++)
+	{
+		if (*other == nodes)
+		{
+			g_carNodes.Erase(other);
+			return;
+		}
+	}
+}
+
 // name: inferred - what 0x416b60 repairs, the cases in the order of its table
 enum CarRepair
 {
@@ -177,6 +211,16 @@ struct CarWindow
 	Texture *m_brokenTexture;		// +0x08, 0x416990 puts it into the material
 	bool m_isBroken;				// +0x0C
 	DrawCall *m_part;				// +0x10, part with this material
+};
+
+// name: inferred - why a car is put back on the track, named after the settings "ResetTimeAir" to "ResetTimeIllegal1" that 0x42c280 compares
+enum ResetReason
+{
+	RESETREASON_NONE,
+	RESETREASON_AIR,
+	RESETREASON_JAM,
+	RESETREASON_OUT_OF_TRACK,
+	RESETREASON_ILLEGAL
 };
 
 // name: inferred - what a recorder does, 0x433d70 stores a frame every 100 ms or moves the car along the stored ones
@@ -239,7 +283,6 @@ struct CarDamageData
 	unsigned char m_unk12;			// +0x12, Engine::m_unk128
 };
 
-class DebrisParticleSystem;
 class LoadingScreen;
 struct RagdollMessage;
 struct CarState;
@@ -273,11 +316,13 @@ public:
 	void ReleaseRagdoll(const RagdollMessage *message);	// 0x00415580
 	int BreakWindow(int index, int playSound);	// 0x00416990
 	void AddToWorld(PhysicsWorld *world, ActiveNodes *nodes);		// 0x0042d760, name: inferred - see 0x42c400
-	void RemoveFromWorld(PhysicsWorld *world, ActiveNodes *nodes);	// 0x0042db60
+	void RemoveFromWorld(ActiveNodes *nodes, PhysicsWorld *world);	// 0x0042db60
 	void Unk42c400(bool active);	// 0x0042c400
 	void LoadLights(const char *directory);	// 0x00422e50
 	void UpdateLights();	// 0x004235b0
 	void Unk418120(int a, int timeStep);	// 0x00418120
+	void Unk414580(float strength);	// 0x00414580, the driver leaves the car
+	void Unk41a7a0();	// 0x0041a7a0, finds the ground below the wheels
 	void Unk4150f0(float speed, float angle);	// 0x004150f0, end of a jump in a stunt event, called by 0x448600
 	void Unk419920(PhysicsWorld *world, bool a);	// 0x00419920, called by 0x448f70
 	float Unk416e40() const;	// 0x00416e40
@@ -299,6 +344,7 @@ public:
 	void Unk419780();			// 0x00419780
 	void Unk419810(PhysicsWorld *world);	// 0x00419810
 	void Unk419890();			// 0x00419890
+	void CheckReset(float time);	// 0x0042c280
 	void Unk42ed00();			// 0x0042ed00
 	void Unk42ee60();			// 0x0042ee60
 	void Unk42f100();			// 0x0042f100
@@ -324,7 +370,11 @@ public:
 	char m_pad74[8];				// +0x0074
 	String m_name;					// +0x007C, name: inferred - 0x45b670 prints it in the table of results
 	String m_unk98;					// +0x0098, 0x41d6a0 gives it to the loader of the model 0x424490
-	char m_padB4[0x9C];				// +0x00B4
+	CenterBox m_startBox;			// +0x00B4, 0x416b60 copies it and the next four vectors back when the body is repaired
+	Vector3 m_unkCC[4];				// +0x00CC
+	CenterBox m_box;				// +0x00FC
+	Vector3 m_unk114[4];			// +0x0114
+	char m_pad144[0xC];				// +0x0144
 	RigidBody m_body;				// +0x0150
 	char m_pad330[0x18];			// +0x0330
 	ObjectNode *m_rootNode;			// +0x0348
@@ -334,7 +384,8 @@ public:
 	CarWheel m_wheels[4];			// +0x05D0
 	WheelSuspension m_wheelSuspension[4];	// +0x0D50
 	ObjectNode *m_unkE50;			// +0x0E50, node with the body of the car
-	char m_padE54[0x40];			// +0x0E54
+	ObjectNode *m_unkE54;			// +0x0E54, a second one
+	char m_padE58[0x3C];			// +0x0E58
 	ObjectNode *m_unkE94;			// +0x0E94
 	char m_padE98[0x98];			// +0x0E98
 	NodeSwitch m_tires[4];			// +0x0F30, one for each wheel, see 0x42e9a0
@@ -342,14 +393,16 @@ public:
 	NodeSwitch m_engine;			// +0x1050, see 0x42e850
 	NodeSwitch m_unk1074;			// +0x1074, the same number is chosen as in m_engine
 	NodeSwitch m_unk1098;			// +0x1098
-	Array<DynamicObject *> m_parts;	// +0x10BC, 0x41ed90 looks for one by the name of its node
-	char m_pad10C8[0x10];			// +0x10C8
+	PointerList<DynamicObject *> m_parts;	// +0x10BC, 0x41ed90 looks for one by the name of its node
+	DynamicObject *m_lids[2];		// +0x10C8, name: inferred - 0x429d90 keeps their places in the car
+	char m_pad10D0[8];				// +0x10D0
 	ObjectParts *m_unk10D8;			// +0x10D8, 0x422e50 looks for the part behind a light here
 	int m_unk10DC;					// +0x10DC
 	Array<Dummy *> m_dummies;		// +0x10E0, places in the model of the car
 	Array<Material *> m_materials;	// +0x10EC, 0x41d6a0 looks for the windows here
 	PointerList<Material *> m_skinMaterials;	// +0x10F8, name: inferred - the ones with shader 5, 0x4238a0 gives them the damaged skin
-	char m_pad1104[0x28];			// +0x1104
+	Array<ObjectNode *> m_unk1104;	// +0x1104, more nodes of the car, see 0x42d760
+	char m_pad1110[0x1C];			// +0x1110
 	float m_mass;					// +0x112C, name: inferred - a quarter of it times 9.81 is the weight on a wheel
 	float m_unk1130;				// +0x1130, 0x42c120 uses it in the same way
 	char m_pad1134[0x14];			// +0x1134
@@ -384,20 +437,32 @@ public:
 	char m_pad1C6C[4];				// +0x1C6C
 	bool m_unk1C70;					// +0x1C70, the car is in the world, see 0x42c400
 	bool m_unk1C71;					// +0x1C71
-	char m_pad1C72[0x16];			// +0x1C72
+	ObjectState m_state;		// +0x1C74, all nodes of the car point to it, 0x416b60 gives it to the parts
 	CarNodes *m_nodes;				// +0x1C88
 	CarNodes *m_driverNodes;		// +0x1C8C, only for a local player
 	Material m_shadowMaterial;		// +0x1C90, 0x41e400 gives it "shadow.tga"
 	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
-	char m_pad1D34[8];				// +0x1D34
+	ParticleSystem *m_unk1D34;		// +0x1D34, a WaterParticleSystem
+	ParticleSystem *m_unk1D38;		// +0x1D38, a SurfaceParticleSystem
 	DebrisParticleSystem *m_debris;	// +0x1D3C, name: inferred - see 0x46ca80
-	char m_pad1D40[0xF0];			// +0x1D40
+	DirtParticleSystem m_dirt;		// +0x1D40
+	ExhaustParticleSystem m_exhaustSmoke;	// +0x1DB0
 	ObjectNode *m_unk1E30;			// +0x1E30
-	char m_pad1E34[8];				// +0x1E34
+	int m_unk1E34;					// +0x1E34, 0x414580 sets it when the driver leaves the car, 0x433d70 records at once while it is set
+	int m_unk1E38;					// +0x1E38, goes into the recorded state once like m_unk1E34, the driver is back in the car
 	int m_unk1E3C;					// +0x1E3C, ends the turn of a stunt event, see 0x455a40
-	char m_pad1E40[8];				// +0x1E40
+	int m_unk1E40;					// +0x1E40
+	float m_unk1E44;				// +0x1E44, second argument of 0x4150f0
 	Vector3 m_unk1E48;				// +0x1E48, 0x4562a0 compares its place with the bar of the high jump
-	char m_pad1E54[0x8C];			// +0x1E54
+	char m_pad1E54[0xC];			// +0x1E54
+	unsigned long m_releaseSeed;	// +0x1E60, name: inferred - 0x414580 seeds the random numbers with it, a replay repeats them
+	char m_pad1E64[0xC];			// +0x1E64
+	Matrix m_releaseMatrix;			// +0x1E70, name: inferred - place, speed and strength with which the driver leaves the car, sent to other machines
+	Vector3 m_releasePosition;		// +0x1EB0
+	Vector3 m_releaseSpeed;			// +0x1EBC
+	Vector3 m_releaseAngularSpeed;	// +0x1EC8
+	float m_releaseStrength;		// +0x1ED4, argument of 0x414580
+	char m_pad1ED8[8];				// +0x1ED8
 	Ragdoll m_ragdoll;				// +0x1EE0, the driver
 	ObjectNode *m_unk2740;			// +0x2740
 	char m_pad2744[0x54];			// +0x2744
@@ -405,7 +470,8 @@ public:
 	Vector3 m_exhausts[2];			// +0x279C, places of the exhausts
 	Vector3 m_firePosition;			// +0x27B4, where the engine burns
 	Vector3 m_smokePosition;		// +0x27C0
-	char m_pad27CC[0x22C];			// +0x27CC
+	ObjectNode *m_unk27CC[2];		// +0x27CC
+	char m_pad27D4[0x224];			// +0x27D4
 	SkidMarks m_skidMarks[4];		// +0x29F8, one for each wheel
 	Texture *m_damagedSkin;			// +0x3698, name: string - "skin%i_damaged.tga"
 	Texture *m_damagedLights;		// +0x369C, name: string - "lights_damaged.tga"
@@ -435,7 +501,9 @@ public:
 	char m_pad37A4[0xC];			// +0x37A4
 	bool m_unk37B0;					// +0x37B0, Player::m_unk2CC and m_unk2CD
 	bool m_unk37B1;					// +0x37B1
-	char m_pad37B2[0xA];			// +0x37B2
+	char m_pad37B2[2];				// +0x37B2
+	int m_resetReason;				// +0x37B4, a ResetReason
+	float m_resetTime;				// +0x37B8, for how long it has lasted
 	int m_unk37BC;					// +0x37BC, first argument of 0x418120
 	int m_timeStep;					// +0x37C0, in ms
 	float m_timeStepSeconds;		// +0x37C4

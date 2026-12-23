@@ -912,9 +912,9 @@ static int GetTime(lua_State *L)
 // name: script - registered in table 0x659a80
 static int SetRenderScene(lua_State *L)
 {
-	GUI **gui = CheckObject<GUI>(L, 1);
-	unsigned int render = (unsigned int)luaL_checknumber(L, 2);
-	(*gui)->SetRenderScene(render != 0);
+	GUI *gui = *CheckObject<GUI>(L, 1);
+	bool render = (unsigned int)luaL_checknumber(L, 2) != 0;
+	gui->SetRenderScene(render);
 	return 0;
 }
 
@@ -1151,8 +1151,8 @@ int GetControllerName(lua_State *L)
 // name: script - registered in the table "Input" by 0x461740
 int GetControllerGuid(lua_State *L)
 {
-	int controller = LuaValue(L, 1).ToInt();
-	lua_pushstring(L, GuidToString((const unsigned char *)&g_controllerManager->m_controllers[controller]->m_guid));
+	Controller *controller = g_controllerManager->m_controllers[LuaValue(L, 1).ToInt()];
+	lua_pushstring(L, GuidToString((const unsigned char *)&controller->m_guid));
 	return 1;
 }
 
@@ -1294,8 +1294,9 @@ static int SetControllerLayout(lua_State *L)
 	g_settings.m_controller->m_layout = layout;
 	for (unsigned int i = 0; i < g_controllerManager->m_numControllers; i++)
 	{
-		if (g_controllerManager->m_controllers[i])
-			g_controllerManager->m_controllers[i]->SetLayout(layout);
+		Controller *controller = g_controllerManager->m_controllers[i];
+		if (controller)
+			controller->SetLayout(layout);
 	}
 	return 0;
 }

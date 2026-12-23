@@ -4,6 +4,8 @@
 #define RACE_H
 
 #include "Car.h"
+#include "DynamicObject.h"
+#include "IngameMap.h"
 #include "TrackMap.h"
 #include "LuaTable.h"
 #include "Memory.h"
@@ -40,42 +42,37 @@ struct RaceCheckpoint
 // name: inferred - where a car stands at the start, 0x4688d0 fills eight of them before it reads the file of the track
 struct StartPlace
 {
-	float m_position[4];	// +0x00
-	float m_matrix[4][4];	// +0x10
+	Vector3 m_position;		// +0x00
+	int m_unkC;				// +0x0C
+	Matrix m_matrix;		// +0x10
 };
 
 class TrackObjects;
 
 // name: inferred - the race owns it, incomplete. Its constructor makes it the g_scene
-class RaceTrack
+// VTABLE: FLATOUT 0x0066213c
+// INSTANCE: FLATOUT 0x00469640 ??_GRaceTrack@@UAEPAXI@Z
+class RaceTrack : public Scene
 {
 public:
 	RaceTrack(int a, int b, int c, int d, LoadingScreen *screen);	// 0x004688d0
-	virtual ~RaceTrack();
+	// name: inferred - expanded in the deleting destructor 0x469640
+	virtual ~RaceTrack()
+	{
+		delete m_ingameMap;
+		delete m_map;
+	}
 	void LoadCheckpoints();	// 0x004696a0
 
-	char m_pad4[0x14];						// +0x0004
-	Texture *m_unk18;						// +0x0018, 0x4686f0 gives it to the material of the water
-	void *m_unk1C;							// +0x001C, both are given to the objects of the track
-	void *m_unk20;							// +0x0020
-	char m_pad24[0x18C];					// +0x0024
-	PhysicsWorld *m_world;						// +0x01B0
-	int m_unk1B4;							// +0x01B4
-	char m_pad1B8[0xB4C];					// +0x01B8
-	TrackObjects *m_objects;				// +0x0D04
-	Water *m_water;							// +0x0D08
-	char m_padD0C[0x64];					// +0x0D0C
-	float m_unkD70[4];						// +0x0D70
-	char m_padD80[0x3B8];					// +0x0D80
-	String m_path;							// +0x1138, see 0x402320
-	char m_pad1154[0x14];					// +0x1154
+	int m_level;							// +0x1160, name: inferred - 0x4688d0 passes it to GetLevelStagePath
+	int m_stage;							// +0x1164, name: string - number in "%sdata/stage%d.ini"
 	RaceCheckpoint m_checkpoints[64];		// +0x1168
 	int m_numCheckpoints;					// +0x2068
 	int m_unk206C;							// +0x206C
 	StartPlace m_startPlaces[8];			// +0x2070
 	char m_pad22F0[0x3C0];					// +0x22F0
 	LoadingScreen *m_loadingScreen;			// +0x26B0
-	int m_unk26B4;							// +0x26B4
+	IngameMap *m_ingameMap;					// +0x26B4
 	TrackMap *m_map;						// +0x26B8
 	int m_unk26BC;							// +0x26BC
 };
@@ -211,7 +208,7 @@ public:
 };
 
 extern Race *g_race;	// 0x0068b7c0
-extern float g_unk6C0AA0[4];	// 0x006c0aa0, Race::LoadPlayers copies RaceTrack::m_unkD70
+extern Vector4 g_unk6C0AA0;	// 0x006c0aa0, Race::LoadPlayers copies RaceTrack::m_unkD70
 
 // name: inferred - gives a copy of the viewport of the player, cut to the size of the screen
 int GetScreenArea(const Player *player, RaceViewport *area);	// 0x004519c0
@@ -246,7 +243,7 @@ inline void Race::PlacePlayer(Player *player, int a)
 	}
 	player->UnkC();
 	const StartPlace &place = m_unk1E248->m_startPlaces[player->m_unk32C - 1];
-	car->Unk41ab90((const Vector3 &)place.m_position, (const Matrix &)place.m_matrix);
+	car->Unk41ab90(place.m_position, place.m_matrix);
 	player->m_unk4A0 = 3;
 }
 

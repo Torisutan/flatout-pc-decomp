@@ -6,6 +6,7 @@
 #include "Session.h"
 
 // VTABLE: FLATOUT 0x00663f30
+// INSTANCE: FLATOUT 0x004a5cc0 ??_GGameSpySession@@UAEPAXI@Z
 // name: inferred - made by the script function StartGameSpy 0x4914b0
 class GameSpySession : public Session
 {

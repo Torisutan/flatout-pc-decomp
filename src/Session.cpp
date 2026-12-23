@@ -56,7 +56,7 @@ void Session::DeleteSession()
 SessionInfo UnpackSessionInfo(const PackedSessionInfo &packed)
 {
 	SessionInfo info;
-	info.m_sessionId = packed.m_sessionId;
+	info.m_sessionId = NetworkId(packed.m_sessionId);
 	info.m_netId = packed.m_netId;
 	info.m_sessionName = packed.m_sessionName;
 	info.m_stageNr = packed.m_stageNr;
@@ -90,7 +90,7 @@ SessionInfo UnpackSessionInfo(const PackedSessionInfo &packed)
 PackedSessionInfo PackSessionInfo(const SessionInfo &info)
 {
 	PackedSessionInfo packed;
-	packed.m_sessionId = info.m_sessionId;
+	packed.m_sessionId = info.m_sessionId.m_id;
 	packed.m_netId = info.m_netId;
 	wcscpy(packed.m_sessionName, info.m_sessionName.c_str());
 	packed.m_stageNr = info.m_stageNr;
@@ -511,7 +511,7 @@ void Session::RemovePlayerAt(int index, int connection)
 	if (m_isHost)
 	{
 		PlayerMessage message;
-		message.m_userId = user;
+		message.m_userId = user.m_id;
 		message.m_action = PLAYERMESSAGE_REMOVE;
 		FixedArray<int, 8> excluded;
 		if (connection != -1)
@@ -610,11 +610,11 @@ void Session::OnMessage(const NetworkMessage *message, const MessageSender &send
 		if (message->m_type == 0x68)
 		{
 			const PlayerReadyMessage *ready = (const PlayerReadyMessage *)message;
-			int index = FindPlayer(ready->m_userId);
+			int index = FindPlayer(NetworkId(ready->m_userId));
 			if (index != -1 && m_progress != SESSION_STARTING)
 			{
 				m_players[index]->ChangeReady(ready->m_ready);
-				PlayerReadyAnswerMessage answer(ready->m_userId, ready->m_ready);
+				PlayerReadyAnswerMessage answer(NetworkId(ready->m_userId), ready->m_ready);
 				g_network->Send(sender.m_connection, &answer, 1);
 			}
 		}
@@ -622,7 +622,7 @@ void Session::OnMessage(const NetworkMessage *message, const MessageSender &send
 	else if (message->m_type == 0x69)
 	{
 		const PlayerReadyAnswerMessage *ready = (const PlayerReadyAnswerMessage *)message;
-		int index = FindLocalPlayer(ready->m_userId);
+		int index = FindLocalPlayer(NetworkId(ready->m_userId));
 		if (index != -1)
 			m_localPlayers[index]->ChangeReady(ready->m_ready);
 	}
@@ -917,7 +917,7 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 	unsigned int i;
 	for (int j = 0; j < message->m_numPlayers; j++)
 	{
-		int index = FindPlayer(message->m_players[j]);
+		int index = FindPlayer(NetworkId(message->m_players[j]));
 		if (index != -1)
 		{
 			int connection = g_network->AddClient(message->m_netId, sender.m_netId);
@@ -925,7 +925,7 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 				return;
 			RemovePlayerAt(index, connection);
 		}
-		NetworkId user = message->m_players[j];
+		NetworkId user(message->m_players[j]);
 		SessionPlayer *player = AddPlayer(&user, false, 0);
 		player->SetName(L"Connecting...");
 		if (m_unk140.Find(user) != m_unk140.m_end)
@@ -1017,7 +1017,7 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 	{
 	case PLAYERMESSAGE_ADD:
 		{
-			int index = FindLocalPlayer(message->m_userId);
+			int index = FindLocalPlayer(NetworkId(message->m_userId));
 			if (index != -1)
 			{
 				m_players.Add(m_localPlayers[index]);
@@ -1025,7 +1025,7 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 			}
 			else
 			{
-				NetworkId user = message->m_userId;
+				NetworkId user(message->m_userId);
 				SessionPlayer *player = AddPlayer(&user, false, 0);
 				player->ReadMessage(*message);
 				m_players.Add(player);
@@ -1041,13 +1041,13 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 		}
 		break;
 	case PLAYERMESSAGE_REMOVE:
-		if (FindLocalPlayer(message->m_userId) != -1)
+		if (FindLocalPlayer(NetworkId(message->m_userId)) != -1)
 			g_network->Disconnect();
 		else
 		{
-			int index = FindPlayer(message->m_userId);
+			int index = FindPlayer(NetworkId(message->m_userId));
 			m_players[index]->OnRemove();
-			if (m_voiceManager && FindLocalPlayer(message->m_userId) == -1)
+			if (m_voiceManager && FindLocalPlayer(NetworkId(message->m_userId)) == -1)
 				m_voiceManager->RemovePlayer(m_players[index]->m_voiceManagerPlayer);
 			m_players[index]->Disconnect();
 			if (m_raceStarted)
@@ -1058,8 +1058,8 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 		}
 		break;
 	case PLAYERMESSAGE_UPDATE:
-		if (!IsLocalPlayer(message->m_userId))
-			m_players[FindPlayer(message->m_userId)]->ReadMessage(*message);
+		if (!IsLocalPlayer(NetworkId(message->m_userId)))
+			m_players[FindPlayer(NetworkId(message->m_userId))]->ReadMessage(*message);
 		break;
 	}
 

@@ -18,10 +18,10 @@ class File
 {
 public:
 	File();									// 0x004eef10
-	File(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eef60, the last two are not read
+	File(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eef60, gives the last two to Open, which does not read them
 	~File() { Close(); }
 
-	bool Open(const char *name, int flags);	// 0x004eeff0
+	bool Open(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eeff0
 	void Close();							// 0x004ef110
 	int Read(void *buffer, int size) { return m_stream->Read(buffer, size); }
 	// name: inferred - expanded twice in 0x4237c0

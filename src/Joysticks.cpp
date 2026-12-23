@@ -17,23 +17,21 @@ static BOOL CALLBACK EnumForceAxesCallback(LPCDIDEVICEOBJECTINSTANCE instance, L
 // name: inferred - clears all device data before DirectInput8Create in 0x4fb640
 void Joysticks::Reset()
 {
-	g_numForceAxes[0] = 0;
-	g_numForceAxes[1] = 0;
-	g_foundDevices[0] = NULL;
-	g_foundDevices[1] = NULL;
-	ZeroMemory(g_unk6BF350, sizeof(g_unk6BF350));
-	ZeroMemory(g_unk6BF354, sizeof(g_unk6BF354));
-	ZeroMemory(g_unk6BF358, sizeof(g_unk6BF358));
-	ZeroMemory(g_unk6BF35C, sizeof(g_unk6BF35C));
 	for (int i = 0; i < MAX_JOYSTICKS; i++)
 	{
 		m_devices[i] = NULL;
+		g_foundDevices[i] = NULL;
 		m_unk2680[i] = false;
 		m_autoCenter[i] = false;
 		m_numForceAxes[i] = 0;
+		g_numForceAxes[i] = 0;
 		m_unk2448[i] = false;
+		g_unk6BF35C[i] = false;
 		m_unk244A[i] = false;
+		g_unk6BF358[i] = false;
 		m_unk244C[i] = false;
+		g_unk6BF354[i] = false;
+		g_unk6BF350[i] = false;
 	}
 	ZeroMemory(m_state, sizeof(m_state));
 	ZeroMemory(m_unk2460, sizeof(m_unk2460));

@@ -73,6 +73,9 @@ struct Vector4
 	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
 
+	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
+	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+
 	float x;	// +0x0
 	float y;	// +0x4
 	float z;	// +0x8
@@ -99,13 +102,19 @@ struct Matrix
 		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
 		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
 	}
+	void Reset()	// expanded in 0x465040, the unit matrix too, but the ones are stored after the zeros
+	{
+		m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+		m[1][0] = 0.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][3] = 0.0f;
+		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f;
+		m[0][0] = 1.0f; m[1][1] = 1.0f; m[2][2] = 1.0f; m[3][3] = 1.0f;
+	}
 	void SetPosition(const Vector3 &v)	// expanded in 0x466d30 and 0x467260
 	{
-		m[0][1] = m[0][2] = m[0][3] = 0.0f;
-		m[1][0] = m[1][2] = m[1][3] = 0.0f;
-		m[2][0] = m[2][1] = m[2][3] = 0.0f;
-		m[3][0] = m[3][1] = m[3][2] = 0.0f;
-		m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+		m[3][0] = v.x;
+		m[3][1] = v.y;
+		m[3][2] = v.z;
 	}
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
@@ -134,6 +143,7 @@ struct Matrix
 	void SetRotationY(float angle);
 	void SetFromAxisAngle(const Vector3 &axis, float angle);
 	void SetFromAngles(float x, float y, float z);
+	void SetRotationProduct(const Matrix &a, const Matrix &b);	// 0x00502580
 	void GetRotation(Quaternion &q) const;
 
 	float m[4][4];	// +0x00

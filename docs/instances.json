@@ -1,0 +1,2810 @@
+{
+ "0x00402f00": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBD@Z",
+  "size": 28,
+  "status": "MATCHED"
+ },
+ "0x00402f20": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z",
+  "size": 269,
+  "status": "MATCHED"
+ },
+ "0x00403030": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 246,
+  "status": "MATCHED"
+ },
+ "0x00403130": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 247,
+  "status": "MATCHED"
+ },
+ "0x00403230": {
+  "kind": "library",
+  "name": "?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@II@Z",
+  "size": 113,
+  "status": "MATCHED"
+ },
+ "0x00403350": {
+  "kind": "library",
+  "name": "?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z",
+  "size": 359,
+  "status": "MATCHED"
+ },
+ "0x004034c0": {
+  "kind": "own",
+  "name": "?allocate@?$HeapAllocator@D@@QAEPADI@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x004034f0": {
+  "kind": "library",
+  "name": "?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEX_NI@Z",
+  "size": 82,
+  "status": "MATCHED"
+ },
+ "0x004036a0": {
+  "kind": "library",
+  "name": "?c_str@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEPBDXZ",
+  "size": 14,
+  "status": "MATCHED"
+ },
+ "0x004036b0": {
+  "kind": "library",
+  "name": "??1?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@XZ",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x004036e0": {
+  "kind": "compiler",
+  "name": "??_I@YGXPAXIHP6EX0@Z@Z",
+  "size": 49,
+  "status": "MATCHED"
+ },
+ "0x00403720": {
+  "kind": "compiler",
+  "name": "??_H@YGXPAXIHP6EPAX0@Z@Z",
+  "size": 48,
+  "status": "MATCHED"
+ },
+ "0x00406500": {
+  "kind": "compiler",
+  "name": "??_GAIDriver@@UAEPAXI@Z",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x0040dbe0": {
+  "kind": "library",
+  "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@PBD@Z",
+  "size": 45,
+  "status": "MATCHED"
+ },
+ "0x0040dc30": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBD@Z",
+  "size": 29,
+  "status": "MATCHED"
+ },
+ "0x0040dc50": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z",
+  "size": 224,
+  "status": "MATCHED"
+ },
+ "0x0040dd30": {
+  "kind": "library",
+  "name": "??$?HDU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@ABV10@PBD@Z",
+  "size": 125,
+  "status": "MATCHED"
+ },
+ "0x004111a0": {
+  "kind": "compiler",
+  "name": "??1Song@@QAE@XZ",
+  "size": 110,
+  "status": "MATCHED"
+ },
+ "0x00411470": {
+  "kind": "compiler",
+  "name": "??0Song@@QAE@ABU0@@Z",
+  "size": 101,
+  "status": "MATCHED"
+ },
+ "0x004114e0": {
+  "kind": "own",
+  "name": "?Grow@?$Array@USong@@@@QAEXXZ",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00411550": {
+  "kind": "compiler",
+  "name": "??_GRefCounted@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x00417340": {
+  "kind": "compiler",
+  "name": "??_GHingedObject@@UAEPAXI@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x0041d590": {
+  "kind": "compiler",
+  "name": "??_EModelBuffer@@QAEPAXI@Z",
+  "size": 184,
+  "status": "MATCHED"
+ },
+ "0x0041d650": {
+  "kind": "compiler",
+  "name": "??_GMaterial@@QAEPAXI@Z",
+  "size": 67,
+  "status": "MATCHED"
+ },
+ "0x00420b30": {
+  "kind": "library",
+  "name": "?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEX_NI@Z",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00420b90": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 226,
+  "status": "MATCHED"
+ },
+ "0x00420c80": {
+  "kind": "library",
+  "name": "?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z",
+  "size": 117,
+  "status": "MATCHED"
+ },
+ "0x00420d00": {
+  "kind": "library",
+  "name": "?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEXII@Z",
+  "size": 327,
+  "status": "MATCHED"
+ },
+ "0x00420e90": {
+  "kind": "library",
+  "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@PBD@Z",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x00420ed0": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z",
+  "size": 37,
+  "status": "MATCHED"
+ },
+ "0x00420f00": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z",
+  "size": 234,
+  "status": "MATCHED"
+ },
+ "0x00420ff0": {
+  "kind": "library",
+  "name": "??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ",
+  "size": 38,
+  "status": "MATCHED"
+ },
+ "0x00426c60": {
+  "kind": "library",
+  "name": "??Y?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV01@D@Z",
+  "size": 12,
+  "status": "MATCHED"
+ },
+ "0x00426c70": {
+  "kind": "library",
+  "name": "?size@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEIXZ",
+  "size": 4,
+  "status": "MATCHED"
+ },
+ "0x00426c80": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ID@Z",
+  "size": 216,
+  "status": "MATCHED"
+ },
+ "0x00428d70": {
+  "kind": "own",
+  "name": "??0Contact@@QAE@ABU0@@Z",
+  "size": 93,
+  "status": "MATCHED"
+ },
+ "0x00428dd0": {
+  "kind": "own",
+  "name": "?Grow@?$Array@UContact@@@@QAEXXZ",
+  "size": 85,
+  "status": "MATCHED"
+ },
+ "0x0042c650": {
+  "kind": "compiler",
+  "name": "??_GCarLid@@UAEPAXI@Z",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x004382d0": {
+  "kind": "compiler",
+  "name": "??_GGameApplication@@UAEPAXI@Z",
+  "size": 66,
+  "status": "CANDIDATE"
+ },
+ "0x004394d0": {
+  "kind": "own",
+  "name": "?Grow@?$Array@UConfigEntry@@@@QAEXXZ",
+  "size": 84,
+  "status": "MATCHED"
+ },
+ "0x0043acf0": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBG@Z",
+  "size": 24,
+  "status": "MATCHED"
+ },
+ "0x0043ad10": {
+  "kind": "library",
+  "name": "?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBGI@Z",
+  "size": 280,
+  "status": "MATCHED"
+ },
+ "0x0043ae30": {
+  "kind": "library",
+  "name": "?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 253,
+  "status": "MATCHED"
+ },
+ "0x0043af30": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBGI@Z",
+  "size": 234,
+  "status": "MATCHED"
+ },
+ "0x0043b020": {
+  "kind": "library",
+  "name": "?_Grow@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAE_NI_N@Z",
+  "size": 154,
+  "status": "MATCHED"
+ },
+ "0x0043b0c0": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 277,
+  "status": "MATCHED"
+ },
+ "0x0043b1e0": {
+  "kind": "library",
+  "name": "?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEXII@Z",
+  "size": 364,
+  "status": "MATCHED"
+ },
+ "0x0043b350": {
+  "kind": "own",
+  "name": "?allocate@?$HeapAllocator@G@@QAEPAGI@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x0043b980": {
+  "kind": "library",
+  "name": "?_Tidy@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEX_NI@Z",
+  "size": 89,
+  "status": "MATCHED"
+ },
+ "0x0043b9e0": {
+  "kind": "library",
+  "name": "??1?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@XZ",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x0043ba40": {
+  "kind": "compiler",
+  "name": "??_GEquipment@@UAEPAXI@Z",
+  "size": 68,
+  "status": "MATCHED"
+ },
+ "0x0043ce60": {
+  "kind": "own",
+  "name": "?Add@PointerArray@@QAEXPAX@Z",
+  "size": 35,
+  "status": "MATCHED"
+ },
+ "0x0043cfa0": {
+  "kind": "compiler",
+  "name": "??0GUI@@QAE@XZ",
+  "size": 138,
+  "status": "CANDIDATE"
+ },
+ "0x0043d030": {
+  "kind": "compiler",
+  "name": "??1GUI@@QAE@XZ",
+  "size": 202,
+  "status": "MATCHED"
+ },
+ "0x0043d130": {
+  "kind": "compiler",
+  "name": "??0SessionInfo@@QAE@ABU0@@Z",
+  "size": 278,
+  "status": "MATCHED"
+ },
+ "0x00443c70": {
+  "kind": "library",
+  "name": "??$?8DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z",
+  "size": 34,
+  "status": "MATCHED"
+ },
+ "0x00443ca0": {
+  "kind": "library",
+  "name": "?compare@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEHIIPBDI@Z",
+  "size": 111,
+  "status": "MATCHED"
+ },
+ "0x00447750": {
+  "kind": "compiler",
+  "name": "??_GPlayer@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0044a6b0": {
+  "kind": "own",
+  "name": "?Lock@CarMessageBuffer@@UAEPAUCarMessage@@XZ",
+  "size": 18,
+  "status": "MATCHED"
+ },
+ "0x0044a990": {
+  "kind": "compiler",
+  "name": "??_GRace@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x00453c60": {
+  "kind": "compiler",
+  "name": "??_GDriverResult@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x00453d30": {
+  "kind": "compiler",
+  "name": "??_GScoring@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004545a0": {
+  "kind": "compiler",
+  "name": "??_GLocalScoring@@UAEPAXI@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x004565c0": {
+  "kind": "compiler",
+  "name": "??0EventInfo@@QAE@ABU0@@Z",
+  "size": 290,
+  "status": "DIFF"
+ },
+ "0x004574e0": {
+  "kind": "compiler",
+  "name": "??_GLocalRace@@UAEPAXI@Z",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x00464ea0": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VGUI@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x00464f60": {
+  "kind": "library",
+  "name": "??$?9DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z",
+  "size": 35,
+  "status": "MATCHED"
+ },
+ "0x00467a00": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VMenuScene@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x00467ac0": {
+  "kind": "own",
+  "name": "?SetNumPoints@?$Spline@UVector3@@@@QAEXH@Z",
+  "size": 98,
+  "status": "MATCHED"
+ },
+ "0x00467b30": {
+  "kind": "own",
+  "name": "?GetPoint@?$Spline@UVector3@@@@QAE?AUVector3@@M@Z",
+  "size": 630,
+  "status": "DIFF"
+ },
+ "0x00467db0": {
+  "kind": "own",
+  "name": "?SetPosition@?$Spline@UVector3@@@@QAEMM@Z",
+  "size": 105,
+  "status": "CANDIDATE"
+ },
+ "0x00467e20": {
+  "kind": "own",
+  "name": "?GetSegment@?$Spline@UVector3@@@@QAEHM@Z",
+  "size": 106,
+  "status": "MATCHED"
+ },
+ "0x00467e90": {
+  "kind": "own",
+  "name": "?GetSegmentStart@?$Spline@UVector3@@@@QAEMI@Z",
+  "size": 84,
+  "status": "MATCHED"
+ },
+ "0x00467ef0": {
+  "kind": "own",
+  "name": "?SetSegment@?$Spline@UVector3@@@@QAEXH@Z",
+  "size": 222,
+  "status": "DIFF"
+ },
+ "0x00469640": {
+  "kind": "compiler",
+  "name": "??_GRaceTrack@@UAEPAXI@Z",
+  "size": 83,
+  "status": "DIFF"
+ },
+ "0x00469bb0": {
+  "kind": "compiler",
+  "name": "??_GDebrisParticleSystem@@UAEPAXI@Z",
+  "size": 59,
+  "status": "DIFF"
+ },
+ "0x0046dab0": {
+  "kind": "compiler",
+  "name": "??_GDirtParticleSystem@@UAEPAXI@Z",
+  "size": 50,
+  "status": "DIFF"
+ },
+ "0x0046ec30": {
+  "kind": "compiler",
+  "name": "??_GWaterParticleSystem@@UAEPAXI@Z",
+  "size": 50,
+  "status": "DIFF"
+ },
+ "0x00471130": {
+  "kind": "compiler",
+  "name": "??_GExhaustParticleSystem@@UAEPAXI@Z",
+  "size": 59,
+  "status": "DIFF"
+ },
+ "0x00477910": {
+  "kind": "compiler",
+  "name": "??_GParticleSystem@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x00477a50": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@PBGI@Z",
+  "size": 220,
+  "status": "MATCHED"
+ },
+ "0x00477b30": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 263,
+  "status": "MATCHED"
+ },
+ "0x00477c40": {
+  "kind": "library",
+  "name": "?erase@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@II@Z",
+  "size": 120,
+  "status": "MATCHED"
+ },
+ "0x00477cc0": {
+  "kind": "library",
+  "name": "?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@IAEXII@Z",
+  "size": 335,
+  "status": "MATCHED"
+ },
+ "0x00477e80": {
+  "kind": "compiler",
+  "name": "??1IngameMap@@QAE@XZ",
+  "size": 99,
+  "status": "MATCHED"
+ },
+ "0x00479200": {
+  "kind": "compiler",
+  "name": "??_GSurfaceParticleSystem@@UAEPAXI@Z",
+  "size": 50,
+  "status": "DIFF"
+ },
+ "0x0047ee10": {
+  "kind": "compiler",
+  "name": "??_GCameraObject@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x0047eeb0": {
+  "kind": "compiler",
+  "name": "??_GCamera@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047f280": {
+  "kind": "compiler",
+  "name": "??_GCameraKey@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x0047f2a0": {
+  "kind": "compiler",
+  "name": "??_GCameraPosition@@UAEPAXI@Z",
+  "size": 67,
+  "status": "MATCHED"
+ },
+ "0x0047f2f0": {
+  "kind": "compiler",
+  "name": "??_GCameraTarget@@UAEPAXI@Z",
+  "size": 67,
+  "status": "MATCHED"
+ },
+ "0x0047f340": {
+  "kind": "compiler",
+  "name": "??_GCameraZoom@@UAEPAXI@Z",
+  "size": 67,
+  "status": "MATCHED"
+ },
+ "0x0047f400": {
+  "kind": "compiler",
+  "name": "??_GCameraAnimation1@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x0047f520": {
+  "kind": "compiler",
+  "name": "??_GCameraAnimation3@@UAEPAXI@Z",
+  "size": 119,
+  "status": "MATCHED"
+ },
+ "0x0047f700": {
+  "kind": "compiler",
+  "name": "??_GCameraPosition1@@UAEPAXI@Z",
+  "size": 98,
+  "status": "MATCHED"
+ },
+ "0x0047f820": {
+  "kind": "compiler",
+  "name": "??_GCameraPosition2@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047f860": {
+  "kind": "compiler",
+  "name": "??1CameraPosition2@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x0047f950": {
+  "kind": "compiler",
+  "name": "??_GCameraPosition3@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047f990": {
+  "kind": "compiler",
+  "name": "??1CameraPosition3@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x0047fb00": {
+  "kind": "compiler",
+  "name": "??_GCameraPosition4@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047fb40": {
+  "kind": "compiler",
+  "name": "??1CameraPosition4@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x0047fc50": {
+  "kind": "compiler",
+  "name": "??_GCameraTarget1@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047fc90": {
+  "kind": "compiler",
+  "name": "??1CameraTarget1@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x0047fdf0": {
+  "kind": "compiler",
+  "name": "??_GCameraTarget2@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047fe30": {
+  "kind": "compiler",
+  "name": "??1CameraTarget2@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x0047ff90": {
+  "kind": "compiler",
+  "name": "??_GCameraZoom1@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0047ffd0": {
+  "kind": "compiler",
+  "name": "??1CameraZoom1@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x00480140": {
+  "kind": "compiler",
+  "name": "??_GCameraZoom2@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x00480180": {
+  "kind": "compiler",
+  "name": "??1CameraZoom2@@UAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x00480230": {
+  "kind": "compiler",
+  "name": "??_GCameraArea@@UAEPAXI@Z",
+  "size": 72,
+  "status": "DIFF"
+ },
+ "0x00480480": {
+  "kind": "compiler",
+  "name": "??_GCameraAnimation2@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x004804c0": {
+  "kind": "compiler",
+  "name": "??1CameraAnimation2@@UAE@XZ",
+  "size": 112,
+  "status": "MATCHED"
+ },
+ "0x00482b80": {
+  "kind": "own",
+  "name": "?SetNumPoints@?$Spline@UVector2@@@@QAEXH@Z",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00482be0": {
+  "kind": "own",
+  "name": "?SetNumTangents@?$Spline@UVector2@@@@QAEXH@Z",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x00482c40": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UAnimationFrame3@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482ca0": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UAnimationFrame2@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482d00": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UPositionFrame2@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482d60": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UPositionFrame3@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482dc0": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UPositionFrame4@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482e20": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UTargetFrame1@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482e80": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UTargetFrame2@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482ee0": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UZoomFrame1@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x00482f40": {
+  "kind": "compiler",
+  "name": "??_G?$SharedArray@UZoomFrame2@@@@UAEPAXI@Z",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x004832c0": {
+  "kind": "own",
+  "name": "?GetPosition@?$Spline@UVector3@@@@QAEMIM@Z",
+  "size": 86,
+  "status": "DIFF"
+ },
+ "0x00483320": {
+  "kind": "own",
+  "name": "?GetLength@?$Spline@UVector3@@@@QAEMMH@Z",
+  "size": 2081,
+  "status": "DIFF"
+ },
+ "0x00483b50": {
+  "kind": "own",
+  "name": "?FindLength@?$Spline@UVector3@@@@QAEMMH@Z",
+  "size": 1749,
+  "status": "DIFF"
+ },
+ "0x00484730": {
+  "kind": "compiler",
+  "name": "??_GViewSelection@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x00484760": {
+  "kind": "compiler",
+  "name": "??_GCameraSelection@@UAEPAXI@Z",
+  "size": 50,
+  "status": "MATCHED"
+ },
+ "0x004848e0": {
+  "kind": "own",
+  "name": "??0CameraAnimation3@@QAE@XZ",
+  "size": 87,
+  "status": "MATCHED"
+ },
+ "0x00484940": {
+  "kind": "own",
+  "name": "??0CameraPosition1@@QAE@XZ",
+  "size": 108,
+  "status": "MATCHED"
+ },
+ "0x004849b0": {
+  "kind": "compiler",
+  "name": "??0CameraPosition2@@QAE@XZ",
+  "size": 94,
+  "status": "MATCHED"
+ },
+ "0x00484a10": {
+  "kind": "compiler",
+  "name": "??0CameraPosition3@@QAE@XZ",
+  "size": 94,
+  "status": "MATCHED"
+ },
+ "0x00484a70": {
+  "kind": "compiler",
+  "name": "??0CameraPosition4@@QAE@XZ",
+  "size": 94,
+  "status": "MATCHED"
+ },
+ "0x00484ad0": {
+  "kind": "compiler",
+  "name": "??0CameraTarget1@@QAE@XZ",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00484b30": {
+  "kind": "compiler",
+  "name": "??0CameraTarget2@@QAE@XZ",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00484b90": {
+  "kind": "compiler",
+  "name": "??0CameraZoom1@@QAE@XZ",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00484bf0": {
+  "kind": "compiler",
+  "name": "??0CameraZoom2@@QAE@XZ",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00484d20": {
+  "kind": "compiler",
+  "name": "??_GCameraTracker2@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x00486800": {
+  "kind": "own",
+  "name": "?UpdateLengths@?$Spline@UVector3@@@@QAEXH@Z",
+  "size": 1520,
+  "status": "DIFF"
+ },
+ "0x00486df0": {
+  "kind": "own",
+  "name": "?Clone@CameraTracker3@@UAEPAVCameraTracker@@XZ",
+  "size": 75,
+  "status": "MATCHED"
+ },
+ "0x00486e50": {
+  "kind": "compiler",
+  "name": "??_GCameraTracker3@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x00487110": {
+  "kind": "compiler",
+  "name": "??_GRaceScreens@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004875a0": {
+  "kind": "own",
+  "name": "??2CameraObject@@SAPAXI@Z",
+  "size": 54,
+  "status": "MATCHED"
+ },
+ "0x00488f00": {
+  "kind": "compiler",
+  "name": "??_GTrackCameraSelection@@UAEPAXI@Z",
+  "size": 63,
+  "status": "MATCHED"
+ },
+ "0x0048b590": {
+  "kind": "own",
+  "name": "??0?$RunningAverage@$0CI@@@QAE@XZ",
+  "size": 84,
+  "status": "DIFF"
+ },
+ "0x0048b5f0": {
+  "kind": "own",
+  "name": "?Add@?$RunningAverage@$0CI@@@QAEXG@Z",
+  "size": 121,
+  "status": "MATCHED"
+ },
+ "0x0048b670": {
+  "kind": "own",
+  "name": "??0?$RunningAverage@$04@@QAE@XZ",
+  "size": 84,
+  "status": "DIFF"
+ },
+ "0x0048b6d0": {
+  "kind": "own",
+  "name": "?Add@?$RunningAverage@$04@@QAEXG@Z",
+  "size": 121,
+  "status": "MATCHED"
+ },
+ "0x0048b750": {
+  "kind": "own",
+  "name": "??0?$RunningAverage@$09@@QAE@XZ",
+  "size": 84,
+  "status": "DIFF"
+ },
+ "0x0048b7b0": {
+  "kind": "own",
+  "name": "?Add@?$RunningAverage@$09@@QAEXG@Z",
+  "size": 121,
+  "status": "MATCHED"
+ },
+ "0x0048b830": {
+  "kind": "own",
+  "name": "??0?$RunningAverage@$0BE@@@QAE@XZ",
+  "size": 84,
+  "status": "DIFF"
+ },
+ "0x0048b890": {
+  "kind": "own",
+  "name": "?Add@?$RunningAverage@$0BE@@@QAEXG@Z",
+  "size": 121,
+  "status": "MATCHED"
+ },
+ "0x0048bb30": {
+  "kind": "library",
+  "name": "??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_K@Z",
+  "size": 406,
+  "status": "CANDIDATE"
+ },
+ "0x0048bcd0": {
+  "kind": "library",
+  "name": "?overflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAEHH@Z",
+  "size": 489,
+  "status": "MATCHED"
+ },
+ "0x0048bec0": {
+  "kind": "library",
+  "name": "?pbackfail@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAEHH@Z",
+  "size": 89,
+  "status": "MATCHED"
+ },
+ "0x0048bf20": {
+  "kind": "library",
+  "name": "?underflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAEHXZ",
+  "size": 85,
+  "status": "MATCHED"
+ },
+ "0x0048bf80": {
+  "kind": "library",
+  "name": "?seekoff@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
+  "size": 376,
+  "status": "CANDIDATE"
+ },
+ "0x0048c100": {
+  "kind": "library",
+  "name": "?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
+  "size": 217,
+  "status": "CANDIDATE"
+ },
+ "0x0048c280": {
+  "kind": "compiler",
+  "name": "??_G?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
+  "size": 43,
+  "status": "CANDIDATE"
+ },
+ "0x0048c2b0": {
+  "kind": "compiler",
+  "name": "??_G?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
+  "size": 94,
+  "status": "CANDIDATE"
+ },
+ "0x0048c3a0": {
+  "kind": "library",
+  "name": "?_Tidy@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXXZ",
+  "size": 123,
+  "status": "MATCHED"
+ },
+ "0x0048c420": {
+  "kind": "library",
+  "name": "?get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_K@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x0048c450": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_N@Z",
+  "size": 677,
+  "status": "CANDIDATE"
+ },
+ "0x0048c700": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAG@Z",
+  "size": 327,
+  "status": "CANDIDATE"
+ },
+ "0x0048c850": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAI@Z",
+  "size": 323,
+  "status": "CANDIDATE"
+ },
+ "0x0048c9a0": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAJ@Z",
+  "size": 297,
+  "status": "CANDIDATE"
+ },
+ "0x0048cad0": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAK@Z",
+  "size": 297,
+  "status": "CANDIDATE"
+ },
+ "0x0048cc00": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_J@Z",
+  "size": 304,
+  "status": "CANDIDATE"
+ },
+ "0x0048cd30": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_K@Z",
+  "size": 304,
+  "status": "CANDIDATE"
+ },
+ "0x0048ce60": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAM@Z",
+  "size": 320,
+  "status": "CANDIDATE"
+ },
+ "0x0048cfa0": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAN@Z",
+  "size": 323,
+  "status": "CANDIDATE"
+ },
+ "0x0048d0f0": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAO@Z",
+  "size": 323,
+  "status": "CANDIDATE"
+ },
+ "0x0048d240": {
+  "kind": "library",
+  "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAPAX@Z",
+  "size": 312,
+  "status": "CANDIDATE"
+ },
+ "0x0048d380": {
+  "kind": "library",
+  "name": "?_Init@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXPBDIH@Z",
+  "size": 187,
+  "status": "MATCHED"
+ },
+ "0x0048d440": {
+  "kind": "library",
+  "name": "?_Getifld@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABAHPADAAV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@1HABVlocale@2@@Z",
+  "size": 1287,
+  "status": "CANDIDATE"
+ },
+ "0x0048d950": {
+  "kind": "library",
+  "name": "?_Getffld@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABAHPADAAV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@1ABVlocale@2@@Z",
+  "size": 3909,
+  "status": "CANDIDATE"
+ },
+ "0x0048e8a0": {
+  "kind": "library",
+  "name": "?do_grouping@?$numpunct@D@std@@MBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x0048e8e0": {
+  "kind": "library",
+  "name": "?do_falsename@?$numpunct@D@std@@MBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x0048e920": {
+  "kind": "library",
+  "name": "?do_truename@?$numpunct@D@std@@MBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x0048e960": {
+  "kind": "compiler",
+  "name": "??_G?$numpunct@D@std@@MAEPAXI@Z",
+  "size": 68,
+  "status": "MATCHED"
+ },
+ "0x0048e9b0": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ID@Z",
+  "size": 200,
+  "status": "MATCHED"
+ },
+ "0x0048ea80": {
+  "kind": "library",
+  "name": "?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ID@Z",
+  "size": 176,
+  "status": "MATCHED"
+ },
+ "0x0048eb30": {
+  "kind": "library",
+  "name": "?widen@?$basic_ios@DU?$char_traits@D@std@@@std@@QBEDD@Z",
+  "size": 146,
+  "status": "CANDIDATE"
+ },
+ "0x0048ebd0": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z",
+  "size": 230,
+  "status": "MATCHED"
+ },
+ "0x0048ecc0": {
+  "kind": "library",
+  "name": "?_Inc@?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@AAEXXZ",
+  "size": 78,
+  "status": "MATCHED"
+ },
+ "0x0048ed10": {
+  "kind": "library",
+  "name": "?_Peek@?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@AAEDXZ",
+  "size": 70,
+  "status": "MATCHED"
+ },
+ "0x0048ed60": {
+  "kind": "library",
+  "name": "??$use_facet@V?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@YAABV?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0048ee20": {
+  "kind": "library",
+  "name": "??$use_facet@V?$numpunct@D@std@@@std@@YAABV?$numpunct@D@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0048eee0": {
+  "kind": "library",
+  "name": "??$_Getloctxt@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@YAHAAV?$istreambuf_iterator@DU?$char_traits@D@std@@@0@0IPBD@Z",
+  "size": 894,
+  "status": "MATCHED"
+ },
+ "0x0048f260": {
+  "kind": "library",
+  "name": "??$?9DU?$char_traits@D@std@@@std@@YA_NABV?$istreambuf_iterator@DU?$char_traits@D@std@@@0@0@Z",
+  "size": 72,
+  "status": "MATCHED"
+ },
+ "0x0048f2b0": {
+  "kind": "library",
+  "name": "??0?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QAE@I@Z",
+  "size": 51,
+  "status": "CANDIDATE"
+ },
+ "0x0048f2f0": {
+  "kind": "library",
+  "name": "??0?$numpunct@D@std@@QAE@I@Z",
+  "size": 46,
+  "status": "CANDIDATE"
+ },
+ "0x0048f320": {
+  "kind": "library",
+  "name": "?_Init@?$numpunct@D@std@@IAEXABV_Locinfo@2@@Z",
+  "size": 213,
+  "status": "CANDIDATE"
+ },
+ "0x0048f400": {
+  "kind": "library",
+  "name": "??$_Maklocstr@D@std@@YAPADPBDPADABU_Cvtvec@@@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x0048f440": {
+  "kind": "library",
+  "name": "?setbuf@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEPAV12@PADH@Z",
+  "size": 5,
+  "status": "MATCHED"
+ },
+ "0x0048f450": {
+  "kind": "library",
+  "name": "?xsputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEHPBDH@Z",
+  "size": 162,
+  "status": "MATCHED"
+ },
+ "0x0048f500": {
+  "kind": "library",
+  "name": "?xsgetn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEHPADH@Z",
+  "size": 158,
+  "status": "MATCHED"
+ },
+ "0x0048f5a0": {
+  "kind": "library",
+  "name": "?uflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEHXZ",
+  "size": 40,
+  "status": "MATCHED"
+ },
+ "0x0048f5d0": {
+  "kind": "compiler",
+  "name": "??_Gfacet@locale@std@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x0048f5f0": {
+  "kind": "library",
+  "name": "?_Incref@facet@locale@std@@QAEXXZ",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x0048f620": {
+  "kind": "library",
+  "name": "?sgetc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHXZ",
+  "size": 33,
+  "status": "MATCHED"
+ },
+ "0x0048f650": {
+  "kind": "library",
+  "name": "??$use_facet@V?$ctype@D@std@@@std@@YAABV?$ctype@D@0@ABVlocale@0@@Z",
+  "size": 208,
+  "status": "CANDIDATE"
+ },
+ "0x0048f720": {
+  "kind": "library",
+  "name": "?_Getcat@?$ctype@D@std@@SAIPAPBVfacet@locale@2@@Z",
+  "size": 138,
+  "status": "MATCHED"
+ },
+ "0x0048f7b0": {
+  "kind": "compiler",
+  "name": "??_G?$ctype@D@std@@MAEPAXI@Z",
+  "size": 64,
+  "status": "MATCHED"
+ },
+ "0x0048f7f0": {
+  "kind": "library",
+  "name": "?do_tolower@?$ctype@D@std@@MBEPBDPADPBD@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x0048f820": {
+  "kind": "library",
+  "name": "?do_tolower@?$ctype@D@std@@MBEDD@Z",
+  "size": 21,
+  "status": "MATCHED"
+ },
+ "0x0048f840": {
+  "kind": "library",
+  "name": "?do_toupper@?$ctype@D@std@@MBEPBDPADPBD@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x0048f870": {
+  "kind": "library",
+  "name": "?do_toupper@?$ctype@D@std@@MBEDD@Z",
+  "size": 21,
+  "status": "MATCHED"
+ },
+ "0x0048f890": {
+  "kind": "library",
+  "name": "?do_widen@?$ctype@D@std@@MBEPBDPBD0PAD@Z",
+  "size": 37,
+  "status": "MATCHED"
+ },
+ "0x0048f8c0": {
+  "kind": "library",
+  "name": "?do_widen@?$ctype@D@std@@MBEDD@Z",
+  "size": 7,
+  "status": "MATCHED"
+ },
+ "0x0048f8d0": {
+  "kind": "library",
+  "name": "?do_narrow@?$ctype@D@std@@MBEPBDPBD0DPAD@Z",
+  "size": 37,
+  "status": "MATCHED"
+ },
+ "0x0048f900": {
+  "kind": "library",
+  "name": "?do_narrow@?$ctype@D@std@@MBEDDD@Z",
+  "size": 7,
+  "status": "MATCHED"
+ },
+ "0x0048f910": {
+  "kind": "compiler",
+  "name": "??_G?$basic_streambuf@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
+  "size": 30,
+  "status": "CANDIDATE"
+ },
+ "0x0048f930": {
+  "kind": "library",
+  "name": "?overflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEHH@Z",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x0048f940": {
+  "kind": "library",
+  "name": "?underflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAEHXZ",
+  "size": 4,
+  "status": "MATCHED"
+ },
+ "0x0048f950": {
+  "kind": "library",
+  "name": "?seekoff@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
+  "size": 42,
+  "status": "CANDIDATE"
+ },
+ "0x0048f990": {
+  "kind": "compiler",
+  "name": "??_G?$basic_istream@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x0048f9d0": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ios@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x0048fa00": {
+  "kind": "compiler",
+  "name": "??_Gios_base@std@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0048fa20": {
+  "kind": "library",
+  "name": "??1?$basic_streambuf@DU?$char_traits@D@std@@@std@@UAE@XZ",
+  "size": 104,
+  "status": "CANDIDATE"
+ },
+ "0x0048fa90": {
+  "kind": "library",
+  "name": "?_Ipfx@?$basic_istream@DU?$char_traits@D@std@@@std@@QAE_N_N@Z",
+  "size": 347,
+  "status": "CANDIDATE"
+ },
+ "0x0048fbf0": {
+  "kind": "library",
+  "name": "?snextc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHXZ",
+  "size": 92,
+  "status": "MATCHED"
+ },
+ "0x0048fc50": {
+  "kind": "library",
+  "name": "?setstate@?$basic_ios@DU?$char_traits@D@std@@@std@@QAEXH_N@Z",
+  "size": 33,
+  "status": "MATCHED"
+ },
+ "0x0048fc80": {
+  "kind": "library",
+  "name": "??1locale@std@@QAE@XZ",
+  "size": 68,
+  "status": "MATCHED"
+ },
+ "0x0048fcd0": {
+  "kind": "library",
+  "name": "?_Decref@facet@locale@std@@QAEPAV123@XZ",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0048fd10": {
+  "kind": "library",
+  "name": "?getloc@ios_base@std@@QBE?AVlocale@2@XZ",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x0048fda0": {
+  "kind": "compiler",
+  "name": "??_GNetworkRace@@UAEPAXI@Z",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00490940": {
+  "kind": "own",
+  "name": "?Handle@?$MemberHandler@VNetworkRace@@@@UAEXPBUNetworkMessage@@ABUMessageSender@@@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00490950": {
+  "kind": "own",
+  "name": "?IsEqual@?$MemberHandler@VNetworkRace@@@@UBE_NABVMessageHandler@@@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x00490980": {
+  "kind": "own",
+  "name": "?GetReceiver@?$MemberHandler@VNetworkRace@@@@UBEPAXXZ",
+  "size": 4,
+  "status": "MATCHED"
+ },
+ "0x00490990": {
+  "kind": "own",
+  "name": "??$RemoveHandler@VNetworkRace@@@NetworkManager@@QAEXPAVNetworkRace@@P81@AEXPBUNetworkMessage@@ABUMessageSender@@@Z@Z",
+  "size": 124,
+  "status": "MATCHED"
+ },
+ "0x00491670": {
+  "kind": "own",
+  "name": "??$RegisterMetaTable@UNetId@@@@YAXABVLuaState@@PBD@Z",
+  "size": 112,
+  "status": "MATCHED"
+ },
+ "0x004916e0": {
+  "kind": "own",
+  "name": "??$RegisterMetaTable@VNetworkId@@@@YAXABVLuaState@@PBD@Z",
+  "size": 112,
+  "status": "CANDIDATE"
+ },
+ "0x00491810": {
+  "kind": "own",
+  "name": "??$IsEqual@UNetId@@@@YAHPAUlua_State@@@Z",
+  "size": 88,
+  "status": "MATCHED"
+ },
+ "0x00491870": {
+  "kind": "own",
+  "name": "??$IsEqual@VNetworkId@@@@YAHPAUlua_State@@@Z",
+  "size": 70,
+  "status": "DIFF"
+ },
+ "0x00491990": {
+  "kind": "compiler",
+  "name": "??_GNetworkPlayer@@UAEPAXI@Z",
+  "size": 47,
+  "status": "DIFF"
+ },
+ "0x00492250": {
+  "kind": "compiler",
+  "name": "??_GNetworkRaceResult@@UAEPAXI@Z",
+  "size": 38,
+  "status": "MATCHED"
+ },
+ "0x00492600": {
+  "kind": "compiler",
+  "name": "??_GNetworkRaceScoring@@UAEPAXI@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x00493510": {
+  "kind": "compiler",
+  "name": "??_GNetworkDerbyScoring@@UAEPAXI@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x00493fc0": {
+  "kind": "compiler",
+  "name": "??_GNetworkDoubleSmashScoring@@UAEPAXI@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x00494730": {
+  "kind": "compiler",
+  "name": "??_GNetworkClock@@UAEPAXI@Z",
+  "size": 66,
+  "status": "MATCHED"
+ },
+ "0x004988c0": {
+  "kind": "compiler",
+  "name": "??4SessionInfo@@QAEAAU0@ABU0@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x0049a240": {
+  "kind": "own",
+  "name": "?Handle@?$MemberHandler@VSession@@@@UAEXPBUNetworkMessage@@ABUMessageSender@@@Z",
+  "size": 11,
+  "status": "MATCHED"
+ },
+ "0x0049a250": {
+  "kind": "own",
+  "name": "?IsEqual@?$MemberHandler@VSession@@@@UBE_NABVMessageHandler@@@Z",
+  "size": 54,
+  "status": "MATCHED"
+ },
+ "0x0049a290": {
+  "kind": "own",
+  "name": "?GetReceiver@?$MemberHandler@VSession@@@@UBEPAXXZ",
+  "size": 4,
+  "status": "MATCHED"
+ },
+ "0x0049a2a0": {
+  "kind": "own",
+  "name": "??$RemoveHandler@VSession@@@NetworkManager@@QAEXPAVSession@@P81@AEXPBUNetworkMessage@@ABUMessageSender@@@Z@Z",
+  "size": 140,
+  "status": "MATCHED"
+ },
+ "0x0049a330": {
+  "kind": "library",
+  "name": "??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_J@Z",
+  "size": 438,
+  "status": "CANDIDATE"
+ },
+ "0x0049a4f0": {
+  "kind": "library",
+  "name": "??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@PAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z",
+  "size": 142,
+  "status": "DIFF"
+ },
+ "0x0049a580": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
+  "size": 94,
+  "status": "CANDIDATE"
+ },
+ "0x0049a650": {
+  "kind": "library",
+  "name": "?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@2@XZ",
+  "size": 213,
+  "status": "MATCHED"
+ },
+ "0x0049a760": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_N@Z",
+  "size": 475,
+  "status": "CANDIDATE"
+ },
+ "0x0049a940": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DJ@Z",
+  "size": 92,
+  "status": "CANDIDATE"
+ },
+ "0x0049a9a0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DK@Z",
+  "size": 92,
+  "status": "CANDIDATE"
+ },
+ "0x0049aa00": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_J@Z",
+  "size": 97,
+  "status": "CANDIDATE"
+ },
+ "0x0049aa70": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_K@Z",
+  "size": 97,
+  "status": "CANDIDATE"
+ },
+ "0x0049aae0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DN@Z",
+  "size": 403,
+  "status": "CANDIDATE"
+ },
+ "0x0049ac80": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DO@Z",
+  "size": 407,
+  "status": "CANDIDATE"
+ },
+ "0x0049ae20": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPBX@Z",
+  "size": 77,
+  "status": "CANDIDATE"
+ },
+ "0x0049ae70": {
+  "kind": "library",
+  "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ",
+  "size": 18,
+  "status": "MATCHED"
+ },
+ "0x0049ae90": {
+  "kind": "library",
+  "name": "?_Fput@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPBDIIII@Z",
+  "size": 1358,
+  "status": "CANDIDATE"
+ },
+ "0x0049b3e0": {
+  "kind": "library",
+  "name": "?_Ifmt@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABAPADPADPBDH@Z",
+  "size": 116,
+  "status": "MATCHED"
+ },
+ "0x0049b460": {
+  "kind": "library",
+  "name": "?_Iput@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPADI@Z",
+  "size": 598,
+  "status": "CANDIDATE"
+ },
+ "0x0049b6c0": {
+  "kind": "library",
+  "name": "?_Putc@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@PBDI@Z",
+  "size": 116,
+  "status": "MATCHED"
+ },
+ "0x0049b740": {
+  "kind": "library",
+  "name": "?_Rep@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@DI@Z",
+  "size": 105,
+  "status": "MATCHED"
+ },
+ "0x0049b7b0": {
+  "kind": "library",
+  "name": "?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z",
+  "size": 253,
+  "status": "MATCHED"
+ },
+ "0x0049b8b0": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@IID@Z",
+  "size": 272,
+  "status": "MATCHED"
+ },
+ "0x0049b9c0": {
+  "kind": "library",
+  "name": "?_Putgrouped@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@PBDID@Z",
+  "size": 149,
+  "status": "MATCHED"
+ },
+ "0x0049ba60": {
+  "kind": "library",
+  "name": "??$use_facet@V?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@YAABV?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0049bb20": {
+  "kind": "library",
+  "name": "??0?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QAE@I@Z",
+  "size": 51,
+  "status": "CANDIDATE"
+ },
+ "0x0049bb60": {
+  "kind": "compiler",
+  "name": "??_9@$BCE@AE",
+  "size": 5,
+  "status": "MATCHED"
+ },
+ "0x0049bb70": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ostream@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x0049bbb0": {
+  "kind": "library",
+  "name": "??0sentry@?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@AAV12@@Z",
+  "size": 84,
+  "status": "CANDIDATE"
+ },
+ "0x0049c660": {
+  "kind": "library",
+  "name": "??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_J@Z",
+  "size": 406,
+  "status": "CANDIDATE"
+ },
+ "0x0049c800": {
+  "kind": "library",
+  "name": "?get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_J@Z",
+  "size": 42,
+  "status": "MATCHED"
+ },
+ "0x0049cbf0": {
+  "kind": "own",
+  "name": "?Grow@?$Array@USystemLinkSessionEntry@@@@QAEXXZ",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x0049cd00": {
+  "kind": "compiler",
+  "name": "??_GSessionPlayer@@UAEPAXI@Z",
+  "size": 118,
+  "status": "MATCHED"
+ },
+ "0x0049d890": {
+  "kind": "library",
+  "name": "??6?$basic_ostream@GU?$char_traits@G@std@@@std@@QAEAAV01@_J@Z",
+  "size": 437,
+  "status": "CANDIDATE"
+ },
+ "0x0049da50": {
+  "kind": "library",
+  "name": "??0?$basic_ostream@GU?$char_traits@G@std@@@std@@QAE@PAV?$basic_streambuf@GU?$char_traits@G@std@@@1@_N@Z",
+  "size": 143,
+  "status": "DIFF"
+ },
+ "0x0049dae0": {
+  "kind": "library",
+  "name": "?overflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGG@Z",
+  "size": 509,
+  "status": "MATCHED"
+ },
+ "0x0049dce0": {
+  "kind": "library",
+  "name": "?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGG@Z",
+  "size": 96,
+  "status": "MATCHED"
+ },
+ "0x0049dd40": {
+  "kind": "library",
+  "name": "?underflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGXZ",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x0049dda0": {
+  "kind": "library",
+  "name": "?seekoff@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
+  "size": 389,
+  "status": "CANDIDATE"
+ },
+ "0x0049df30": {
+  "kind": "library",
+  "name": "?seekpos@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
+  "size": 230,
+  "status": "CANDIDATE"
+ },
+ "0x0049e020": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@UAEPAXI@Z",
+  "size": 94,
+  "status": "CANDIDATE"
+ },
+ "0x0049e080": {
+  "kind": "compiler",
+  "name": "??_G?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@UAEPAXI@Z",
+  "size": 43,
+  "status": "CANDIDATE"
+ },
+ "0x0049e120": {
+  "kind": "library",
+  "name": "?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QBE?AV?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@2@XZ",
+  "size": 228,
+  "status": "MATCHED"
+ },
+ "0x0049e210": {
+  "kind": "library",
+  "name": "?_Tidy@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEXXZ",
+  "size": 131,
+  "status": "MATCHED"
+ },
+ "0x0049e2a0": {
+  "kind": "library",
+  "name": "?put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@QBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_J@Z",
+  "size": 41,
+  "status": "MATCHED"
+ },
+ "0x0049e2d0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_N@Z",
+  "size": 476,
+  "status": "CANDIDATE"
+ },
+ "0x0049e4b0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GJ@Z",
+  "size": 92,
+  "status": "CANDIDATE"
+ },
+ "0x0049e510": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GK@Z",
+  "size": 92,
+  "status": "CANDIDATE"
+ },
+ "0x0049e570": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_J@Z",
+  "size": 97,
+  "status": "CANDIDATE"
+ },
+ "0x0049e5e0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_K@Z",
+  "size": 97,
+  "status": "CANDIDATE"
+ },
+ "0x0049e650": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GN@Z",
+  "size": 404,
+  "status": "CANDIDATE"
+ },
+ "0x0049e7f0": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GO@Z",
+  "size": 408,
+  "status": "CANDIDATE"
+ },
+ "0x0049e990": {
+  "kind": "library",
+  "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPBX@Z",
+  "size": 77,
+  "status": "CANDIDATE"
+ },
+ "0x0049e9e0": {
+  "kind": "library",
+  "name": "?_Fput@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPBDIIII@Z",
+  "size": 1439,
+  "status": "CANDIDATE"
+ },
+ "0x0049ef80": {
+  "kind": "library",
+  "name": "?_Iput@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPADI@Z",
+  "size": 615,
+  "status": "CANDIDATE"
+ },
+ "0x0049f1f0": {
+  "kind": "library",
+  "name": "?_Put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@PBGI@Z",
+  "size": 118,
+  "status": "MATCHED"
+ },
+ "0x0049f270": {
+  "kind": "library",
+  "name": "?_Rep@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@GI@Z",
+  "size": 102,
+  "status": "MATCHED"
+ },
+ "0x0049f2e0": {
+  "kind": "library",
+  "name": "?do_decimal_point@?$numpunct@G@std@@MBEGXZ",
+  "size": 5,
+  "status": "MATCHED"
+ },
+ "0x0049f2f0": {
+  "kind": "library",
+  "name": "?do_thousands_sep@?$numpunct@G@std@@MBEGXZ",
+  "size": 5,
+  "status": "MATCHED"
+ },
+ "0x0049f300": {
+  "kind": "library",
+  "name": "?do_falsename@?$numpunct@G@std@@MBE?AV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@2@XZ",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x0049f340": {
+  "kind": "library",
+  "name": "?do_truename@?$numpunct@G@std@@MBE?AV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@2@XZ",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x0049f380": {
+  "kind": "compiler",
+  "name": "??_G?$numpunct@G@std@@MAEPAXI@Z",
+  "size": 68,
+  "status": "MATCHED"
+ },
+ "0x0049f3d0": {
+  "kind": "library",
+  "name": "?widen@?$basic_ios@GU?$char_traits@G@std@@@std@@QBEGD@Z",
+  "size": 146,
+  "status": "CANDIDATE"
+ },
+ "0x0049f470": {
+  "kind": "library",
+  "name": "?_Init@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IAEXXZ",
+  "size": 88,
+  "status": "MATCHED"
+ },
+ "0x0049f4d0": {
+  "kind": "library",
+  "name": "?_Putc@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@PBDI@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x0049f590": {
+  "kind": "library",
+  "name": "?_Putgrouped@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@PBDIG@Z",
+  "size": 153,
+  "status": "MATCHED"
+ },
+ "0x0049f630": {
+  "kind": "library",
+  "name": "?_Tidy@?$numpunct@D@std@@AAEXXZ",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x0049f650": {
+  "kind": "library",
+  "name": "??$use_facet@V?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@@std@@YAABV?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0049f710": {
+  "kind": "library",
+  "name": "??$use_facet@V?$numpunct@G@std@@@std@@YAABV?$numpunct@G@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0049f7d0": {
+  "kind": "library",
+  "name": "??0?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@QAE@I@Z",
+  "size": 51,
+  "status": "CANDIDATE"
+ },
+ "0x0049f810": {
+  "kind": "library",
+  "name": "??0?$numpunct@G@std@@QAE@I@Z",
+  "size": 46,
+  "status": "CANDIDATE"
+ },
+ "0x0049f840": {
+  "kind": "library",
+  "name": "?_Init@?$numpunct@G@std@@IAEXABV_Locinfo@2@@Z",
+  "size": 313,
+  "status": "CANDIDATE"
+ },
+ "0x0049f980": {
+  "kind": "library",
+  "name": "?xsputn@?$basic_streambuf@GU?$char_traits@G@std@@@std@@MAEHPBGH@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x0049fa40": {
+  "kind": "library",
+  "name": "?xsgetn@?$basic_streambuf@GU?$char_traits@G@std@@@std@@MAEHPAGH@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x0049fb00": {
+  "kind": "library",
+  "name": "?uflow@?$basic_streambuf@GU?$char_traits@G@std@@@std@@MAEGXZ",
+  "size": 44,
+  "status": "MATCHED"
+ },
+ "0x0049fb30": {
+  "kind": "library",
+  "name": "??$_Maklocstr@G@std@@YAPAGPBDPAGABU_Cvtvec@@@Z",
+  "size": 169,
+  "status": "MATCHED"
+ },
+ "0x0049fbe0": {
+  "kind": "library",
+  "name": "??$use_facet@V?$ctype@G@std@@@std@@YAABV?$ctype@G@0@ABVlocale@0@@Z",
+  "size": 186,
+  "status": "CANDIDATE"
+ },
+ "0x0049fca0": {
+  "kind": "library",
+  "name": "??0?$ctype@G@std@@QAE@I@Z",
+  "size": 95,
+  "status": "MATCHED"
+ },
+ "0x0049fd00": {
+  "kind": "compiler",
+  "name": "??_G?$ctype@G@std@@MAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0049fd40": {
+  "kind": "library",
+  "name": "?do_is@?$ctype@G@std@@MBEPBGPBG0PAF@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0049fd60": {
+  "kind": "library",
+  "name": "?do_is@?$ctype@G@std@@MBE_NFG@Z",
+  "size": 33,
+  "status": "MATCHED"
+ },
+ "0x0049fd90": {
+  "kind": "library",
+  "name": "?do_scan_is@?$ctype@G@std@@MBEPBGFPBG0@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0049fdd0": {
+  "kind": "library",
+  "name": "?do_scan_not@?$ctype@G@std@@MBEPBGFPBG0@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x0049fe10": {
+  "kind": "library",
+  "name": "?do_tolower@?$ctype@G@std@@MBEPBGPAGPBG@Z",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x0049fe50": {
+  "kind": "library",
+  "name": "?do_tolower@?$ctype@G@std@@MBEGG@Z",
+  "size": 20,
+  "status": "MATCHED"
+ },
+ "0x0049fe70": {
+  "kind": "library",
+  "name": "?do_toupper@?$ctype@G@std@@MBEPBGPAGPBG@Z",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x0049feb0": {
+  "kind": "library",
+  "name": "?do_toupper@?$ctype@G@std@@MBEGG@Z",
+  "size": 20,
+  "status": "MATCHED"
+ },
+ "0x0049fed0": {
+  "kind": "library",
+  "name": "?do_widen@?$ctype@G@std@@MBEPBDPBD0PAG@Z",
+  "size": 96,
+  "status": "MATCHED"
+ },
+ "0x0049ff30": {
+  "kind": "library",
+  "name": "?do_widen@?$ctype@G@std@@MBEGD@Z",
+  "size": 74,
+  "status": "MATCHED"
+ },
+ "0x0049ff80": {
+  "kind": "library",
+  "name": "?do_narrow@?$ctype@G@std@@MBEPBGPBG0DPAD@Z",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0049fff0": {
+  "kind": "library",
+  "name": "?do_narrow@?$ctype@G@std@@MBEDGD@Z",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x004a0030": {
+  "kind": "compiler",
+  "name": "??_G?$basic_streambuf@GU?$char_traits@G@std@@@std@@UAEPAXI@Z",
+  "size": 30,
+  "status": "CANDIDATE"
+ },
+ "0x004a0050": {
+  "kind": "library",
+  "name": "?overflow@?$basic_streambuf@GU?$char_traits@G@std@@@std@@MAEGG@Z",
+  "size": 7,
+  "status": "MATCHED"
+ },
+ "0x004a0060": {
+  "kind": "library",
+  "name": "?underflow@?$basic_streambuf@GU?$char_traits@G@std@@@std@@MAEGXZ",
+  "size": 5,
+  "status": "MATCHED"
+ },
+ "0x004a0070": {
+  "kind": "library",
+  "name": "?seekpos@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
+  "size": 42,
+  "status": "CANDIDATE"
+ },
+ "0x004a00a0": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ios@GU?$char_traits@G@std@@@std@@UAEPAXI@Z",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x004a00d0": {
+  "kind": "compiler",
+  "name": "??_G?$basic_ostream@GU?$char_traits@G@std@@@std@@UAEPAXI@Z",
+  "size": 53,
+  "status": "MATCHED"
+ },
+ "0x004a0110": {
+  "kind": "library",
+  "name": "??1?$basic_streambuf@GU?$char_traits@G@std@@@std@@UAE@XZ",
+  "size": 104,
+  "status": "CANDIDATE"
+ },
+ "0x004a0180": {
+  "kind": "library",
+  "name": "?flush@?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV12@XZ",
+  "size": 77,
+  "status": "MATCHED"
+ },
+ "0x004a1300": {
+  "kind": "compiler",
+  "name": "??_GNetworkTransport@@UAEPAXI@Z",
+  "size": 31,
+  "status": "DIFF"
+ },
+ "0x004a26c0": {
+  "kind": "compiler",
+  "name": "??_GNetworkConnection@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004a3e40": {
+  "kind": "compiler",
+  "name": "??_GRaceMessages@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004a48e0": {
+  "kind": "compiler",
+  "name": "??_GRaceMessageNode@@UAEPAXI@Z",
+  "size": 54,
+  "status": "MATCHED"
+ },
+ "0x004a50f0": {
+  "kind": "compiler",
+  "name": "??_GRaceMessageQueue@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004a5cc0": {
+  "kind": "compiler",
+  "name": "??_GGameSpySession@@UAEPAXI@Z",
+  "size": 20,
+  "status": "DIFF"
+ },
+ "0x004a5e70": {
+  "kind": "compiler",
+  "name": "??_GSaveDevice@@UAEPAXI@Z",
+  "size": 59,
+  "status": "MATCHED"
+ },
+ "0x004a5eb0": {
+  "kind": "compiler",
+  "name": "??_ESaveSlot@@QAEPAXI@Z",
+  "size": 180,
+  "status": "MATCHED"
+ },
+ "0x004a61d0": {
+  "kind": "library",
+  "name": "?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE?AViterator@12@V312@0@Z",
+  "size": 92,
+  "status": "MATCHED"
+ },
+ "0x004a6230": {
+  "kind": "compiler",
+  "name": "??_GSaveFile@@UAEPAXI@Z",
+  "size": 31,
+  "status": "CANDIDATE"
+ },
+ "0x004a6250": {
+  "kind": "compiler",
+  "name": "??_GDiskSaveFile@@UAEPAXI@Z",
+  "size": 30,
+  "status": "DIFF"
+ },
+ "0x004a6270": {
+  "kind": "own",
+  "name": "??1DiskSaveFile@@UAE@XZ",
+  "size": 76,
+  "status": "DIFF"
+ },
+ "0x004a6420": {
+  "kind": "compiler",
+  "name": "??_GDiskSaveDevice@@UAEPAXI@Z",
+  "size": 92,
+  "status": "CANDIDATE"
+ },
+ "0x004b8e90": {
+  "kind": "compiler",
+  "name": "??_GScene@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004bec20": {
+  "kind": "compiler",
+  "name": "??_GSkinModel@@UAEPAXI@Z",
+  "size": 30,
+  "status": "DIFF"
+ },
+ "0x004c47c0": {
+  "kind": "compiler",
+  "name": "??_EModel@@UAEPAXI@Z",
+  "size": 158,
+  "status": "DIFF"
+ },
+ "0x004c4860": {
+  "kind": "compiler",
+  "name": "??_EObjectNode@@UAEPAXI@Z",
+  "size": 170,
+  "status": "DIFF"
+ },
+ "0x004c4910": {
+  "kind": "compiler",
+  "name": "??_EDummy@@UAEPAXI@Z",
+  "size": 186,
+  "status": "DIFF"
+ },
+ "0x004c52b0": {
+  "kind": "compiler",
+  "name": "??_GTrackObject@@UAEPAXI@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ce6c0": {
+  "kind": "compiler",
+  "name": "??_GRagdollTemplate@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004d4de0": {
+  "kind": "compiler",
+  "name": "??_GHingeTrackObject@@UAEPAXI@Z",
+  "size": 49,
+  "status": "DIFF"
+ },
+ "0x004d5370": {
+  "kind": "compiler",
+  "name": "??_GJointTrackObject@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004d6ee0": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VScriptHost@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x004d7a20": {
+  "kind": "own",
+  "name": "??$CreateObject@VFsm@@@@YAHPAUlua_State@@@Z",
+  "size": 266,
+  "status": "MATCHED"
+ },
+ "0x004d7b30": {
+  "kind": "own",
+  "name": "??$DestroyObject@VFsm@@@@YAHPAUlua_State@@@Z",
+  "size": 52,
+  "status": "MATCHED"
+ },
+ "0x004dcae0": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IPBGI@Z",
+  "size": 385,
+  "status": "MATCHED"
+ },
+ "0x004dcc70": {
+  "kind": "own",
+  "name": "??$CreateObject@VVirtualKeyboard@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004dcd80": {
+  "kind": "own",
+  "name": "??$DestroyObject@VVirtualKeyboard@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004dcdb0": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IABV12@II@Z",
+  "size": 437,
+  "status": "MATCHED"
+ },
+ "0x004dcf70": {
+  "kind": "library",
+  "name": "?compare@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QBEHIIPBGI@Z",
+  "size": 128,
+  "status": "MATCHED"
+ },
+ "0x004dd2a0": {
+  "kind": "compiler",
+  "name": "??_GWindowManager@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004df2c0": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VWindowManager@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x004df380": {
+  "kind": "library",
+  "name": "?push_back@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@QAEXABQAVEvent@@@Z",
+  "size": 116,
+  "status": "MATCHED"
+ },
+ "0x004df400": {
+  "kind": "library",
+  "name": "?_Tidy@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IAEXXZ",
+  "size": 98,
+  "status": "MATCHED"
+ },
+ "0x004df470": {
+  "kind": "library",
+  "name": "?_Growmap@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IAEXI@Z",
+  "size": 333,
+  "status": "MATCHED"
+ },
+ "0x004df660": {
+  "kind": "compiler",
+  "name": "??_GWindowArea@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004e1e90": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VMenu@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
+  "status": "MATCHED"
+ },
+ "0x004e1f50": {
+  "kind": "compiler",
+  "name": "??0MenuItem@@QAE@ABU0@@Z",
+  "size": 137,
+  "status": "MATCHED"
+ },
+ "0x004e1fe0": {
+  "kind": "own",
+  "name": "?Grow@?$Array@UMenuItem@@@@QAEXXZ",
+  "size": 85,
+  "status": "MATCHED"
+ },
+ "0x004e2290": {
+  "kind": "compiler",
+  "name": "??_GResource@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004e3190": {
+  "kind": "compiler",
+  "name": "??_GWindow@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004e5670": {
+  "kind": "compiler",
+  "name": "??_GEvent@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004e5a10": {
+  "kind": "compiler",
+  "name": "??_GWindowEventHandler@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004e61d0": {
+  "kind": "compiler",
+  "name": "??_GRootWindow@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004e6500": {
+  "kind": "compiler",
+  "name": "??_GStaticText@@UAEPAXI@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x004e6bf0": {
+  "kind": "own",
+  "name": "??$CreateObject@VStaticText@@@@YAHPAUlua_State@@@Z",
+  "size": 302,
+  "status": "MATCHED"
+ },
+ "0x004e6d20": {
+  "kind": "own",
+  "name": "??$DestroyObject@VStaticText@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004e6d50": {
+  "kind": "library",
+  "name": "?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IG@Z",
+  "size": 202,
+  "status": "MATCHED"
+ },
+ "0x004e6e20": {
+  "kind": "library",
+  "name": "??$_Construct@Viterator@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEXViterator@01@0Uforward_iterator_tag@1@@Z",
+  "size": 217,
+  "status": "MATCHED"
+ },
+ "0x004e6f00": {
+  "kind": "library",
+  "name": "?replace@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@IIABV12@II@Z",
+  "size": 901,
+  "status": "MATCHED"
+ },
+ "0x004e73d0": {
+  "kind": "compiler",
+  "name": "??_GButton@@UAEPAXI@Z",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x004e7a90": {
+  "kind": "own",
+  "name": "??$CreateObject@VButton@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004e7ba0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VButton@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004e7d00": {
+  "kind": "compiler",
+  "name": "??_GButtonGroup@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004e82c0": {
+  "kind": "own",
+  "name": "??$CreateObject@VButtonGroup@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004e83d0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VButtonGroup@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004e8500": {
+  "kind": "compiler",
+  "name": "??_GFrame@@UAEPAXI@Z",
+  "size": 70,
+  "status": "MATCHED"
+ },
+ "0x004e8760": {
+  "kind": "own",
+  "name": "??$CreateObject@VFrame@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004e8870": {
+  "kind": "own",
+  "name": "??$DestroyObject@VFrame@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004e8a00": {
+  "kind": "compiler",
+  "name": "??_GListBox@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004e9ed0": {
+  "kind": "own",
+  "name": "??$CreateObject@VListBox@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004e9fe0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VListBox@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ea390": {
+  "kind": "compiler",
+  "name": "??_GInputHandler@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004ea6c0": {
+  "kind": "own",
+  "name": "??$CreateObject@VInputHandler@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004ea7d0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VInputHandler@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ea920": {
+  "kind": "compiler",
+  "name": "??_GColorButton@@UAEPAXI@Z",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x004eabb0": {
+  "kind": "own",
+  "name": "??$CreateObject@VColorButton@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004eacc0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VColorButton@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004eae50": {
+  "kind": "compiler",
+  "name": "??_GList@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004eb910": {
+  "kind": "own",
+  "name": "??$CreateObject@VList@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004eba20": {
+  "kind": "own",
+  "name": "??$DestroyObject@VList@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ebb10": {
+  "kind": "compiler",
+  "name": "??_GSlider@@UAEPAXI@Z",
+  "size": 64,
+  "status": "DIFF"
+ },
+ "0x004ebf90": {
+  "kind": "own",
+  "name": "??$CreateObject@VSlider@@@@YAHPAUlua_State@@@Z",
+  "size": 291,
+  "status": "MATCHED"
+ },
+ "0x004ec0c0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VSlider@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ec210": {
+  "kind": "compiler",
+  "name": "??_GCheckBox@@UAEPAXI@Z",
+  "size": 62,
+  "status": "MATCHED"
+ },
+ "0x004ec690": {
+  "kind": "own",
+  "name": "??$CreateObject@VCheckBox@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004ec7a0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VCheckBox@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ec960": {
+  "kind": "compiler",
+  "name": "??_GEditText@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004ed6d0": {
+  "kind": "own",
+  "name": "??$CreateObject@VEditText@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004ed7e0": {
+  "kind": "own",
+  "name": "??$DestroyObject@VEditText@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ed810": {
+  "kind": "library",
+  "name": "?append@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IG@Z",
+  "size": 188,
+  "status": "MATCHED"
+ },
+ "0x004ed8d0": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IPBGI@Z",
+  "size": 370,
+  "status": "MATCHED"
+ },
+ "0x004eda50": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IABV12@II@Z",
+  "size": 394,
+  "status": "MATCHED"
+ },
+ "0x004edd60": {
+  "kind": "compiler",
+  "name": "??_GStatusBar@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004ede20": {
+  "kind": "own",
+  "name": "??$CreateObject@VStatusBar@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004edf30": {
+  "kind": "own",
+  "name": "??$DestroyObject@VStatusBar@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ee070": {
+  "kind": "compiler",
+  "name": "??_GProgressBar@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x004ee750": {
+  "kind": "own",
+  "name": "??$CreateObject@VProgressBar@@@@YAHPAUlua_State@@@Z",
+  "size": 264,
+  "status": "MATCHED"
+ },
+ "0x004ee860": {
+  "kind": "own",
+  "name": "??$DestroyObject@VProgressBar@@@@YAHPAUlua_State@@@Z",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004ee910": {
+  "kind": "compiler",
+  "name": "??_GMenuItemWindow@@UAEPAXI@Z",
+  "size": 50,
+  "status": "MATCHED"
+ },
+ "0x004eecb0": {
+  "kind": "compiler",
+  "name": "??_GEventHandler@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004ef700": {
+  "kind": "compiler",
+  "name": "??_GRenderInterface@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004efaf0": {
+  "kind": "compiler",
+  "name": "??0Material@@QAE@ABV0@@Z",
+  "size": 245,
+  "status": "DIFF"
+ },
+ "0x004f1330": {
+  "kind": "compiler",
+  "name": "??_GControllerManager@@UAEPAXI@Z",
+  "size": 41,
+  "status": "MATCHED"
+ },
+ "0x004f1780": {
+  "kind": "library",
+  "name": "?push_back@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@QAEXABUKeyInput@@@Z",
+  "size": 102,
+  "status": "MATCHED"
+ },
+ "0x004f17f0": {
+  "kind": "library",
+  "name": "?_Tidy@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@IAEXXZ",
+  "size": 104,
+  "status": "MATCHED"
+ },
+ "0x004f1860": {
+  "kind": "library",
+  "name": "?_Growmap@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@IAEXI@Z",
+  "size": 291,
+  "status": "MATCHED"
+ },
+ "0x004f1990": {
+  "kind": "library",
+  "name": "?_Xlen@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IBEXXZ",
+  "size": 112,
+  "status": "MATCHED"
+ },
+ "0x004f2060": {
+  "kind": "compiler",
+  "name": "??_EImageTile@@QAEPAXI@Z",
+  "size": 189,
+  "status": "MATCHED"
+ },
+ "0x004f2120": {
+  "kind": "compiler",
+  "name": "??1ImageTile@@QAE@XZ",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x004f2fd0": {
+  "kind": "compiler",
+  "name": "??_GCameraView@@UAEPAXI@Z",
+  "size": 90,
+  "status": "DIFF"
+ },
+ "0x004f9e30": {
+  "kind": "own",
+  "name": "?Grow@?$Array@PAUDisplayMode@@@@QAEXXZ",
+  "size": 73,
+  "status": "MATCHED"
+ },
+ "0x004f9e80": {
+  "kind": "own",
+  "name": "?Grow@?$Array@UBfsRequest@@@@QAEXXZ",
+  "size": 84,
+  "status": "MATCHED"
+ },
+ "0x004fa630": {
+  "kind": "compiler",
+  "name": "??_GStream@@UAEPAXI@Z",
+  "size": 58,
+  "status": "MATCHED"
+ },
+ "0x004fadb0": {
+  "kind": "compiler",
+  "name": "??_GKeyboardController@@UAEPAXI@Z",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x004faf30": {
+  "kind": "library",
+  "name": "??0runtime_error@std@@QAE@ABV01@@Z",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x004fb4b0": {
+  "kind": "compiler",
+  "name": "??_Gruntime_error@std@@UAEPAXI@Z",
+  "size": 71,
+  "status": "MATCHED"
+ },
+ "0x004fb500": {
+  "kind": "library",
+  "name": "?what@runtime_error@std@@UBEPBDXZ",
+  "size": 14,
+  "status": "MATCHED"
+ },
+ "0x004fb510": {
+  "kind": "library",
+  "name": "??1runtime_error@std@@UAE@XZ",
+  "size": 50,
+  "status": "MATCHED"
+ },
+ "0x004fb550": {
+  "kind": "library",
+  "name": "??0runtime_error@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@@Z",
+  "size": 51,
+  "status": "MATCHED"
+ },
+ "0x004fb590": {
+  "kind": "compiler",
+  "name": "??_GController@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004fd550": {
+  "kind": "compiler",
+  "name": "??_GJoystickController@@UAEPAXI@Z",
+  "size": 67,
+  "status": "CANDIDATE"
+ },
+ "0x004fef00": {
+  "kind": "compiler",
+  "name": "??_GBfsStream@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x004ff610": {
+  "kind": "own",
+  "name": "?Grow@?$Array@UZlibBlock@@@@QAEXXZ",
+  "size": 73,
+  "status": "MATCHED"
+ },
+ "0x004ffab0": {
+  "kind": "compiler",
+  "name": "??_GBzfStream@@UAEPAXI@Z",
+  "size": 69,
+  "status": "MATCHED"
+ },
+ "0x00504a20": {
+  "kind": "compiler",
+  "name": "??_GRenderDevice@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x00509810": {
+  "kind": "compiler",
+  "name": "??_GShader@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0050ca90": {
+  "kind": "compiler",
+  "name": "??_GDeviceTexture@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0050cab0": {
+  "kind": "compiler",
+  "name": "??_GTexture@@UAEPAXI@Z",
+  "size": 74,
+  "status": "CANDIDATE"
+ },
+ "0x0050cd90": {
+  "kind": "compiler",
+  "name": "??_GDeviceDisplayMode@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x0050d050": {
+  "kind": "compiler",
+  "name": "??_GIndexBuffer@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0050d2b0": {
+  "kind": "compiler",
+  "name": "??_GVertexBuffer@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0050d4c0": {
+  "kind": "compiler",
+  "name": "??_GDynamicShader@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x0050d630": {
+  "kind": "compiler",
+  "name": "??_GCustomColorShader@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x0050d850": {
+  "kind": "compiler",
+  "name": "??_GSkinnedShader@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ },
+ "0x0050ddb0": {
+  "kind": "compiler",
+  "name": "??_GWaterShader@@UAEPAXI@Z",
+  "size": 36,
+  "status": "DIFF"
+ }
+}

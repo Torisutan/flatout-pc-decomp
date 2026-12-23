@@ -16,7 +16,7 @@ public:
 	virtual ~CarLid() {}							// 0x0042c650
 	virtual void SetUnk34C(const Vector3 &value);	// 0x0042c680
 	virtual void Reset();
-	virtual void Unk20(int a, float time);			// 0x0042cc70
+	virtual void Unk20(PhysicsWorld *world, float time);			// 0x0042cc70
 	virtual void Unk24(const Array<Contact> &contacts);	// 0x0042d3d0
 
 	void Load(LuaState *lua);						// 0x0042c740

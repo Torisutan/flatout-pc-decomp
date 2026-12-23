@@ -7,6 +7,7 @@
 
 // name: inferred - 0x4f1b00 makes one for every texture of the picture, 0xC0 bytes
 // INSTANCE: FLATOUT 0x004f2060 ??_EImageTile@@QAEPAXI@Z
+// INSTANCE: FLATOUT 0x004f2120 ??1ImageTile@@QAE@XZ
 struct ImageTile
 {
 	Material m_material;	// +0x00

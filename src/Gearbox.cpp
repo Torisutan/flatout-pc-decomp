@@ -34,6 +34,42 @@ void Gearbox::Load()
 	lua_settop(state, top);
 }
 
+// FUNCTION: FLATOUT 0x00433700
+// name: inferred - finds the speeds from which the next gear pulls better, and the rpm with the best torque
+void Gearbox::CalculateShiftSpeeds(float wheelRadius)
+{
+	float differentialRatio = m_performance->m_differential.m_ratio;
+	float scale = 60.0f / (wheelRadius * 6.28318548f);
+	int gear = 1;
+	for (int i = 10; i < 400; i++)
+	{
+		float speed = (float)i;
+		float metersPerSecond = speed * (1.0f / 3.6f);
+		float rpm = metersPerSecond * scale;
+		float next = m_performance->m_engine.GetTorque(rpm * m_gearRatios[gear + 2] * differentialRatio) * m_gearRatios[gear + 2] * differentialRatio;
+		float current = m_performance->m_engine.GetTorque(rpm * m_gearRatios[gear + 1] * differentialRatio) * m_gearRatios[gear + 1] * differentialRatio;
+		if (next > current)
+		{
+			m_unk98[gear + 1] = speed;
+			gear++;
+			if (gear == m_numGears)
+				break;
+		}
+	}
+	int bestRpm = 2000;
+	float bestTorque = 0.0f;
+	for (int rpm = 2000; rpm < 10000; rpm += 100)
+	{
+		float torque = m_performance->m_engine.GetTorque((float)rpm);
+		if (torque >= bestTorque)
+		{
+			bestTorque = torque;
+			bestRpm = rpm;
+		}
+	}
+	m_unk98[1] = (float)bestRpm;
+}
+
 // FUNCTION: FLATOUT 0x00433880
 // name: inferred - gear that fits the speed of the car, first gear only when the engine turns fast enough
 int Gearbox::GetGearForSpeed() const
@@ -81,13 +117,13 @@ void Gearbox::Reset()
 // name: inferred - makes the given gear current and takes over its ratio and inertia
 void Gearbox::ChangeToGear(int gear)
 {
-	// Incomplete: retail ends with a call of 0x40fdf0 on the car's member at +0x37F8.
-	if (m_gear != gear)
+	if (gear != m_gear)
 	{
 		m_gear = gear;
 		SetInertia(m_gearInertias[gear + 1]);
 		SetRatio(m_gearRatios[gear + 1]);
 		m_performance->UpdateRatios();
+		m_performance->m_car->m_engineSound.PlayGearSound();
 	}
 }
 

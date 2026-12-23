@@ -127,14 +127,11 @@ int Game::AdvanceGetSaveInfo()
 				if (m_saveFlowDeviceStatus == m_unk2C84 && m_saveGameInfoValid)
 				{
 					m_saveFlowResult = SAVEFLOW_OK;
-					busy = 0;
+					return 0;
 				}
-				else
-				{
-					ReadSaveGameInfo();
-					m_saveFlowResult = SAVEFLOW_OK;
-					busy = 0;
-				}
+				ReadSaveGameInfo();
+				m_saveFlowResult = SAVEFLOW_OK;
+				busy = 0;
 			}
 		}
 		break;

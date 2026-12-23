@@ -48,7 +48,7 @@ struct Lamp
 			return;
 		g_lampsReady = 1;
 		g_lampDrawCall.m_memory = 0;
-		g_lampDrawCall.m_unk30 = 0;
+		g_lampDrawCall.m_indices = 0;
 		g_lampDrawCall.m_vertexSize = 24;
 		g_lampDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 		g_lampDrawCall.m_primitiveType = D3DPT_TRIANGLELIST;
@@ -68,6 +68,17 @@ struct Lamp
 	float m_brightness;		// +0x8C
 	Vector4 m_mapping;		// +0x90
 };
+
+extern PointerList<Lamp *> g_lamps;	// 0x006c3fac, those of the cars in the world
+
+// name: inferred - expanded in 0x42db60
+inline void RemoveLamp(Lamp *lamp)
+{
+	Lamp **other = g_lamps.Begin();
+	while (other != g_lamps.End() && *other != lamp)
+		other++;
+	g_lamps.Erase(other);
+}
 
 // name: inferred - up to four lamps behind one glass, ~Car frees the lamps and the light
 struct CarLight

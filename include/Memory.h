@@ -39,6 +39,7 @@ public:
 	void *&operator[](int index) { return m_begin[index]; }
 	void Clear() { m_end = m_begin; }
 	// also exists as 0x43ce60
+	// INSTANCE: FLATOUT 0x0043ce60 ?Add@PointerArray@@QAEXPAX@Z
 	void Add(void *item)
 	{
 		if (m_capacity == m_end)
@@ -251,7 +252,7 @@ public:
 				return NULL;
 		}
 		void *item = m_free;
-		m_free = *(void **)item;
+		m_free = *(void **)m_free;
 		return item;
 	}
 	void *Alloc()

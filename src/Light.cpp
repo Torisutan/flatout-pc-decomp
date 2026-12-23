@@ -12,18 +12,9 @@ float ShadowBuffers::s_fadeScale[2];
 void Light::SetDefaults()
 {
 	m_unkC = 1;
-	m_diffuse.x = 1.0f;
-	m_diffuse.y = 1.0f;
-	m_diffuse.z = 1.0f;
-	m_diffuse.w = 1.0f;
-	m_specular.x = 0.0f;
-	m_specular.y = 0.0f;
-	m_specular.z = 0.0f;
-	m_specular.w = 0.0f;
-	m_ambient.x = 0.0f;
-	m_ambient.y = 0.0f;
-	m_ambient.z = 0.0f;
-	m_ambient.w = 0.0f;
+	m_diffuse.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_specular.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	m_ambient.Set(0.0f, 0.0f, 0.0f, 0.0f);
 	m_range = 1000.0f;
 	m_falloff = 1.0f;
 	m_attenuation0 = 0.0f;

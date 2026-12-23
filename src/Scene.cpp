@@ -42,14 +42,14 @@ void Scene::SetFolders(const char *a, const char *b, const char *c)
 {
 	m_unk1100 = a;
 	m_unk111C = b;
-	m_unk1138 = c;
+	m_path = c;
 }
 
 // FUNCTION: FLATOUT 0x004bc7f0
 // name: inferred - "geometry/track_cdb.gen" in the folder of the track
 void Scene::LoadCollision()
 {
-	String name = m_unk1138 + "geometry/track_cdb.gen";
+	String name = m_path + "geometry/track_cdb.gen";
 	m_collision = new TrackCollision;
 	m_collision->Load(name.c_str());
 }

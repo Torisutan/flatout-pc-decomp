@@ -27,7 +27,7 @@ VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk');
 CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
 # The aliasing switch is the only one that differs between source files. Measured 2026-12-23 over all files, see docs/FACTS.md: /Oa for the game,
 # none for the Lua table, window and menu code, /Ow for the player profile. A file moves only when that is measured over the whole tree.
-ALIAS = {'LuaTable': '', 'GameScript': '', 'MenuScene': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
+ALIAS = {'ViewVolume': '', 'TrackMap': '', 'LuaTable': '', 'GameScript': '', 'MenuScene': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
 def cflags(path):
     """Compiler switches for one source file."""
     a = ALIAS.get(os.path.splitext(os.path.basename(path))[0], '/Oa'); return CFLAGS + ([a] if a else [])

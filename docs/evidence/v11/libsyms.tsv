@@ -2431,9 +2431,9 @@ addr	size	lib	name
 005e67c2	61	libcmt	??0exception@@QAE@ABQBD@Z
 005e67ff	74	libcmt	??0exception@@QAE@ABV0@@Z
 005e685f	13	libcmt	?what@exception@@UBEPBDXZ
-005e686c	25	libcpmt	??0bad_alloc@std@@QAE@PBD@Z
 005e686c	25	libcmt	??0bad_cast@@QAE@PBD@Z
 005e686c	25	libcmt	??0bad_typeid@@QAE@PBD@Z
+005e686c	25	libcpmt	??0bad_alloc@std@@QAE@PBD@Z
 005e68e0	70	libcmt	??1type_info@@UAE@XZ
 005e6950	134	libcmt	_strstr
 005e69d6	433	libcmt	___wcstombs_mt
@@ -2541,6 +2541,7 @@ addr	size	lib	name
 005ea5e7	201	libcmt	___toupper_mt
 005ea6e0	64	libcmt	_strpbrk
 005ea720	292	libcmt	_strncpy
+005ea850	64	libcmt	_ceil
 005ea890	221	libcmt	__ceil_pentium4
 005ea96d	172	libcmt	_frexp
 005eaa19	491	libcmt	_ldexp
@@ -2629,6 +2630,7 @@ addr	size	lib	name
 005ee09f	156	libcmt	__fpclass
 005ee13b	105	libcmt	__stricmp
 005ee1b0	61	libcmt	__chkstk
+005ee22a	10	libcmt	__CIfmod
 005ee234	30	libcmt	_$$$00003
 005ee260	59	libcmt	_exp
 005ee29c	59	libcmt	__CIexp

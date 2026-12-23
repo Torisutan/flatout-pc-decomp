@@ -16,7 +16,7 @@ class CameraView;
 class ExhaustParticleSystem;
 class SceneRenderer;
 class PhysicsWorld;
-struct Scene;
+class Scene;
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
 // Incomplete: only members used by written functions have names. The scripts set a value with a flag beside it, the scene takes it over later.
@@ -101,6 +101,11 @@ public:
 	GUI *m_gui;						// +0x2178
 	ExhaustParticleSystem *m_particles;	// +0x217C, smoke of the exhaust
 };
+
+// name: inferred - given to the menu track in 0x465320, makes nothing. The linker has put it together with other functions that only return 0
+struct MaterialRecord;
+class Material;
+Material *MakeMenuMaterial(const MaterialRecord *record, void *object);	// 0x00618e80
 
 // name: inferred - passed to luaL_openlib in 0x464f90
 extern const luaL_reg g_menuSceneFunctions[];	// 0x00659b70

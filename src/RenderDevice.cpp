@@ -1,7 +1,10 @@
 // File name: inferred, see RenderDevice.h.
 #include "RenderDevice.h"
 #include "DeviceTexture.h"
+#include "File.h"
+#include "LuaTable.h"
 #include "Setup.h"
+#include "Shader.h"
 #include <string.h>
 
 IDirect3D9 *g_direct3D;
@@ -35,22 +38,27 @@ int g_streamStride;
 IDirect3DIndexBuffer9 *g_indices;
 int g_transformChanged;
 int g_lightChanged;
+int g_unk6C5074;
 int g_worldIsIdentity = 1;
-Vector4 g_timeConstant;
-Vector4 g_unk6C4B40;
 Vector4 g_light[2];
 Matrix g_identity;
 Matrix g_worldMatrix;
 Matrix g_unk6C5130;
 Matrix g_unk6C5170;
 Matrix g_projection;
-Vector4 g_unk6C508C;
+float g_unk6BFD7C;
+float g_projection32;
+float g_projection22;
+float g_unk6BFD88;
+float g_farDistance;
+float g_nearDistance;
+ViewVolume g_viewVolume;
 int g_textureQuality;
 unsigned int g_maxTextureWidth;
 unsigned int g_maxTextureHeight;
 Shader *g_shader;
 int g_unk6C493C;
-int g_unk6C4960;
+Shader *g_unk6C4960;
 Shader *g_unk6C4964;
 int g_unk6C4954;
 int g_unk6C4950;
@@ -423,11 +431,11 @@ int RenderDevice::BeginFrame(float time)
 {
 	HRESULT result = g_direct3DDevice->BeginScene();
 	m_time = time;
-	g_timeConstant.x = time;
-	g_timeConstant.y = time;
-	g_timeConstant.z = time;
-	g_timeConstant.w = time;
-	g_direct3DDevice->SetVertexShaderConstantF(14, &g_timeConstant.x, 1);
+	g_vertexConstants[14].x = time;
+	g_vertexConstants[14].y = time;
+	g_vertexConstants[14].z = time;
+	g_vertexConstants[14].w = time;
+	g_direct3DDevice->SetVertexShaderConstantF(14, &g_vertexConstants[14].x, 1);
 	g_spriteMaterial = NULL;
 	g_streamSource = NULL;
 	g_streamStride = 0;
@@ -682,7 +690,7 @@ void RenderDevice::SetMaterial(Material *material)
 
 // FUNCTION: FLATOUT 0x00507450
 // name: inferred - stores the value
-void RenderDevice::SetUnk6C4960(int value)
+void RenderDevice::SetUnk6C4960(Shader *value)
 {
 	g_unk6C4960 = value;
 }
@@ -707,8 +715,54 @@ void RenderDevice::SetLight(const Vector4 &a, const Vector4 &b)
 // name: inferred - constant 22 of the vertex shaders
 void RenderDevice::SetUnk6C4B40(const Vector4 &value)
 {
-	g_unk6C4B40 = value;
-	g_direct3DDevice->SetVertexShaderConstantF(22, &g_unk6C4B40.x, 1);
+	g_vertexConstants[22] = value;
+	g_direct3DDevice->SetVertexShaderConstantF(22, &g_vertexConstants[22].x, 1);
+}
+
+// FUNCTION: FLATOUT 0x005075f0
+// name: inferred - constants 0 to 9 of the vertex shaders: the matrix to the screen, the world matrix, position and direction of the camera
+void Shader::SetTransform()
+{
+	if (g_transformChanged)
+	{
+		g_transformChanged = 0;
+		g_unk6C5074 = 0;
+		float constants[10][4];
+		Matrix &screen = *(Matrix *)constants;
+		screen.SetProduct(g_worldMatrix, g_unk6C5170);
+		screen *= g_projection;
+		std::swap(screen.m[0][1], screen.m[1][0]);
+		std::swap(screen.m[0][2], screen.m[2][0]);
+		std::swap(screen.m[0][3], screen.m[3][0]);
+		std::swap(screen.m[1][2], screen.m[2][1]);
+		std::swap(screen.m[1][3], screen.m[3][1]);
+		std::swap(screen.m[2][3], screen.m[3][2]);
+		constants[4][0] = g_worldMatrix.m[0][0];
+		constants[4][1] = g_worldMatrix.m[1][0];
+		constants[4][2] = g_worldMatrix.m[2][0];
+		constants[4][3] = g_worldMatrix.m[3][0];
+		constants[5][0] = g_worldMatrix.m[0][1];
+		constants[5][1] = g_worldMatrix.m[1][1];
+		constants[5][2] = g_worldMatrix.m[2][1];
+		constants[5][3] = g_worldMatrix.m[3][1];
+		constants[6][0] = g_worldMatrix.m[0][2];
+		constants[6][1] = g_worldMatrix.m[1][2];
+		constants[6][2] = g_worldMatrix.m[2][2];
+		constants[6][3] = g_worldMatrix.m[3][2];
+		constants[7][0] = g_worldMatrix.m[0][3];
+		constants[7][1] = g_worldMatrix.m[1][3];
+		constants[7][2] = g_worldMatrix.m[2][3];
+		constants[7][3] = g_worldMatrix.m[3][3];
+		constants[8][0] = g_unk6C5130.m[3][0];
+		constants[8][1] = g_unk6C5130.m[3][1];
+		constants[8][2] = g_unk6C5130.m[3][2];
+		constants[8][3] = 0.0f;
+		constants[9][0] = g_unk6C5130.m[2][0];
+		constants[9][1] = g_unk6C5130.m[2][1];
+		constants[9][2] = g_unk6C5130.m[2][2];
+		constants[9][3] = 0.0f;
+		g_direct3DDevice->SetVertexShaderConstantF(0, constants[0], 10);
+	}
 }
 
 // FUNCTION: FLATOUT 0x005077c0
@@ -730,6 +784,48 @@ void RenderDevice::SetWorldMatrix(const Matrix &matrix)
 	g_worldMatrix = matrix;
 	g_worldIsIdentity = 0;
 	g_transformChanged = 1;
+}
+
+// FUNCTION: FLATOUT 0x00507a00
+// name: inferred - keeps the volume and makes the projection from it, the same matrices as ViewVolume::GetProjection
+void RenderDevice::SetProjection(const ViewVolume &volume)
+{
+	g_viewVolume = volume;
+	g_transformChanged = 1;
+	g_nearDistance = volume.m_near;
+	g_farDistance = volume.m_far;
+	g_unk6BFD7C = g_unk6BFD88 = 1.0f / volume.m_far;
+	g_projection.m[0][1] = g_projection.m[0][2] = g_projection.m[0][3] = g_projection.m[1][0] = g_projection.m[1][2] = g_projection.m[1][3] = 0.0f;
+	if (!volume.m_orthographic)
+	{
+		float size = 2.0f * g_viewVolume.m_near;
+		g_projection.m[0][0] = size / (g_viewVolume.m_right - g_viewVolume.m_left);
+		g_projection.m[1][1] = size / (g_viewVolume.m_top - g_viewVolume.m_bottom);
+		g_projection.m[2][0] = (g_viewVolume.m_left + g_viewVolume.m_right) / (g_viewVolume.m_left - g_viewVolume.m_right);
+		g_projection.m[2][1] = (g_viewVolume.m_bottom + g_viewVolume.m_top) / (g_viewVolume.m_bottom - g_viewVolume.m_top);
+		g_projection.m[2][2] = g_viewVolume.m_far / (g_viewVolume.m_far - g_viewVolume.m_near);
+		g_projection.m[2][3] = 1.0f;
+		g_projection.m[3][0] = 0.0f;
+		g_projection.m[3][1] = 0.0f;
+		g_projection.m[3][2] = g_viewVolume.m_far * g_viewVolume.m_near / (g_viewVolume.m_near - g_viewVolume.m_far);
+		g_projection.m[3][3] = 0.0f;
+	}
+	else
+	{
+		g_projection.m[0][0] = 2.0f / (g_viewVolume.m_right - g_viewVolume.m_left);
+		g_projection.m[1][1] = 2.0f / (g_viewVolume.m_top - g_viewVolume.m_bottom);
+		g_projection.m[2][0] = 0.0f;
+		g_projection.m[2][1] = 0.0f;
+		g_projection.m[2][2] = 1.0f / (g_viewVolume.m_far - g_viewVolume.m_near);
+		g_projection.m[2][3] = 0.0f;
+		g_projection.m[3][0] = (g_viewVolume.m_left + g_viewVolume.m_right) / (g_viewVolume.m_left - g_viewVolume.m_right);
+		g_projection.m[3][1] = (g_viewVolume.m_bottom + g_viewVolume.m_top) / (g_viewVolume.m_bottom - g_viewVolume.m_top);
+		g_projection.m[3][2] = g_viewVolume.m_near / (g_viewVolume.m_near - g_viewVolume.m_far);
+		g_projection.m[3][3] = 1.0f;
+	}
+	g_direct3DDevice->SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)&g_projection);
+	g_projection22 = g_projection.m[2][2];
+	g_projection32 = g_projection.m[3][2];
 }
 
 // FUNCTION: FLATOUT 0x00507c60
@@ -762,9 +858,9 @@ const Matrix *RenderDevice::GetProjection()
 
 // FUNCTION: FLATOUT 0x00507ca0
 // name: inferred - address of the variable
-const Vector4 *RenderDevice::GetUnk6C508C()
+const ViewVolume *RenderDevice::GetViewVolume()
 {
-	return &g_unk6C508C;
+	return &g_viewVolume;
 }
 
 // FUNCTION: FLATOUT 0x00507cb0
@@ -932,6 +1028,88 @@ void RenderDevice::FreeBuffers()
 	g_quadIndices = NULL;
 }
 
+// FUNCTION: FLATOUT 0x00508490
+// name: inferred - a shader that is there already is used again, otherwise the effect is compiled
+Shader *RenderDevice::LoadShader(const char *type, const char *fileName, int priority)
+{
+	for (int i = 0; i < m_shaders.GetCount(); i++)
+	{
+		Shader *shader = m_shaders[i];
+		if (!_stricmp(shader->m_type.c_str(), type) && !_stricmp(shader->m_name.c_str(), fileName))
+			return shader;
+	}
+
+	ID3DXBuffer *errors = NULL;
+	ID3DXEffect *effect = NULL;
+	File file(fileName, STREAM_READ | FILE_UNK8);
+	int size = file.GetSize();
+	void *text = malloc(size);
+	file.Read(text, size);
+	file.Close();
+	if (SUCCEEDED(D3DXCreateEffect(g_direct3DDevice, text, size, NULL, NULL, 0, NULL, &effect, &errors)))
+	{
+		D3DXHANDLE technique;
+		if (FAILED(effect->FindNextValidTechnique(NULL, &technique)))
+			effect->Release();
+		else
+		{
+			effect->SetTechnique(technique);
+			D3DXTECHNIQUE_DESC description;
+			effect->GetTechniqueDesc(technique, &description);
+		}
+	}
+	else
+		FatalError("Failed to create effect: %s", fileName);
+	if (errors)
+		errors->Release();
+	free(text);
+
+	Shader *shader;
+	if (!_stricmp(type, "Dynamic"))
+		shader = new DynamicShader(effect, fileName, priority);
+	else if (!_stricmp(type, "CustomColor"))
+		shader = new CustomColorShader(effect, fileName, priority);
+	else if (!_stricmp(type, "Skinned"))
+		shader = new SkinnedShader(effect, fileName, priority);
+	else if (!_stricmp(type, "Water"))
+		shader = new WaterShader(effect, fileName, priority);
+	else
+	{
+		_stricmp(type, "Default");	// evidence: 0x508919 calls it and drops the result
+		shader = new Shader(effect, fileName, priority);
+	}
+	m_shaders.Add(shader);
+	return shader;
+}
+
+// FUNCTION: FLATOUT 0x00508a60
+// name: inferred - loads the list "Shaders" of a script, the effects lie in the directory
+void RenderDevice::LoadShaders(const char *fileName, const char *directory)
+{
+	LuaState lua("unnamed");
+	lua.RunFile(fileName, 0);
+	String type;
+	String path;
+	LuaValue shaders = lua["Shaders"];
+	int count = shaders.GetCount();
+	for (int i = 0; i < count; i++)
+	{
+		LuaStackGuard guard(lua.m_state);
+		LuaValue shader = shaders[i + 1];
+		type = shader.GetString("ClassName");
+		path = directory;
+		path += shader.GetString("EffectFile");
+		int priority = shader.GetInt("Priority");
+		int opaqueLayer = shader.GetInt("OLayer");
+		int transparentLayer = shader.GetInt("TLayer");
+		m_shaderTable[i] = LoadShader(type.c_str(), path.c_str(), priority);
+		m_unk2C8[i][0] = opaqueLayer;
+		m_unk2C8[i][1] = transparentLayer;
+	}
+	g_unk6C4960 = m_shaderTable[SHADER_SPRITE];
+	g_unk6C4964 = m_shaderTable[16];
+}
+
 // FUNCTION: FLATOUT 0x00508d50
 // name: inferred - by number, 0x5073b0 asks for 15
 Shader *RenderDevice::GetShader(int shader)
@@ -957,7 +1135,7 @@ int RenderDevice::GetUnk2CC(int index)
 // name: inferred - ID3DXEffect::OnLostDevice for all shaders
 void RenderDevice::LoseShaders()
 {
-	for (int i = 0; i < (int)m_shaders.GetCount(); i++)
+	for (int i = 0; i < m_shaders.GetCount(); i++)
 		m_shaders[i]->OnLostDevice();
 }
 
@@ -965,7 +1143,7 @@ void RenderDevice::LoseShaders()
 // name: inferred - ID3DXEffect::OnResetDevice for all shaders
 void RenderDevice::ResetShaders()
 {
-	for (int i = 0; i < (int)m_shaders.GetCount(); i++)
+	for (int i = 0; i < m_shaders.GetCount(); i++)
 		m_shaders[i]->OnResetDevice();
 }
 
@@ -973,7 +1151,7 @@ void RenderDevice::ResetShaders()
 // name: inferred - deletes all shaders of the array
 void RenderDevice::DeleteShaders()
 {
-	for (int i = 0; i < (int)m_shaders.GetCount(); i++)
+	for (int i = 0; i < m_shaders.GetCount(); i++)
 		delete m_shaders[i];
 	m_shaders.Clear();
 }

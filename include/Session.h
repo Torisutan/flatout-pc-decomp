@@ -65,6 +65,7 @@ public:
 	virtual bool GetVoiceThroughSpeakers() = 0;
 	virtual void Unk8() = 0;
 	virtual int GetModeNumber(const String &name) = 0;	// name: inferred - its result goes to m_mode
+	void SetUnk13(bool unk);	// 0x004a04f0
 	void SendState(int connection, bool passOn, bool toAll);	// 0x004a0560
 	bool HasHeadset() { return m_unk13 && !IsVoiceBanned(); }
 
@@ -79,13 +80,15 @@ public:
 	static int IsVoiceBanned(lua_State *L);	// 0x004a0930
 
 	int m_connection;	// +0x04, name: inferred - 0x49cfc0 stores that of the player here
-	int m_unk8[2];		// +0x08
+	NetworkId m_userId;	// +0x08, name: inferred - the user in the messages of 0x4a04f0 and 0x4a0560
+	int m_unkC;			// +0x0C
 	bool m_modeChanged;	// +0x10, name: inferred - set by SetMode 0x4a0740
 	bool m_unk11;		// +0x11
 	bool m_talking;		// +0x12
 	bool m_unk13;		// +0x13
 	int m_unk14;		// +0x14
 	int m_mode;			// +0x18
+	bool m_unk1C;		// +0x1C, only then the state is sent, and messages about it do not change it
 };
 
 // name: inferred - "VoiceManager" is the first part of the name of its players, methods named after the script functions that call them
@@ -102,8 +105,8 @@ public:
 	virtual void RemovePlayer(VoiceManagerPlayer *player) = 0;
 	virtual void Unk5() = 0;
 	virtual void Unk6() = 0;
-	virtual void Unk7() = 0;
-	virtual void Unk8() = 0;
+	virtual void GetData(void *data, unsigned short *size, int connection) = 0;	// name: inferred - 0x4a1e20 calls it before a packet is sent
+	virtual void PutData(void *data, int size) = 0;	// name: inferred - 0x4a1e20 calls it with the bytes that GetData has added
 	virtual void RecordVoiceMail(int port) = 0;
 	virtual void PlayVoiceMail(int port) = 0;
 	virtual void StopVoiceMail(int port) = 0;
@@ -312,7 +315,7 @@ public:
 		message.m_netId = GetOwnNetId();
 		message.m_numPlayers = m_localPlayers.GetCount();
 		for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
-			message.m_players[i] = m_localPlayers[i]->m_userId;
+			message.m_players[i] = m_localPlayers[i]->m_userId.m_id;
 		return g_network->Join(message);
 	}
 	// name: inferred - expanded in 0x499c80, index of the first player of this machine

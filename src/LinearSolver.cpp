@@ -1,7 +1,72 @@
 // File name: inferred (functions 0x502d90..0x5030c0).
 // Not written: 0x502f00 SolveLDLT, the loop between its two calls is inline assembly (sub ecx,2 / jb / cmp ecx,-2, paired fxch).
 // The algorithm is the one of dFactorLDLT and dSolveLDLT of the Open Dynamics Engine, for matrices of at most 6 rows.
+// Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
 #include "LinearSolver.h"
+
+// FUNCTION: FLATOUT 0x005028f0
+// name: sdk - ODE 0.5 "dLDLTAddTL", brings the factors L and d up to date after a change of the first row and column
+// origin: ODE 0.5 ode/src/matrix.cpp dLDLTAddTL, changed: rows of 8 floats, the caller gives the work space W for both vectors, the first
+// step scales a in the same loop
+void LDLTAddTL(float *L, float *d, const float *a, int n, float *W)
+{
+	if (n < 2)
+		return;
+	int j, p;
+	float *W1 = W;
+	float *W2 = W + SOLVER_ROW;
+	W1[0] = 0.0f;
+	W2[0] = 0.0f;
+	float W11 = (0.5f * a[0] + 1.0f) * 0.707106781f;
+	float W21 = (0.5f * a[0] - 1.0f) * 0.707106781f;
+	float alpha1 = 1.0f;
+	float alpha2 = 1.0f;
+	float dee = d[0];
+	float alphanew = alpha1 + W11 * W11 * dee;
+	dee /= alphanew;
+	float gamma1 = W11 * dee;
+	dee *= alpha1;
+	alpha1 = alphanew;
+	alphanew = alpha2 - W21 * W21 * dee;
+	alpha2 = alphanew;
+	float k1 = 1.0f - W21 * gamma1;
+	float k2 = W21 * gamma1 * W11 - W21;
+	for (p = 1; p < n; p++)
+	{
+		float Wp = a[p] * 0.707106781f;
+		float ell = L[p * SOLVER_ROW];
+		W1[p] = Wp - W11 * ell;
+		W2[p] = k1 * Wp + k2 * ell;
+	}
+	for (j = 1; j < n; j++)
+	{
+		dee = d[j];
+		alphanew = alpha1 + W1[j] * W1[j] * dee;
+		dee /= alphanew;
+		gamma1 = W1[j] * dee;
+		dee *= alpha1;
+		alpha1 = alphanew;
+		alphanew = alpha2 - W2[j] * W2[j] * dee;
+		dee /= alphanew;
+		float gamma2 = W2[j] * dee;
+		dee *= alpha2;
+		d[j] = dee;
+		alpha2 = alphanew;
+		k1 = W1[j];
+		k2 = W2[j];
+		for (p = j + 1; p < n; p++)
+		{
+			float ell = L[p * SOLVER_ROW + j];
+			float Wp = W1[p] - k1 * ell;
+			ell += gamma1 * Wp;
+			W1[p] = Wp;
+			Wp = W2[p] - k2 * ell;
+			ell -= gamma2 * Wp;
+			W2[p] = Wp;
+			L[p * SOLVER_ROW + j] = ell;
+		}
+	}
+}
 
 // FUNCTION: FLATOUT 0x00502d90
 // name: inferred - forward substitution, the diagonal of L is 1

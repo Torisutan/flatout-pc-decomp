@@ -396,7 +396,7 @@ void MenuCar::CreateModel()
 		part.m_numIndices = (short)header.m_unk18;
 		data += PART_RECORD_SIZE;
 		part.m_memory = NULL;
-		part.m_unk30 = 0;
+		part.m_indices = NULL;
 		int numUsed = *(const int *)data;
 		data += sizeof(int);
 		for (int n = 0; n < numUsed; n++)

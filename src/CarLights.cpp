@@ -10,6 +10,7 @@
 Material g_lampMaterial;
 DrawCall g_lampDrawCall;
 int g_lampsReady;
+PointerList<Lamp *> g_lamps(16);
 
 // FUNCTION: FLATOUT 0x00422d70
 // name: inferred - from the error text "Cannot find required dummy object<%s>", 0x422e50 calls it for the lights

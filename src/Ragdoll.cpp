@@ -431,8 +431,8 @@ void Ragdoll::SetPose(const Matrix &matrix, float position)
 	node->m_flags |= 0x200;
 	m_state.m_unk8 = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
 	m_template->m_skeleton->Animate(0, m_node, (position + 1.0f) * 0.5f, m_boneMatrices);
-	m_node->m_boneMatrices = m_boneMatrices;
-	m_node->m_numBones = m_numBodies;
+	m_node->m_bones.m_matrices = m_boneMatrices;
+	m_node->m_bones.m_count = m_numBodies;
 }
 
 // FUNCTION: FLATOUT 0x004ce5f0

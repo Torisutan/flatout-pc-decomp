@@ -1157,11 +1157,12 @@ public:
 		m_menuActive = 0;
 		m_focus = m_rootWindow;
 	}
+	void SetTextInput(const wchar_t *text) { m_textInput = text; }
 	Window *GetWindowByHandle(unsigned int handle)
 	{
 		for (Window **window = m_windows.Begin(); window != m_windows.End(); window++)
 		{
-			if ((*window)->m_handle == handle)
+			if (handle == (*window)->m_handle)
 				return *window;
 		}
 		return NULL;
@@ -1283,7 +1284,7 @@ inline Event *NewKeyEvent(int type, int character, int key, int flags)
 }
 
 // name: inferred - the userdata of a window holds a pointer to it
-inline Window *GetWindow(lua_State *L, int index) { return *(Window **)lua_touserdata(L, index); }
+inline Window *GetWindow(lua_State *L, int index) { return *(Window **)LuaValue(L, index).ToUserData(); }
 
 // name: inferred - inlined in SetFocus, ShowWindow, HideWindow and the functions that send script events
 inline WindowManager *WindowManager::Get() { return g_windowManager; }

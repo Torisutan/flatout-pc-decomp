@@ -75,7 +75,7 @@ void ActiveNodes::UpdateVisibleSectors(const CameraView *view)
 {
 	if (!m_visibility)
 		return;
-	int cell = FindCell(m_visibility, *(const Vector3 *)view->m_placeMatrix.m[3]);
+	int cell = FindCell(m_visibility, *(const Vector3 *)view->m_matrix.m[3]);
 	if (cell == m_cell)
 		return;
 	m_cell = cell;
@@ -89,9 +89,9 @@ void ActiveNodes::FindAllVisible(const CameraView *view, VisibleSector **list, f
 {
 	g_visibleSectors = list;
 	Matrix matrix;
-	matrix.SetInverseColumn(0, view->m_matrix);
-	matrix.SetInverseColumn(1, view->m_matrix);
-	matrix.SetInverseColumn(2, view->m_matrix);
+	matrix.SetInverseColumn(0, view->m_worldMatrix);
+	matrix.SetInverseColumn(1, view->m_worldMatrix);
+	matrix.SetInverseColumn(2, view->m_worldMatrix);
 	matrix.SetLastColumn();
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
@@ -183,9 +183,9 @@ void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list
 		return;
 	UpdateVisibleSectors(view);
 	Matrix matrix;
-	matrix.SetInverseColumn(0, view->m_matrix);
-	matrix.SetInverseColumn(1, view->m_matrix);
-	matrix.SetInverseColumn(2, view->m_matrix);
+	matrix.SetInverseColumn(0, view->m_worldMatrix);
+	matrix.SetInverseColumn(1, view->m_worldMatrix);
+	matrix.SetInverseColumn(2, view->m_worldMatrix);
 	matrix.SetLastColumn();
 	ViewVolume volume = view->m_volume;
 	volume.m_far = farClipping;

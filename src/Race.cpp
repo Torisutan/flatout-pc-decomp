@@ -22,7 +22,7 @@
 #include "TrackObject.h"
 
 Race *g_race;
-float g_unk6C0AA0[4];
+Vector4 g_unk6C0AA0;
 int g_raceSpeed;
 
 // FUNCTION: FLATOUT 0x0044a810
@@ -109,8 +109,7 @@ void Race::LoadPlayers(RaceTrack *track)
 		m_players[i]->m_car->Unk41e540(track);
 		screen->EndPart();
 	}
-	for (int j = 0; j < 4; j++)
-		g_unk6C0AA0[j] = track->m_unkD70[j];
+	g_unk6C0AA0 = track->m_unkD60;
 }
 
 // FUNCTION: FLATOUT 0x0044ad00
@@ -134,7 +133,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	}
 	screen->AddProgress(0.01f);
 	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
-	m_unk1E248->m_world = &m_world;
+	m_unk1E248->m_physics = &m_world;
 	if (m_unk1E248->m_objects)
 		m_world.m_matrix = m_unk1E248->m_objects->m_unk60;
 	g_driverList->Load(m_unk1E248);
@@ -147,7 +146,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_world.m_surfaces = g_scene->m_surfaces;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_unk1C, track->m_unk20);
+		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_unkC, track->m_collision);
 }
 
 // FUNCTION: FLATOUT 0x0044b4d0
@@ -187,7 +186,7 @@ void Race::Unk10(int a)
 	m_unk1E238 = 0;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Unk4c9510(&m_world, track->m_unk1C, track->m_unk20);
+		track->m_objects->Unk4c9510(&m_world, track->m_unkC, track->m_collision);
 	if (g_game->m_eventType == EVENTTYPE_STUNT)
 	{
 		Player *player = m_localPlayers.Begin()[g_game->m_unk30];
@@ -242,16 +241,16 @@ void Race::UpdateSounds(int numViews, const CameraView *const *views, int time)
 	{
 		const CameraView *view = views[0];
 		const float *velocity = &view->m_velocity.x;
-		FSOUND_3D_Listener_SetAttributes(view->m_placeMatrix.m[3], g_useSoundVelocity ? velocity : NULL,
-			view->m_placeMatrix.m[2][0], view->m_placeMatrix.m[2][1], view->m_placeMatrix.m[2][2], view->m_placeMatrix.m[1][0], view->m_placeMatrix.m[1][1], view->m_placeMatrix.m[1][2]);
+		FSOUND_3D_Listener_SetAttributes(view->m_matrix.m[3], g_useSoundVelocity ? velocity : NULL,
+			view->m_matrix.m[2][0], view->m_matrix.m[2][1], view->m_matrix.m[2][2], view->m_matrix.m[1][0], view->m_matrix.m[1][1], view->m_matrix.m[1][2]);
 		g_numListeners = numViews;
-		g_listenerPositions[0] = *(const Vector3 *)view->m_placeMatrix.m[3];
+		g_listenerPositions[0] = *(const Vector3 *)view->m_matrix.m[3];
 	}
 	else
 	{
 		Vector3 positions[MAX_LISTENERS];
 		for (int j = 0; j < numViews; j++)
-			positions[j] = *(const Vector3 *)views[j]->m_placeMatrix.m[3];
+			positions[j] = *(const Vector3 *)views[j]->m_matrix.m[3];
 		SetListeners(positions, numViews);
 	}
 	int volume = g_settings.m_ingameSfxVolume * 255 / 100;

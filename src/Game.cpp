@@ -22,6 +22,7 @@
 #include "Session.h"
 #include "Settings.h"
 #include "Sound.h"
+#include "TrackObject.h"
 #include "Window.h"
 
 Game *g_game;
@@ -861,6 +862,35 @@ void Game::LoadStuntData()
 	}
 }
 
+// FUNCTION: FLATOUT 0x00440e40
+// name: inferred - before a stunt event, called by 0x44b5b0: the ten pins are found and the objects with a number from 100 on tell the game what touches them
+void Game::Unk440e40()
+{
+	if (m_eventType != EVENTTYPE_STUNT)
+		return;
+	memset(m_eventInfo.m_hits, 0, sizeof(m_eventInfo.m_hits));
+	memset(m_eventInfo.m_bodies, 0, sizeof(m_eventInfo.m_bodies));
+	m_eventInfo.m_contacts.Reserve(2);
+	PointerList<TrackObject *> &objects = g_scene->m_objects->m_objects;
+	TrackObject **object = objects.Begin();
+	TrackObject **end = objects.End();
+	for (; object != end; object++)
+	{
+		RigidBody *body = &(*object)->m_body;
+		unsigned int type = body->m_bonusType;
+		if (type >= 100)
+		{
+			body->m_flags |= 0x4100;
+			body->m_contacts = &m_eventInfo.m_contacts;
+			int index = type - 100;
+			if (index >= 0 && index <= 9)
+				m_eventInfo.m_bodies[index] = body;
+		}
+	}
+	m_eventInfo.m_contacts.Clear();
+	m_eventInfo.m_unk454 = 0;
+}
+
 // FUNCTION: FLATOUT 0x00440f20
 // name: inferred - "SetStuntModePlayerNameFromKeyboard" 0x441b80 calls it
 void Game::SetStuntModePlayerName(int player, const wchar_t *name)
@@ -871,3 +901,61 @@ void Game::SetStuntModePlayerName(int player, const wchar_t *name)
 	m_stuntModePlayerNames[player][i] = 0;
 }
 
+// FUNCTION: FLATOUT 0x00440f60
+// name: inferred - what the driver has hit since the last call, called by 0x455860
+void Game::UpdateStuntHits()
+{
+	if (m_eventType != EVENTTYPE_STUNT)
+		return;
+	if (!m_eventInfo.m_unk454)
+	{
+		if (m_subEventType == SUBEVENTTYPE_STUNT_DARTS)
+		{
+			// the hit nearest to the center of the target counts
+			float nearest = 1e9f;
+			int hit = -1;
+			for (Contact *contact = m_eventInfo.m_contacts.m_begin; contact != m_eventInfo.m_contacts.m_end; contact++)
+			{
+				int index = contact->m_body->m_bonusType - 100;
+				if (index >= 10 && index <= 70)
+				{
+					float distance = contact->m_position.LengthSquared();
+					if (distance < nearest)
+					{
+						nearest = distance;
+						hit = index;
+					}
+				}
+			}
+			if (hit != -1)
+			{
+				m_eventInfo.m_hits[hit] = 1;
+				m_eventInfo.m_unk454 = 1;
+			}
+		}
+		else if (m_subEventType == SUBEVENTTYPE_STUNT_BOWLING)
+		{
+			for (int i = 0; i < 10; i++)
+			{
+				if (!m_eventInfo.m_hits[i] && m_eventInfo.m_bodies[i]->m_flags & 1 && m_eventInfo.m_bodies[i]->m_matrix.m[1][1] < 0.707f)
+					m_eventInfo.m_hits[i] = 1;
+			}
+		}
+		else
+		{
+			for (Contact *contact = m_eventInfo.m_contacts.m_begin; contact != m_eventInfo.m_contacts.m_end; contact++)
+			{
+				int index = contact->m_body->m_bonusType - 100;
+				if (m_subEventType == SUBEVENTTYPE_STUNT_CLOWN)
+				{
+					m_eventInfo.m_hits[index] = 1;
+					if (index >= 71 && index <= 77)
+						m_eventInfo.m_unk454 = 1;
+				}
+				else if (contact->m_otherBody && contact->m_otherBody->m_bonusType == 1000)
+					m_eventInfo.m_hits[index]++;
+			}
+		}
+	}
+	m_eventInfo.m_contacts.Clear();
+}

@@ -8,6 +8,7 @@
 #include "Application.h"
 #include "CommandLine.h"
 #include "Controller.h"
+#include "DriverList.h"
 #include "FontManager.h"
 #include "FullScreenImage.h"
 #include "Game.h"
@@ -19,6 +20,7 @@
 #include "ScriptHost.h"
 #include "Settings.h"
 #include "Setup.h"
+#include "VideoPlayer.h"
 
 HINSTANCE g_instance;
 int g_setupOnly;
@@ -34,6 +36,7 @@ unsigned int g_numFontManagerUsers;
 unsigned int g_numScoringManagerUsers;
 unsigned int g_numGameUsers;
 unsigned int g_numPlayerInventoryUsers;
+unsigned int g_numDriverListUsers;
 unsigned int g_numRaceScreensUsers;
 
 // FUNCTION: FLATOUT 0x004a6be0
@@ -74,6 +77,19 @@ INT_PTR CALLBACK DirectXDialogProc(HWND window, UINT message, WPARAM wParam, LPA
 		}
 	}
 	return FALSE;
+}
+
+// FUNCTION: FLATOUT 0x004a6cf0
+// name: inferred - shows a film from its start to its end
+void PlayVideoFile(const char *fileName)
+{
+	Video video;
+	VideoPlayer *player = video.m_player;
+	if (video.Open(fileName, 0) && player->m_file)
+	{
+		player->Play();
+		player->CloseFile();
+	}
 }
 
 // FUNCTION: FLATOUT 0x004a6d60
@@ -173,7 +189,7 @@ bool InitGame()
 	CreateScoringManager();
 	CreateControllerManager();
 	g_controllerManager->Init();
-	// Missing: the call of 0x4a76e0, which makes the driver list the same way.
+	CreateDriverList();
 	Network::Register();
 	CreateFontManager();
 	g_fontManager->Init("data/global/Fonts/fonts.bed");
@@ -183,7 +199,7 @@ bool InitGame()
 
 // FUNCTION: FLATOUT 0x004a7340
 // name: inferred - deletes the global objects and closes the archives
-// Missing: the call of 0x4a7740, which releases the driver list, before Stop, and after CloseArchives the inline assembly that gives the FPU
+// Missing: after CloseArchives the inline assembly that gives the FPU
 // back the control word that 0x501b90 has saved. With it the function stays open.
 void ShutdownGame()
 {
@@ -192,6 +208,7 @@ void ShutdownGame()
 	g_networkScript = NULL;
 	g_controllerManager->Release();
 	ReleaseControllerManager();
+	ReleaseDriverList();
 	((GameApplication *)g_application)->Stop();
 	delete g_saveDevice;
 	g_saveDevice = NULL;
@@ -258,6 +275,29 @@ void ReleaseScriptHost()
 	{
 		delete g_scriptHost;
 		g_scriptHost = NULL;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004a76e0
+// name: inferred - see 0x4a75b0
+void CreateDriverList()
+{
+	if (!g_driverList && g_numDriverListUsers == 0)
+		g_driverList = new DriverList;
+	g_numDriverListUsers++;
+}
+
+// FUNCTION: FLATOUT 0x004a7740
+// name: inferred - see 0x4a7670
+// Missing: the destructor of DriverList, which calls Free 0x401260. With it this function matches, but the copy function 0x43b1e0 changes
+void ReleaseDriverList()
+{
+	if (g_numDriverListUsers > 0)
+		g_numDriverListUsers--;
+	if (g_driverList && g_numDriverListUsers == 0)
+	{
+		delete g_driverList;
+		g_driverList = NULL;
 	}
 }
 

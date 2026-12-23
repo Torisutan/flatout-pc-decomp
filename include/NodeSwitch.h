@@ -26,6 +26,7 @@ public:
 		}
 	}
 	ObjectNode *GetCurrent() const { return m_current == -1 ? NULL : m_nodes[m_current]; }	// expanded in 0x42e490
+	void ShowCurrent() { Show(m_current); }	// expanded in 0x42d760
 	void HideCurrent()
 	{
 		if (m_current != -1)
