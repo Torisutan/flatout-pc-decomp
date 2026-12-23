@@ -21,8 +21,15 @@ struct Lod
 class LodSet
 {
 public:
+	// name: inferred - expanded in 0x4beff0
+	LodSet()
+	{
+		m_fixedLod = -1;
+		m_numLods = 0;
+	}
 	void Add(Model *model, float distance);
 	Model *Select(float distanceSquared) const;
+	void SetFixedLod(int lod) { m_fixedLod = lod < m_numLods ? lod : m_numLods - 1; }	// expanded in 0x4beff0
 
 	Lod m_lods[MAX_LODS];	// +0x00
 	int m_numLods;			// +0x18

@@ -1,6 +1,47 @@
 // File name: inferred, see Car.h.
 #include "Car.h"
+#include "CollisionSound.h"
 #include "Settings.h"
+
+// FUNCTION: FLATOUT 0x004141a0
+// name: inferred - starts all sounds and gives the body of the driver the voice of a man or a woman
+void Car::StartSounds()
+{
+	m_engineSound.Start();
+	m_soundEffects.Start();
+	if (m_player)
+	{
+		int sound = 0;
+		switch (m_player->m_unk2D0)
+		{
+		case 0:
+			sound = FindCollisionSoundType("Male");
+			break;
+		case 1:
+			sound = FindCollisionSoundType("Female");
+			break;
+		}
+		for (int i = 0; i < m_numDriverBodies; i++)
+			m_driverBodies[i].m_collisionSound = sound;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00415b00
+// name: inferred - appends the contacts of this update to the second list until it holds 64
+void Car::CollectContacts()
+{
+	if (m_contacts.m_end == m_contacts.m_begin)
+		return;
+	int count = m_contacts.GetCount();
+	int used = m_allContacts.GetCount();
+	int space = 64 - used;
+	count = count <= space ? count : space;
+	if (count)
+	{
+		m_allContacts.Resize(used + count);
+		memcpy(m_allContacts.m_begin + used, m_contacts.m_begin, count * sizeof(Contact));
+	}
+}
 
 // FUNCTION: FLATOUT 0x00418120
 // name: inferred - before each update: limits the inputs, takes over the time step and keeps the old speed
@@ -34,7 +75,7 @@ void Car::Unk418120(int a, int timeStep)
 	m_timeStep = timeStep;
 	m_timeStepSeconds = timeStep * 0.001f;
 	m_previousSpeed = m_body.m_speed;
-	m_unk4FD8 = m_unk4FD4;
+	m_contacts.Clear();
 }
 
 // FUNCTION: FLATOUT 0x0041b9d0
@@ -44,4 +85,44 @@ void CountCarContact(const CarContactObject *object, Car *car)
 	unsigned int type = object->m_unk174;
 	if (type < 10 && car->m_player->m_unk328 == 1)
 		car->m_unk0[type]++;
+}
+
+// FUNCTION: FLATOUT 0x0041ed30
+// name: inferred - gives the materials of the list another texture, in the second place when the first one is taken
+void Car::SetReflection(int a, int texture)
+{
+	for (unsigned int i = 0; i < m_reflecting.GetCount(); i++)
+	{
+		Material *material = m_reflecting[i];
+		material->m_unk4 = a;
+		if (!material->m_unk8)
+		{
+			material->m_flags |= 0x30000;
+			material->m_unk8 = texture;
+		}
+		else
+		{
+			material->m_flags |= 0xC0000;
+			material->m_unkC = texture;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x00428e30
+// name: inferred - ends the recording or playing and starts another one, with the driver when the car has one
+void Car::SetRecorderState(int state)
+{
+	if (m_recorderState)
+	{
+		m_recorder.Stop();
+		if (m_flags & 1)
+			m_driverRecorder.Stop();
+	}
+	m_recorderState = state;
+	if (state)
+	{
+		m_recorder.Start(state);
+		if (m_flags & 1)
+			m_driverRecorder.Start(state);
+	}
 }

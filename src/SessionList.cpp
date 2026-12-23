@@ -32,6 +32,35 @@ const luaL_reg SessionList::s_functions[] =
 
 const char SessionList::s_className[] = "SessionListClass";
 
+void *g_sessionListMemory = malloc(0x18);	// 0x62f330, the size of a SystemLinkSessionList
+
+// FUNCTION: FLATOUT 0x0049bc30
+// name: inferred - constructor, makes the global object "SessionList" for scripts
+SessionList::SessionList()
+{
+	m_sessionNum = 0;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	g_sessionList = this;
+	*(SessionList **)lua_newuserdata(L, sizeof(SessionList *)) = this;
+	luaL_getmetatable(L, s_className);
+	lua_setmetatable(L, -2);
+	int userdata = lua_gettop(L);
+	lua_pushstring(L, "SessionList");
+	lua_pushvalue(L, userdata);
+	lua_settable(L, LUA_GLOBALSINDEX);
+}
+
+// FUNCTION: FLATOUT 0x0049bca0
+// name: inferred - destructor
+SessionList::~SessionList()
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	g_sessionList = NULL;
+	lua_pushstring(L, "SessionList");
+	lua_pushnil(L);
+	lua_settable(L, LUA_GLOBALSINDEX);
+}
+
 // FUNCTION: FLATOUT 0x0049bcf0
 // name: inferred - registers the class "SessionListClass"
 void SessionList::Register()

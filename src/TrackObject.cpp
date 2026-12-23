@@ -101,6 +101,19 @@ void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void
 	}
 }
 
+// FUNCTION: FLATOUT 0x004c94d0
+// name: inferred - takes the nodes and bodies back that Show gave away, 0x465910 calls it when the race is deleted
+void TrackObjects::Hide(ActiveNodes *nodes, PhysicsWorld *physics)
+{
+	TrackObject **end = m_objects.End();
+	for (TrackObject **p = m_objects.Begin(); p != end; p++)
+	{
+		TrackObject *object = *p;
+		nodes->Remove(object->m_node);
+		physics->Remove(&object->m_body);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004c95e0
 // name: inferred - the type in the script of the object decides about its class, "dynamic object" is the word in the error text
 TrackObject *TrackObjects::Create(const char *name, LuaState *lua, ObjectNode *node, const char *dummyName, const Matrix &matrix, int group, const Dummy *dummies, int dummyCount)
@@ -213,4 +226,13 @@ void DetachPartners(void *world, void *object)
 		partner->m_unk340 = 1;
 		partner->m_unk344 = 4.0f;
 	}
+}
+
+// FUNCTION: FLATOUT 0x004c9760
+// name: inferred - order for qsort in 0x4c97c0, which looks for nodes by their name afterwards
+int CompareNodeNames(const void *a, const void *b)
+{
+	const ObjectNode *first = *(const ObjectNode **)a;
+	const ObjectNode *second = *(const ObjectNode **)b;
+	return stricmp(first->m_name.c_str(), second->m_name.c_str());
 }

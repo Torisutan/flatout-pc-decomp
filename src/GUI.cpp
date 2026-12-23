@@ -24,7 +24,7 @@ const char *GUI::s_className;
 void GUI::Register()
 {
 	LuaStackGuard guard(g_scriptHost->m_lua->m_state);
-	RegisterObject(g_scriptHost->m_lua->m_state, "GUI", this);
+	RegisterObject(g_scriptHost->m_lua->m_state, "GUI");
 	AddClassFunctions(g_scriptHost->m_lua->m_state, s_className, g_guiFunctions);
 	m_unk16C = 0;
 }

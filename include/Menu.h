@@ -3,6 +3,7 @@
 #ifndef MENU_H
 #define MENU_H
 
+#include "LuaObject.h"
 #include "Array.h"
 #include "VectorMath.h"
 #include "Window.h"
@@ -36,7 +37,7 @@ struct MenuItem
 };
 
 // name: string - "Menu" 0x661528
-class Menu
+class Menu : public ScriptObject<Menu>
 {
 public:
 	Menu();		// 0x004df700
@@ -47,6 +48,8 @@ public:
 	void PlaceItems();					// 0x004e02e0
 	void OnUp();						// 0x004e0500
 	void OnDown();						// 0x004e0620
+	void OnLeft();						// 0x004e0760
+	void OnRight();						// 0x004e0960
 	void CallDeinitFunction();			// 0x004e0c60
 	void CallUpFunction();				// 0x004e0ce0
 	void CallDownFunction();			// 0x004e0d70
@@ -81,7 +84,7 @@ public:
 	int m_unk5C;					// +0x5C
 	int m_unk60;					// +0x60, a time
 	int m_unk64;					// +0x64, a time
-	int m_unk68;					// +0x68
+	Font *m_font;					// +0x68, of the title
 	Vector2 m_position;				// +0x6C
 	Vector2 m_spacing;				// +0x74, between two items
 	Vector2 m_defaultSpacing;		// +0x7C

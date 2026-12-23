@@ -129,7 +129,7 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		best = high;
 	else if (best < low)
 		best = low;
-	width = driver->m_car->m_body.m_unkC4.x / width;
+	width = driver->m_car->m_body.m_boxHalfSize.x / width;
 	int first = (int)((best - width - 1.0f) * 32.0f);
 	int last = (int)((width + best + 1.0f) * 32.0f);
 	if (first < 0)

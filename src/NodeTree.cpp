@@ -8,13 +8,13 @@ void HideTree(ObjectNode *node)
 	ObjectNode *stack[MAX_TREE_DEPTH];
 	if (!node->m_firstChild)
 	{
-		node->m_unk0[4] |= 2;
+		node->m_flags |= 2;
 		return;
 	}
 	int depth = 0;
 	while (node)
 	{
-		node->m_unk0[4] |= 2;
+		node->m_flags |= 2;
 		if (node->m_firstChild)
 		{
 			stack[depth++] = node;
@@ -36,13 +36,13 @@ void ShowTree(ObjectNode *node)
 	ObjectNode *stack[MAX_TREE_DEPTH];
 	if (!node->m_firstChild)
 	{
-		node->m_unk0[4] &= ~2;
+		node->m_flags &= ~2;
 		return;
 	}
 	int depth = 0;
 	while (node)
 	{
-		node->m_unk0[4] &= ~2;
+		node->m_flags &= ~2;
 		if (node->m_firstChild)
 		{
 			stack[depth++] = node;

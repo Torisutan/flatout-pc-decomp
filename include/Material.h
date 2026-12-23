@@ -24,25 +24,24 @@ public:
 	int m_loadFlags;	// +0x14
 	int m_unk18;		// +0x18
 	String m_name;		// +0x1C
+	unsigned int m_width;	// +0x38
+	unsigned int m_height;	// +0x3C
 };
+
+class Shader;
 
 // name: inferred - 0xA0 bytes, allocated in 0x4f06e0
 class Material
 {
 public:
 	Material() { Reset(); }
-	~Material()
-	{
-		if (m_texture)
-			m_texture->Release();
-	}
 	void Reset();	// 0x004efbf0
 
 	Texture *m_texture;		// +0x00
 	int m_unk4;				// +0x04
 	int m_unk8;				// +0x08
 	int m_unkC;				// +0x0C
-	int m_unk10;			// +0x10
+	Shader *m_shader;		// +0x10, see 0x5073b0
 	int m_unk14;			// +0x14
 	int m_unk18;			// +0x18
 	int m_unk1C;			// +0x1C

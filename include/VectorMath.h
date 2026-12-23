@@ -35,6 +35,7 @@ struct Vector3
 	void Clear() { x = y = z = 0.0f; }
 	Vector3 &operator+=(const Vector3 &v) { x += v.x; y += v.y; z += v.z; return *this; }
 	Vector3 &operator-=(const Vector3 &v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+	Vector3 &operator*=(float f) { x *= f; y *= f; z *= f; return *this; }	// expanded in 0x4d1400
 	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
 
 	float LengthSquared() const { return Dot(*this); }
@@ -90,6 +91,7 @@ struct Matrix
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
 	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470
+	Matrix &operator*=(const Matrix &m);	// 0x00501cd0
 	// name: inferred - inverse of a matrix that only turns and moves, expanded in 0x427900
 	void SetRigidInverse(const Matrix &source)
 	{

@@ -27,6 +27,7 @@ struct TrackSection
 {
 	int Locate(const Vector3 &point) const;			// 0x00409c20
 	Vector3 GetPoint(float t, float side) const;	// 0x00409e10
+	Vector3 GetLinePoint(float t) const;			// 0x00409d00
 
 	// name: inferred - the section that lies the distance ahead and how far into it, inlined in 0x404c30
 	const TrackSection *GetSectionAhead(float distance, float *width, float *t) const
@@ -52,7 +53,7 @@ struct TrackSection
 	char m_pad20[0xC];		// +0x20
 	Vector3 m_left;			// +0x2C
 	Vector3 m_right;		// +0x38
-	Vector3 m_unk44;		// +0x44
+	Vector3 m_unk44;		// +0x44, point of the line that 0x409d00 follows
 	char m_pad50[0x18];		// +0x50
 	float m_unk68;			// +0x68, smallest side a driver should use
 	float m_unk6C;			// +0x6C, the best side

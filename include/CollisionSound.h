@@ -3,8 +3,9 @@
 #ifndef COLLISIONSOUND_H
 #define COLLISIONSOUND_H
 
-#include <string>
+#include "GameString.h"
 #include "Sound.h"
+#include "DynamicObject.h"
 #include "VectorMath.h"
 
 enum
@@ -16,6 +17,8 @@ enum
 // name: inferred - the loudest collision of one type since the last update, 0x40d930 fills it and 0x40d320 plays it
 struct CollisionSoundState
 {
+	~CollisionSoundState() {}	// 0x40d050 frees the array with its counter in front
+
 	Vector3 m_position;		// +0x00
 	int m_delay;			// +0x0C
 	int m_level;			// +0x10
@@ -25,10 +28,10 @@ struct CollisionSoundState
 // name: inferred - the same for the sounds that belong to no pair of materials
 struct SpecialSoundState
 {
-	int m_unk0;				// +0x00
-	int m_level;			// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
+	RigidBody *m_body;		// +0x00, the sound is where this body is
+	int m_delay;			// +0x04
+	int m_level;			// +0x08
+	int m_wait;				// +0x0C, time until the sound starts
 };
 
 // name: inferred - what the physics passes to the callback 0x40d930
@@ -40,25 +43,63 @@ struct CollisionContact
 	unsigned short m_material2;		// +0x12
 };
 
+// name: inferred - a sample several types can share
+class CollisionSample
+{
+public:
+	virtual ~CollisionSample();
+
+	// name: inferred - inlined in 0x40d050
+	void Release()
+	{
+		if (--m_references <= 0)
+			delete this;
+	}
+
+	int m_references;		// +0x04
+	unsigned int m_sample;	// +0x08
+};
+
 // name: inferred - samples of one type, sorted by force. 0x40d050 releases them.
 struct CollisionSoundType
 {
+	// name: inferred - expanded twice in 0x40d050
+	void ReleaseSamples()
+	{
+		for (int i = 0; i < m_numLevels; i++)
+		{
+			if (m_samples[i])
+			{
+				m_samples[i]->Release();
+				m_samples[i] = NULL;
+			}
+		}
+	}
+
 	int m_numLevels;				// +0x00
-	int m_unk4[5];					// +0x04
-	void *m_unk18[4];				// +0x18
+	int m_delay;					// +0x04, time until the next sound of the type
+	float m_volumes[4];				// +0x08
+	CollisionSample *m_samples[4];	// +0x18
 	float m_minForce[4];			// +0x28
-	int m_unk38[5];					// +0x38
+	float m_pitchRange;				// +0x38, largest random change of the frequency
+	float m_volumeRange;			// +0x3C, largest random loss of volume
+	unsigned int m_unk40;			// +0x40, number of samples at m_unk44
+	unsigned int *m_unk44;			// +0x44, samples played as well when the product version is 2
+	float m_unk48;					// +0x48, their pitch
 };
 
-extern SpecialSoundState g_specialSounds[NUM_SPECIAL_SOUNDS];	// 0x006a7cf4
+extern SpecialSoundState g_specialSounds[NUM_SPECIAL_SOUNDS];	// 0x006a7cf0
+extern CollisionSoundType g_specialTypes[NUM_SPECIAL_SOUNDS];	// 0x006a7d50
 extern CollisionSoundState *g_collisionStates[NUM_COLLISION_PARTNERS];	// 0x006a7f18
 extern CollisionSoundType *g_collisionTypes[NUM_COLLISION_PARTNERS];	// 0x006a7f20
 extern int g_numCollisions;	// 0x006bff48
 extern unsigned int g_numCollisionTypes;	// 0x006a7f28
-extern std::string *g_collisionTypeNames;	// 0x006a7f2c
+extern String *g_collisionTypeNames;	// 0x006a7f2c
 
 int FindCollisionSoundType(const char *name);
 void ResetCollisionSounds();
+void FreeCollisionSounds();
+void PlayCollisionSounds(int time);
 void AddCollisionSound(const CollisionContact *contact);
 
 #endif

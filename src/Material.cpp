@@ -10,7 +10,7 @@ void Material::Reset()
 	m_unk4 = 0;
 	m_unk8 = 0;
 	m_unkC = 0;
-	m_unk10 = 0;
+	m_shader = NULL;
 	m_unk14 = 0;
 	m_unk18 = 8;
 	m_unk20[0] = 1.0f;

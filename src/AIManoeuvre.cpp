@@ -249,7 +249,7 @@ void AIManoeuvre::UpdateState3()
 		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
 		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
 		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
-		float offset = m_driver->m_car->m_body.m_unkC4.x / section->m_unk78 * 3.0f;
+		float offset = m_driver->m_car->m_body.m_boxHalfSize.x / section->m_unk78 * 3.0f;
 		if (position.m_section->m_unk8C < 0)
 		{
 			best -= offset;
@@ -391,7 +391,7 @@ void AIManoeuvre::UpdateState4()
 		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
 		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
 		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
-		float offset = m_driver->m_car->m_body.m_unkC4.x / section->m_unk78 * 2.0f;
+		float offset = m_driver->m_car->m_body.m_boxHalfSize.x / section->m_unk78 * 2.0f;
 		if (position.m_section->m_unk8C < 0)
 		{
 			best -= offset;

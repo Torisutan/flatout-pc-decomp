@@ -1,15 +1,22 @@
 // File name: inferred (functions 0x410c80..0x4113f0 in address order).
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <windows.h>
 #include "Music.h"
+#include "File.h"
 #include "LuaTable.h"
 #include "Settings.h"
 #include "Sound.h"
 
+const char *g_playlistFile = "data/music/playlist_0.bed";
 int g_loadedPlaylist = -1;
+int g_musicVolume;
+float g_musicFadeTime;
+Timer g_musicTimer;
 int g_currentSong = SONG_NONE;
 int g_unk6BFF4C;
+int g_titleMusicPlayed;
 int g_musicType;
 int g_unk6BFF58;
 FSOUND_STREAM *g_musicStream;
@@ -27,6 +34,65 @@ int GetMusicVolume()
 	if (g_musicType == MUSIC_TITLE)
 		return g_settings.m_interfaceMusicVolume * 255 / 100;
 	return g_settings.m_ingameMusicVolume * 255 / 100;
+}
+
+// FUNCTION: FLATOUT 0x00410cb0
+// name: inferred - loads the whole file and plays it as a stream from memory
+void StartMusic(const char *fileName, int type)
+{
+	g_musicType = type;
+	File file(fileName, 9);
+	int size = file.GetSize();
+	char *data = (char *)malloc(size);
+	file.Read(data, size);
+	file.Close();
+	g_musicStream = FSOUND_Stream_Open(data, 0x88002, 0, size);
+	g_musicData = data;
+	g_musicChannel = FSOUND_Stream_Play(FSOUND_FREE, g_musicStream);
+	FSOUND_SetReserved(g_musicChannel, true);
+	g_musicVolume = GetMusicVolume();
+	FSOUND_SetVolumeAbsolute(g_musicChannel, g_musicVolume);
+	g_musicState = MUSIC_PLAYING;
+}
+
+// FUNCTION: FLATOUT 0x00410da0
+// name: inferred - called once per frame: follows the volume setting, fades out or waits for a stream that is still being opened
+void UpdateMusic()
+{
+	switch (g_musicState)
+	{
+	case MUSIC_PLAYING:
+		g_musicVolume = GetMusicVolume();
+		FSOUND_SetVolumeAbsolute(g_musicChannel, g_musicVolume);
+		FSOUND_IsPlaying(g_musicChannel);
+		break;
+	case MUSIC_FADING:
+		g_musicTimer.Update();
+		if ((int)g_musicTimer.m_time > 0)
+		{
+			float volume = 1.0f - (int)g_musicTimer.m_time / g_musicFadeTime;
+			if (volume >= 0.0f)
+				FSOUND_SetVolumeAbsolute(g_musicChannel, (int)(g_musicVolume * volume));
+			else
+				CloseMusic();
+		}
+		break;
+	case MUSIC_OPENING:
+		{
+			int state = FSOUND_Stream_GetOpenState(g_musicStream);
+			if (state == -1 || state == -3)
+				CloseMusic();
+			else if (state == 0)
+			{
+				g_musicChannel = FSOUND_Stream_Play(FSOUND_FREE, g_musicStream);
+				FSOUND_SetReserved(g_musicChannel, true);
+				g_musicVolume = GetMusicVolume();
+				FSOUND_SetVolumeAbsolute(g_musicChannel, g_musicVolume);
+				g_musicState = MUSIC_PLAYING;
+			}
+		}
+		break;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00410ed0
@@ -55,7 +121,6 @@ void LoadPlaylist()
 		}
 		g_currentSong = SONG_NONE;
 		g_unk6BFF68 = 0;
-		lua.Close();
 	}
 }
 
@@ -75,6 +140,40 @@ const char *GetCurrentSong()
 	if (g_currentSong < g_playlist.GetCount())
 		return g_playlist[g_currentSong].m_song.c_str();
 	return "";
+}
+
+// FUNCTION: FLATOUT 0x004112b0
+// name: inferred - plays the title music, the first time it also picks the song the playlist starts with
+void StartTitleMusic()
+{
+	if (g_unk6BFF4C && g_currentSong != -1)
+	{
+		CloseMusic();
+		StartMusic(g_playlistTitle.c_str(), MUSIC_TITLE);
+		g_currentSong = -1;
+		if (!g_titleMusicPlayed)
+		{
+			g_titleMusicPlayed = 1;
+			unsigned int random = time(NULL) & 0xFFFF;
+			g_unk6BFF68 = random % g_playlist.GetCount();
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x00411350
+// name: inferred - plays the next song of the playlist
+void PlayPlaylist()
+{
+	if (g_unk6BFF4C)
+	{
+		if ((unsigned int)g_unk6BFF68 >= g_playlist.GetCount())
+			g_unk6BFF68 = 0;
+		const char *fileName = g_playlist[g_unk6BFF68].m_file.c_str();
+		CloseMusic();
+		StartMusic(fileName, MUSIC_PLAYLIST);
+		g_currentSong = g_unk6BFF68;
+		g_unk6BFF68 = (g_unk6BFF68 + 1) % g_playlist.GetCount();
+	}
 }
 
 // FUNCTION: FLATOUT 0x004113f0

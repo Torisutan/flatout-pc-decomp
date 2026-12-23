@@ -30,6 +30,22 @@ void F_API FSOUND_3D_Listener_SetCurrent(int current, int numlisteners);	// 0x00
 signed char F_API FSOUND_3D_SetAttributes(int channel, const float *pos, const float *vel);	// 0x0060338d
 int F_API FSOUND_PlaySoundEx(int channel, FSOUND_SAMPLE *sptr, FSOUND_DSPUNIT *dsp, signed char startpaused);	// 0x006006cf
 signed char F_API FSOUND_Sample_SetMinMaxDistance(FSOUND_SAMPLE *sptr, float min, float max);	// 0x00600e4f
+FSOUND_STREAM * F_API FSOUND_Stream_Open(const char *name_or_data, unsigned int mode, int offset, int length);	// 0x005ff338
+int F_API FSOUND_Stream_Play(int channel, FSOUND_STREAM *stream);	// 0x005ff709
+signed char F_API FSOUND_IsPlaying(int channel);	// 0x005ffe32, 0x40fa10 compares the result with true
+int F_API FSOUND_Stream_GetOpenState(FSOUND_STREAM *stream);	// 0x005fd22b
+void F_API FSOUND_Close();	// 0x00601fab
+signed char F_API FSOUND_SetOutput(int outputtype);	// 0x00601e0e
+int F_API FSOUND_GetOutput();	// 0x006021b9
+int F_API FSOUND_GetNumDrivers();	// 0x006021ef
+const char * F_API FSOUND_GetDriverName(int id);	// 0x00602217
+signed char F_API FSOUND_SetDriver(int driver);	// 0x00601e8d
+void F_API FSOUND_SetSpeakerMode(unsigned int speakermode);	// 0x00602287
+signed char F_API FSOUND_SetMinHardwareChannels(int min);	// 0x00601f17, stores +0xAE4
+signed char F_API FSOUND_SetMaxHardwareChannels(int max);	// 0x00601f61, stores +0xAE8
+signed char F_API FSOUND_SetHWND(void *hwnd);	// 0x00601eeb
+signed char F_API FSOUND_Init(int mixrate, int maxsoftwarechannels, unsigned int flags);	// 0x00602343
+signed char F_API FSOUND_Stream_SetBufferSize(int ms);	// 0x005fd2d4, at least 50
 void F_API FSOUND_Update();	// 0x00602140
 void F_API FSOUND_SetSFXMasterVolume(int volume);	// 0x006022be
 }

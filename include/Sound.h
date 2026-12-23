@@ -9,6 +9,7 @@
 #include <string.h>
 #include <string>
 #include "FMOD.h"
+#include "GameString.h"
 #include "SoundMath.h"
 #include "VectorMath.h"
 
@@ -80,11 +81,18 @@ struct SampleBankEntry
 	int m_index;				// +0x30
 };
 
+typedef void (*SoundCallback)();	// name: inferred - type unknown, 0x411a90 stores a function that does nothing
+
+extern const char *g_lowRateSoundPath;	// 0x0068b6ac, below 44000 Hz
+extern const char *g_soundPath;	// 0x0068b6b0
+extern const char *g_currentSoundPath;	// 0x006bff7c
+extern SoundCallback g_unk6C007C;	// 0x006c007c
+extern SoundCallback g_unk6C0080;	// 0x006c0080
 extern int g_sfxMasterVolume;	// 0x0068b6a4
 extern bool g_sfxMuted;	// 0x006bff70
 extern int g_numListeners;	// 0x006bff74
 extern Vector3 g_listenerPositions[MAX_LISTENERS];	// 0x006c0158
-extern std::string g_menuSampleNames[NUM_MENUSFX];	// 0x006c0188
+extern String g_menuSampleNames[NUM_MENUSFX];	// 0x006c0188
 extern int g_menuSoundChannel;	// 0x006bff80
 extern unsigned int g_menuSamples[NUM_MENUSFX];	// 0x006a8038
 extern char g_sampleFile[MAX_PATH];	// 0x006a7f30
@@ -99,6 +107,13 @@ extern unsigned int g_numSamples;	// 0x006b0450
 void SetSampleMinDistance(unsigned int sample, float distance);
 void SetListeners(const Vector3 *positions, int count);
 bool IsNearListener(const Vector3 &position, float loudness, float range);
+void InitSound(int output, int driver, int mixRate, int speakerMode, int hardware);
+void SetFloatingPointMode();	// 0x00501b90
+// two empty functions: 0x411a90 loads the address twice, the linker of the original merged them with other empty ones
+void UnkCallback1();	// 0x0044b5a0
+void UnkCallback2();	// 0x0044b5a0
+void LoadSampleBank(const char *fileName);	// 0x00411570
+void LoadMenuSampleNames(const char *fileName);	// 0x004116e0
 void LoadMenuSamples();
 unsigned int LoadSample(const char *name, int flags);
 void StartMenuSound(int sound);
@@ -217,6 +232,17 @@ inline void SetChannelPosition(int channel, const float *position, const float *
 		FSOUND_3D_SetAttributes(channel, position, g_useSoundVelocity ? velocity : 0);
 }
 
+// name: inferred - moves a sound that is still playing and tells whether it is, inlined three times in 0x40fa10
+inline bool MovePlayingChannel(int channel, const float *position, const float *velocity)
+{
+	if (!channel)
+		return false;
+	bool playing = FSOUND_IsPlaying(channel) == 1;
+	if (playing)
+		FSOUND_3D_SetAttributes(channel, position, g_useSoundVelocity ? velocity : 0);
+	return playing;
+}
+
 inline void SetChannelVolume(int channel, int volume)
 {
 	if (channel)
@@ -251,6 +277,17 @@ struct BankVoice
 class SoundBank
 {
 public:
+	// name: inferred - inlined in 0x40ddd0 and 0x4124c0
+	void Init(int numSounds, int numVoices)
+	{
+		m_active = false;
+		m_numVoices = numVoices;
+		m_numSounds = numSounds;
+		m_volume = 255;
+		for (int i = 0; i < m_numSounds; i++)
+			m_sounds[i].m_sample = 0;
+		m_minDistance = 5.0f;
+	}
 	void SetSoundName(int sound, const char *name);
 	void SetMinDistance(float distance);
 	void Load();
@@ -326,6 +363,12 @@ class CarSoundEffects
 public:
 	CarSoundEffects();
 	void Reset();
+	// name: inferred - inlined in 0x4141a0
+	void Start()
+	{
+		Reset();
+		m_bank.Start();
+	}
 	void UpdateVolumes();
 
 	int m_numContacts;						// +0x000

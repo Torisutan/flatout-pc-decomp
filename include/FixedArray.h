@@ -19,6 +19,8 @@ public:
 
 	unsigned int GetCount() const { return m_end - m_begin; }
 	T &operator[](unsigned int index) const { return m_begin[index]; }
+	void RemoveLast() { m_end--; }
+	void Clear() { m_end = m_begin; }
 	void Add(const T &element) { new (m_end++) T(element); }
 
 	// name: inferred - closes the gap with memmove like Array::Remove, expanded in 0x498300 and 0x499940

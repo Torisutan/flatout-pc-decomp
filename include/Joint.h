@@ -3,14 +3,16 @@
 #ifndef JOINT_H
 #define JOINT_H
 
+class Joint;
 class RigidBody;
 
 // name: inferred - a joint is in the lists of both bodies, each link holds the body on the other side
 struct JointLink
 {
-	int m_unk0;			// +0x0
+	Joint *m_joint;		// +0x0
 	RigidBody *m_body;	// +0x4
-	int m_unk8[2];		// +0x8
+	JointLink *m_unk8;	// +0x8, the link before it in the list of the body, see 0x4ac3b0
+	JointLink *m_unkC;	// +0xC
 };
 
 // name: inferred - forces of a joint, cleared in 0x417200, 0x4d4d30 and 0x4d5290 after the joint is connected
@@ -32,13 +34,20 @@ struct JointLimits
 	float m_unk10;			// +0x10
 };
 
+// name: inferred - what a joint adds to the system of equations of the solver, 0x4acec0 and 0x4b5090 fill it
+struct JointSize
+{
+	int m_numRows;		// +0x0
+	int m_unk4;			// +0x4, 5 for a hinge, which has five rows without a limit
+};
+
 // VTABLE: FLATOUT 0x0065dc70
 // name: inferred - connection of two bodies, the first two functions are pure
 class Joint
 {
 public:
 	~Joint() {}
-	virtual void Unk0() = 0;
+	virtual void GetSize(JointSize *size) = 0;
 	virtual void Unk4() = 0;
 	virtual void Unk8();	// 0x004acbb0
 
@@ -58,7 +67,7 @@ public:
 class HingeJoint : public Joint
 {
 public:
-	virtual void Unk0();	// 0x004acec0
+	virtual void GetSize(JointSize *size);	// 0x004acec0
 	virtual void Unk4();	// 0x004ad150
 	virtual void Unk8();	// 0x004acbe0
 
@@ -80,7 +89,20 @@ public:
 // name: inferred - limits and drive of one axis, 0x4b4ca0 sets its defaults
 struct JointMotor
 {
-	int m_unk0[12];			// +0x00
+	int TestLimits(float angle);	// 0x004b4ce0
+
+	float m_low;			// +0x00
+	float m_high;			// +0x04
+	float m_unk8;			// +0x08
+	float m_unkC;			// +0x0C
+	float m_unk10;			// +0x10
+	float m_unk14;			// +0x14
+	float m_unk18;			// +0x18
+	float m_unk1C;			// +0x1C
+	float m_unk20;			// +0x20
+	float m_unk24;			// +0x24
+	int m_limit;			// +0x28, 1 at the low end, 2 at the high end
+	float m_limitError;		// +0x2C
 };
 
 // VTABLE: FLATOUT 0x00664bdc
@@ -88,7 +110,7 @@ struct JointMotor
 class UniversalJoint : public Joint
 {
 public:
-	virtual void Unk0();	// 0x00503f60
+	virtual void GetSize(JointSize *size);	// 0x00503f60
 	virtual void Unk4();	// 0x005040e0
 	virtual void Unk8();	// 0x00503d20
 

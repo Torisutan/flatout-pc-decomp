@@ -244,6 +244,16 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM key, LPARAM flags);	// 0x004fb170
 class ControllerManager
 {
 public:
+	// name: inferred - constructor, expanded in 0x4a75b0
+	ControllerManager()
+	{
+		m_numControllers = 0;
+		m_initialized = 0;
+		m_unk8 = 0;
+		m_collectKeys = 0;
+		m_unk14 = 0;
+		m_forceFeedback = NULL;
+	}
 	virtual ~ControllerManager() {}
 
 	int Init();

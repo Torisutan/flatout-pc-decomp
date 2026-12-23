@@ -113,7 +113,9 @@ public:
 	bool m_unk2CD;			// +0x2CD
 	int m_unk2D0;			// +0x2D0
 	int m_unk2D4;			// +0x2D4
-	char m_pad2D8[0x44];	// +0x2D8
+	char m_pad2D8[0x38];	// +0x2D8
+	float m_unk310;			// +0x310
+	char m_pad314[8];		// +0x314
 	int m_unk31C;			// +0x31C
 	int m_unk320;			// +0x320
 	int m_index;			// +0x324, selects the equipment list
@@ -167,7 +169,7 @@ public:
 	int m_unk4B0;			// +0x4B0
 	PlayerPart *m_unk4B4;	// +0x4B4
 	float m_unk4B8;			// +0x4B8
-	char m_pad4BC[4];		// +0x4BC
+	int m_unk4BC;			// +0x4BC
 	float m_unk4C0;			// +0x4C0
 	char m_pad4C4[0xC];		// +0x4C4
 };

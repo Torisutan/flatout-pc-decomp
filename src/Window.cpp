@@ -2,10 +2,15 @@
 // File name: string - "Window" and the control names are class names of the menu scripts; address order 0x4ddb00..0x4ee750.
 #include "Window.h"
 #include "InputHandler.h"
+#include "RenderDevice.h"
+#include "Sound.h"
 #include "ScriptHost.h"
+#include <math.h>
 #include <stdio.h>
 
 unsigned int Window::s_nextHandle;
+const Color *g_cornerColors;
+int g_useCornerColors;
 const char *g_borderImages[9] =
 {
 	"border_upleft", "border_up", "border_upright", "border_left", "border_right", "border_downleft", "border_down", "border_downright",
@@ -191,6 +196,15 @@ void WindowManager::SetFocus(Window *window)
 		m_focus = m_rootWindow;
 }
 
+// FUNCTION: FLATOUT 0x004dda90
+// name: inferred - adds a font that is loaded already
+Resource *WindowManager::AddFont(const char *name, const void *font)
+{
+	Resource *resource = new Resource(name, RESOURCE_FONT, NULL, 5, font);
+	AddResource(resource);
+	return resource;
+}
+
 // FUNCTION: FLATOUT 0x004ddb00
 // name: inferred - body of the script function AttachResource
 void WindowManager::AttachResource(Window *window, void *resource)
@@ -219,12 +233,13 @@ void WindowManager::DeleteResource(Resource *resource)
 
 // FUNCTION: FLATOUT 0x004ddbd0
 // name: inferred - what the script function GetResource calls
-Resource *WindowManager::GetResource(const char *name)
+Resource *WindowManager::FindResourceByName(const char *name)
 {
-	for (Resource **resource = m_resources.Begin(); resource != m_resources.End(); resource++)
+	for (Resource **i = m_resources.Begin(); i != m_resources.End(); i++)
 	{
-		if (strcmp((*resource)->m_name.c_str(), name) == 0)
-			return *resource;
+		Resource *resource = *i;
+		if (strcmp(resource->m_name.c_str(), name) == 0)
+			return resource;
 	}
 	return NULL;
 }
@@ -275,6 +290,73 @@ void WindowManager::PostKeyEvent(int character, int key, int flags)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004dde30
+// name: inferred - time in seconds, the clock runs in milliseconds
+float WindowManager::GetTime() const
+{
+	return m_timer.m_time * 0.001f;
+}
+
+// FUNCTION: FLATOUT 0x004dde50
+// name: inferred - every window has one of 8 layers
+void WindowManager::Draw()
+{
+	if (!m_menuActive)
+		return;
+	for (int layer = 0; layer < 8; layer++)
+		DrawLayer(layer);
+}
+
+// FUNCTION: FLATOUT 0x004dde70
+// name: inferred - draws the windows of one layer, the last one also gets the mouse cursor and the tool tip
+void WindowManager::DrawLayer(int layer)
+{
+	if (!m_menuActive)
+		return;
+	m_rootWindow->Draw(layer);
+	if (layer != 7)
+		return;
+	if (m_cursor && m_unk24)
+	{
+		WindowArea area;
+		area.m_position.x = m_cursorArea.m_position.x - m_cursorOffset.x;
+		area.m_position.y = m_cursorArea.m_position.y - m_cursorOffset.y;
+		area.m_size.x = m_cursorArea.m_size.x;
+		area.m_size.y = m_cursorArea.m_size.y;
+		m_cursor->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (m_showToolTip)
+	{
+		WindowArea area;
+		area.m_position.x = m_toolTipPosition.x + 6.0f;
+		area.m_position.y = m_toolTipPosition.y - 20.0f;
+		area.m_size.x = m_font->m_renderer->GetTextWidth(L"%S", m_toolTip.c_str()) + 12.0f;
+		area.m_size.y = 20.0f;
+		Color color;
+		color.m_value = 0x7F7F7F7F;
+		DrawRectangle(area, &color);
+		area.m_position.x = (m_toolTipPosition.x + 12.0f) * g_textScaleX;
+		area.m_position.y = (m_toolTipPosition.y - 18.0f) * g_textScaleY;
+		area.m_size.x *= g_textScaleX;
+		area.m_size.y *= g_textScaleX;
+		const char *text = m_toolTip.c_str();
+		if (m_font->m_type == RESOURCE_FONT)
+		{
+			Font *font = m_font->m_renderer;
+			float scaleX = font->m_scaleX;
+			float scaleY = font->m_scaleY;
+			font->m_color = m_font->m_color;
+			font->m_scaleX = g_textScaleX;
+			font->m_scaleY = g_textScaleY;
+			g_useCornerColors = 0;
+			font->DrawFormatted(area.m_position.x, area.m_position.y, L"%S", text);
+			font->m_scaleX = scaleX;
+			font->m_scaleY = scaleY;
+		}
+		m_showToolTip = 0;
+	}
+}
+
 // FUNCTION: FLATOUT 0x004de070
 // name: inferred - what the script function ActivateWindow calls
 void WindowManager::ActivateWindow(Window *window)
@@ -283,6 +365,54 @@ void WindowManager::ActivateWindow(Window *window)
 	{
 		m_rootWindow->AddChild(window);
 		PostEvent(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004de0d0
+// name: inferred - gives the waiting events to their windows, then the reposted ones wait for the next call
+void WindowManager::DispatchEvents()
+{
+	if (!m_menuActive)
+		return;
+	while (!m_events.empty())
+	{
+		Event *event = m_events.front();
+		m_currentEvent = event;
+		m_events.pop_front();
+		Window *window = event->m_window;
+		int unk = event->m_unk14;
+		if (!window)
+		{
+			m_systemHandler->HandleEvent(NULL, event);
+			if (event->m_type == EVENT_MOUSE_1 || event->m_type == EVENT_MOUSE_2 || event->m_type == EVENT_MOUSE_4
+				|| event->m_type == EVENT_MOUSE_3 || event->m_type == EVENT_MOUSE_5)
+			{
+				m_cursorArea.m_position.x = event->m_data.m_position[0];
+				m_cursorArea.m_position.y = event->m_data.m_position[1];
+			}
+			if (m_exclusive)
+				m_exclusive->HandleEvent(event, unk);
+			else
+				m_rootWindow->HandleEvent(event, unk);
+		}
+		else
+		{
+			window->HandleEvent(event, unk);
+		}
+	}
+	g_eventPool.Reset();
+	m_currentEvent = NULL;
+	while (!m_repostedEvents.empty())
+	{
+		Event *event = m_repostedEvents.front();
+		Event *copy = (Event *)g_eventPool.Alloc();
+		copy->m_type = event->m_type;
+		copy->m_unk14 = event->m_unk14;
+		copy->m_window = event->m_window;
+		copy->m_data = event->m_data;
+		PostEvent(copy, copy->m_window, copy->m_unk14);
+		m_repostedEvents.pop_front();
+		delete event;
 	}
 }
 
@@ -394,7 +524,7 @@ int WindowManager::NewResource(lua_State *L)
 	int type = LuaValue(L, 1).ToInt();
 	const char *name = lua_tostring(L, 2);
 	const char *fileName = lua_tostring(L, 3);
-	Resource *resource = manager->GetResource(name);
+	Resource *resource = manager->FindResourceByName(name);
 	if (!resource)
 	{
 		if (type == 4)
@@ -478,7 +608,7 @@ int WindowManager::SetOriginalImageSize(lua_State *L)
 // name: script - "GetResource"
 int WindowManager::GetResource(lua_State *L)
 {
-	Resource *resource = g_windowManager->GetResource(lua_tostring(L, 1));
+	Resource *resource = g_windowManager->FindResourceByName(lua_tostring(L, 1));
 	if (resource)
 		lua_pushlightuserdata(L, resource);
 	else
@@ -696,7 +826,7 @@ int WindowManager::GetTextWidth(lua_State *L)
 	else
 		text = (const wchar_t *)lua_tostring(L, 1);
 	Resource *font = (Resource *)lua_touserdata(L, 2);
-	float width = ::GetTextWidth(font->m_renderer, text.c_str());
+	float width = font->m_renderer->GetTextWidth(text.c_str());
 	lua_pushnumber(L, width);
 	return 1;
 }
@@ -785,7 +915,7 @@ float Resource::GetWidth() const
 			if (m_hasSubCoordinates)
 				size = m_originalWidth * m_subArea.m_size.x;
 			else
-				size = (float)m_image->m_data->m_width;
+				size = (float)m_image->m_texture->m_width;
 			break;
 		}
 	}
@@ -808,13 +938,266 @@ float Resource::GetHeight() const
 			if (m_hasSubCoordinates)
 				size = m_originalHeight * m_subArea.m_size.y;
 			else
-				size = (float)m_image->m_data->m_height;
+				size = (float)m_image->m_texture->m_height;
 			break;
 		case 6:
 			return m_renderer->m_scaleY * m_renderer->m_lineHeight;
 		}
 	}
 	return size;
+}
+
+// FUNCTION: FLATOUT 0x004e26f0
+// name: inferred - draws an image or the title in the area of the window, an image keeps its proportions if stretch is 0
+void Window::DrawResource(Resource *resource, const Color *color, int stretch, float scaleX, float scaleY)
+{
+	if (!this)
+		return;
+	if (!resource->m_image)
+		return;
+	g_useCornerColors = GetProperty(10);
+	WindowArea area;
+	WindowArea target;
+	area.m_position = GetScreenPosition();
+	area.m_size = GetSize();
+	if (g_useCornerColors)
+		g_cornerColors = m_colors;
+	else
+		g_cornerColors = NULL;
+	if (!stretch)
+	{
+		float width = resource->GetWidth();
+		float height = resource->GetHeight();
+		if (width > area.m_size.x || height > area.m_size.y)
+		{
+			float scale = area.m_size.x / width;
+			float scaleHeight = area.m_size.y / height;
+			scale = scale < scaleHeight ? scale : scaleHeight;
+			width *= scale;
+			height *= scale;
+		}
+		target.m_position.x = area.m_size.x * 0.5f + area.m_position.x - width * 0.5f;
+		target.m_position.y = area.m_size.y * 0.5f + area.m_position.y - height * 0.5f;
+		target.m_size.x = width;
+		target.m_size.y = height;
+	}
+	else
+	{
+		target.m_position.x = area.m_position.x;
+		target.m_position.y = area.m_position.y;
+		target.m_size.x = area.m_size.x;
+		target.m_size.y = area.m_size.y;
+	}
+	if (resource->m_type == RESOURCE_FONT)
+	{
+		Font *font = resource->m_renderer;
+		font->m_flags &= ~3;
+		if (m_flags.m_borders)
+		{
+			area.m_position.x += 10.0f;
+			area.m_position.y += 10.0f;
+			area.m_size.x -= 10.0f;
+			area.m_size.y -= 10.0f;
+		}
+		target.m_position.x = g_textScaleX * area.m_position.x;
+		target.m_position.y = g_textScaleY * area.m_position.y;
+		target.m_size.x = g_textScaleX * area.m_size.x;
+		target.m_size.y = g_textScaleY * area.m_size.y;
+		float width = 0.0f;
+		float height = 0.0f;
+		float oldScaleX = font->m_scaleX;
+		float oldScaleY = font->m_scaleY;
+		font->m_scaleX = g_textScaleX;
+		font->m_scaleY = g_textScaleY;
+		font->GetTextSize(m_title.c_str(), &width, &height, 0);
+		if (m_flags.m_titleCentering & TITLE_CENTER_Y)
+			target.m_position.y += (target.m_size.y - height) * 0.5f;
+		if (m_flags.m_titleCentering & TITLE_CENTER_X)
+			target.m_position.x += (target.m_size.x - width) * 0.5f;
+		font->m_scaleX = oldScaleX;
+		font->m_scaleY = oldScaleY;
+		if (color)
+			DrawTextInArea(resource->m_renderer, m_title.c_str(), color, target, GetProperty(13));
+		else
+			DrawTextInArea(resource->m_renderer, m_title.c_str(), &resource->m_color, target, GetProperty(13));
+	}
+	else
+	{
+		resource->Draw(target, color, scaleX, scaleY);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e2a30
+// name: inferred - without a color the resource uses its own
+void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, float scaleY) const
+{
+	WindowArea target;
+	WindowArea source;
+	if (!m_image)
+		return;
+	g_useCornerColors = 0;
+	if (m_hasSubCoordinates)
+	{
+		source.m_position = m_subArea.m_position;
+		source.m_size.x = m_subArea.m_size.x + m_subArea.m_position.x;
+		source.m_size.y = m_subArea.m_size.y + m_subArea.m_position.y;
+	}
+	else
+	{
+		source.m_position.x = 0.0f;
+		source.m_position.y = 0.0f;
+		source.m_size.x = scaleX;
+		source.m_size.y = scaleY;
+	}
+	switch (m_type)
+	{
+	case RESOURCE_BITMAP_LARGE:
+		DrawFullScreen(m_image, 1.0f);
+		break;
+	case RESOURCE_BITMAP:
+	case RESOURCE_BITMAP_ACTIVE:
+	case RESOURCE_BITMAP_INACTIVE:
+	case 7:
+	{
+		target.m_position.x = g_textScaleX * area.m_position.x;
+		target.m_position.y = g_textScaleY * area.m_position.y;
+		target.m_size.x = g_textScaleX * area.m_size.x;
+		target.m_size.y = g_textScaleY * area.m_size.y;
+		Color imageColor;
+		if (color)
+			imageColor = *color;
+		else
+			imageColor = m_color;
+		DrawImage(target, source, m_image, &imageColor);
+		if (m_fading)
+		{
+			imageColor.m_value = 0xFFFFFFFF;
+			target.m_position = area.m_position;
+			if (area.m_size.x == 72.0f && area.m_size.y == 48.0f)
+			{
+				target.m_size.x = 68.0f;
+				target.m_size.y = 44.0f;
+			}
+			float brightness = cosf((g_windowManager->GetTime() - m_fadeStart) * 5.0f - 1.57079637f) + 1.0f;
+			imageColor.m_value = ((unsigned int)(brightness * 0.25f * 255.0f) << 24) | 0xE1AF00;
+			DrawRectangle(target, &imageColor);
+		}
+		break;
+	}
+	case 5:
+		target.m_position.x = g_textScaleX * area.m_position.x;
+		target.m_position.y = g_textScaleY * area.m_position.y;
+		target.m_size.x = (float)m_image->m_texture->m_width;
+		target.m_size.y = (float)m_image->m_texture->m_height;
+		if (color)
+			DrawImage(target, source, m_image, color);
+		else
+			DrawImage(target, source, m_image, &m_color);
+		break;
+	case RESOURCE_COLOR:
+		DrawRectangle(area, color ? color : &m_color);
+		break;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e2cd0
+// name: inferred - the same with a part of the image, the area on the screen is rounded to whole pixels
+void Resource::Draw(const WindowArea &area, const WindowArea &source, const Color *color) const
+{
+	WindowArea target;
+	if (!m_image)
+		return;
+	g_useCornerColors = 0;
+	switch (m_type)
+	{
+	case RESOURCE_BITMAP_LARGE:
+		DrawFullScreen(m_image, 1.0f);
+		break;
+	case RESOURCE_BITMAP:
+	case RESOURCE_BITMAP_ACTIVE:
+	case RESOURCE_BITMAP_INACTIVE:
+	case 7:
+	{
+		target.m_position.x = floorf(g_textScaleX * area.m_position.x + 0.5f);
+		target.m_position.y = floorf(g_textScaleY * area.m_position.y + 0.5f);
+		target.m_size.x = floorf(g_textScaleX * area.m_size.x + 0.5f);
+		target.m_size.y = floorf(g_textScaleY * area.m_size.y + 0.5f);
+		Color imageColor;
+		if (color)
+			imageColor = *color;
+		else
+			imageColor = m_color;
+		DrawImage(target, source, m_image, &imageColor);
+		if (m_fading)
+		{
+			imageColor.m_value = 0xFFFFFFFF;
+			target.m_position = area.m_position;
+			if (area.m_size.x == 72.0f && area.m_size.y == 48.0f)
+			{
+				target.m_size.x = 68.0f;
+				target.m_size.y = 44.0f;
+			}
+			float brightness = cosf((g_windowManager->GetTime() - m_fadeStart) * 5.0f - 1.57079637f) + 1.0f;
+			imageColor.m_value = ((unsigned int)(brightness * 0.25f * 255.0f) << 24) | 0xE1AF00;
+			DrawRectangle(target, &imageColor);
+		}
+		break;
+	}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e2eb0
+// name: inferred - fills an area with the image "white_transparent" 0x6657b8
+void DrawRectangle(const WindowArea &area, const Color *color)
+{
+	g_windowManager->FindResourceByName("white_transparent")->Draw(area, color, 1.0f, 1.0f);
+}
+
+// FUNCTION: FLATOUT 0x004e2ee0
+// name: inferred - nothing is drawn if the area is outside of the screen
+void DrawImage(const WindowArea &target, const WindowArea &source, Material *image, const Color *color)
+{
+	float left = target.m_position.x;
+	float top = target.m_position.y;
+	float right = target.m_size.x + target.m_position.x;
+	float bottom = target.m_size.y + target.m_position.y;
+	RenderDevice *device = g_renderDevice;
+	if (left > device->m_width || right < 0.0f || device->m_height < top || bottom < 0.0f)
+		return;
+	device->Unk40();
+	device->SetMaterial(image);
+	Quad quad;
+	if (g_useCornerColors)
+		quad.m_color = g_cornerColors[0];
+	else
+		quad.m_color = *color;
+	quad.m_left = left;
+	quad.m_top = top;
+	quad.m_right = right;
+	quad.m_bottom = bottom;
+	quad.m_sourceLeft = source.m_position.x;
+	quad.m_sourceTop = source.m_position.y;
+	quad.m_sourceRight = source.m_size.x;
+	quad.m_sourceBottom = source.m_size.y;
+	device->DrawQuad(quad);
+	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x004e2ff0
+// name: inferred - draws a text at the position of an area, with word wrap the lines have the width of the area
+void DrawTextInArea(Font *font, const wchar_t *text, const Color *color, const WindowArea &area, int wordWrap)
+{
+	font->m_color = *color;
+	float scaleX = font->m_scaleX;
+	float scaleY = font->m_scaleY;
+	font->m_scaleX = g_textScaleX;
+	font->m_scaleY = g_textScaleY;
+	if (!wordWrap)
+		font->Draw(area.m_position.x, area.m_position.y, 0, 0.0f, text);
+	else
+		font->DrawWrapped(area.m_position.x, area.m_position.y, area.m_size.x, text);
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
 }
 
 // FUNCTION: FLATOUT 0x004e3070
@@ -952,7 +1335,7 @@ void Window::SetColors(const Color &color0, const Color &color1, const Color &co
 
 // FUNCTION: FLATOUT 0x004e3670
 // name: inferred - stores a function and its argument
-void Window::SetCallback0(void *callback, void *data)
+void Window::SetCallback0(MouseOverCallback callback, void *data)
 {
 	m_callback0 = callback;
 	m_callbackData0 = data;
@@ -960,7 +1343,7 @@ void Window::SetCallback0(void *callback, void *data)
 
 // FUNCTION: FLATOUT 0x004e3690
 // name: inferred - stores a function and its argument
-void Window::SetCallback1(void *callback, void *data)
+void Window::SetCallback1(MouseOverCallback callback, void *data)
 {
 	m_callback1 = callback;
 	m_callbackData1 = data;
@@ -1163,7 +1546,7 @@ void Window::OnMouse2(unsigned int x, unsigned int y)
 		if (m_flags.m_sound)
 			WindowManager::Get()->HandleEvent(MakeEvent(EVENT_SOUND_0, this, 0), 0);
 		if (m_mouseOver)
-			Unk58();
+			OnAction();
 	}
 	if (!m_focused && m_mouseOver && m_flags.m_unk3)
 		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SET_FOCUS, this, 0), this);
@@ -2137,6 +2520,76 @@ void StaticText::Register(lua_State *L)
 	AddClassFunctions(L, s_className, g_staticTextFunctions);
 }
 
+// FUNCTION: FLATOUT 0x004e6530
+// name: inferred - see AttachResource
+void StaticText::FreeResource(Resource *resource)
+{
+	if (m_font == resource)
+		m_font = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e6550
+// name: inferred - draws the title with the font
+void StaticText::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer) && m_font)
+		DrawResource(m_font, &m_color, 1, 1.0f, 1.0f);
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004e65a0
+// name: inferred - the field of a font besides the ones of all windows
+int StaticText::SetField(const char *key, const LuaValue &value)
+{
+	LuaStackGuard guard(value.m_state);
+	if (strcmp(key, "Font") == 0)
+	{
+		Resource *font = NULL;
+		if (value.IsString())
+			font = g_windowManager->FindResourceByName(value.ToString());
+		else if (value.IsUserData())
+			font = (Resource *)value.ToUserData();
+		AttachResource(font);
+		return 1;
+	}
+	return Window::SetField(key, value);
+}
+
+// FUNCTION: FLATOUT 0x004e6860
+// name: inferred - see the script function "WordWrap", breaks the title into lines with the width of the window
+void StaticText::WordWrap()
+{
+	if (!m_font)
+		return;
+	Font *font = m_font->m_renderer;
+	WideString wrapped;
+	WideString::iterator current = m_title.begin();
+	font->m_scaleX = g_textScaleX;
+	font->m_scaleY = g_textScaleY;
+	float border = m_flags.m_borders ? 10.0f : 0.0f;
+	float width = (GetWidth() - border * 2.0f) * g_textScaleX;
+	while (current != m_title.end())
+	{
+		WideString::iterator wordEnd = FindWordEnd(current, m_title.end());
+		WideString line(wrapped);
+		line.append(current, wordEnd);
+		float lineWidth = 0.0f;
+		float lineHeight = 0.0f;
+		font->GetTextSize(line.c_str(), &lineWidth, &lineHeight, 0);
+		if (lineWidth <= width)
+		{
+			wrapped = line;
+			current = wordEnd;
+		}
+		else
+		{
+			wrapped += L"\n";
+			current++;
+		}
+	}
+	m_title = wrapped;
+}
+
 // FUNCTION: FLATOUT 0x004e6b10
 // name: script - registered in table 0x65d178
 int StaticText::WordWrap(lua_State *L)
@@ -2170,9 +2623,9 @@ void Button::Register(lua_State *L)
 Button::Button(lua_State *L) : Window(WINDOW_BUTTON)
 {
 	m_unkEC |= 2;
-	m_unk128 = 0;
-	m_unk12C = 0;
-	m_unk130 = 0;
+	m_font = NULL;
+	m_activeBitmap = NULL;
+	m_inactiveBitmap = NULL;
 	m_inactiveColor.Set(0x80, 0x80, 0x80, 0xFF);
 	m_activeColor.m_value = 0xFFFFFFFF;
 	m_flags.m_borders = false;
@@ -2180,6 +2633,101 @@ Button::Button(lua_State *L) : Window(WINDOW_BUTTON)
 	m_flags.m_titleCentering = 3;
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004e7410
+// name: inferred - a normal image is used for both states
+void Button::AttachResource(Resource *resource)
+{
+	if (resource->m_type == RESOURCE_FONT)
+	{
+		m_font = resource;
+	}
+	else if (resource->m_type == RESOURCE_BITMAP)
+	{
+		m_activeBitmap = resource;
+		m_inactiveBitmap = resource;
+	}
+	else if (resource->m_type == RESOURCE_BITMAP_ACTIVE)
+	{
+		m_activeBitmap = resource;
+	}
+	else if (resource->m_type == RESOURCE_BITMAP_INACTIVE)
+	{
+		m_inactiveBitmap = resource;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e7460
+// name: inferred - see AttachResource
+void Button::FreeResource(Resource *resource)
+{
+	if (resource == m_font)
+		m_font = NULL;
+	if (resource == m_activeBitmap)
+		m_activeBitmap = NULL;
+	if (resource == m_inactiveBitmap)
+		m_inactiveBitmap = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e74a0
+// name: inferred - see Window::Draw, the active image is used under the mouse and for the selected button
+void Button::Draw(unsigned int layer)
+{
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	Color color = m_color;
+	if ((m_parent && m_parent->Unk38()) || m_flags.m_drawBackgroundColor)
+	{
+		if (m_isSelected)
+			m_color = m_activeColor;
+		else
+			m_color = m_inactiveColor;
+	}
+	int stretch = 1;
+	if (m_flags.m_drawBackgroundColor)
+	{
+		WindowArea area;
+		area.m_position = GetScreenPosition();
+		area.m_size = GetSize();
+		DrawRectangle(area, &m_color);
+		stretch = 0;
+		m_color = color;
+	}
+	if ((m_mouseOver || m_focused || m_isSelected) && m_activeBitmap)
+		DrawResource(m_activeBitmap, NULL, stretch, 1.0f, 1.0f);
+	else if (m_inactiveBitmap)
+		DrawResource(m_inactiveBitmap, NULL, stretch, 1.0f, 1.0f);
+	if (m_font)
+		DrawResource(m_font, &m_color, 1, 1.0f, 1.0f);
+	m_color = color;
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004e7610
+// name: inferred - sends "onAction" to the script, or tells the parent
+void Button::OnAction()
+{
+	if (m_flags.m_callParentOnAction && m_parent)
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CHILD_ACTION, this, 0), m_parent);
+	else
+		WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+}
+
+// FUNCTION: FLATOUT 0x004e76d0
+// name: inferred - see Window::CreateClone, the copy gets the resources and the size
+int Button::CreateClone(lua_State *L)
+{
+	CreateObject<Button>(L);
+	Button *clone = *ToObject<Button>(L, lua_gettop(L));
+	clone->m_font = m_font;
+	clone->m_activeBitmap = m_activeBitmap;
+	clone->m_inactiveBitmap = m_inactiveBitmap;
+	clone->SetSize(GetSize().x, GetSize().y);
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004e7780
@@ -2263,9 +2811,175 @@ ButtonGroup::ButtonGroup(lua_State *L) : Window(WINDOW_BUTTONGROUP)
 	m_flags.m_unk8 = false;
 	m_flags.m_unk9 = false;
 	m_unk138 = 0;
-	m_unk140 = 0;
-	m_unk144 = 0;
+	m_moveIn = 0;
+	m_moveOut = 0;
 	m_unk13C = 0;
+}
+
+// FUNCTION: FLATOUT 0x004e7d30
+// name: inferred - see Hide, with property 11 the group moves in from the side of the screen
+void ButtonGroup::Show()
+{
+	if (m_visible)
+		return;
+	if (GetProperty(11) && m_unk138 && !m_moveIn && !m_unk134)
+	{
+		m_startPosition = GetPosition();
+		m_startTime = g_windowManager->GetTime();
+		WindowArea area = GetArea();
+		float x = GetScreenPosition().x;
+		float center = area.m_size.x * 0.5f + x;
+		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
+		if (center < screenCenter)
+		{
+			m_targetPosition.x = m_parent->GetPosition().x - GetSize().x + 1.0f;
+			m_targetPosition.y = m_startPosition.y;
+		}
+		else
+		{
+			m_targetPosition.x = m_parent->GetPosition().x + m_parent->GetSize().x + 1.0f;
+			m_targetPosition.y = m_startPosition.y;
+		}
+		m_unk138 = 0;
+		m_moveIn = 1;
+		SetPosition(m_targetPosition);
+	}
+	m_current = m_children.Begin();
+	if (m_current != m_children.End() && *m_current)
+		SetSelected(*m_current);
+	Window::Show();
+	if (GetProperty(12) && !m_unk134)
+		m_unk13C = 1;
+}
+
+// FUNCTION: FLATOUT 0x004e7ee0
+// name: inferred - with property 12 the group moves out of the screen first
+void ButtonGroup::Hide()
+{
+	if (GetProperty(11))
+		m_unk138 = 1;
+	if (GetProperty(12) && m_unk13C && !m_moveOut)
+	{
+		m_startPosition = GetPosition();
+		m_startTime = g_windowManager->GetTime();
+		m_unk13C = 0;
+		m_moveOut = 1;
+	}
+	else if (!m_moveOut || !GetProperty(12))
+	{
+		Window::Hide();
+	}
+	if (m_unk134)
+		m_unk134 = 0;
+}
+
+// FUNCTION: FLATOUT 0x004e7fc0
+// name: inferred - moves the selection, or tells the script at the other keys
+bool ButtonGroup::OnKeyPressed(int character, int key, int flags)
+{
+	if (m_moveOut || m_moveIn)
+		return false;
+	bool used = true;
+	if (g_windowManager->m_exclusive != this)
+	{
+		if (!character)
+		{
+			switch (key)
+			{
+			case 12:
+				if (m_unk128 == 1)
+					SelectPrevious();
+				else
+					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0), this);
+				break;
+			case 10:
+				if (m_unk128 == 0)
+					SelectPrevious();
+				else
+					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0), this);
+				break;
+			case 13:
+				if (m_unk128 == 1)
+					SelectNext();
+				else
+					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0), this);
+				break;
+			case 11:
+				if (m_unk128 == 0)
+					SelectNext();
+				else
+					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0), this);
+				break;
+			case 8:
+				OnAction();
+				break;
+			case 9:
+				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0), this);
+				break;
+			}
+		}
+		else
+		{
+			used = false;
+		}
+	}
+	return used;
+}
+
+// FUNCTION: FLATOUT 0x004e80e0
+// name: inferred - keeps the position of the selected child
+void ButtonGroup::SetSelected(Window *child)
+{
+	if (child)
+	{
+		Window **position = FindInList(m_children, child);
+		if (position != m_children.End())
+			m_current = position;
+	}
+	Window::SetSelected(child);
+}
+
+// FUNCTION: FLATOUT 0x004e8130
+// name: inferred - selects the next visible child, after the last one comes the first
+void ButtonGroup::SelectNext()
+{
+	if (m_children.End() == m_children.Begin())
+		return;
+	Window **position = m_current;
+	do
+	{
+		position++;
+		if (position == m_children.End())
+			position = m_children.Begin();
+	} while (!(*position)->m_visible && position != m_current);
+	m_current = position;
+	SetSelected(*position);
+	StartMenuSound(0);
+}
+
+// FUNCTION: FLATOUT 0x004e8190
+// name: inferred - see SelectNext
+void ButtonGroup::SelectPrevious()
+{
+	if (m_children.End() == m_children.Begin())
+		return;
+	Window **position = m_current;
+	do
+	{
+		position--;
+		if (position < m_children.Begin())
+			position = m_children.End() - 1;
+	} while (!(*position)->m_visible && position != m_current);
+	m_current = position;
+	SetSelected(*position);
+	StartMenuSound(0);
+}
+
+// FUNCTION: FLATOUT 0x004e81f0
+// name: inferred - sends "onChildAction" to the script
+void ButtonGroup::OnChildAction(const void *child)
+{
+	WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onChildAction", 0), this);
 }
 
 // FUNCTION: FLATOUT 0x004e8260
@@ -2294,10 +3008,50 @@ Frame::Frame(lua_State *L) : Window(WINDOW_FRAME)
 {
 	m_flags.m_titleCentering = 1;
 	m_flags.m_borders = true;
-	m_unk128 = 0;
-	m_unk12C = 0;
+	m_background = NULL;
+	m_font = NULL;
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004e8550
+// name: inferred - see RootWindow::AttachResource
+void Frame::AttachResource(Resource *resource)
+{
+	switch (resource->m_type)
+	{
+	case RESOURCE_BITMAP:
+	case RESOURCE_COLOR:
+		m_background = resource;
+		break;
+	case RESOURCE_FONT:
+		m_font = resource;
+		break;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e8580
+// name: inferred - see AttachResource
+void Frame::FreeResource(Resource *resource)
+{
+	if (resource == m_background)
+		m_background = NULL;
+	if (resource == m_font)
+		m_font = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e85b0
+// name: inferred - see Window::Draw
+void Frame::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer))
+	{
+		if (m_background)
+			DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
+		if (m_font)
+			DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
+	}
+	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004e8610
@@ -2353,8 +3107,8 @@ ListBox::ListBox(lua_State *L) : Window(WINDOW_LISTBOX)
 	m_flags.m_unk8 = false;
 	m_flags.m_unk9 = false;
 	m_unk138 = 0;
-	m_unk140 = 0;
-	m_unk144 = 0;
+	m_moveIn = 0;
+	m_moveOut = 0;
 	m_unk13C = 0;
 	SetNumRows(0);
 	m_selectedRow = -1;
@@ -2362,6 +3116,156 @@ ListBox::ListBox(lua_State *L) : Window(WINDOW_LISTBOX)
 	HideScrollUpArrow();
 	m_scrollDownArrow = false;
 	HideScrollDownArrow();
+}
+
+// FUNCTION: FLATOUT 0x004e8a30
+// name: inferred - as ButtonGroup::Show, the selected row is shown again
+void ListBox::Show()
+{
+	if (m_visible)
+		return;
+	if (GetProperty(11) && m_unk138 && !m_moveIn && !m_unk134)
+	{
+		m_startPosition = GetPosition();
+		m_startTime = g_windowManager->GetTime();
+		WindowArea area = GetArea();
+		float x = GetScreenPosition().x;
+		float center = area.m_size.x * 0.5f + x;
+		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
+		if (center < screenCenter)
+		{
+			m_targetPosition.x = m_parent->GetPosition().x - GetSize().x + 1.0f;
+			m_targetPosition.y = m_startPosition.y;
+		}
+		else
+		{
+			m_targetPosition.x = m_parent->GetPosition().x + m_parent->GetSize().x + 1.0f;
+			m_targetPosition.y = m_startPosition.y;
+		}
+		m_unk138 = 0;
+		m_moveIn = 1;
+		SetPosition(m_targetPosition);
+	}
+	m_current = m_children.Begin();
+	if (m_current != m_children.End() && *m_current)
+		SetSelected(*m_current);
+	Window::Show();
+	if (GetProperty(12) && !m_unk134)
+		m_unk13C = 1;
+	SelectRow(m_selectedRow, GetCurrentIndex());
+}
+
+// FUNCTION: FLATOUT 0x004e8c20
+// name: inferred - as ButtonGroup::Hide, the arrows are hidden too
+void ListBox::Hide()
+{
+	if (GetProperty(11))
+		m_unk138 = 1;
+	if (GetProperty(12) && m_unk13C && !m_moveOut)
+	{
+		m_startPosition = GetPosition();
+		m_startTime = g_windowManager->GetTime();
+		m_unk13C = 0;
+		m_moveOut = 1;
+	}
+	else if (!m_moveOut || !GetProperty(12))
+	{
+		Window::Hide();
+	}
+	if (m_unk134)
+		m_unk134 = 0;
+	HideScrollUpArrow();
+	HideScrollDownArrow();
+}
+
+// FUNCTION: FLATOUT 0x004e8d10
+// name: inferred - moves the window for half a second when it is shown or hidden
+void ListBox::Draw(unsigned int layer)
+{
+	if (m_unk134)
+		return;
+	if (!DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	if (m_moveIn)
+	{
+		float fraction = 1.0f - pow(1.0f - (g_windowManager->GetTime() - m_startTime) * 2.0f, 4.0f);
+		Vector2 position = m_startPosition;
+		position.x = (m_targetPosition.x - m_startPosition.x) * (1.0f - fraction) + m_startPosition.x;
+		SetPosition(position);
+		if (fraction >= 1.0f)
+		{
+			SetPosition(m_startPosition);
+			m_moveIn = 0;
+		}
+	}
+	if (m_moveOut)
+	{
+		float fraction = 1.0f - pow(1.0f - (g_windowManager->GetTime() - m_startTime) * 2.0f, 4.0f);
+		Vector2 position = m_startPosition;
+		position.x = (m_targetPosition.x - m_startPosition.x) * fraction + m_startPosition.x;
+		SetPosition(position);
+		if (fraction >= 1.0f)
+		{
+			m_moveOut = 0;
+			Hide();
+			SetPosition(m_startPosition);
+			return;
+		}
+	}
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004e8ec0
+// name: inferred - see ButtonGroup::OnKeyPressed
+bool ListBox::OnKeyPressed(int character, int key, int flags)
+{
+	if (m_moveOut || m_moveIn)
+		return false;
+	bool used = true;
+	if (!character)
+	{
+		switch (key)
+		{
+		case 12:
+			if (m_unk128 == 1)
+				SelectPrevious();
+			else
+				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0), this);
+			break;
+		case 10:
+			if (m_unk128 == 0)
+				SelectPrevious();
+			else
+				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0), this);
+			break;
+		case 13:
+			if (m_unk128 == 1)
+				SelectNext();
+			else
+				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0), this);
+			break;
+		case 11:
+			if (m_unk128 == 0)
+				SelectNext();
+			else
+				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0), this);
+			break;
+		case 8:
+			OnAction();
+			break;
+		case 9:
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0), this);
+			break;
+		}
+	}
+	else
+	{
+		used = false;
+	}
+	return used;
 }
 
 // FUNCTION: FLATOUT 0x004e8fd0
@@ -2414,7 +3318,7 @@ void ListBox::SetNumRows(int numRows)
 			WindowManager::Get()->PostEvent(event, m_children[i]);
 		}
 	}
-	SelectRow(m_selectedRow, GetPosition());
+	SelectRow(m_selectedRow, GetCurrentIndex());
 }
 
 // FUNCTION: FLATOUT 0x004e9220
@@ -2481,11 +3385,25 @@ void ListBox::SelectRow(int row, int position)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004e93b0
+// name: inferred - see ButtonGroup::SelectNext
+void ListBox::SelectNext()
+{
+	SelectRow(m_selectedRow + 1, GetCurrentIndex() + 1);
+}
+
+// FUNCTION: FLATOUT 0x004e93f0
+// name: inferred - see ButtonGroup::SelectPrevious
+void ListBox::SelectPrevious()
+{
+	SelectRow(m_selectedRow - 1, GetCurrentIndex() - 1);
+}
+
 // FUNCTION: FLATOUT 0x004e9430
 // name: inferred - body of the script function ScrollNext
 void ListBox::ScrollNext()
 {
-	int position = GetPosition();
+	int position = GetCurrentIndex();
 	int numVisible = m_children.GetCount();
 	if (numVisible >= m_numRows)
 		numVisible = m_numRows;
@@ -2626,7 +3544,7 @@ int ListBox::GetSelectedRowString(lua_State *L)
 int ListBox::MoveNext(lua_State *L)
 {
 	ListBox *listBox = *ToObject<ListBox>(L, 1);
-	listBox->SelectRow(listBox->m_selectedRow + 1, listBox->GetPosition() + 1);
+	listBox->SelectRow(listBox->m_selectedRow + 1, listBox->GetCurrentIndex() + 1);
 	return 0;
 }
 
@@ -2635,7 +3553,7 @@ int ListBox::MoveNext(lua_State *L)
 int ListBox::MovePrev(lua_State *L)
 {
 	ListBox *listBox = *ToObject<ListBox>(L, 1);
-	listBox->SelectRow(listBox->m_selectedRow - 1, listBox->GetPosition() - 1);
+	listBox->SelectRow(listBox->m_selectedRow - 1, listBox->GetCurrentIndex() - 1);
 	return 0;
 }
 
@@ -2662,7 +3580,7 @@ int ListBox::ScrollNext(lua_State *L)
 int ListBox::ScrollPrev(lua_State *L)
 {
 	ListBox *listBox = *ToObject<ListBox>(L, 1);
-	listBox->SelectRow(listBox->m_selectedRow - listBox->GetPosition() - 1, listBox->m_selectedRow);
+	listBox->SelectRow(listBox->m_selectedRow - listBox->GetCurrentIndex() - 1, listBox->m_selectedRow);
 	return 0;
 }
 // FUNCTION: FLATOUT 0x004ea800
@@ -2684,11 +3602,68 @@ ColorButton::ColorButton(lua_State *L) : Window(WINDOW_BUTTON)
 	m_flags.m_unk3 = false;
 	m_flags.m_sound = true;
 	m_flags.m_titleCentering = 3;
-	m_unk128 = 0;
+	m_font = NULL;
 	m_inactiveColor.m_value = 0xFF7F7F7F;
 	m_activeColor.m_value = 0xFFFFFFFF;
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ea950
+// name: inferred - see Button::AttachResource, only a font is used
+void ColorButton::AttachResource(Resource *resource)
+{
+	if (resource->m_type == RESOURCE_FONT)
+		m_font = resource;
+}
+
+// FUNCTION: FLATOUT 0x004ea970
+// name: inferred - a rectangle in the color of the button, with a border if the button is selected or under the mouse
+void ColorButton::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer))
+	{
+		WindowArea area = GetArea();
+		WindowArea inner;
+		Vector2 position = GetScreenPosition();
+		area.m_position = position;
+		inner.m_position.x = position.x + g_textScaleX;
+		inner.m_position.y = position.y + g_textScaleY;
+		inner.m_size.x = m_area.m_size.x - g_textScaleX * 2.0f;
+		inner.m_size.y = m_area.m_size.y - g_textScaleY * 2.0f;
+		Color border;
+		border.m_value = 0xFFFFFFFF;
+		if (m_isSelected)
+		{
+			if (m_style)
+				border = m_style->m_unk8;
+			DrawRectangle(area, &border);
+			DrawRectangle(inner, &m_color);
+		}
+		else if (m_mouseOver)
+		{
+			if (m_style)
+				border = m_style->m_color;
+			DrawRectangle(area, &border);
+			DrawRectangle(inner, &m_color);
+		}
+		else
+		{
+			DrawRectangle(area, &m_color);
+		}
+		if (m_font)
+			DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
+	}
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004eab50
+// name: inferred - see Window::OnMouse2, sends "onAction" to the script
+void ColorButton::OnMouse2(unsigned int x, unsigned int y)
+{
+	if (m_mouseOver)
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+	Window::OnMouse2(x, y);
 }
 
 // FUNCTION: FLATOUT 0x004eacf0
@@ -2705,12 +3680,9 @@ void List::Register(lua_State *L)
 // name: inferred - constructor, stores the virtual table 0x666678
 List::List(lua_State *L) : Window(WINDOW_LIST)
 {
-	m_unk128 = 0;
-	m_unk12C = 0;
-	m_unk130 = 0;
-	m_unk138 = 0;
-	m_unk13C = 0;
-	m_unk12C = m_unk128;
+	m_activeBitmap = NULL;
+	m_inactiveBitmap = NULL;
+	m_items.Clear();
 	m_padding.x = 10.0f;
 	m_padding.y = 10.0f;
 	m_flags.m_borders = true;
@@ -2719,10 +3691,151 @@ List::List(lua_State *L) : Window(WINDOW_LIST)
 	m_unk140 = 0;
 	m_page = -1;
 	m_unk148 = 0;
-	m_unk160 = 0;
-	m_unk134 = 0;
+	m_cells = NULL;
+	m_slider = NULL;
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004eae70
+// name: inferred - destructor, the list owns its items
+List::~List()
+{
+	m_activeBitmap = NULL;
+	m_inactiveBitmap = NULL;
+	delete[] m_cells;
+	delete m_slider;
+	for (Window **item = m_items.Begin(); item != m_items.End(); item++)
+		delete *item;
+	m_items.Clear();
+}
+
+// FUNCTION: FLATOUT 0x004eaf00
+// name: inferred - stores what GetPosition returns, Window has the same function
+void List::SetPosition(float x, float y)
+{
+	m_area.m_position.x = x;
+	m_area.m_position.y = y;
+}
+
+// FUNCTION: FLATOUT 0x004eaf20
+// name: inferred - keeps the slider at the right border
+void List::SetSize(float width, float height)
+{
+	m_area.m_size.x = width;
+	m_area.m_size.y = height;
+	if (m_slider)
+	{
+		m_slider->SetPosition(width - 10.0f - m_slider->GetWidth(), 10.0f);
+		m_slider->SetSize(m_slider->GetWidth(), height - 20.0f);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004eb0c0
+// name: inferred - see Button::AttachResource
+void List::AttachResource(Resource *resource)
+{
+	if (resource->m_type == RESOURCE_BITMAP)
+	{
+		m_activeBitmap = resource;
+		m_inactiveBitmap = resource;
+	}
+	else if (resource->m_type == RESOURCE_BITMAP_ACTIVE)
+	{
+		m_activeBitmap = resource;
+	}
+	else if (resource->m_type == RESOURCE_BITMAP_INACTIVE)
+	{
+		m_inactiveBitmap = resource;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004eb100
+// name: inferred - see AttachResource
+void List::FreeResource(Resource *resource)
+{
+	if (resource == m_activeBitmap)
+		m_activeBitmap = NULL;
+	if (resource == m_inactiveBitmap)
+		m_inactiveBitmap = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004eb130
+// name: inferred - draws the items of the page at their places
+void List::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer))
+	{
+		if (m_focused || (m_mouseOver && m_activeBitmap))
+			DrawResource(m_activeBitmap, NULL, 1, 1.0f, 1.0f);
+		else if (m_inactiveBitmap)
+			DrawResource(m_inactiveBitmap, NULL, 1, 1.0f, 1.0f);
+		if (m_slider)
+		{
+			m_slider->Draw(layer);
+			if (m_slider->m_value != m_page)
+				SetPage(m_slider->m_value);
+		}
+		Vector2 position = GetScreenPosition();
+		if (m_cells)
+		{
+			for (int row = 0; row < m_numRows; row++)
+			{
+				for (int column = 0; column < m_numColumns; column++)
+				{
+					ListCell &cell = m_cells[row * m_numColumns + column];
+					if (cell.m_window)
+					{
+						cell.m_window->SetPosition(position.x + cell.m_position.x, position.y + cell.m_position.y);
+						cell.m_window->SetSize(cell.m_size.x, cell.m_size.y);
+						cell.m_window->Draw(layer);
+					}
+				}
+			}
+		}
+	}
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004eb530
+// name: inferred - see Window::UpdateMouseOver
+int List::UpdateMouseOver(const Vector2 &position)
+{
+	int over = Window::UpdateMouseOver(position);
+	if (m_slider)
+		over |= m_slider->UpdateMouseOver(position);
+	for (int row = 0; row < m_numRows; row++)
+	{
+		for (int column = 0; column < m_numColumns; column++)
+		{
+			ListCell &cell = m_cells[row * m_numColumns + column];
+			if (cell.m_window)
+				over |= cell.m_window->UpdateMouseOver(position);
+		}
+	}
+	return over;
+}
+
+// FUNCTION: FLATOUT 0x004eb5c0
+// name: inferred - see Window::HandleEvent
+int List::HandleEvent(Event *event, int unk)
+{
+	int handled = Window::HandleEvent(event, unk);
+	if (m_slider)
+		m_slider->HandleEvent(event, unk);
+	if (m_cells)
+	{
+		for (int row = 0; row < m_numRows; row++)
+		{
+			for (int column = 0; column < m_numColumns; column++)
+			{
+				ListCell &cell = m_cells[row * m_numColumns + column];
+				if (cell.m_window)
+					handled |= cell.m_window->HandleEvent(event, unk);
+			}
+		}
+	}
+	return handled;
 }
 
 // FUNCTION: FLATOUT 0x004eb670
@@ -2796,6 +3909,55 @@ void Slider::Register(lua_State *L)
 	RegisterLuaClass(L, s_className, CreateObject<Slider>, DestroyObject<Slider>);
 	AddClassFunctions(L, s_className, g_windowFunctions);
 	AddClassFunctions(L, s_className, g_sliderFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ebb50
+// name: inferred - the bar starts at the position of the slider
+void Slider::SetPosition(float x, float y)
+{
+	m_area.m_position.x = x;
+	m_area.m_position.y = y;
+	if (m_bar)
+		m_bar->SetPosition(0.0f, 0.0f);
+}
+
+// FUNCTION: FLATOUT 0x004ebb90
+// name: inferred - the bar has the size of the slider
+void Slider::SetSize(float width, float height)
+{
+	m_area.m_size.x = width;
+	m_area.m_size.y = height;
+	if (m_bar)
+		m_bar->SetSize(width, height);
+}
+
+// FUNCTION: FLATOUT 0x004ebbc0
+// name: inferred - see Window::HandleEvent
+int Slider::HandleEvent(Event *event, int unk)
+{
+	int handled = Window::HandleEvent(event, unk);
+	if (m_bar)
+		m_bar->HandleEvent(event, unk);
+	return handled;
+}
+
+// FUNCTION: FLATOUT 0x004ebc00
+// name: inferred - see Window::UpdateMouseOver
+int Slider::UpdateMouseOver(const Vector2 &position)
+{
+	int over = Window::UpdateMouseOver(position);
+	if (m_bar)
+		over |= m_bar->UpdateMouseOver(position);
+	return over;
+}
+
+// FUNCTION: FLATOUT 0x004ebc30
+// name: inferred - see Window::Draw
+void Slider::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer) && m_bar)
+		m_bar->Draw(layer);
+	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004ebc70
@@ -2891,12 +4053,116 @@ CheckBox::CheckBox(lua_State *L) : Window(WINDOW_CHECKBOX)
 	m_unkEC |= 2;
 	m_flags.m_sound = true;
 	m_checked = 0;
-	m_unk130 = 0;
-	m_unk134 = 0;
-	m_unk12C = 0;
-	m_unk138 = 0;
+	m_activeBitmap = NULL;
+	m_inactiveBitmap = NULL;
+	m_background = NULL;
+	m_font = NULL;
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ec250
+// name: inferred - see Button::AttachResource, the active image is the one of a checked box in 0x4ec300
+void CheckBox::AttachResource(Resource *resource)
+{
+	switch (resource->m_type)
+	{
+	case RESOURCE_BITMAP:
+		m_background = resource;
+		break;
+	case RESOURCE_BITMAP_ACTIVE:
+		m_activeBitmap = resource;
+		break;
+	case RESOURCE_BITMAP_INACTIVE:
+		m_inactiveBitmap = resource;
+		break;
+	case RESOURCE_FONT:
+		m_font = resource;
+		break;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ec2b0
+// name: inferred - see AttachResource
+void CheckBox::FreeResource(Resource *resource)
+{
+	if (m_background == resource)
+		m_background = NULL;
+	if (m_activeBitmap == resource)
+		m_activeBitmap = NULL;
+	if (m_inactiveBitmap == resource)
+		m_inactiveBitmap = NULL;
+	if (m_font == resource)
+		m_font = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004ec300
+// name: inferred - the image of the state is 10 pixels from the left, the title 10 pixels from the image
+void CheckBox::Draw(unsigned int layer)
+{
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	WindowArea area;
+	area.m_position = GetScreenPosition();
+	area.m_size = GetSize();
+	float offset = 0.0f;
+	if (m_background)
+		DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
+	area.m_position.x += 10.0f;
+	if (m_checked && m_activeBitmap)
+	{
+		area.m_size.x = m_activeBitmap->GetWidth();
+		offset = area.m_size.x + 10.0f;
+		m_activeBitmap->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	else if (!m_checked && m_inactiveBitmap)
+	{
+		area.m_size.x = m_inactiveBitmap->GetWidth();
+		offset = area.m_size.x + 10.0f;
+		m_inactiveBitmap->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (m_font)
+	{
+		area.m_position = GetScreenPosition();
+		area.m_size = GetSize();
+		area.m_position.x = (area.m_position.x + offset) * g_textScaleX;
+		area.m_position.y = g_textScaleY * area.m_position.y;
+		area.m_size.x = g_textScaleX * area.m_size.x;
+		area.m_size.y = g_textScaleY * area.m_size.y;
+		const wchar_t *text = m_title.c_str();
+		if (m_font->m_type == RESOURCE_FONT)
+		{
+			Font *font = m_font->m_renderer;
+			float scaleX = font->m_scaleX;
+			float scaleY = font->m_scaleY;
+			font->m_color = m_font->m_color;
+			font->m_scaleX = g_textScaleX;
+			font->m_scaleY = g_textScaleY;
+			g_useCornerColors = 0;
+			font->Draw(area.m_position.x, area.m_position.y, 0, 0.0f, text);
+			font->m_scaleX = scaleX;
+			font->m_scaleY = scaleY;
+		}
+	}
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004ec520
+// name: inferred - see Window::OnMouse2, a click changes the state
+void CheckBox::OnMouse2(unsigned int x, unsigned int y)
+{
+	if (m_visible && m_mouseOver)
+	{
+		m_checked = !m_checked;
+		if (m_flags.m_callParentOnAction && m_parent)
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CHILD_ACTION, this, 0), m_parent);
+		else
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+		Window::OnMouse2(x, y);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004ec5e0
@@ -2930,7 +4196,7 @@ void EditText::Register(lua_State *L)
 // name: inferred - constructor, stores the virtual table 0x6669f8
 EditText::EditText(lua_State *L) : Window(WINDOW_EDITTEXT)
 {
-	m_unk128 = 0;
+	m_font = NULL;
 	m_unk154 = 0;
 	m_unk194 = 500;
 	m_unk138 = L"";
@@ -2941,6 +4207,14 @@ EditText::EditText(lua_State *L) : Window(WINDOW_EDITTEXT)
 	SetTextBufferSize(20);
 	s_ownedByScripts = 0;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004eca30
+// name: inferred - see AttachResource
+void EditText::FreeResource(Resource *resource)
+{
+	if (resource == m_font)
+		m_font = NULL;
 }
 
 // FUNCTION: FLATOUT 0x004ecec0
@@ -2991,6 +4265,17 @@ void EditText::ResetTextBuffer()
 	m_unk154 = 0;
 	m_unk138 = L"";
 	m_textBuffer.assign(1, L'\0');
+}
+
+// FUNCTION: FLATOUT 0x004ed440
+// name: inferred - a character is inserted, other keys move the cursor or delete
+bool EditText::OnKeyPressed(int character, int key, int flags)
+{
+	if (character)
+		InsertCharacter(character, flags);
+	else
+		HandleKey(key);
+	return true;
 }
 
 // FUNCTION: FLATOUT 0x004ed470
@@ -3087,6 +4372,19 @@ StatusBar::StatusBar(lua_State *L) : Window(WINDOW_STATUSBAR)
 	Init(L);
 }
 
+// FUNCTION: FLATOUT 0x004edd90
+// name: inferred - shows the status text of the window manager
+void StatusBar::Draw(unsigned int layer)
+{
+	wchar_t text[1024];
+	if (layer != m_flags.m_layer)
+		return;
+	swprintf(text, L"%S", g_windowManager->m_statusText.c_str());
+	SetTitle(text);
+	DrawResource(g_windowManager->m_font, NULL, 1, 1.0f, 1.0f);
+	Window::Draw(layer);
+}
+
 // FUNCTION: FLATOUT 0x004edf60
 // name: inferred - registers the class "ProgressBar" 0x666d20
 void ProgressBar::Register(lua_State *L)
@@ -3108,6 +4406,54 @@ ProgressBar::ProgressBar(lua_State *L) : Window(WINDOW_PROGRESSBAR)
 	m_unk130 = 2.0f;
 	m_flags.m_borders = false;
 	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ee0a0
+// name: inferred - one rectangle for every tick, the first half goes from color 0 to 1 and the second from 1 to 2
+void ProgressBar::Draw(unsigned int layer)
+{
+	if (Window::DrawBackground(layer))
+	{
+		WindowArea tick;
+		WindowArea area;
+		area.m_position = GetScreenPosition();
+		area.m_size = GetSize();
+		tick.m_size.y = area.m_size.y;
+		tick.m_position.y = area.m_position.y;
+		if (m_unk134 == 1)
+		{
+			float width = (area.m_size.x - (m_tickEnd - 1) * m_unk130) / m_tickEnd;
+			for (int i = 0; i < m_tickEnd - 1; i++)
+			{
+				tick.m_size.x = width;
+				tick.m_position.x = width * i + i * m_unk130 + area.m_position.x;
+				Color color;
+				if (i < m_value)
+				{
+					int half = (unsigned int)floor(m_tickEnd * 0.5f);
+					Color from;
+					Color to;
+					if (i < half)
+					{
+						from = m_gradientColors[0];
+						to = m_gradientColors[1];
+					}
+					else
+					{
+						from = m_gradientColors[1];
+						to = m_gradientColors[2];
+					}
+					color = BlendColors(from, to, (float)(i % half) / half);
+				}
+				else
+				{
+					color = m_gradientColors[3];
+				}
+				DrawRectangle(tick, &color);
+			}
+		}
+	}
+	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004ee3b0
@@ -3197,6 +4543,162 @@ int ProgressBar::SetGradientColor(lua_State *L)
 		}
 	}
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ee890
+// name: inferred - constructor, stores the virtual table 0x666d60
+MenuItemWindow::MenuItemWindow() : Window(WINDOW_MENUITEM)
+{
+	m_font = NULL;
+	m_bitmap = NULL;
+	m_unkEC |= 4;
+	m_color.m_value = 0xFFFFFFFF;
+	m_flags.m_borders = false;
+	m_flags.m_unk7 = true;
+	m_flags.m_titleCentering = 2;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	lua_pushnil(L);
+	Init(L);
+	lua_pop(L, 1);
+}
+
+// FUNCTION: FLATOUT 0x004ee950
+// name: inferred - see Button::AttachResource
+void MenuItemWindow::AttachResource(Resource *resource)
+{
+	if (!resource)
+		return;
+	if (resource->m_type == RESOURCE_FONT)
+		m_font = resource;
+	if (resource->m_type == RESOURCE_BITMAP)
+		m_bitmap = resource;
+}
+
+// FUNCTION: FLATOUT 0x004ee980
+// name: inferred - see AttachResource
+void MenuItemWindow::FreeResource(Resource *resource)
+{
+	if (resource == m_font)
+		m_font = NULL;
+	else if (resource == m_bitmap)
+		m_bitmap = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004ee9b0
+// name: inferred - calls the function set with SetCallback1
+void MenuItemWindow::OnAction()
+{
+	if (m_callback1)
+	{
+		Vector2 position(0.0f, 0.0f);
+		m_callback1(position, this, m_callbackData1);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ee9f0
+// name: inferred - see Window::Show, sends no events
+void MenuItemWindow::Show()
+{
+	m_visible = true;
+}
+
+// FUNCTION: FLATOUT 0x004eea00
+// name: inferred - see Window::Hide, sends no events
+void MenuItemWindow::Hide()
+{
+	m_visible = false;
+}
+
+// FUNCTION: FLATOUT 0x004eea10
+// name: inferred - the image is cut in three, only the middle part gets wider
+void MenuItemWindow::Draw(unsigned int layer)
+{
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	if (m_bitmap)
+	{
+		if (m_font)
+		{
+			WindowArea source;
+			WindowArea target;
+			Vector2 size = GetSize();
+			float x = m_area.m_position.x;
+			target.m_position.x = x;
+			target.m_position.y = m_area.m_position.y;
+			target.m_size.x = 16.0f;
+			target.m_size.y = m_area.m_size.y;
+			source.m_position.x = 0.0f;
+			source.m_position.y = 0.0f;
+			source.m_size.x = 0.25f;
+			source.m_size.y = 1.0f;
+			m_bitmap->Draw(target, source, &m_color);
+			source.m_position.x = 0.25f;
+			source.m_size.x = 0.75f;
+			Font *font = m_font->m_renderer;
+			float scaleX = font->m_scaleX;
+			float scaleY = font->m_scaleY;
+			font->m_scaleX = g_textScaleX;
+			font->m_scaleY = g_textScaleY;
+			font->GetTextWidth(m_title.c_str());
+			font->m_scaleX = scaleX;
+			font->m_scaleY = scaleY;
+			target.m_position.x = x + 16.0f;
+			target.m_size.x = size.x - 32.0f;
+			m_bitmap->Draw(target, source, &m_color);
+			target.m_position.x = size.x - 32.0f + target.m_position.x;
+			target.m_size.x = 16.0f;
+			source.m_position.x = 0.75f;
+			source.m_size.x = 1.0f;
+			m_bitmap->Draw(target, source, &m_color);
+		}
+		else
+		{
+			DrawResource(m_bitmap, &m_color, 1, 1.0f, 1.0f);
+		}
+	}
+	if (m_font)
+		DrawResource(m_font, &m_color, 1, 1.0f, 1.0f);
+	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004eec00
+// name: inferred - gives the number of the key to the function set with SetCallback0
+bool MenuItemWindow::OnKeyPressed(int character, int key, int flags)
+{
+	Vector2 position;
+	if (character == 0 && m_callback0)
+	{
+		switch (key)
+		{
+		case 10:
+			position.x = 10.0f;
+			m_callback0(position, this, m_callbackData0);
+			return true;
+		case 11:
+			position.x = 11.0f;
+			m_callback0(position, this, m_callbackData0);
+			return true;
+		case 8:
+			OnAction();
+			return true;
+		case 9:
+			position.x = 9.0f;
+			m_callback0(position, this, m_callbackData0);
+			return true;
+		case 12:
+			position.x = 12.0f;
+			m_callback0(position, this, m_callbackData0);
+			break;
+		case 13:
+			position.x = 13.0f;
+			m_callback0(position, this, m_callbackData0);
+			break;
+		}
+	}
+	return false;
 }
 
 // FUNCTION: FLATOUT 0x004eecd0

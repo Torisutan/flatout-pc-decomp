@@ -141,7 +141,7 @@ public:
 	int m_unk30;				// +0x030, the one whose turn it is
 	wchar_t m_stuntModePlayerNames[4][15];		// +0x034
 	SplitScreenPlayer m_splitScreenPlayers[4];	// +0x0AC
-	int m_unkEC[16];			// +0x0EC
+	Player *m_unkEC[16];		// +0x0EC, 0x458130 reads Player::m_unk2B0 of the first m_unk2C when players take turns
 	int m_numSplitScreenPlayers;	// +0x12C
 	int m_unk130;				// +0x130
 	int m_playerClass;			// +0x134
@@ -156,12 +156,14 @@ public:
 	int m_subEventType;			// +0x158
 	char m_pad15C[0x458];		// +0x15C
 	Array<int> m_unk5B4;		// +0x5B4, type of the elements not known
-	char m_pad5C0[0x38];		// +0x5C0
+	int m_unk5C0[7];			// +0x5C0, 0x45e510 shows them as times or points for the first seven places
+	int m_unk5DC[7];			// +0x5DC, 0x45e510 shows them as money for the same places
 	PlayerProfile m_profile;	// +0x5F8
 	HighScores m_highScores;	// +0x780
 	char m_pad2804[0xA8];		// +0x2804
 	String m_unk28AC;			// +0x28AC
-	char m_pad28C8[0x2C];		// +0x28C8
+	char m_pad28C8[0x28];		// +0x28C8
+	int m_unk28F0;				// +0x28F0, copied to IngameMenu +0x4C
 	Player *m_localPlayer;		// +0x28F4
 	bool m_localPlayerIsAI;		// +0x28F8
 	void *m_unk28FC;			// +0x28FC, only its release in 0x43d4c0 is known
@@ -192,7 +194,6 @@ public:
 	int m_unk2C98;				// +0x2C98, saved m_saveFlowStep
 };
 
-extern int g_unk6C0290;	// 0x006c0290, laps of a level that does not say it
 extern Game *g_game;	// 0x006a7ce0
 
 // name: inferred - inline access to the global; some script functions load it before they read their arguments

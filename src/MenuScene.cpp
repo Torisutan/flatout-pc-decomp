@@ -11,7 +11,7 @@ const char *MenuScene::s_className;
 // name: inferred - registers the class "MenuScene" 0x661eb8 and its two constants
 void MenuScene::Register(lua_State *L)
 {
-	RegisterObject(L, "MenuScene", this);
+	RegisterObject(L, "MenuScene");
 	AddClassFunctions(L, s_className, g_menuSceneFunctions);
 	lua_pushnumber(L, 0);
 	lua_setglobal(L, "CAMERARELATIVE");

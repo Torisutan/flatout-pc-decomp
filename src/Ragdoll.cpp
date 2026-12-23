@@ -1,0 +1,328 @@
+// File name: inferred, see Ragdoll.h.
+#include "Application.h"
+#include "Material.h"
+#include "Ragdoll.h"
+#include "RenderDevice.h"
+#include "Texture.h"
+
+SkinModelCache g_skinModelCache;
+PooledList<RagdollTemplate *> g_ragdollTemplates;
+
+// FUNCTION: FLATOUT 0x004be850
+// name: inferred - frees the animation
+Skeleton::~Skeleton()
+{
+	free(m_unk1C);
+	for (unsigned int i = 0; i < m_numBones; i++)
+	{
+		delete[] m_bones[i].m_keys;
+		m_bones[i].m_keys = NULL;
+	}
+	delete[] m_bones;
+}
+
+// FUNCTION: FLATOUT 0x004be8b0
+// name: inferred - places all bones as one frame of the animation has them; the mode says what the position means
+void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matrices)
+{
+	unsigned int count = m_unk8 - m_unk4;
+	unsigned int frame = 0;
+	switch (mode)
+	{
+	case 0:
+		if (position < 0.0f)
+			position = 0.0f;
+		else if (position > 1.0f)
+			position = 1.0f;
+		frame = (unsigned int)floor((count - 1) * position);
+		break;
+	case 1:
+		frame = (unsigned int)(count * position);
+		break;
+	case 2:
+		frame = 0;
+		break;
+	case 3:
+		frame = (unsigned int)(m_unkC * position);
+		break;
+	}
+	if (mode == 1 || mode == 3)
+		frame %= count;
+	frame = (frame - m_unk4) / m_unk14 % m_unk18;
+	unsigned char *keys = &m_unk1C[frame * m_numBones];
+	unsigned int i;
+	for (i = 0; i < m_numBones; i++)
+	{
+		Bone &bone = m_bones[i];
+		const BoneKey &key = bone.m_keys[keys[i]];
+		Matrix matrix;
+		matrix.SetFromQuaternion(key.m_rotation);
+		matrix.m[3][0] = 0.0f;
+		matrix.m[3][1] = 0.0f;
+		matrix.m[3][2] = 0.0f;
+		matrix.m[3][3] = 1.0f;
+		bone.m_matrix = matrix;
+		SetTranslation(bone.m_matrix, key.m_position);
+	}
+	for (i = 0; i < m_numBones; i++)
+	{
+		if (m_bones[i].m_parent == -1)
+			UpdateBone(i, node->m_worldMatrix, matrices);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bea80
+// name: inferred - places the bone and all bones below it, the results take points from the model at rest to the world
+void Skeleton::UpdateBone(unsigned int index, const Matrix &parent, Matrix *matrices)
+{
+	Bone &bone = m_bones[index];
+	bone.m_worldMatrix = bone.m_matrix;
+	bone.m_worldMatrix *= parent;
+	matrices[index] = bone.m_inverse;
+	matrices[index] *= bone.m_worldMatrix;
+	for (unsigned int i = 0; i < m_numBones; i++)
+	{
+		if (m_bones[i].m_parent == index)
+			UpdateBone(i, bone.m_worldMatrix, matrices);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004beb30
+// name: inferred - 0x4c3290 calls it for each material of the file
+Material *MakeSkinMaterial(const MaterialRecord *record, void *object)
+{
+	return ((SkinModel *)object)->AddMaterial(record);
+}
+
+// FUNCTION: FLATOUT 0x004beb40
+// name: inferred - empty, but already in the cache
+SkinModel::SkinModel() : m_model(NULL), m_buffers(NULL), m_unk38(NULL), m_models(NULL), m_nodes(NULL), m_dummies(NULL)
+{
+	g_skinModelCache.Add(this);
+}
+
+// FUNCTION: FLATOUT 0x004bec40
+// name: inferred - takes it out of the cache and deletes all parts
+SkinModel::~SkinModel()
+{
+	g_skinModelCache.Remove(this);
+	for (Material **p = m_materials.Begin(), **end = m_materials.End(); p != end; p++)
+		delete *p;
+	delete[] m_buffers;
+	delete[] m_unk38;
+	delete[] m_models;
+	delete[] m_nodes;
+	delete[] m_dummies;
+	m_model = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004bedb0
+// name: inferred - reads the file and gives the model a box that holds a person
+void SkinModel::Load(const char *name, const char *textureDirectory)
+{
+	m_name = name;
+	TextureManager::SetDirectory(textureDirectory);
+	g_sharedTextureDirectory[0] = '\0';
+	ModelFile file;
+	file.m_makeMaterial = MakeSkinMaterial;
+	file.m_object = this;
+	LoadModelFile(&file, name);
+	m_models = file.m_models;
+	m_buffers = file.m_buffers;
+	m_unk38 = file.m_unk10;
+	m_nodes = file.m_nodes;
+	m_dummies = file.m_dummies;
+	Model *model = NULL;
+	if (m_nodes)
+		model = m_nodes->m_lods.m_lods[0].m_model;
+	if (model)
+	{
+		model->m_bounds.m_min = Vector3(-1.5f, -1.0f, -1.5f);
+		model->m_bounds.m_max = Vector3(1.5f, 1.5f, 1.5f);
+		model->m_bounds.m_center.Clear();
+		m_model = model;
+		model->m_bounds.m_radius = 2.0f;
+	}
+	else
+	{
+		m_model = NULL;
+		FatalError("SkinModelCache: NO SKIN MODEL FOUND!");
+	}
+}
+
+// FUNCTION: FLATOUT 0x004beea0
+// name: inferred - a material of the game with the values of the file
+Material *SkinModel::AddMaterial(const MaterialRecord *record)
+{
+	Material *material = new Material;
+	material->m_name = record->m_name;
+	material->m_unk14 = record->m_unk74;
+	material->m_flags = record->m_flags;
+	int type = record->m_type;
+	material->m_shader = g_renderDevice->GetShader(type);
+	material->m_unk8C = type;
+	material->m_unk90 = record->m_unk74 ? g_renderDevice->GetUnk2CC(type) : g_renderDevice->GetUnk2C8(type);
+	material->m_unk20[0] = record->m_unkA0[0];
+	material->m_unk20[1] = record->m_unkA0[1];
+	material->m_unk20[2] = record->m_unkA0[2];
+	material->m_unk20[3] = record->m_unkA0[3];
+	material->m_unk40[0] = record->m_unkB0[0];
+	material->m_unk40[1] = record->m_unkB0[1];
+	material->m_unk40[2] = record->m_unkB0[2];
+	material->m_unk40[3] = record->m_unkB0[3];
+	material->m_unk50[0] = record->m_unk90[0];
+	material->m_unk50[1] = record->m_unk90[1];
+	material->m_unk50[2] = record->m_unk90[2];
+	material->m_unk50[3] = record->m_unk90[3];
+	material->m_unk30[0] = record->m_unkC0[0];
+	material->m_unk30[1] = record->m_unkC0[1];
+	material->m_unk30[2] = record->m_unkC0[2];
+	material->m_unk30[3] = record->m_unkC0[3];
+	material->m_unk60 = record->m_unkD0;
+	m_materials.Add(material);
+	return material;
+}
+
+// FUNCTION: FLATOUT 0x004beff0
+// name: inferred - new node with the shape of the skin and a texture of its own
+ObjectNode *SkinModel::CreateNode(const char *texture, const char *textureDirectory)
+{
+	TextureManager *textures = g_textureManager;
+	textures->SetDirectory(textureDirectory);
+	g_sharedTextureDirectory[0] = '\0';
+	Material *material = new Material(*m_materials[0]);
+	material->m_texture = textures->Load(texture, 2, 0);
+	ModelPart *part = new ModelPart;
+	part->Copy(*m_model->m_parts[0]);
+	part->m_material = material;
+	Model *model = new Model;
+	model->m_parts.Add(part);
+	model->m_bounds = m_model->m_bounds;
+	ObjectNode *node = new ObjectNode;
+	node->m_lods.Add(model, 0.0f);
+	node->m_lods.SetFixedLod(0);
+	node->SetBounds(m_model->m_bounds);
+	return node;
+}
+
+// FUNCTION: FLATOUT 0x004bfe60
+// name: inferred - gravity and the resistance of the air, which depends on the side of the box that is turned to the wind
+void ApplyRagdollForces(void *world, void *object)
+{
+	RigidBody *body = (RigidBody *)object;
+	Vector3 force = body->m_force + Vector3(0.0f, body->m_mass * -9.81f, 0.0f);
+	body->m_force = force;
+	float speedSquared = body->m_speed.LengthSquared();
+	if (speedSquared > 1.0f)
+	{
+		Vector3 direction = body->m_speed;
+		direction *= 1.0f / direction.Length();
+		float x = body->m_matrix.m[0][0] * direction.x + body->m_matrix.m[0][1] * direction.y + body->m_matrix.m[0][2] * direction.z;
+		float y = body->m_matrix.m[1][0] * direction.x + body->m_matrix.m[1][1] * direction.y + body->m_matrix.m[1][2] * direction.z;
+		float z = body->m_matrix.m[2][0] * direction.x + body->m_matrix.m[2][1] * direction.y + body->m_matrix.m[2][2] * direction.z;
+		float area = body->m_boxHalfSize.x * body->m_boxHalfSize.y * 4.0f * (z * z);
+		area += body->m_boxHalfSize.x * body->m_boxHalfSize.z * 4.0f * (y * y);
+		area += body->m_boxHalfSize.z * body->m_boxHalfSize.y * 4.0f * (x * x);
+		float drag = -(area * speedSquared * 0.30125f);
+		direction *= drag;
+		body->m_force = force + direction;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004c01c0
+// name: inferred - callback of a body: when it touched something, all bodies of the driver stop until they are moved again
+void StopRagdoll(void *world, void *object)
+{
+	Ragdoll *ragdoll = ((RigidBody *)object)->m_ragdoll;
+	PhysicsWorld *physics = g_scene->m_physics;
+	for (int i = 0; i < ragdoll->m_numBodies; i++)
+	{
+		RigidBody &body = ragdoll->m_bodies[i];
+		if (!(body.m_flags & 1))
+		{
+			body.CollectLinks();
+			body.m_unk12C = 0;
+			physics->PutToSleep(&body);
+		}
+		body.m_flags &= ~0x40;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004c0220
+// name: inferred - "data/drivers/ragdoll/" is the folder of the name, see 0x41d6a0
+void Ragdoll::SetSkin(const char *name, const char *textureDirectory, const char *texture)
+{
+	m_skin = g_skinModelCache.Load(name, textureDirectory);
+	m_node = m_skin->CreateNode(texture, textureDirectory);
+	m_node->m_state = &m_state;
+}
+
+// FUNCTION: FLATOUT 0x004c02d0
+// name: inferred - gives the texture to all materials, as Car::SetReflection does for the car
+void Ragdoll::SetReflection(const ReflectionMap *map)
+{
+	if (m_node && ((GameApplication *)g_application)->m_unk38)
+	{
+		Model *model = m_node->m_lods.m_lods[0].m_model;
+		for (unsigned int i = 0; i < model->m_parts.GetCount(); i++)
+		{
+			m_node->m_lods.m_lods[0].m_model->m_parts[i]->m_material->m_unk4 = map->m_texture;
+			m_node->m_lods.m_lods[0].m_model->m_parts[i]->m_material->m_flags |= 0x30;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004c0340
+// name: inferred - shows the played animation instead of the simulated body, the position goes from -1 to 1
+void Ragdoll::SetPose(const Matrix &matrix, float position)
+{
+	if (!m_isActive)
+		return;
+	ObjectNode *node = m_node;
+	node->m_worldMatrix = matrix;
+	node->m_matrix = matrix;
+	if (!(node->m_flags & 1) && node->m_place)
+	{
+		node->m_flags |= 1;
+		g_flaggedNodes.Add(node);
+	}
+	m_state.m_unk0 = true;
+	node->m_flags |= 0x200;
+	m_state.m_unk8 = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
+	m_template->m_skeleton->Animate(0, m_node, (position + 1.0f) * 0.5f, m_boneMatrices);
+	m_node->m_boneMatrices = m_boneMatrices;
+	m_node->m_numBones = m_numBodies;
+}
+
+// FUNCTION: FLATOUT 0x004ce5f0
+// name: inferred - empty, but already in the list
+RagdollTemplate::RagdollTemplate() : m_skeleton(NULL)
+{
+	g_ragdollTemplates.Add(this);
+}
+
+// FUNCTION: FLATOUT 0x004ce6e0
+// name: inferred - takes it out of the list
+RagdollTemplate::~RagdollTemplate()
+{
+	g_ragdollTemplates.Remove(this);
+	delete m_skeleton;
+	m_skeleton = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004ce780
+// name: inferred - each script is read once
+RagdollTemplate *LoadRagdollTemplate(const char *name)
+{
+	for (ListNode<RagdollTemplate *> *node = g_ragdollTemplates.m_next; node != &g_ragdollTemplates; node = node->m_next)
+	{
+		if (!_stricmp(name, node->m_item->m_name.c_str()))
+		{
+			node->m_item->AddReference();
+			return node->m_item;
+		}
+	}
+	RagdollTemplate *ragdoll = new RagdollTemplate;
+	ragdoll->Load(name);
+	return ragdoll;
+}

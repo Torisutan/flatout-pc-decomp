@@ -59,6 +59,7 @@ public:
 
 	// INSTANCE: FLATOUT 0x004114e0 ?Grow@?$Array@USong@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVBfsArchive@@@@QAEXXZ
+	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PBG@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e80 ?Grow@?$Array@UBfsRequest@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004ff610 ?Grow@?$Array@UZlibBlock@@@@QAEXXZ
 	// name: inferred - half as much again, at least two elements, 0x4f9e30, 0x4f9e80, 0x4ff610

@@ -3,6 +3,7 @@
 #include "LuaTable.h"
 #include "ScriptHost.h"
 #include "Session.h"
+#include "Game.h"
 
 Session *g_session;
 
@@ -37,6 +38,85 @@ const luaL_reg Session::s_functions[] =
 };
 
 const char Session::s_className[] = "SessionClass";
+
+void *g_sessionMemory = malloc(sizeof(Session));
+
+// FUNCTION: FLATOUT 0x0048b910
+// name: inferred - the script function of this name calls this virtual function
+void Session::DeleteSession()
+{
+	m_isHost = false;
+	m_unk9 = false;
+	m_progress = SESSION_IDLE;
+}
+
+// FUNCTION: FLATOUT 0x00496820
+// name: inferred - the opposite of PackSessionInfo 0x4969d0
+SessionInfo UnpackSessionInfo(const PackedSessionInfo &packed)
+{
+	SessionInfo info;
+	info.m_sessionId = packed.m_sessionId;
+	info.m_netId = packed.m_netId;
+	info.m_sessionName = packed.m_sessionName;
+	info.m_stageNr = packed.m_stageNr;
+	info.m_trackType = packed.m_trackType;
+	info.m_oldSessionId = packed.m_oldSessionId;
+	info.m_eventType = packed.m_eventType;
+	info.m_subEventType = packed.m_subEventType;
+	info.m_maxPublicSlots = packed.m_maxPublicSlots;
+	info.m_filledPublicSlots = packed.m_filledPublicSlots;
+	info.m_maxPrivateSlots = packed.m_maxPrivateSlots;
+	info.m_filledPrivateSlots = packed.m_filledPrivateSlots;
+	info.m_lapsOrTimeLimit = packed.m_lapsOrTimeLimit;
+	info.m_allowGuests = packed.m_allowGuests;
+	info.m_language = packed.m_language;
+	info.m_voice = packed.m_voice;
+	info.m_carClass = packed.m_carClass;
+	info.m_carUpgrades = packed.m_carUpgrades;
+	info.m_ratedGame = packed.m_ratedGame;
+	info.m_ragdollRelease = packed.m_ragdollRelease;
+	info.m_damageLevel = packed.m_damageLevel;
+	info.m_resetTimer = packed.m_resetTimer;
+	info.m_simulationLevel = packed.m_simulationLevel;
+	info.m_minSkill = packed.m_minSkill;
+	info.m_maxSkill = packed.m_maxSkill;
+	info.m_averageSkill = packed.m_averageSkill;
+	return info;
+}
+
+// FUNCTION: FLATOUT 0x004969d0
+// name: inferred - makes the form that goes over the network
+PackedSessionInfo PackSessionInfo(const SessionInfo &info)
+{
+	PackedSessionInfo packed;
+	packed.m_sessionId = info.m_sessionId;
+	packed.m_netId = info.m_netId;
+	wcscpy(packed.m_sessionName, info.m_sessionName.c_str());
+	packed.m_stageNr = info.m_stageNr;
+	packed.m_trackType = info.m_trackType;
+	packed.m_oldSessionId = info.m_oldSessionId;
+	packed.m_eventType = info.m_eventType;
+	packed.m_subEventType = info.m_subEventType;
+	packed.m_maxPublicSlots = info.m_maxPublicSlots;
+	packed.m_filledPublicSlots = info.m_filledPublicSlots;
+	packed.m_maxPrivateSlots = info.m_maxPrivateSlots;
+	packed.m_filledPrivateSlots = info.m_filledPrivateSlots;
+	packed.m_lapsOrTimeLimit = info.m_lapsOrTimeLimit;
+	packed.m_allowGuests = info.m_allowGuests;
+	packed.m_language = info.m_language;
+	packed.m_voice = info.m_voice;
+	packed.m_carClass = info.m_carClass;
+	packed.m_carUpgrades = info.m_carUpgrades;
+	packed.m_ratedGame = info.m_ratedGame;
+	packed.m_ragdollRelease = info.m_ragdollRelease;
+	packed.m_damageLevel = info.m_damageLevel;
+	packed.m_resetTimer = info.m_resetTimer;
+	packed.m_simulationLevel = info.m_simulationLevel;
+	packed.m_minSkill = info.m_minSkill;
+	packed.m_maxSkill = info.m_maxSkill;
+	packed.m_averageSkill = info.m_averageSkill;
+	return packed;
+}
 
 // FUNCTION: FLATOUT 0x00496b60
 // name: inferred - only called by the two script functions GetSessionInfo
@@ -127,6 +207,66 @@ void Session::Register()
 	SessionPlayer::Register();
 }
 
+// FUNCTION: FLATOUT 0x00498020
+// name: inferred - the script function of this name calls this virtual function
+bool Session::CreateSession()
+{
+	for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+	{
+		m_players.Add(m_localPlayers[i]);
+		m_localPlayers[i]->OnAdd();
+	}
+
+	SessionInfo info = m_info;
+	info.m_stageNr = g_game->m_currentLevel;
+	info.m_eventType = g_game->m_eventType;
+	info.m_subEventType = g_game->m_subEventType;
+	info.m_filledPublicSlots = m_localPlayers.GetCount();
+	info.m_averageSkill = GetAveragePoints();
+	SetSessionInfo(info);
+
+	g_network->m_isHost = true;
+	g_network->m_unk1C = 0;
+	g_network->m_hostConnection = 0;
+	g_network->m_unk18 = true;
+	m_isHost = true;
+	m_unk9 = true;
+	m_progress = SESSION_SUCCESS;
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x00498210
+// name: inferred - ends the race
+void Session::Unk15()
+{
+	m_raceStarted = false;
+	if (m_isHost)
+	{
+		if (!IsLive())
+			g_network->m_unkF = true;
+		g_network->Unk496630();
+	}
+}
+
+// FUNCTION: FLATOUT 0x00498240
+// name: inferred - the players that left during the race were kept for the results
+void Session::DeleteLeftPlayers()
+{
+	for (unsigned int i = 0; i < m_leftPlayers.GetCount(); i++)
+	{
+		if (!m_leftPlayers[i]->m_local)
+			delete m_leftPlayers[i];
+	}
+	m_leftPlayers.Clear();
+}
+
+// FUNCTION: FLATOUT 0x00498280
+// name: inferred - stored in NetworkManager::m_getSessionInfo by 0x4974c0
+SessionInfoMessage Session::GetInfoMessage(void *session)
+{
+	return ((Session *)session)->GetInfoMessage();
+}
+
 // FUNCTION: FLATOUT 0x004982b0
 // name: script - registered in the table 0x659ca8
 int Session::CreateSession(lua_State *L)
@@ -198,6 +338,16 @@ int Session::GetNumConnectedPlayers() const
 			count++;
 	}
 	return count;
+}
+
+// FUNCTION: FLATOUT 0x00498850
+// name: inferred - the script function EndUpdateSessionInfo 0x498c90 calls it. Tells all other machines
+void Session::SetSessionInfo(const SessionInfo &info)
+{
+	m_info = info;
+	SessionInfoMessage message = GetInfoMessage();
+	NetworkLock transport(g_network->m_transport);
+	transport->SendToAll(g_noConnections, &message, 1);
 }
 
 // FUNCTION: FLATOUT 0x004989d0
@@ -491,6 +641,15 @@ bool Session::IsLocalPlayer(const NetworkId &user) const
 			return true;
 	}
 	return false;
+}
+
+// FUNCTION: FLATOUT 0x0049a1a0
+// name: inferred - the message that describes the session
+SessionInfoMessage Session::GetInfoMessage() const
+{
+	SessionInfoMessage message;
+	message.m_info = PackSessionInfo(m_info);
+	return message;
 }
 
 // FUNCTION: FLATOUT 0x0049a200

@@ -1,0 +1,71 @@
+// Tyre marks on the ground.
+// File name: inferred (0x4c1c30..0x4c2c1c build and draw strips behind the four wheels of a car).
+#ifndef SKIDMARKS_H
+#define SKIDMARKS_H
+
+#include "LinkedList.h"
+#include "VectorMath.h"
+
+enum
+{
+	MAX_SKID_SEGMENTS = 16,
+	MAX_SKID_VERTICES = 256
+};
+
+// name: inferred - 24 bytes, the last two pairs of the strip are at its end
+struct SkidVertex
+{
+	~SkidVertex() {}	// evidence: 0x4c1c30 stores the size of the array in front of it, so there is a destructor
+
+	Vector3 m_position;			// +0x00
+	unsigned char m_color[4];	// +0x0C, 0x4c1e20 lowers the last one to three quarters
+	float m_u;					// +0x10
+	float m_v;					// +0x14
+};
+
+// name: inferred - connected part of the marks
+struct SkidSegment
+{
+	void Clear()
+	{
+		m_min.Clear();
+		m_max.Clear();
+		m_unk18.Clear();
+		m_unk24 = 0;
+		m_firstVertex = 0;
+		m_numVertices = 0;
+	}
+
+	Vector3 m_min;		// +0x00
+	Vector3 m_max;		// +0x0C
+	Vector3 m_unk18;	// +0x18
+	int m_unk24;		// +0x24
+	int m_firstVertex;	// +0x28
+	int m_numVertices;	// +0x2C
+};
+
+// name: inferred - marks of one wheel, the segments and vertices are used in a circle
+class SkidMarks
+{
+public:
+	SkidMarks();
+	void End();
+
+	SkidSegment m_segments[MAX_SKID_SEGMENTS];	// +0x000
+	int m_firstSegment;			// +0x300
+	int m_lastSegment;			// +0x304
+	unsigned char m_color[4];	// +0x308
+	float m_unk30C;				// +0x30C, 0x4c1f50 multiplies the last part of the color with it
+	int m_maxVertices;			// +0x310
+	SkidVertex *m_vertices;		// +0x314
+	float m_length;				// +0x318, since the last pair of vertices
+	int m_unk31C;				// +0x31C
+	int m_isActive;				// +0x320
+	float m_width;				// +0x324
+};
+
+extern PooledList<SkidMarks *> g_skidMarks;	// 0x00694f10, drawn by 0x4c2800
+
+void DrawSkidMarksLater(SkidMarks *marks);	// 0x004c1d80
+
+#endif

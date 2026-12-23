@@ -5,6 +5,7 @@
 
 #include "Array.h"
 #include "Player.h"
+#include "RingQueue.h"
 
 // name: inferred - part of the screen that shows one player, 0x44aa30 sets the rectangles and 0x4519c0 looks up the one of a player
 struct RaceViewport
@@ -16,12 +17,23 @@ struct RaceViewport
 	Player *m_player;	// +0x10
 };
 
+// name: inferred - the part of a viewport that lies on the screen, result of 0x4519c0
+struct ScreenArea
+{
+	int m_x;		// +0x0
+	int m_y;		// +0x4
+	int m_width;	// +0x8
+	int m_height;	// +0xC
+};
+
 // name: inferred - the race owns it, only the virtual destructor is known
 class RaceTrack
 {
 public:
 	virtual ~RaceTrack();
 };
+
+class CameraView;
 
 // name: inferred
 // VTABLE: FLATOUT 0x006605f8
@@ -48,6 +60,12 @@ public:
 	Player *GetLocalPlayer(int index) const;
 	int GetNumPlayers() const;
 	Player *GetPlayer(int index) const;
+	void StartSounds();						// 0x0044b910
+	void StopSounds();						// 0x0044b990
+	void UpdateSounds(int numViews, const CameraView *const *views, int time);	// 0x0044ba20
+	void UpdateQueues();					// 0x0044c150
+	void AddToQueue1(Player *player);		// 0x0044c350
+	void AddToQueue2(Player *player);		// 0x0044c4e0
 
 	char m_pad4[0x10];						// +0x04
 	Array<Player *> m_players;				// +0x14
@@ -66,7 +84,10 @@ public:
 	int m_unk1E258;							// +0x1E258
 	int m_unk1E25C;							// +0x1E25C
 	int m_unk1E260;							// +0x1E260
-	char m_pad1E264[0x15C];					// +0x1E264
+	char m_pad1E264[0xBC];					// +0x1E264
+	RingQueue<Player *, 8> m_queue1;		// +0x1E320, drivers whose car waits with m_unk3780 set
+	RingQueue<Player *, 8> m_queue2;		// +0x1E364, the same with m_unk3788
+	char m_pad1E3A8[0x18];					// +0x1E3A8
 };
 
 // name: inferred - a race on this machine, made by StartLevel
@@ -82,5 +103,19 @@ public:
 };
 
 extern Race *g_race;	// 0x0068b7c0
+
+// name: inferred - looks for the viewport of the player and cuts it to the size of the screen
+int GetScreenArea(const Player *player, ScreenArea *area);	// 0x004519c0
+
+// name: inferred - how the time of a race runs, the buttons of the replay set it (0x45d590)
+enum RaceSpeed
+{
+	RACESPEED_NORMAL = 1,
+	RACESPEED_STOPPED,
+	RACESPEED_SLOW,
+	RACESPEED_FAST
+};
+
+extern int g_raceSpeed;	// 0x0068b7c8, RaceSpeed
 
 #endif

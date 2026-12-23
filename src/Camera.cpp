@@ -387,10 +387,11 @@ CameraPosition1::CameraPosition1(const CameraPosition1 &position) : CameraPositi
 
 // FUNCTION: FLATOUT 0x00481c10
 // name: inferred - offset of the active frame; the linker folded the copy of the type 4 into this one
-Vector3 CameraPosition3::GetOffset()
+void CameraPosition3::GetOffset(Vector3 &offset)
 {
-	const Vector3 &offset = (*m_frames)[m_frame].m_offset;
-	return Vector3(offset.x, offset.y, offset.z);
+	PositionFrame3 frame;
+	GetFrame(m_frame, frame);
+	offset = frame.m_offset;
 }
 
 // FUNCTION: FLATOUT 0x004828f0

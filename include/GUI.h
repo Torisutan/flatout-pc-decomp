@@ -3,6 +3,7 @@
 #ifndef GUI_H
 #define GUI_H
 
+#include "LuaObject.h"
 #include "LuaScript.h"
 #include "File.h"
 #include "GameString.h"
@@ -43,7 +44,7 @@ public:
 
 // name: string - "GUI" 0x66195c, registered in 0x461690
 // Incomplete: only members used by written functions have names.
-class GUI
+class GUI : public ScriptObject<GUI>
 {
 public:
 	static const char *s_className;	// 0x006c525c

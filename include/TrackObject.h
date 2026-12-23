@@ -6,23 +6,14 @@
 #include "DynamicObject.h"
 #include "LuaTable.h"
 
-// name: inferred - named place in a model, "dummy_%s" is the text 0x4d4eb0 looks for
-struct Dummy
-{
-	Matrix m_unk0;			// +0x00
-	Matrix m_matrix;		// +0x40
-	int m_unk80[19];		// +0x80
-	String m_name;			// +0xCC
-	int m_unkE8[2];			// +0xE8
-};
-
 // VTABLE: FLATOUT 0x0066466c
+// INSTANCE: FLATOUT 0x004c52b0 ??_GTrackObject@@UAEPAXI@Z
 // name: inferred - class of objects with "Type" 1
 class TrackObject
 {
 public:
 	TrackObject();
-	virtual ~TrackObject() {}	// 0x004c52b0
+	virtual ~TrackObject() {}
 	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName,
 		const Matrix &matrix, const Dummy *dummies, int dummyCount);	// 0x004c52e0
 	virtual void Reset();
@@ -37,12 +28,13 @@ public:
 };
 
 // VTABLE: FLATOUT 0x00664b64
+// INSTANCE: FLATOUT 0x004d4de0 ??_GHingeTrackObject@@UAEPAXI@Z
 // name: inferred - "Hinge" is the table with its settings in the script, class of objects with "Type" 2
 class HingeTrackObject : public TrackObject
 {
 public:
 	HingeTrackObject();
-	virtual ~HingeTrackObject() {}	// 0x004d4de0
+	virtual ~HingeTrackObject() {}
 	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName,
 		const Matrix &matrix, const Dummy *dummies, int dummyCount);	// 0x004d4eb0
 	virtual void Reset();
@@ -60,6 +52,7 @@ struct JointPartner
 };
 
 // VTABLE: FLATOUT 0x00664be8
+// INSTANCE: FLATOUT 0x004d5370 ??_GJointTrackObject@@UAEPAXI@Z
 // name: inferred - "Joint" is the table with its settings in the script, class of objects with "Type" 3
 class JointTrackObject : public TrackObject
 {
@@ -89,6 +82,7 @@ public:
 	TrackObject *Create(const char *name, LuaState *lua, ObjectNode *node, const char *dummyName, const Matrix &matrix,
 		int group, const Dummy *dummies, int dummyCount);
 	void Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void *b);
+	void Hide(ActiveNodes *nodes, PhysicsWorld *physics);
 
 	int m_unk0[40];					// +0x000
 	PointerList<TrackObject *> m_objects;	// +0x0A0
@@ -96,5 +90,7 @@ public:
 	int m_unkB8[25];				// +0x0B8
 	BodyGroup *m_groups;			// +0x11C
 };
+
+int CompareNodeNames(const void *a, const void *b);	// 0x004c9760
 
 #endif

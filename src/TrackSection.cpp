@@ -19,6 +19,21 @@ int TrackSection::Locate(const Vector3 &point) const
 	return SECTION_INSIDE;
 }
 
+// FUNCTION: FLATOUT 0x00409d00
+// name: inferred - point on a Catmull-Rom curve through the points at +0x44 of four sections, the height is 0
+Vector3 TrackSection::GetLinePoint(float t) const
+{
+	const TrackSection *next = m_next;
+	const TrackSection *previous = m_previous;
+	const TrackSection *last = next->m_next;
+	float t2 = t * t;
+	float t3 = t2 * t;
+	return Vector3(
+		Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, t, t2, t3),
+		0.0f,
+		Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, t, t2, t3));
+}
+
 // FUNCTION: FLATOUT 0x00409e10
 // name: inferred - point on a Catmull-Rom curve between this section and the next one, side 0 is the left border and 1 the right one
 Vector3 TrackSection::GetPoint(float t, float side) const

@@ -7,7 +7,7 @@
 #include "HighScores.h"
 #include "Material.h"
 #include "Race.h"
-#include "Scoring.h"
+#include "NetworkScoring.h"
 
 ScoringManager *g_scoringManager;
 
@@ -50,7 +50,7 @@ static int __cdecl CompareResults(const void *first, const void *second);
 
 // FUNCTION: FLATOUT 0x00453cd0
 // name: inferred - true when this result comes first
-int LocalDriverResult::IsBetterThan(DriverResult *other)
+bool LocalDriverResult::IsBetterThan(DriverResult *other)
 {
 	LocalDriverResult *a = this;
 	LocalDriverResult *b = (LocalDriverResult *)other;
@@ -59,7 +59,7 @@ int LocalDriverResult::IsBetterThan(DriverResult *other)
 
 // FUNCTION: FLATOUT 0x00453d00
 // name: inferred - true when the results are equal
-int LocalDriverResult::IsEqualTo(DriverResult *other)
+bool LocalDriverResult::IsEqualTo(DriverResult *other)
 {
 	LocalDriverResult *a = this;
 	LocalDriverResult *b = (LocalDriverResult *)other;

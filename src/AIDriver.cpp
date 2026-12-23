@@ -40,7 +40,7 @@ void AIDriver::Unk10(int a, int timeStep)
 // name: inferred - slot 7 of the vtable, updates the driver unless the car is in the state 2
 void AIDriver::Unk1C(RaceWorld *world, int b)
 {
-	if (m_car && m_car->m_unk3764 != 2)
+	if (m_car && m_car->m_recorderState != 2)
 		Update(world->m_unk1E128);
 }
 
@@ -48,7 +48,7 @@ void AIDriver::Unk1C(RaceWorld *world, int b)
 // name: inferred - slot 8 of the vtable, passes a value of the race on to slot 1
 void AIDriver::Unk20(RaceWorld *world, int b)
 {
-	if (m_car && m_car->m_unk3764 != 2)
+	if (m_car && m_car->m_recorderState != 2)
 		Unk4(world->m_unk1E120);
 }
 
@@ -621,8 +621,8 @@ void AIDriver::Unk4099a0()
 				normal = section->m_unk14;
 			}
 			const Matrix &matrix = m_car->m_body.m_matrix;
-			float sizeX = fabsf((normal.x * matrix.m[0][0] + normal.y * matrix.m[0][1] + normal.z * matrix.m[0][2]) * m_car->m_body.m_unkC4.x);
-			float sizeZ = fabsf((normal.x * matrix.m[2][0] + normal.y * matrix.m[2][1] + normal.z * matrix.m[2][2]) * m_car->m_body.m_unkC4.z);
+			float sizeX = fabsf((normal.x * matrix.m[0][0] + normal.y * matrix.m[0][1] + normal.z * matrix.m[0][2]) * m_car->m_body.m_boxHalfSize.x);
+			float sizeZ = fabsf((normal.x * matrix.m[2][0] + normal.y * matrix.m[2][1] + normal.z * matrix.m[2][2]) * m_car->m_body.m_boxHalfSize.z);
 			if (distance - sizeX - sizeZ < 1.5f)
 				return;
 		}

@@ -1,17 +1,38 @@
 // The texts shown to the player, by number.
 // File name: inferred (functions 0x43a740..0x43abc0 load the texts and give them to the scripts).
 #include <stdio.h>
+#include <stdlib.h>
 #include <wchar.h>
+#include "File.h"
 #include "GameString.h"
 #include "LuaTable.h"
 #include "Phrases.h"
 #include "ScriptHost.h"
 
+LanguageNames *g_languageNames;
 PhraseTable *g_phrases;
 const wchar_t *g_missingPhrase = L"NO_TEXT";
 
 static int GetPhrase(lua_State *L);
 static int WStringConcat(lua_State *L);
+
+// FUNCTION: FLATOUT 0x0043a740
+// name: inferred - "data/language/languages.dat" holds offsets, which become pointers here
+void LoadLanguageNames()
+{
+	if (FileExists("data/language/languages.dat", 0))
+	{
+		File file("data/language/languages.dat", STREAM_READ | FILE_UNK8);
+		int size = file.GetSize();
+		LanguageNames *names = (LanguageNames *)malloc(size);
+		file.Read(names, size);
+		file.Close();
+		g_languageNames = names;
+		for (int i = 0; i < names->m_count; i++)
+			names->m_names[i] = (const wchar_t *)((char *)names + (int)names->m_names[i]);
+		RegisterPhraseFunctions();
+	}
+}
 
 // FUNCTION: FLATOUT 0x0043a850
 // name: inferred - gives the two functions below to the scripts

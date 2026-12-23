@@ -3,14 +3,14 @@
 #include <math.h>
 
 // FUNCTION: FLATOUT 0x00417200
-// name: inferred - constructor, stores the vtable 0x65dcbc and connects the body with the track
-HingedObject::HingedObject(Track *track, ObjectNode *node, int a, int b, int c, bool turnsBack)
+// name: inferred - constructor, stores the vtable 0x65dcbc and connects the body with the car
+HingedObject::HingedObject(Car *car, ObjectNode *node, int a, int b, int c, bool turnsBack)
 {
-	Init(track, node);
+	Init(car, node);
 	Unk30(a, b, c);
 	m_joint.Init();
 	m_joint.m_links[0].m_body = &m_body;
-	m_joint.m_links[1].m_body = &track->m_body;
+	m_joint.m_links[1].m_body = &car->m_body;
 	m_limits.Clear();
 	if (turnsBack)
 	{
@@ -38,7 +38,7 @@ HingedObject::HingedObject(Track *track, ObjectNode *node, int a, int b, int c, 
 }
 
 // FUNCTION: FLATOUT 0x00417370
-// name: inferred - fourth virtual function, the start position is relative to the track
+// name: inferred - fourth virtual function, the start position is relative to the car
 void HingedObject::Reset()
 {
 	m_state.m_unk0 = true;
@@ -48,7 +48,7 @@ void HingedObject::Reset()
 		m_node->m_matrix = m_startMatrix;
 		SetTranslation(m_node->m_matrix, m_startPosition);
 		Matrix matrix;
-		matrix.SetProduct(m_startMatrix, m_track->m_body.m_matrix);
+		matrix.SetProduct(m_startMatrix, m_car->m_body.m_matrix);
 		m_body.SetMatrix(matrix);
 		m_body.ClearMotion();
 	}
@@ -58,7 +58,7 @@ void HingedObject::Reset()
 // name: inferred - sixth virtual function, like that of the base class but also takes the joint out
 void HingedObject::Unk14(ObjectState *state)
 {
-	m_body.m_unkA8 = m_track->m_body.m_unkA8;
+	m_body.m_unkA8 = m_car->m_body.m_unkA8;
 	m_damage = 0.0f;
 	if (m_parts)
 	{

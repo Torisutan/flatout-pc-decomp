@@ -22,6 +22,7 @@ struct FontEntry
 class FontManager
 {
 public:
+	FontManager() { m_numFonts = 0; }		// expanded in 0x4a7890
 	int Init(const char *fileName);			// 0x00439620
 	void RunScript(const char *fileName);		// 0x00439590
 	void Release();								// 0x00439530

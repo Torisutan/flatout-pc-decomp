@@ -1,5 +1,6 @@
 // File name: inferred, see DynamicObject.h.
 #include <string.h>
+#include "Car.h"
 #include "DynamicObject.h"
 
 // FUNCTION: FLATOUT 0x00417180
@@ -19,9 +20,9 @@ void DynamicObject::Show(ObjectState *state)
 
 // FUNCTION: FLATOUT 0x00426df0
 // name: inferred - constructor with the owner and the node of the object
-DynamicObject::DynamicObject(Track *track, ObjectNode *node, int a, int b, int c)
+DynamicObject::DynamicObject(Car *car, ObjectNode *node, int a, int b, int c)
 {
-	Init(track, node);
+	Init(car, node);
 	Unk30(a, b, c);
 }
 
@@ -42,7 +43,7 @@ void DynamicObject::SetUnk34C(const Vector3 &value)
 
 // FUNCTION: FLATOUT 0x00426f30
 // name: inferred - called by both constructors, sets the defaults and takes box and position of the body from the node
-void DynamicObject::Init(Track *track, ObjectNode *node)
+void DynamicObject::Init(Car *car, ObjectNode *node)
 {
 	m_unk28 = 0;
 	m_unk68 = 0;
@@ -54,7 +55,7 @@ void DynamicObject::Init(Track *track, ObjectNode *node)
 	m_damage = 0.0f;
 	m_unk10 = 0;
 	m_parts = 0;
-	m_track = track;
+	m_car = car;
 	m_unk14 = node;
 	m_node = node;
 	m_body.m_unkA0 = 8;
@@ -67,7 +68,7 @@ void DynamicObject::Init(Track *track, ObjectNode *node)
 	m_body.m_applyForces = ApplyGravity;
 	m_body.m_moved = UpdateNode;
 	m_body.m_flags |= 4;
-	m_body.m_unkA8 = m_track->m_body.m_unkA8;
+	m_body.m_unkA8 = m_car->m_body.m_unkA8;
 }
 
 // FUNCTION: FLATOUT 0x00427900
@@ -154,14 +155,14 @@ void DynamicObject::ShowAtStart()
 	ObjectNode *node = m_node;
 	node->m_matrix = m_startMatrix;
 	SetTranslation(node->m_matrix, m_startPosition);
-	node->SetParent(m_parentNode ? m_parentNode : m_track->m_rootNode);
+	node->SetParent(m_parentNode ? m_parentNode : m_car->m_rootNode);
 }
 
 // FUNCTION: FLATOUT 0x00428c80
 // name: inferred - sixth virtual function, puts the object back for a new race
 void DynamicObject::Unk14(ObjectState *state)
 {
-	m_body.m_unkA8 = m_track->m_body.m_unkA8;
+	m_body.m_unkA8 = m_car->m_body.m_unkA8;
 	m_damage = 0.0f;
 	if (m_parts)
 	{
@@ -207,7 +208,7 @@ RigidBody::~RigidBody()
 // name: inferred - stops the body, position and rotation become those of the update before
 void RigidBody::ClearMotion()
 {
-	m_unk110.Clear();
+	m_speed.Clear();
 	m_unk120.Clear();
 	m_force.Clear();
 	m_unk140.Clear();
@@ -219,6 +220,21 @@ void RigidBody::ClearMotion()
 	m_previousRotation.y = m_rotation.y;
 	m_previousRotation.z = m_rotation.z;
 	m_previousRotation.w = m_rotation.w;
+}
+
+// FUNCTION: FLATOUT 0x004ac3b0
+// name: inferred - chains the links of all joints from the first to the last
+void RigidBody::CollectLinks()
+{
+	m_lastLink = NULL;
+	for (ListNode<JointLink *> *node = m_links.m_next; node != &m_links; node = node->m_next)
+	{
+		JointLink *link = node->m_item;
+		link->m_unk8 = m_lastLink;
+		link->m_joint->m_unkC = 0;
+		link->m_unkC = NULL;
+		m_lastLink = link;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004ac3f0
@@ -270,18 +286,17 @@ void ActiveNodes::Remove(ObjectNode *node)
 	NodePlace *place = node->m_place;
 	if (place)
 	{
-		m_list.Unk4d10e0(place);
-		place->m_next = m_list.m_free;
-		m_list.m_free = place;
+		m_list.Remove(place);
+		m_list.m_pool.Put(place);
 		node->m_place = 0;
 	}
 	if (node->m_flags & 1)
 	{
-		ObjectNode **p = g_flaggedNodes.m_begin;
-		while (p != g_flaggedNodes.m_end && *p != node)
+		ObjectNode **p = g_flaggedNodes.Begin();
+		while (p != g_flaggedNodes.End() && *p != node)
 			p++;
-		if (p != g_flaggedNodes.m_end)
-			RemovePointer(g_flaggedNodes, p);
+		if (p != g_flaggedNodes.End())
+			g_flaggedNodes.Erase(p);
 	}
 }
 
@@ -306,6 +321,16 @@ void ObjectNode::Detach()
 	}
 	m_parent = 0;
 	m_next = 0;
+}
+
+// FUNCTION: FLATOUT 0x004ad6b0
+// name: inferred - a body that rests is only in the list of the sleeping ones
+void PhysicsWorld::PutToSleep(RigidBody *body)
+{
+	if (body->m_flags & 1)
+		return;
+	body->m_flags |= 1;
+	body->m_sleepingNode = m_sleeping.Add(body);
 }
 
 // FUNCTION: FLATOUT 0x004adae0

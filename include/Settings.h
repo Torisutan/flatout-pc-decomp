@@ -23,14 +23,14 @@ public:
 	int m_version;						// +0x00
 	int m_unk4;							// +0x04
 	int m_unk8;							// +0x08
-	int m_unkC;							// +0x0C
-	int m_unk10;						// +0x10
+	int m_language;						// +0x0C, 0x4384b0 copies it from the device settings
+	int m_productVersion;				// +0x10, name: string - "ProductVersion" of version.ini, read in 0x4384b0
 	int m_imperialUnits;				// +0x14
 	int m_overlayGauges;				// +0x18
 	int m_ingameMap;					// +0x1C
 	int m_ragdoll;						// +0x20
 	int m_unk24;						// +0x24
-	int m_unk28;						// +0x28
+	int m_unk28;						// +0x28, laps of a level that does not say it, see 0x4404a0
 	int m_unk2C;						// +0x2C
 	int m_numCars;						// +0x30, name: script - "GetNumCars" 0x441f50 returns it
 	int m_camera;						// +0x34

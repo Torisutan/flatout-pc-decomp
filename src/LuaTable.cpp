@@ -1,6 +1,8 @@
 // File name: inferred (functions 0x4d6030..0x4d6860 in address order).
+#include <stdio.h>
 #include <string.h>
 #include "LuaTable.h"
+#include "File.h"
 #include "FloatToInt.h"
 #include "Memory.h"
 #include "ScriptError.h"
@@ -11,11 +13,10 @@ int LuaState::RunFile(const char *fileName, int flags)
 {
 	lua_State *L = m_state;
 	int top = lua_gettop(L);
-	lua_pushcfunction(m_state, ReportScriptError);
-	int errorFunction = lua_gettop(m_state);
+	int errorFunction = PushErrorFunction();
 	int result = LoadFile(fileName, flags);
 	if (!result)
-		lua_pcall(m_state, 0, LUA_MULTRET, errorFunction);
+		Call(0, LUA_MULTRET, errorFunction);
 	lua_setgcthreshold(m_state, lua_getgccount(m_state) + 20);
 	lua_settop(L, top);
 	return result;
@@ -33,6 +34,38 @@ int LuaState::RunString(const char *text)
 		lua_pcall(m_state, 0, LUA_MULTRET, 0);
 	lua_settop(L, top);
 	return result;
+}
+
+// FUNCTION: FLATOUT 0x004d5bd0
+// name: inferred - compiles a script file, "Load error" 0x664e1c. The flags go to File::Open
+int LuaState::LoadFile(const char *name, int flags)
+{
+	char chunkName[256];
+	sprintf(chunkName, "@%s", name);
+	bool retry = true;
+	while (retry)
+	{
+		File file;
+		file.Open(name, flags | STREAM_READ | FILE_UNK8 | STREAM_SHORT_READ);
+		ScriptReader reader;
+		reader.m_file = &file;
+		int result = lua_load(m_state, ReadScript, &reader, chunkName);
+		file.Close();
+		switch (result)
+		{
+		case 0:
+			lua_setgcthreshold(m_state, lua_getgccount(m_state) + 20);
+			return 0;
+		case LUA_ERRSYNTAX:
+			LuaValue(m_state).ToString();
+			FatalError("Load error");
+			retry = false;
+			break;
+		case LUA_ERRMEM:
+			return LUA_ERRMEM;
+		}
+	}
+	return LUA_ERRRUN;
 }
 
 // FUNCTION: FLATOUT 0x004d5e40
@@ -64,6 +97,16 @@ int LuaState::LoadBuffer(const char *text, int length, const char *name)
 	return result;
 }
 
+// FUNCTION: FLATOUT 0x004d5ee0
+// name: inferred - lua_load calls it for the next piece of a script file
+const char *ReadScript(lua_State *L, void *data, size_t *size)
+{
+	ScriptReader *reader = (ScriptReader *)data;
+	File *file = reader->m_file;
+	*size = file->Read(reader->m_buffer, sizeof(reader->m_buffer));
+	return reader->m_buffer;
+}
+
 // FUNCTION: FLATOUT 0x004d6030
 // name: inferred - global variable as int
 int LuaState::GetInt(const char *name) const
@@ -90,6 +133,16 @@ const char *LuaState::GetString(const char *name) const
 {
 	int top = lua_gettop(m_state);
 	const char *value = GetGlobal(name).ToString();
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6130
+// name: inferred - global variable as three numbers
+Vector3 LuaState::GetVector3(const char *name) const
+{
+	int top = lua_gettop(m_state);
+	Vector3 value = LuaValue(m_state, LUA_GLOBALSINDEX).GetVector3(name);
 	lua_settop(m_state, top);
 	return value;
 }

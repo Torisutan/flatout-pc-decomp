@@ -3,6 +3,7 @@
 #ifndef MENUSCENE_H
 #define MENUSCENE_H
 
+#include "LuaObject.h"
 #include "MenuCar.h"
 #include "LuaScript.h"
 #include "Spline.h"
@@ -13,7 +14,7 @@ class GUI;
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
 // Incomplete: only members used by written functions have names. The scripts set a value with a flag beside it, the scene takes it over later.
-class MenuScene
+class MenuScene : public ScriptObject<MenuScene>
 {
 public:
 	static const char *s_className;	// 0x006c5264

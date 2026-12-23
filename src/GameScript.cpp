@@ -13,7 +13,6 @@
 #include "Window.h"
 
 Game *g_game;
-int g_unk6C0290;
 
 // FUNCTION: FLATOUT 0x0043d4c0
 // name: inferred - destructor
@@ -255,7 +254,7 @@ void Game::RegisterScript()
 }
 
 // FUNCTION: FLATOUT 0x004404a0
-// name: inferred - "Laps" of the current level, without it the value of a global
+// name: inferred - "Laps" of the current level, without it the value of a setting
 int Game::GetNumLaps() const
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
@@ -267,10 +266,10 @@ int Game::GetNumLaps() const
 		if (!level["Laps"].IsNil())
 			laps = level.GetInt("Laps");
 		else
-			laps = g_unk6C0290;
+			laps = g_settings.m_unk28;
 	}
 	else
-		laps = g_unk6C0290;
+		laps = g_settings.m_unk28;
 	lua_settop(L, top);
 	return laps;
 }

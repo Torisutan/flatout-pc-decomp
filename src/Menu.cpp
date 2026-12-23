@@ -16,7 +16,7 @@ Menu::Menu()
 {
 	m_name = NULL;
 	lua_State *L = g_scriptHost->m_lua->m_state;
-	RegisterObject(L, "Menu", this);
+	RegisterObject(L, "Menu");
 	AddClassFunctions(L, s_className, g_menuFunctions);
 	m_unk28 = 0;
 	m_unk24 = 0;
@@ -26,7 +26,7 @@ Menu::Menu()
 	int top = lua_gettop(L);
 	SetNumber(L, LUA_GLOBALSINDEX, "MENU_VERTICAL", MENU_VERTICAL);
 	SetNumber(L, LUA_GLOBALSINDEX, "MENU_HORIZONTAL", MENU_HORIZONTAL);
-	m_unk68 = 0;
+	m_font = NULL;
 	m_buttonsEnabled = 0;
 	Reset();
 	lua_settop(L, top);
@@ -170,6 +170,134 @@ void Menu::PlaceItems()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004e0500
+// name: inferred - called for the key 10, the items start where they lie and move by one place
+void Menu::OnUp()
+{
+	if (m_orientation != MENU_VERTICAL)
+	{
+		CallUpFunction();
+		return;
+	}
+	if (m_activeItem == 0 || m_unk24)
+		return;
+	CallItemLeave();
+	int oldItem = m_activeItem;
+	SetActiveItem(oldItem - 1);
+	m_unk20 = 1;
+	m_unk24 = 1;
+	m_unk2C = m_time;
+	PlaceItems();
+	Vector2 step(0.0f, m_spacing.y + 32.0f);
+	for (unsigned int i = 0; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		int place = i - m_activeItem - 1;
+		item.m_moveStart = item.m_position;
+		item.m_moveEnd.x = step.x * place + m_position.x;
+		item.m_moveEnd.y = step.y * place + m_position.y;
+	}
+	CallButtonChangeFunction(oldItem, m_activeItem);
+	CallItemEnter();
+}
+
+// FUNCTION: FLATOUT 0x004e0620
+// name: inferred - called for the key 11, the items start where they lie and move by one place
+void Menu::OnDown()
+{
+	if (m_orientation != MENU_VERTICAL)
+	{
+		CallDownFunction();
+		return;
+	}
+	if (m_activeItem >= m_items.GetCount() - 1 || m_unk24)
+		return;
+	CallItemLeave();
+	int oldItem = m_activeItem;
+	SetActiveItem(oldItem + 1);
+	m_unk20 = 1;
+	m_unk24 = 1;
+	m_unk2C = m_time;
+	Vector2 step(0.0f, m_spacing.y + 32.0f);
+	PlaceItems();
+	for (unsigned int i = 0; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		int place = i - m_activeItem + 1;
+		item.m_moveStart = item.m_position;
+		item.m_moveEnd.x = step.x * place + m_position.x;
+		item.m_moveEnd.y = step.y * place + m_position.y;
+	}
+	CallButtonChangeFunction(oldItem, m_activeItem);
+	CallItemEnter();
+}
+
+// FUNCTION: FLATOUT 0x004e0760
+// name: inferred - called for the key 12, the items move from their old places to the new ones
+void Menu::OnLeft()
+{
+	if (m_activeItem == 0 || m_orientation != MENU_HORIZONTAL)
+		return;
+	CallItemLeave();
+	int i;
+	for (i = 0; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveEnd = item.m_position;
+	}
+	int oldItem = m_activeItem;
+	SetActiveItem(oldItem - 1);
+	m_unk20 = 1;
+	m_unk24 = 1;
+	m_unk2C = m_time;
+	PlaceItems();
+	for (i = m_activeItem; i >= 0; i--)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveStart = item.m_position;
+	}
+	for (i = m_activeItem + 1; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveStart = item.m_position;
+	}
+	CallButtonChangeFunction(oldItem, m_activeItem);
+	CallItemEnter();
+}
+
+// FUNCTION: FLATOUT 0x004e0960
+// name: inferred - called for the key 13, the items move from their old places to the new ones
+void Menu::OnRight()
+{
+	if (m_activeItem >= m_items.GetCount() - 1 || m_orientation != MENU_HORIZONTAL)
+		return;
+	CallItemLeave();
+	int i;
+	for (i = 0; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveEnd = item.m_position;
+	}
+	int oldItem = m_activeItem;
+	SetActiveItem(oldItem + 1);
+	m_unk20 = 1;
+	m_unk24 = 1;
+	m_unk2C = m_time;
+	PlaceItems();
+	for (i = m_activeItem - 1; i >= 0; i--)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveStart = item.m_position;
+	}
+	for (i = m_activeItem; i < m_items.GetCount(); i++)
+	{
+		MenuItem &item = m_items[i];
+		item.m_moveStart = item.m_position;
+	}
+	CallButtonChangeFunction(oldItem, m_activeItem);
+	CallItemEnter();
+}
+
 // FUNCTION: FLATOUT 0x004e0c60
 // name: inferred - calls the function that the script stored as "deinit_function" 0x6656d4
 void Menu::CallDeinitFunction()
@@ -184,6 +312,199 @@ void Menu::CallDeinitFunction()
 	lua_gettable(L, table);
 	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
 		lua_call(L, 0, 0);
+}
+
+// FUNCTION: FLATOUT 0x004e0ce0
+// name: inferred - calls the function that the script stored as "up_function" 0x6656c8
+void Menu::CallUpFunction()
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "up_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+	{
+		StartMenuSound(0);
+		lua_call(L, 0, 0);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e0d70
+// name: inferred - calls the function that the script stored as "down_function"
+void Menu::CallDownFunction()
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "down_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+	{
+		StartMenuSound(0);
+		lua_call(L, 0, 0);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e0e00
+// name: inferred - calls the function that the script stored as "buttonchange_function" 0x6656a0
+void Menu::CallButtonChangeFunction(int oldItem, int newItem)
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "buttonchange_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+	{
+		lua_pushnumber(L, oldItem + 1);
+		lua_pushnumber(L, newItem + 1);
+		lua_call(L, 2, 0);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e0ec0
+// name: inferred - calls the function that the script stored as "init_function" 0x665690
+void Menu::CallInitFunction()
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "init_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+		lua_call(L, 0, 0);
+}
+
+// FUNCTION: FLATOUT 0x004e0f40
+// name: inferred - calls the function that the script stored as "preinit_function" 0x66567c
+void Menu::CallPreinitFunction()
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "preinit_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+		lua_call(L, 0, 0);
+}
+
+// FUNCTION: FLATOUT 0x004e1050
+// name: inferred - SetMenu 0x4e1780 gives it to the window of every item, the menu is the last argument
+static bool OnMenuKey(const Vector2 &position, Window *window, void *data)
+{
+	Menu *menu = (Menu *)data;
+	if (!menu)
+		return false;
+	if (!menu->m_buttonsEnabled)
+		return false;
+	switch ((unsigned int)position.x)
+	{
+	case 10:
+		if (!menu->m_buttonChangeLocked)
+			menu->OnUp();
+		break;
+	case 11:
+		if (!menu->m_buttonChangeLocked)
+			menu->OnDown();
+		break;
+	case 12:
+		if (!menu->m_buttonChangeLocked)
+		{
+			StartMenuSound(0);
+			menu->OnLeft();
+		}
+		break;
+	case 13:
+		if (!menu->m_buttonChangeLocked)
+		{
+			StartMenuSound(0);
+			menu->OnRight();
+		}
+		break;
+	case 9:
+		menu->m_unk0 = 2;
+		break;
+	}
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x004e1110
+// name: inferred - SetMenu 0x4e1780 gives it to the window of every item, the menu is the last argument
+static bool OnMenuAction(const Vector2 &position, Window *window, void *data)
+{
+	Menu *menu = (Menu *)data;
+	if (!menu)
+		return false;
+	if (!menu->m_buttonsEnabled)
+		return false;
+	if (menu->m_items[menu->m_activeItem].m_unk0 == 0)
+		menu->m_unk0 = 1;
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x004e1200
+// name: inferred - calls the function at place 4 of the script table of the active item
+void Menu::CallItemEnter()
+{
+	int index = m_activeItem + 1;
+	if (!m_buttonsEnabled)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "items");
+	lua_gettable(L, table);
+	int items = lua_gettop(L);
+	if (lua_type(L, items) == LUA_TTABLE)
+	{
+		lua_rawgeti(L, items, index);
+		int item = lua_gettop(L);
+		if (lua_type(L, item) == LUA_TTABLE)
+		{
+			lua_rawgeti(L, item, 4);
+			if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+				lua_call(L, 0, 0);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e12d0
+// name: inferred - calls the function at place 5 of the script table of the active item
+void Menu::CallItemLeave()
+{
+	int index = m_activeItem + 1;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "items");
+	lua_gettable(L, table);
+	int items = lua_gettop(L);
+	if (lua_type(L, items) == LUA_TTABLE)
+	{
+		lua_rawgeti(L, items, index);
+		int item = lua_gettop(L);
+		lua_rawgeti(L, item, 5);
+		if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+			lua_call(L, 0, 0);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004e1380
@@ -284,8 +605,126 @@ static int SetActiveItem(lua_State *L)
 	return 0;
 }
 
-const luaL_reg g_menuFunctions[] =	// 0x0065d000, without "SetMenu" 0x4e1780, which is not written yet
+// FUNCTION: FLATOUT 0x004e1780
+// name: script
+static int SetMenu(lua_State *L)
 {
+	LuaStackGuard guard(L);
+	Menu *menu = *CheckObject<Menu>(L, 1);
+	const char *name = luaL_checkstring(L, 2);
+	lua_getglobal(L, name);
+	LuaValue table(L);
+	Resource *title = g_windowManager->FindResourceByName("Title14");
+	Font *font = title->m_renderer;
+	float scaleX = font->m_scaleX;
+	float scaleY = font->m_scaleY;
+	font->m_scaleX = 1.0f;
+	font->m_scaleY = 1.0f;
+	menu->Reset();
+	menu->m_name = name;
+	menu->CallPreinitFunction();
+	LuaValue options = table["options"];
+	if (options.IsTable())
+	{
+		LuaValue orientation = options["orientation"];
+		if (lua_isnumber(L, orientation.m_index))
+			menu->m_orientation = orientation.ToInt();
+		LuaValue position = options["position"];
+		if (position.IsTable())
+			menu->m_position = Vector2(position[1].ToFloat(), position[2].ToFloat());
+		menu->m_spacing = menu->m_defaultSpacing;
+		LuaValue button = options["button"];
+		if (button.IsTable())
+			menu->m_buttonImage = (Resource *)button.GetUserData("image");
+		LuaValue background = options["background"];
+		if (background.IsUserData())
+		{
+			menu->m_background = (Resource *)background.ToUserData();
+			g_windowManager->m_rootWindow->AttachResource(menu->m_background);
+		}
+		LuaValue menuTitle = options["title"];
+		if (menuTitle.IsNumber())
+			menu->m_title = GetPhrase(menuTitle.ToInt());
+		else if (menuTitle.IsString())
+			menu->m_title = (const wchar_t *)menuTitle.ToString();
+		LuaValue subTitle = options["subtitle"];
+		if (subTitle.IsString())
+			menu->m_subTitle = (const wchar_t *)subTitle.ToString();
+	}
+	LuaValue items = table["items"];
+	if (items.IsTable())
+	{
+		for (int i = 0; i < items.GetCount(); i++)
+		{
+			LuaValue entry = items[i + 1];
+			MenuItem item;
+			item.m_distance = i;
+			item.m_unk4 = 1;
+			item.m_unk0 = 0;
+			item.m_resource = NULL;
+			Window *window = new MenuItemWindow;
+			item.m_window = window;
+			item.m_text = L"";
+			LuaValue content = entry[1];
+			if (content.IsNumber())
+			{
+				item.m_text = GetPhrase(content.ToInt());
+				float width = 0.0f;
+				float height = 0.0f;
+				font->GetTextSize(item.m_text, &width, &height, 0);
+				item.m_size.x = width;
+				item.m_size.y = 32.0f;
+				window->AttachResource(title);
+				window->AttachResource(menu->m_buttonImage);
+			}
+			else if (content.IsString())
+			{
+				item.m_text = (const wchar_t *)content.ToString();
+				float width = 0.0f;
+				float height = 0.0f;
+				font->GetTextSize(item.m_text, &width, &height, 0);
+				item.m_size.x = width;
+				item.m_size.y = 32.0f;
+				window->AttachResource(title);
+				window->AttachResource(menu->m_buttonImage);
+			}
+			if (content.IsUserData())
+			{
+				Resource *image = (Resource *)content.ToUserData();
+				item.m_size.x = image->GetWidth();
+				item.m_size.y = image->GetHeight();
+				window->AttachResource(image);
+			}
+			LuaValue resource = entry[2];
+			if (!resource.IsNil())
+				item.m_resource = (Resource *)resource.ToUserData();
+			LuaValue enter = entry[4];
+			if (lua_type(L, enter.m_index) != LUA_TFUNCTION && !enter.IsNil())
+				item.m_unk0 = 1;
+			g_windowManager->ActivateWindow(window);
+			window->SetCallback1(OnMenuAction, menu);
+			window->SetCallback0(OnMenuKey, menu);
+			menu->m_items.Add(item);
+		}
+	}
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	menu->m_buttonsEnabled = 1;
+	menu->SetActiveItem(0);
+	for (MenuItem *item = menu->m_items.m_begin; item != menu->m_items.m_end; item++)
+		item->m_window->Hide();
+	menu->PlaceItems();
+	menu->m_unk50.x = 1.0f - menu->m_font->GetTextWidth(menu->m_title);
+	menu->m_unk50.y = 28.0f;
+	menu->CallInitFunction();
+	menu->CallButtonChangeFunction(-1, menu->m_activeItem);
+	menu->CallItemEnter();
+	return 0;
+}
+
+const luaL_reg g_menuFunctions[] =	// 0x0065d000
+{
+	{ "SetMenu", SetMenu },
 	{ "LeaveMenu", LeaveMenu },
 	{ "LockButtonChange", LockButtonChange },
 	{ "UnlockButtonChange", UnlockButtonChange },

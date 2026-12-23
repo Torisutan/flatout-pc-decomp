@@ -3,6 +3,8 @@
 #ifndef WINDOW_H
 #define WINDOW_H
 
+#include "Color.h"
+#include "Font.h"
 #include "GameString.h"
 #include "KeyInput.h"
 #include "LuaObject.h"
@@ -21,41 +23,18 @@ class WindowManager;
 
 extern WindowManager *g_windowManager;	// 0x006c5248
 
-// name: inferred - 0x4e7910 stores the four bytes one by one, 0x4e4bf0 builds the whole value
-class Color
+// name: inferred - expanded in 0x4e26f0
+inline float Min(float a, float b) { return a < b ? a : b; }
+
+// name: inferred - 0x4ee0a0 mixes the colors of a progress bar this way
+inline Color BlendColors(const Color &from, const Color &to, float amount)
 {
-public:
-	Color() {}
-	Color(int r, int g, int b, int a) { m_value = (a << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF); }
-
-	// name: inferred - 0x4df1c0 packs the parts first and takes them out again
-	void Set(unsigned int argb)
-	{
-		m_red = argb >> 16;
-		m_green = argb >> 8;
-		m_blue = argb;
-		m_alpha = argb >> 24;
-	}
-	void Set(int r, int g, int b, int a)
-	{
-		m_alpha = a;
-		m_red = r;
-		m_green = g;
-		m_blue = b;
-	}
-
-	union
-	{
-		unsigned int m_value;	// +0x00
-		struct
-		{
-			unsigned char m_blue;	// +0x00
-			unsigned char m_green;	// +0x01
-			unsigned char m_red;	// +0x02
-			unsigned char m_alpha;	// +0x03
-		};
-	};
-};
+	unsigned int a = from.m_value;
+	unsigned int b = to.m_value;
+	float rest = 1.0f - amount;
+	return Color((unsigned int)(((a >> 16) & 0xFF) * rest + ((b >> 16) & 0xFF) * amount), (unsigned int)(((a >> 8) & 0xFF) * rest + ((b >> 8) & 0xFF) * amount),
+		(unsigned int)((a & 0xFF) * rest + (b & 0xFF) * amount), (unsigned int)((a >> 24) * rest + (b >> 24) * amount));
+}
 
 // name: inferred - +0xE4 of a window. 0x4e4450 copies the fields one by one, which shows their widths and signs.
 struct WindowFlags
@@ -88,6 +67,7 @@ enum WindowType
 	WINDOW_SLIDER = 9,
 	WINDOW_STATICTEXT = 10,
 	WINDOW_BUTTONGROUP = 11,
+	WINDOW_MENUITEM = 12,
 	WINDOW_LISTBOX = 15,
 	WINDOW_INPUTHANDLER = 16
 };
@@ -190,6 +170,8 @@ public:
 
 	int IsOutside(const WindowArea &other) const;
 
+	float GetCenterX() const { return m_size.x * 0.5f + m_position.x; }
+
 	Vector2 m_position;	// +0x04
 	Vector2 m_size;		// +0x0C
 };
@@ -240,13 +222,13 @@ class Window
 {
 public:
 	virtual ~Window();	// slot 0x00
-	virtual float GetWidth() { return m_area.m_size.x; }	// slot 0x04
-	virtual float GetHeight() { return m_area.m_size.y; }	// slot 0x08
+	virtual float GetWidth();	// slot 0x04
+	virtual float GetHeight();	// slot 0x08
 	virtual Vector2 GetScreenPosition();	// slot 0x0C
-	virtual Vector2 GetPosition() { return m_area.m_position; }	// slot 0x10
-	virtual Vector2 GetSize() { return m_area.m_size; }	// slot 0x14
-	virtual void SetPosition(const Vector2 &position);	// slot 0x18
-	virtual void SetPosition(float x, float y);	// slot 0x1C
+	virtual Vector2 GetPosition();	// slot 0x10
+	virtual Vector2 GetSize();	// slot 0x14
+	virtual void SetPosition(const Vector2 &position);	// slot 0x1C
+	virtual void SetPosition(float x, float y);	// slot 0x18, 0x004eaf00
 	virtual void SetSize(const Vector2 &size);	// slot 0x20
 	virtual void SetSize(float width, float height);	// slot 0x24
 	virtual void AddChild(Window *child);	// slot 0x28
@@ -261,16 +243,16 @@ public:
 	virtual int SendToChildren(Event *event, int unk);	// slot 0x4C
 	virtual int DrawBackground(unsigned int layer);	// slot 0x50
 	virtual void Draw(unsigned int layer);	// slot 0x54
-	virtual void Unk58() {}	// slot 0x58
-	virtual bool OnKeyPressed(int character, int key, int flags) { return false; }	// slot 0x5C
+	virtual void OnAction() {}	// slot 0x58
+	virtual bool OnKeyPressed(int character, int key, int flags);	// slot 0x5C
 	virtual bool OnKeyReleased(int character, int key, int flags) { return false; }	// slot 0x60
 	virtual void OnMouse1(unsigned int x, unsigned int y) {}	// slot 0x64
 	virtual void OnMouse2(unsigned int x, unsigned int y);	// slot 0x68
 	virtual void OnMouse4(unsigned int x, unsigned int y) {}	// slot 0x6C
 	virtual void OnMouse3(unsigned int x, unsigned int y) {}	// slot 0x70
 	virtual void OnMouse5(unsigned int x, unsigned int y) {}	// slot 0x74
-	virtual void OnFocus() { m_focused = true; }	// slot 0x78
-	virtual void OnFocusLost() { m_focused = false; }	// slot 0x7C
+	virtual void OnFocus();	// slot 0x78
+	virtual void OnFocusLost();	// slot 0x7C
 	virtual void Show();	// slot 0x80
 	virtual void Hide();	// slot 0x84
 	virtual void OnChildAction(const void *child) {}	// slot 0x88
@@ -281,18 +263,13 @@ public:
 	virtual void SetSelected(Window *child);	// slot 0x9C
 	virtual void SetColor(const Color &color);	// slot 0xA0
 	virtual void SetColors(const Color &color0, const Color &color1, const Color &color2, const Color &color3);	// slot 0xA4
-	virtual void SetTitle(const wchar_t *title) { m_title = title; }	// slot 0xA8
-	// slot 0xAC
-	virtual void SetToolTip(const char *text)
-	{
-		m_toolTip = text;
-		m_flags.m_hasToolTip = true;
-	}
+	virtual void SetTitle(const wchar_t *title);	// slot 0xA8
+	virtual void SetToolTip(const char *text);	// slot 0xAC
 	virtual void ResetFlags();	// slot 0xB0
 	virtual void SetProperty(int property, int value);	// slot 0xB4
 	virtual int GetProperty(int property);	// slot 0xB8
-	virtual void SetCallback0(void *callback, void *data);	// slot 0xBC
-	virtual void SetCallback1(void *callback, void *data);	// slot 0xC0
+	virtual void SetCallback0(MouseOverCallback callback, void *data);	// slot 0xBC
+	virtual void SetCallback1(MouseOverCallback callback, void *data);	// slot 0xC0
 	virtual void SetMouseOverCallback(MouseOverCallback callback, void *data);	// slot 0xC4
 	virtual void SetDrawCallback(void *callback, void *data);	// slot 0xC8
 	virtual void Init(lua_State *L);	// slot 0xCC
@@ -301,10 +278,10 @@ public:
 
 	Window(int type);
 
-	WindowArea GetArea() const { return m_area; }
+	WindowArea GetArea() const;	// 0x004df630
 	void CopyFlags(const WindowFlags &flags);	// 0x004e4450
 	void SetFields(const LuaValue &table);		// 0x004e4590
-	void DrawResource(Resource *resource, const Color *color, int unk, float scaleX, float scaleY);	// 0x004e26f0
+	void DrawResource(Resource *resource, const Color *color, int stretch, float scaleX, float scaleY);	// 0x004e26f0
 	void SetName(const char *name)
 	{
 		strcpy(m_name, name);
@@ -342,10 +319,10 @@ public:
 	WindowFlags m_flags;			// +0xE4
 	WindowStyle *m_style;			// +0xE8
 	int m_unkEC;					// +0xEC
-	void *m_callback0;				// +0xF0
+	MouseOverCallback m_callback0;		// +0xF0
 	MouseOverCallback m_mouseOverCallback;	// +0xF4
 	DrawCallback m_drawCallback;	// +0xF8
-	void *m_callback1;				// +0xFC
+	MouseOverCallback m_callback1;		// +0xFC
 	void *m_callbackData0;			// +0x100
 	void *m_callbackData1;			// +0x104
 	void *m_mouseOverData;			// +0x108
@@ -389,34 +366,80 @@ public:
 	static int GetHandle(lua_State *L);
 };
 
+// FUNCTION: FLATOUT 0x004dcff0
+// name: inferred - the script function SetToolTip calls it
+inline void Window::SetToolTip(const char *text)
+{
+	m_toolTip = text;
+	m_flags.m_hasToolTip = true;
+}
+
+// FUNCTION: FLATOUT 0x004dd030
+// name: inferred - the script function SetTitle calls it
+inline void Window::SetTitle(const wchar_t *title)
+{
+	m_title = title;
+}
+
+// FUNCTION: FLATOUT 0x004dd060
+// name: inferred - see OnFocus
+inline void Window::OnFocusLost()
+{
+	m_focused = false;
+}
+
+// FUNCTION: FLATOUT 0x004dd070
+// name: inferred - the window manager calls it for the window that gets the focus
+inline void Window::OnFocus()
+{
+	m_focused = true;
+}
+
+// FUNCTION: FLATOUT 0x004dd080
+// name: inferred - the script function SetSize sets it
+inline Vector2 Window::GetSize()
+{
+	return m_area.m_size;
+}
+
+// FUNCTION: FLATOUT 0x004dd0a0
+// name: inferred - the script function SetPosition sets it
+inline Vector2 Window::GetPosition()
+{
+	return m_area.m_position;
+}
+
+// FUNCTION: FLATOUT 0x004dd0c0
+// name: inferred - see GetSize
+inline float Window::GetHeight()
+{
+	return m_area.m_size.y;
+}
+
+// FUNCTION: FLATOUT 0x004dd0d0
+// name: inferred - see GetSize
+inline float Window::GetWidth()
+{
+	return m_area.m_size.x;
+}
+
+// FUNCTION: FLATOUT 0x004df630
+// name: inferred - position and size
+inline WindowArea Window::GetArea() const
+{
+	return m_area;
+}
+
+// FUNCTION: FLATOUT 0x004e3e10
+// name: inferred - gets the event EVENT_KEY_PRESSED, nothing to do here
+inline bool Window::OnKeyPressed(int character, int key, int flags)
+{
+	return false;
+}
+
 extern const char *g_borderImages[9];	// 0x006943a0
 extern float g_textScaleX;	// 0x00694398
 extern float g_textScaleY;	// 0x0069439c
-
-// name: inferred - what a text control draws with, GetTitleWidth 0x4e6b60 measures text with the object at +0x08
-struct TextRenderer
-{
-	int m_unk0[3];		// +0x00
-	float m_lineHeight;	// +0x0C
-	int m_unk10[9];		// +0x10
-	float m_scaleX;		// +0x34
-	float m_scaleY;		// +0x38
-};
-
-float GetTextWidth(TextRenderer *renderer, const wchar_t *text);	// 0x004f1210
-
-// name: inferred - behind a pointer in the resources that hold an image, 0x4e2320 and 0x4e2370 read its size
-struct ImageData
-{
-	int m_unk0[14];			// +0x00
-	unsigned int m_width;	// +0x38
-	unsigned int m_height;	// +0x3C
-};
-
-struct Image
-{
-	ImageData *m_data;	// +0x00
-};
 
 // name: script - "Resource" in the names NewResource and DeleteResource of the functions that work on it
 // Incomplete: only members used by written functions have names.
@@ -427,12 +450,14 @@ public:
 	virtual ~Resource();
 	float GetWidth() const;		// 0x004e2320
 	float GetHeight() const;	// 0x004e2370
+	void Draw(const WindowArea &area, const Color *color, float scaleX, float scaleY) const;	// 0x004e2a30
+	void Draw(const WindowArea &area, const WindowArea &source, const Color *color) const;	// 0x004e2cd0
 
 	int m_unk4;					// +0x04
 	union
 	{
-		TextRenderer *m_renderer;	// +0x08, for a font
-		Image *m_image;
+		Font *m_renderer;	// +0x08, for a font
+		Material *m_image;
 	};
 	int m_unkC;					// +0x0C
 	String m_name;			// +0x10
@@ -448,6 +473,15 @@ public:
 	float m_fadeStart;			// +0x78, in seconds
 };
 
+void DrawTextInArea(Font *font, const wchar_t *text, const Color *color, const WindowArea &area, int wordWrap);	// 0x004e2ff0
+void DrawImage(const WindowArea &target, const WindowArea &source, Material *image, const Color *color);	// 0x004e2ee0
+void DrawFullScreen(Material *image, float brightness);	// 0x004f2710
+void DrawRectangle(const WindowArea &area, const Color *color);	// 0x004e2eb0
+
+extern const Color *g_cornerColors;	// 0x006c0068
+extern int g_useCornerColors;		// 0x006c006c
+
+// INSTANCE: FLATOUT 0x004e6500 ??_GStaticText@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665d00
 // name: script - "StaticText" 0x665de4
 class StaticText : public Window
@@ -464,15 +498,25 @@ public:
 	static int s_ownedByScripts;	// 0x00695e6c
 	static void Register(lua_State *L);
 
+	virtual ~StaticText() { m_font = NULL; }
+	virtual void AttachResource(Resource *resource)
+	{
+		if (resource->m_type == RESOURCE_FONT)
+			m_font = resource;
+	}
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+	virtual int SetField(const char *key, const LuaValue &value);
+
 	void WordWrap();			// 0x004e6860
 	float GetTitleWidth()
 	{
 		if (!m_font)
 			return 0.0f;
-		TextRenderer *renderer = m_font->m_renderer;
-		renderer->m_scaleX = g_textScaleX;
-		renderer->m_scaleY = g_textScaleY;
-		return GetTextWidth(renderer, m_title.c_str());
+		Font *font = m_font->m_renderer;
+		font->m_scaleX = g_textScaleX;
+		font->m_scaleY = g_textScaleY;
+		return font->GetTextWidth(m_title.c_str());
 	}
 
 	Resource *m_font;		// +0x128
@@ -482,6 +526,7 @@ public:
 	static int GetTitleWidth(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004e73d0 ??_GButton@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665e00
 // name: script - "Button" registered at 0x4e7297
 class Button : public Window
@@ -492,9 +537,21 @@ public:
 	static int s_ownedByScripts;	// 0x00695e70
 	static void Register(lua_State *L);
 
-	int m_unk128;			// +0x128
-	int m_unk12C;			// +0x12C
-	int m_unk130;			// +0x130
+	virtual ~Button()
+	{
+		m_font = NULL;
+		m_activeBitmap = NULL;
+		m_inactiveBitmap = NULL;
+	}
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+	virtual void OnAction();
+	virtual int CreateClone(lua_State *L);
+
+	Resource *m_font;		// +0x128
+	Resource *m_activeBitmap;	// +0x12C
+	Resource *m_inactiveBitmap;	// +0x130
 	Color m_inactiveColor;	// +0x134
 	Color m_activeColor;	// +0x138
 
@@ -505,6 +562,7 @@ public:
 	static int GetInactiveColor(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004e7d00 ??_GButtonGroup@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665f28
 // name: script - "ButtonGroup" 0x666040
 class ButtonGroup : public Window
@@ -515,20 +573,33 @@ public:
 	static int s_ownedByScripts;	// 0x00695e74
 	static void Register(lua_State *L);
 
+	virtual int Unk38() { return 1; }
+	virtual void OnAction();	// 0x004e7610, same code as the one of Button
+	virtual bool OnKeyPressed(int character, int key, int flags);
+	virtual void Show();
+	virtual void Hide();
+	virtual void OnChildAction(const void *child);
+	virtual void SetSelected(Window *child);
+	virtual void Draw(unsigned int layer);	// 0x004e8d10, same code as the one of ListBox
+	void SelectNext();			// 0x004e8130
+	void SelectPrevious();		// 0x004e8190
+
 	int m_unk128;			// +0x128
 	Window **m_current;		// +0x12C, position in m_children
-	int m_unk130;			// +0x130
+	float m_startTime;		// +0x130, in seconds
 	int m_unk134;			// +0x134
 	int m_unk138;			// +0x138
 	int m_unk13C;			// +0x13C
-	int m_unk140;			// +0x140
-	int m_unk144;			// +0x144
-	int m_unk148[4];		// +0x148
+	int m_moveIn;			// +0x140
+	int m_moveOut;			// +0x144
+	Vector2 m_startPosition;	// +0x148
+	Vector2 m_targetPosition;	// +0x150
 
 	// called by scripts
 	static int SetSelectedChild(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004e8500 ??_GFrame@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666060
 // name: script - "Frame" registered at 0x4e8407
 class Frame : public Window
@@ -539,13 +610,25 @@ public:
 	static int s_ownedByScripts;	// 0x00695e78
 	static void Register(lua_State *L);
 
-	int m_unk128;			// +0x128
-	int m_unk12C;			// +0x12C
+	virtual ~Frame()
+	{
+		if (m_background)
+			m_background = NULL;
+		if (m_font)
+			m_font = NULL;
+	}
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+
+	Resource *m_background;	// +0x128
+	Resource *m_font;		// +0x12C
 
 	// called by scripts
 	static int AlignChild(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004e8a00 ??_GListBox@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666150
 // name: script - "ListBox" 0x6662a4
 class ListBox : public Window
@@ -556,12 +639,23 @@ public:
 	static int s_ownedByScripts;	// 0x00695e7c
 	static void Register(lua_State *L);
 
-	int GetPosition() const
+	virtual int Unk38() { return 1; }
+	virtual void OnAction();	// 0x004e7610, same code as the one of Button
+	virtual bool OnKeyPressed(int character, int key, int flags);
+	virtual void Show();
+	virtual void Hide();
+	virtual void OnChildAction(const void *child);	// 0x004e81f0, same code as the one of ButtonGroup
+	virtual void SetSelected(Window *child);	// 0x004e80e0, same code as the one of ButtonGroup
+	virtual void Draw(unsigned int layer);
+
+	int GetCurrentIndex() const
 	{
 		if (m_children.End() == m_children.Begin())
 			return -1;
 		return m_current - m_children.Begin();
 	}
+	void SelectNext();								// 0x004e93b0
+	void SelectPrevious();							// 0x004e93f0
 	void SetNumRows(int numRows);					// 0x004e8fd0
 	void SelectRow(int row, int position);		// 0x004e9220
 	void ScrollNext();								// 0x004e9430
@@ -575,13 +669,14 @@ public:
 
 	int m_unk128;			// +0x128
 	Window **m_current;		// +0x12C, position in m_children
-	int m_unk130;			// +0x130
+	float m_startTime;		// +0x130, in seconds
 	int m_unk134;			// +0x134
 	int m_unk138;			// +0x138
 	int m_unk13C;			// +0x13C
-	int m_unk140;			// +0x140
-	int m_unk144;			// +0x144
-	int m_unk148[4];		// +0x148
+	int m_moveIn;			// +0x140
+	int m_moveOut;			// +0x144
+	Vector2 m_startPosition;	// +0x148
+	Vector2 m_targetPosition;	// +0x150
 	int m_numRows;			// +0x158
 	int m_selectedRow;		// +0x15C, from 0, scripts count from 1
 	bool m_scrollUpArrow;	// +0x160
@@ -600,6 +695,29 @@ public:
 	static int ScrollPrev(lua_State *L);
 };
 
+// name: inferred - the moving part of a slider, 0x4eecd0 sends "onChange" when its value changes
+class SliderBar : public Window
+{
+public:
+	void SetValue(int value);	// 0x004eecd0
+
+	int m_minimum;			// +0x128
+	int m_maximum;			// +0x12C
+	int m_value;			// +0x130
+	int m_increment;		// +0x134
+	Window *m_slider;		// +0x138, receives the event
+};
+
+// name: inferred - place of an item on the page of a list
+struct ListCell
+{
+	int m_unk0[2];		// +0x00
+	Vector2 m_position;	// +0x08, relative to the list
+	Vector2 m_size;		// +0x10
+	Window *m_window;	// +0x18
+};
+
+// INSTANCE: FLATOUT 0x004eae50 ??_GList@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666678
 // name: script - "List" registered at 0x4eacf7
 class List : public Window
@@ -610,23 +728,31 @@ public:
 	static int s_ownedByScripts;	// 0x00695e88
 	static void Register(lua_State *L);
 
+	virtual ~List();		// 0x004eae70
+	virtual void SetPosition(float x, float y);
+	virtual void SetSize(float width, float height);
+	virtual int UpdateMouseOver(const Vector2 &position);
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual int HandleEvent(Event *event, int unk);
+	virtual void Draw(unsigned int layer);
+
 	virtual void AddItem(List *item);								// slot 0xD8
 	virtual void SetLayout(int unk0, int unk1, Vector2 unk2);		// slot 0xDC
 	virtual void SetPage(int page);									// slot 0xE0
 
-	int m_unk128;			// +0x128
-	int m_unk12C;			// +0x12C
-	int m_unk130;			// +0x130
-	int m_unk134;			// +0x134
-	int m_unk138;			// +0x138
-	int m_unk13C;			// +0x13C
+	PointerList<Window *> m_items;	// +0x128
+	SliderBar *m_slider;	// +0x134, its value is the page
+	Resource *m_activeBitmap;	// +0x138
+	Resource *m_inactiveBitmap;	// +0x13C
 	int m_unk140;			// +0x140
 	int m_itemsPerPage;		// +0x144
 	int m_unk148;			// +0x148
 	int m_page;				// +0x14C
-	int m_unk150[2];		// +0x150
+	int m_numRows;			// +0x150
+	int m_numColumns;		// +0x154
 	Vector2 m_padding;		// +0x158
-	int m_unk160;			// +0x160
+	ListCell *m_cells;		// +0x160
 
 	// called by scripts
 	static int SetPadding(lua_State *L);
@@ -637,6 +763,7 @@ public:
 	static int SetLayout(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004ea920 ??_GColorButton@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666590
 // name: script - "ColorButton" 0x66666c
 class ColorButton : public Window
@@ -647,11 +774,22 @@ public:
 	static int s_ownedByScripts;	// 0x00695e84
 	static void Register(lua_State *L);
 
-	int m_unk128;			// +0x128
+	virtual ~ColorButton() { m_font = NULL; }
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource)
+	{
+		if (resource == m_font)
+			m_font = NULL;
+	}
+	virtual void Draw(unsigned int layer);
+	virtual void OnMouse2(unsigned int x, unsigned int y);
+
+	Resource *m_font;		// +0x128
 	Color m_inactiveColor;	// +0x12C, set like the one of Button
 	Color m_activeColor;	// +0x130
 };
 
+// INSTANCE: FLATOUT 0x004edd60 ??_GStatusBar@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666b60
 // name: script - "StatusBar" 0x666c38
 class StatusBar : public Window
@@ -661,8 +799,11 @@ public:
 	static const char *s_className;	// 0x006c52f0
 	static int s_ownedByScripts;	// 0x00695e98
 	static void Register(lua_State *L);
+
+	virtual void Draw(unsigned int layer);
 };
 
+// INSTANCE: FLATOUT 0x004ee070 ??_GProgressBar@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666c48
 // name: script - "ProgressBar" 0x666d20
 class ProgressBar : public Window
@@ -672,6 +813,8 @@ public:
 	static const char *s_className;	// 0x006c52f4
 	static int s_ownedByScripts;	// 0x00695e9c
 	static void Register(lua_State *L);
+
+	virtual void Draw(unsigned int layer);
 
 	int m_tickEnd;					// +0x128, one more than the tick count
 	int m_value;					// +0x12C
@@ -687,19 +830,7 @@ public:
 	static int SetGradientColor(lua_State *L);
 };
 
-// name: inferred - the moving part of a slider, 0x4eecd0 sends "onChange" when its value changes
-class SliderBar : public Window
-{
-public:
-	void SetValue(int value);	// 0x004eecd0
-
-	int m_minimum;			// +0x128
-	int m_maximum;			// +0x12C
-	int m_value;			// +0x130
-	int m_increment;		// +0x134
-	Window *m_slider;		// +0x138, receives the event
-};
-
+// INSTANCE: FLATOUT 0x004ebb10 ??_GSlider@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x006667b0
 // name: script - "Slider" registered at 0x4eba67
 class Slider : public Window
@@ -714,6 +845,17 @@ public:
 	static int s_ownedByScripts;	// 0x00695e8c
 	static void Register(lua_State *L);
 
+	virtual ~Slider()
+	{
+		delete m_bar;
+		m_bar = NULL;
+	}
+	virtual void SetPosition(float x, float y);
+	virtual void SetSize(float width, float height);
+	virtual int UpdateMouseOver(const Vector2 &position);
+	virtual int HandleEvent(Event *event, int unk);
+	virtual void Draw(unsigned int layer);
+
 	SliderBar *m_bar;		// +0x128
 
 	// called by scripts
@@ -727,6 +869,7 @@ public:
 	static int GetIncrement(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004ec210 ??_GCheckBox@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x006668f8
 // name: script - "CheckBox" registered at 0x4ec0f7
 class CheckBox : public Window
@@ -737,11 +880,23 @@ public:
 	static int s_ownedByScripts;	// 0x00695e90
 	static void Register(lua_State *L);
 
+	virtual ~CheckBox()
+	{
+		m_background = NULL;
+		m_activeBitmap = NULL;
+		m_inactiveBitmap = NULL;
+		m_font = NULL;
+	}
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+	virtual void OnMouse2(unsigned int x, unsigned int y);
+
 	int m_checked;			// +0x128
-	int m_unk12C;			// +0x12C
-	int m_unk130;			// +0x130
-	int m_unk134;			// +0x134
-	int m_unk138;			// +0x138
+	Resource *m_background;	// +0x12C
+	Resource *m_activeBitmap;	// +0x130
+	Resource *m_inactiveBitmap;	// +0x134
+	Resource *m_font;		// +0x138
 
 	// called by scripts
 	static int GetChecked(lua_State *L);
@@ -758,12 +913,23 @@ public:
 	static int s_ownedByScripts;	// 0x00695e94
 	static void Register(lua_State *L);
 
+	virtual void AttachResource(Resource *resource)
+	{
+		if (resource->m_type == RESOURCE_FONT)
+			m_font = resource;
+	}
+	virtual void FreeResource(Resource *resource);
+	virtual bool OnKeyPressed(int character, int key, int flags);
+
+	void InsertCharacter(int character, int unk);	// 0x004ed350
+	void HandleKey(int key);						// 0x004ed0c0
+
 	void ResetTextBuffer();						// 0x004ed040
 	void SetTextBufferSize(int size);			// 0x004ecec0
 	void SetTextBuffer(const wchar_t *text);	// 0x004ecf30
 	const char *GetTextBuffer();				// 0x004ecf90
 
-	int m_unk128;				// +0x128
+	Resource *m_font;			// +0x128
 	bool m_unk12C;				// +0x12C
 	int m_unk130;				// +0x130
 	int m_unk134;				// +0x134
@@ -783,6 +949,31 @@ public:
 	static int GetTextBufferUnicode(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004ee910 ??_GMenuItemWindow@@UAEPAXI@Z
+// VTABLE: FLATOUT 0x00666d60
+// name: inferred - 0x4e1780 creates one for every item of the menu
+class MenuItemWindow : public Window
+{
+public:
+	MenuItemWindow();		// 0x004ee890
+	virtual ~MenuItemWindow()
+	{
+		m_font = NULL;
+		m_bitmap = NULL;
+	}
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+	virtual void OnAction();
+	virtual bool OnKeyPressed(int character, int key, int flags);
+	virtual void Show();
+	virtual void Hide();
+
+	Resource *m_font;		// +0x128
+	Resource *m_bitmap;		// +0x12C
+};
+
+// INSTANCE: FLATOUT 0x004e61d0 ??_GRootWindow@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665c18
 // name: string - 0x4e6160 gives it the name "Root" 0x665cf4
 class RootWindow : public Window
@@ -855,23 +1046,27 @@ public:
 	void AttachResource(Window *window, void *resource);	// 0x004ddb00
 	void HandleEvent(Event *event, int unk);	// 0x004ddd00
 	static WindowManager *Get();
-	void PostEvent(Event *event, Window *window);
+	void PostEvent(Event *event, Window *window, int unk = 0);
 
 	void RemoveWindow(Window *window);			// 0x004dd9a0
 	Window *GetWindowByName(const char *name);	// 0x004dda00
 	void SetFocus(Window *window);				// 0x004dda50
 	void DeleteResource(Resource *resource);	// 0x004ddb70
-	Resource *GetResource(const char *name);	// 0x004ddbd0
+	Resource *FindResourceByName(const char *name);	// 0x004ddbd0
 	void ActivateWindow(Window *window);		// 0x004de070
 	void RemoveEvents(Window *window);			// 0x004de2e0
 	void RepostEvent();							// 0x004de570
 	void PostKeyEvent(int character, int key, int flags);	// 0x004ddd60
 	void DispatchEvents();									// 0x004de0d0
+	Resource *AddFont(const char *name, const void *font);	// 0x004dda90
+	float GetTime() const;									// 0x004dde30
+	void Draw();											// 0x004dde50
+	void DrawLayer(int layer);								// 0x004dde70
 	void RegisterClasses();						// 0x004dd820
 
 	void AddResource(Resource *resource)
 	{
-		if (!GetResource(resource->m_name.c_str()))
+		if (!FindResourceByName(resource->m_name.c_str()))
 			m_resources.Add(resource);
 	}
 	void EnterMenu(const char *)
@@ -892,7 +1087,7 @@ public:
 		if (!GetWindowByName(window->m_name))
 			m_windows.Add(window);
 	}
-	void SetStatusText(const char *text) { m_statusText = text; }	// 0x004df680
+	void SetStatusText(const char *text);	// 0x004df680
 	void QuitMenu(int result)
 	{
 		m_menuResult = result;
@@ -990,6 +1185,13 @@ public:
 	static int RepostEvent(lua_State *L);
 };
 
+// FUNCTION: FLATOUT 0x004df680
+// name: inferred - the script function SetStatusText sends an event that ends here
+inline void WindowManager::SetStatusText(const char *text)
+{
+	m_statusText = text;
+}
+
 extern MemoryPool g_eventPool;			// 0x0069507c
 
 // INSTANCE: FLATOUT 0x004df380 ?push_back@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@QAEXABQAVEvent@@@Z
@@ -1038,10 +1240,10 @@ inline void WindowManager::Create()
 	s_numUsers++;
 }
 
-inline void WindowManager::PostEvent(Event *event, Window *window)
+inline void WindowManager::PostEvent(Event *event, Window *window, int unk)
 {
 	event->m_window = window;
-	event->m_unk14 = 0;
+	event->m_unk14 = unk;
 	m_events.push_back(event);
 }
 

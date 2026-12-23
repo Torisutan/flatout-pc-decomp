@@ -1,16 +1,17 @@
-// Object that hangs on the track by a hinge.
+// Object that hangs on the car by a hinge.
 // File name: inferred (class with vtable 0x65dcbc, constructed by 0x417200).
 #ifndef HINGEDOBJECT_H
 #define HINGEDOBJECT_H
 
+#include "Car.h"
 #include "DynamicObject.h"
 
 // VTABLE: FLATOUT 0x0065dcbc
-// name: inferred - turns about a hinge on the track, 0x417560 puts it back when it no longer moves
+// name: inferred - turns about a hinge on the car, 0x417560 puts it back when it no longer moves
 class HingedObject : public DynamicObject
 {
 public:
-	HingedObject(Track *track, ObjectNode *node, int a, int b, int c, bool turnsBack);
+	HingedObject(Car *car, ObjectNode *node, int a, int b, int c, bool turnsBack);
 	virtual ~HingedObject() {}						// 0x00417340
 	virtual void Reset();
 	virtual void Unk14(ObjectState *state);
@@ -22,7 +23,7 @@ public:
 	void RemoveJoint()
 	{
 		m_body.RemoveLink(&m_joint.m_links[1]);
-		m_track->m_body.RemoveLink(&m_joint.m_links[0]);
+		m_car->m_body.RemoveLink(&m_joint.m_links[0]);
 	}
 
 	HingeJoint m_joint;		// +0x380

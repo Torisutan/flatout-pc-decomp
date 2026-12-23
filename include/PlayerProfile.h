@@ -139,7 +139,8 @@ public:
 // time stamp counter with inline assembly further down, so it is not written.
 int Unk44F330(int a, int b);	// 0x0044f330
 
-extern void (*g_unk6C0064)(int);	// 0x006c0064, the constructor of the profile sets it
+typedef void (*ProfileUnlockFunction)(int);
+extern ProfileUnlockFunction g_unk6C0064;	// 0x006c0064, the constructor of the profile sets it
 extern const luaL_reg g_playerProfileFunctions[];	// 0x006598c0
 
 #endif

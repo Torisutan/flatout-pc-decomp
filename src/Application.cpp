@@ -3,3 +3,4 @@
 #include "Application.h"
 
 Application *g_application;
+GameApplication g_unk694AE0;

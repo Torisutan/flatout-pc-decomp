@@ -6,12 +6,22 @@
 #include "Array.h"
 #include "FMOD.h"
 #include "GameString.h"
+#include "Timer.h"
 
 // name: inferred - 0x4112b0 (only used for the title music) passes 1, 0x411350 (next song of the playlist) passes 2
 enum
 {
 	MUSIC_TITLE = 1,
 	MUSIC_PLAYLIST = 2
+};
+
+// name: inferred - values of g_musicState, see 0x410da0
+enum
+{
+	MUSIC_STOPPED = 0,
+	MUSIC_PLAYING = 1,
+	MUSIC_FADING = 2,
+	MUSIC_OPENING = 3
 };
 
 enum
@@ -31,9 +41,14 @@ struct Song
 // INSTANCE: FLATOUT 0x00411470 ??0Song@@QAE@ABU0@@Z
 // INSTANCE: FLATOUT 0x004111a0 ??1Song@@QAE@XZ
 
+extern const char *g_playlistFile;	// 0x0068b6a0
 extern int g_loadedPlaylist;	// 0x0068b690
+extern int g_musicVolume;	// 0x0068b694
+extern float g_musicFadeTime;	// 0x0068b69c, in ms
+extern Timer g_musicTimer;	// 0x006c0138, runs while the music fades
 extern int g_currentSong;	// 0x0068b698
 extern int g_unk6BFF4C;	// 0x006bff4c
+extern int g_titleMusicPlayed;	// 0x006bff50
 extern int g_musicType;	// 0x006bff54
 extern int g_unk6BFF58;	// 0x006bff58
 extern FSOUND_STREAM *g_musicStream;	// 0x006bff5c
@@ -41,15 +56,17 @@ extern int g_musicChannel;	// 0x006bff60
 extern int g_musicState;	// 0x006bff64
 extern int g_unk6BFF68;	// 0x006bff68
 extern void *g_musicData;	// 0x006bff6c
-extern String g_playlistTitle;	// 0x00694ac0
+extern String g_playlistTitle;	// 0x00694ac4, 0x4112b0 plays the file of this name
 extern Array<Song> g_playlist;	// 0x006c012c
 
 int GetMusicVolume();
+void StartMusic(const char *fileName, int type);
 void LoadPlaylist();
 const char *GetCurrentArtist();
 const char *GetCurrentSong();
-void UpdateMusic();	// 0x00410da0
-void StartTitleMusic();	// 0x004112b0
+void UpdateMusic();
+void StartTitleMusic();
+void PlayPlaylist();
 void CloseMusic();
 
 #endif

@@ -219,7 +219,8 @@ int GetNumExistingSaves(lua_State *L)
 // name: script - registered in 0x43d770
 int GetNumSlots(lua_State *L)
 {
-	lua_pushnumber(L, (lua_Number)g_saveDevice->GetNumSlots(1));
+	int numSlots = g_saveDevice->GetNumSlots(1);
+	lua_pushnumber(L, (lua_Number)numSlots);
 	return 1;
 }
 
@@ -227,7 +228,8 @@ int GetNumSlots(lua_State *L)
 // name: script - registered in 0x43d770
 int GetNumUsableSlots(lua_State *L)
 {
-	lua_pushnumber(L, (lua_Number)g_saveDevice->GetNumUsableSlots(1));
+	int numSlots = g_saveDevice->GetNumUsableSlots(1);
+	lua_pushnumber(L, (lua_Number)numSlots);
 	return 1;
 }
 

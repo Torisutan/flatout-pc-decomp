@@ -1,13 +1,43 @@
 // File name: inferred (functions 0x40d1f0 and 0x40d270, see CollisionSound.h).
 #include <string.h>
 #include "CollisionSound.h"
+#include "Random.h"
+#include "Settings.h"
 
 SpecialSoundState g_specialSounds[NUM_SPECIAL_SOUNDS];
+CollisionSoundType g_specialTypes[NUM_SPECIAL_SOUNDS];
 CollisionSoundState *g_collisionStates[NUM_COLLISION_PARTNERS];
 CollisionSoundType *g_collisionTypes[NUM_COLLISION_PARTNERS];
 int g_numCollisions;
 unsigned int g_numCollisionTypes;
-std::string *g_collisionTypeNames;
+String *g_collisionTypeNames;
+
+// FUNCTION: FLATOUT 0x0040d050
+// name: inferred - releases everything 0x40c560 loads
+void FreeCollisionSounds()
+{
+	for (int i = 0; i < NUM_SPECIAL_SOUNDS; i++)
+		g_specialTypes[i].ReleaseSamples();
+	for (int partner = 0; partner < NUM_COLLISION_PARTNERS; partner++)
+	{
+		for (unsigned int i = 0; i < g_numCollisionTypes; i++)
+		{
+			CollisionSoundType &type = g_collisionTypes[partner][i];
+			type.ReleaseSamples();
+			if (type.m_unk44)
+			{
+				free(type.m_unk44);
+				type.m_unk40 = 0;
+				type.m_unk44 = NULL;
+			}
+		}
+	}
+	delete[] g_collisionStates[1];
+	delete[] g_collisionStates[0];
+	delete[] g_collisionTypes[1];
+	delete[] g_collisionTypes[0];
+	delete[] g_collisionTypeNames;
+}
 
 // FUNCTION: FLATOUT 0x0040d1f0
 // name: inferred - number of a type counted from 1, called with "Male" and "Female"; 0 when there is no such type
@@ -35,9 +65,103 @@ void ResetCollisionSounds()
 	}
 	for (int i = 0; i < NUM_SPECIAL_SOUNDS; i++)
 	{
-		g_specialSounds[i].m_unk0 = 0;
+		g_specialSounds[i].m_delay = 0;
 		g_specialSounds[i].m_level = -1;
-		g_specialSounds[i].m_unk8 = 0;
+		g_specialSounds[i].m_wait = 0;
+	}
+}
+
+// FUNCTION: FLATOUT 0x0040d320
+// name: inferred - plays the sounds that 0x40d930 has remembered since the last call, volume and pitch are a little random
+void PlayCollisionSounds(int time)
+{
+	g_numCollisions = 0;
+	for (int partner = 0; partner < NUM_COLLISION_PARTNERS; partner++)
+	{
+		for (unsigned int i = 0; i < g_numCollisionTypes; i++)
+		{
+			CollisionSoundState &state = g_collisionStates[partner][i];
+			if (state.m_level >= 0)
+			{
+				CollisionSoundType &type = g_collisionTypes[partner][i];
+				float volume = type.m_volumes[state.m_level] * state.m_gain * (1.0f - GetRandomFloat() * type.m_volumeRange);
+				if (volume > 1.0f)
+					volume = 1.0f;
+				volume *= 255.0f;
+				CollisionSample *sample = type.m_samples[state.m_level];
+				float pitch = 2.0f * GetRandomFloat() * type.m_pitchRange + (1.0f - type.m_pitchRange);
+				int frequency = (int)(GetSampleFrequency(sample->m_sample) * pitch);
+				int channel = 0;
+				if (sample)
+				{
+					channel = StartSample(sample->m_sample);
+					if (channel)
+					{
+						FSOUND_SetVolume(channel, (int)volume);
+						FSOUND_SetFrequency(channel, frequency);
+					}
+				}
+				Vector3 speed(0.0f, 0.0f, 0.0f);
+				if (channel)
+				{
+					FSOUND_3D_SetAttributes(channel, &state.m_position.x, g_useSoundVelocity ? &speed.x : 0);
+					FSOUND_SetPaused(channel, false);
+				}
+				state.m_delay = type.m_delay;
+				state.m_level = -1;
+				if (g_settings.m_productVersion == 2 && type.m_unk44)
+				{
+					unsigned int extra = type.m_unk44[GetRandom() % type.m_unk40];
+					int extraChannel = PlaySample(extra, 255);
+					float extraPitch = GetRandomFloat() * 0.2f + (type.m_unk48 - 0.1f);
+					SetChannelFrequency(extraChannel, (int)(GetSampleFrequency(extra) * extraPitch));
+					Vector3 extraSpeed(0.0f, 0.0f, 0.0f);
+					SetChannelPosition(extraChannel, &state.m_position.x, &extraSpeed.x);
+				}
+			}
+			else if (state.m_delay > 0)
+				state.m_delay -= time;
+		}
+	}
+	for (int i = 0; i < NUM_SPECIAL_SOUNDS; i++)
+	{
+		SpecialSoundState &state = g_specialSounds[i];
+		CollisionSoundType &type = g_specialTypes[i];
+		if (state.m_level >= 0)
+		{
+			if (state.m_level < type.m_numLevels)
+			{
+				if (state.m_wait <= time)
+				{
+					CollisionSample *sample = type.m_samples[state.m_level];
+					int volume = (int)(type.m_volumes[state.m_level] * 255.0f);
+					state.m_wait = 0;
+					float pitch = 2.0f * GetRandomFloat() * type.m_pitchRange + (1.0f - type.m_pitchRange);
+					int frequency = (int)(GetSampleFrequency(type.m_samples[state.m_level]->m_sample) * pitch);
+					int channel = 0;
+					if (sample)
+					{
+						channel = StartSample(sample->m_sample);
+						if (channel)
+						{
+							FSOUND_SetVolume(channel, volume);
+							FSOUND_SetFrequency(channel, frequency);
+						}
+					}
+					if (channel)
+					{
+						FSOUND_3D_SetAttributes(channel, state.m_body->m_matrix.m[3], g_useSoundVelocity ? &state.m_body->m_speed.x : 0);
+						FSOUND_SetPaused(channel, false);
+					}
+					state.m_delay = type.m_delay;
+					state.m_level = -1;
+				}
+				else
+					state.m_wait -= time;
+			}
+		}
+		else if (state.m_delay > 0)
+			state.m_delay -= time;
 	}
 }
 

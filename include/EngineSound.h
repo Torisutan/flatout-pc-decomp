@@ -9,13 +9,17 @@
 class EngineSound
 {
 public:
+	EngineSound();
 	void Reset();
 	void Start();
 	void Stop();
+	void Update(int time);
+	void Unk40ff60(float time);	// 0x0040ff60
 	void PlayGearSound();
 	void SetLoop(bool on);
 
-	int m_unk0[6];				// +0x000
+	float m_position[3];		// +0x000
+	float m_velocity[3];		// +0x00C
 	int m_unk18;				// +0x018
 	int m_unk1C;				// +0x01C
 	int m_unk20[2];				// +0x020

@@ -97,6 +97,22 @@ public:
 	void Free(void *memory, unsigned int size);	// 0x004d8890
 	void *Realloc(void *memory, unsigned int oldSize, unsigned int newSize);	// 0x004d8920
 
+	// name: inferred - makes all chunks free again, expanded in 0x4a4040
+	void FreeAll()
+	{
+		HeapChunk *chunk = m_chunks;
+		m_free = NULL;
+		while (chunk)
+		{
+			HeapChunk *next = chunk->m_next;
+			void *memory = chunk + 1;
+			unsigned int size = chunk->m_size - sizeof(HeapChunk);
+			((unsigned char *)memory)[size - 1] = 1;
+			Free(memory, size - 1);
+			chunk = next;
+		}
+	}
+
 private:
 	static unsigned int GetBlockSize(unsigned int size)
 	{

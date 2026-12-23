@@ -11,15 +11,6 @@
 #include "ScriptHost.h"
 #include <sstream>
 
-// name: string - "NetId" 0x663a54, the 28 bytes that 0x497220 reads from the script field of this name
-struct NetId
-{
-	bool operator==(const NetId &other) const { return m_address == other.m_address; }
-
-	int m_address;		// +0x00, name: inferred - the only part that the script operator __eq 0x491810 compares
-	int m_unk4[6];		// +0x04
-};
-
 // name: string - "SessionInfo" 0x663428. Members are named after the script fields that 0x497220 reads
 struct SessionInfo
 {
@@ -51,6 +42,8 @@ struct SessionInfo
 	__int64 m_averageSkill;		// +0xA0
 };
 
+PackedSessionInfo PackSessionInfo(const SessionInfo &info);		// 0x004969d0
+SessionInfo UnpackSessionInfo(const PackedSessionInfo &packed);	// 0x00496820
 SessionInfo ReadSessionInfo(const LuaValue &table);	// 0x00497220
 void PushSessionInfo(const LuaState &lua, const SessionInfo &info);	// 0x00496b60
 // INSTANCE: FLATOUT 0x0043d130 ??0SessionInfo@@QAE@ABU0@@Z
@@ -158,6 +151,9 @@ public:
 	static int SetController(lua_State *L);	// 0x0049d830
 
 	virtual ~SessionPlayer() {}
+	virtual void Unk1() {}
+	virtual void OnAdd() {}		// name: inferred - 0x498020 and 0x499940 call it after they put the player into the list
+	virtual void OnRemove() {}	// name: inferred - 0x499940 calls it before it takes the player out of the list
 
 	void SetRandomUserId();	// 0x0049d040
 	void Disconnect();	// 0x0049ce40
@@ -199,6 +195,17 @@ enum SessionProgress
 	SESSION_SUCCESS
 };
 
+// name: inferred - Session::Update and Network::Update 0x491300 use it, only a system link session has none. Order of the functions from 0x498120 and 0x497630
+class SessionHelper
+{
+public:
+	virtual ~SessionHelper() {}
+	virtual void Unk1() = 0;
+	virtual void Unk2() = 0;
+	virtual void Unk3() = 0;
+	virtual void Update(int time) = 0;
+};
+
 // name: string - "SessionClass" 0x659d70. Virtual functions are named after the script functions that call them
 class Session
 {
@@ -207,22 +214,34 @@ public:
 	static const luaL_reg s_functions[];	// 0x00659ca8, name: inferred - passed to luaL_openlib in 0x497860
 	static void Register();	// 0x00497860
 
-	virtual void Reset() = 0;
-	virtual bool CreateSession() = 0;
-	virtual void DeleteSession() = 0;
-	virtual bool JoinSession(const NetId &netId, const NetworkId &sessionId) = 0;
-	virtual void JoinSessionFromCommandLine() = 0;
-	virtual int GetProgress() = 0;		// SessionProgress
-	virtual bool Update() = 0;
-	virtual void StartRace() = 0;
-	virtual void Unk8() = 0;
-	virtual void Unk9() = 0;
-	virtual bool IsLive() = 0;
-	virtual void SetSessionInfo(const SessionInfo &info) = 0;	// name: inferred - EndUpdateSessionInfo 0x498c90 gives it the table of the script
-	virtual void RefreshPoints() = 0;
-	virtual ~Session() {}
-	virtual SessionPlayer *AddPlayer(const NetworkId *user, bool local, int controller) = 0;	// name: inferred - called by AddLocalPlayer 0x498f20
+	// name: inferred - sessions lie in one piece of memory that is taken at the start of the program and never given back: 0x491380 and
+	// 0x491440 use it without malloc, the deleting destructors 0x4910f0 and 0x4a5cc0 free nothing
+	static void *operator new(size_t size, void *memory) { return memory; }
+	static void operator delete(void *memory) {}
 
+	Session();		// 0x004974c0
+	virtual Session *Reset() = 0;	// returns the new object, 0x4910b0
+	virtual bool CreateSession();	// 0x00498020
+	virtual void DeleteSession();	// 0x0048b910
+	virtual bool JoinSession(const NetId &netId, const NetworkId &sessionId);	// 0x00497e40
+	virtual void JoinSessionFromCommandLine();	// 0x00497f30
+	virtual int GetProgress() { return m_progress; }		// 0x004910a0
+	virtual bool Update();			// 0x004979a0
+	virtual void StartRace();		// 0x004a5cf0
+	virtual void Unk8(int unk);		// 0x00498120
+	virtual void Unk9();			// 0x004985b0
+	virtual bool IsLive() { return false; }	// 0x004802a0
+	virtual void SetSessionInfo(const SessionInfo &info);	// 0x00498850, name: inferred - EndUpdateSessionInfo 0x498c90 gives it the table of the script
+	virtual void RefreshPoints() {}	// 0x0044b5a0
+	virtual ~Session();				// 0x00497630
+	virtual SessionPlayer *AddPlayer(const NetworkId *user, bool local, int controller);	// 0x00497920, name: inferred - called by AddLocalPlayer 0x498f20
+	virtual void Unk15();			// 0x00498210
+
+	bool Unk451ab0() const;			// 0x00451ab0
+	void DeleteLeftPlayers();		// 0x00498240
+
+	SessionInfoMessage GetInfoMessage() const;	// 0x0049a1a0
+	static SessionInfoMessage GetInfoMessage(void *session);	// 0x00498280
 	void RemovePlayerAt(int index, int connection);	// 0x00498300
 	void RemovePlayer(SessionPlayer *player);	// 0x004984a0
 	bool HostIsConnected() const { return g_network->HostIsConnected(); }
@@ -264,17 +283,20 @@ public:
 	bool m_unk9;						// +0x09
 	bool m_unkA;						// +0x0A
 	VoiceManager *m_voiceManager;		// +0x0C
-	int m_unk10;						// +0x10
+	SessionHelper *m_unk10;				// +0x10
 	bool m_useNewSessionId;				// +0x14, name: inferred - UseOldSessionId 0x499030 stores the opposite of its argument
-	int m_unk18;						// +0x18
+	int m_progress;						// +0x18, SessionProgress
 	FixedArray<SessionPlayer *, 4> m_localPlayers;	// +0x1C
 	FixedArray<SessionPlayer *, 8> m_players;		// +0x38
 	FixedArray<SessionPlayer *, 8> m_leftPlayers;	// +0x64, name: inferred - 0x498300 puts players here that leave during a race
 	bool m_raceStarted;					// +0x90
+	bool m_unk91;						// +0x91
 	SessionInfo m_info;					// +0x98
 	FixedArray<int, 8> m_unk140;		// +0x140
 };
 
+extern void *g_sessionMemory;	// 0x006c3dd0, name: inferred - place of the session
+extern void *g_sessionListMemory;	// 0x006c3dd4, name: inferred - place of the session list
 extern Session *g_session;	// 0x006c002c
 
 // The host decides, a client only sends the wish to it
@@ -302,6 +324,11 @@ public:
 	static const luaL_reg s_functions[];	// 0x00659d80, name: inferred - passed to luaL_openlib in 0x49bcf0
 	static void Register();	// 0x0049bcf0
 
+	// name: inferred - as for Session, 0x49bca0 frees nothing
+	static void *operator new(size_t size, void *memory) { return memory; }
+	static void operator delete(void *memory) {}
+
+	SessionList();	// 0x0049bc30
 	virtual NetId GetNetId() = 0;
 	virtual NetworkId GetSessionId() = 0;
 	virtual WideString GetSessionName() = 0;
@@ -316,9 +343,9 @@ public:
 	virtual bool IsRefreshCompleted() = 0;
 	virtual void RefreshConnectionQuality() = 0;
 	virtual bool IsRefreshConnectionQualityCompleted() = 0;
-	virtual void SetParameter(const String &name, __int64 value) = 0;
+	virtual void SetParameter(const String &name, __int64 value) {}
 	virtual SessionInfo GetSessionInfo() = 0;
-	virtual ~SessionList() {}
+	virtual ~SessionList();	// 0x0049bca0
 
 	// name: script - functions of the class for scripts
 	static int SetParameter(lua_State *L);	// 0x0049c3d0

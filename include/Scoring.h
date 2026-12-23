@@ -23,10 +23,11 @@ public:
 	virtual bool Unk18() { return false; }				// asked like IsFinished in 0x4544a0
 	virtual float GetDistance() = 0;
 	virtual int GetNumLaps() = 0;
-	virtual int IsBetterThan(DriverResult *other) = 0;
-	virtual int IsEqualTo(DriverResult *other) = 0;
+	virtual bool IsBetterThan(DriverResult *other) = 0;
+	virtual bool IsEqualTo(DriverResult *other) = 0;
 
 	int m_index;				// +0x04
+	int m_position;				// +0x08, counted from 1
 };
 
 // name: inferred - result of a driver on this machine
@@ -42,13 +43,12 @@ public:
 	virtual int GetEndTime();
 	virtual float GetDistance();
 	virtual int GetNumLaps();
-	virtual int IsBetterThan(DriverResult *other);
-	virtual int IsEqualTo(DriverResult *other);
+	virtual bool IsBetterThan(DriverResult *other);
+	virtual bool IsEqualTo(DriverResult *other);
 
 	int GetUnk38Sum() const { return m_unk38[0] + m_unk38[1] + m_unk38[2]; }
 	int GetUnk4CSum() const { return m_unk4C[0] + m_unk4C[1] + m_unk4C[2]; }
 
-	int m_position;				// +0x08, counted from 1
 	int m_unkC;					// +0x0C
 	int m_unk10;				// +0x10
 	int m_unk14;				// +0x14
@@ -159,75 +159,11 @@ public:
 	LocalDriverResult **m_results;	// +0x74
 };
 
-// name: inferred - results of a network game, 0x492ae0 frees the table. The own functions of these classes are not written yet
-class NetworkScoring : public Scoring
-{
-public:
-	virtual void Reset();								// 0x00492a70
-	virtual int Unk1C();								// 0x00493980
-	virtual void Free();								// 0x00492ae0
-	virtual DriverResult *GetResult(int number);		// 0x00494620
-	virtual DriverResult **GetResults() { return m_results; }
-
-	DriverResult **m_results;	// +0x20
-};
-
-// INSTANCE: FLATOUT 0x00492600 ??_GNetworkRaceScoring@@UAEPAXI@Z
-// name: inferred - made by 0x454360 for the event type race
-// VTABLE: FLATOUT 0x006635d8
-class NetworkRaceScoring : public NetworkScoring
-{
-public:
-	NetworkRaceScoring() { m_results = 0; }
-	virtual ~NetworkRaceScoring() { Free(); }
-	virtual void Start(int numResults, int numRounds, int takeTurns);	// 0x00492630
-	virtual void Update(int time);						// 0x00492770
-	virtual void Sort();								// 0x00492a00
-	virtual void EnterHighScore() {}
-	virtual void Unk24();								// 0x00492b20
-	virtual void Draw(Player *player);					// 0x00492cc0
-
-	int m_unk24;				// +0x24
-};
-
-// INSTANCE: FLATOUT 0x00493510 ??_GNetworkDerbyScoring@@UAEPAXI@Z
-// name: inferred - made by 0x454360 for the event type derby
-// VTABLE: FLATOUT 0x00663658
-class NetworkDerbyScoring : public NetworkScoring
-{
-public:
-	NetworkDerbyScoring() { m_results = 0; }
-	virtual ~NetworkDerbyScoring() { Free(); }
-	virtual void Start(int numResults, int numRounds, int takeTurns);	// 0x00493540
-	virtual void Update(int time);						// 0x004936b0
-	virtual void Sort();								// 0x00493910
-	virtual void EnterHighScore() {}
-	virtual void Unk24();								// 0x00493cc0
-	virtual void Draw(Player *player);					// 0x004939c0
-
-	int m_unk24;				// +0x24
-};
-
-// INSTANCE: FLATOUT 0x00493fc0 ??_GNetworkDoubleSmashScoring@@UAEPAXI@Z
-// name: inferred - made by 0x454360 for the event RACE_DOUBLESMASH
-// VTABLE: FLATOUT 0x00663558
-class NetworkDoubleSmashScoring : public NetworkScoring
-{
-public:
-	NetworkDoubleSmashScoring() { m_results = 0; }
-	virtual ~NetworkDoubleSmashScoring() { Free(); }
-	virtual void Start(int numResults, int numRounds, int takeTurns);	// 0x00493ff0
-	virtual void Update(int time);						// 0x00494070
-	virtual void Sort();								// 0x004941f0
-	virtual void EnterHighScore() {}
-	virtual void Unk24();								// 0x00494260
-	virtual void Draw(Player *player);					// 0x004943e0
-};
-
 // name: inferred - holds the results object that fits the game mode
 class ScoringManager
 {
 public:
+	ScoringManager() { m_scoring = NULL; }	// expanded in 0x4a7840
 	void Start(int numResults, int numRounds, int takeTurns);
 	int IsEveryoneFinished() const;
 	int AreLocalPlayersFinished() const;

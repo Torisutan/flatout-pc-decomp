@@ -25,6 +25,14 @@ enum
 	PHRASE_POINTS = 0x310
 };
 
+// name: inferred - names of the languages, numbered like the files with their texts
+struct LanguageNames
+{
+	int m_count;				// +0x00, 0x43a740 changes that many offsets to pointers
+	const wchar_t *m_names[1];	// +0x04
+};
+
+extern LanguageNames *g_languageNames;	// 0x006bffc8
 extern PhraseTable *g_phrases;			// 0x006bffcc
 extern const wchar_t *g_missingPhrase;	// 0x0068bbdc
 
@@ -37,6 +45,8 @@ inline const wchar_t *GetPhrase(unsigned int index)
 	return g_missingPhrase;
 }
 
+void LoadLanguageNames();		// 0x0043a740
+void LoadPhrases(int language);	// 0x0043a8c0
 void RegisterPhraseFunctions();	// 0x0043a850
 
 #endif

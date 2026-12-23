@@ -10,7 +10,7 @@ bool g_sfxMuted;
 int g_menuSoundChannel;
 int g_numListeners;
 Vector3 g_listenerPositions[MAX_LISTENERS];
-std::string g_menuSampleNames[NUM_MENUSFX];
+String g_menuSampleNames[NUM_MENUSFX];
 unsigned int g_menuSamples[NUM_MENUSFX];
 Sample g_samples[MAX_SAMPLES];
 unsigned int g_numSamples;
@@ -155,13 +155,7 @@ void StartMenuSound(int sound)
 // name: inferred - called by the constructor of Car, sets the defaults
 CarSoundEffects::CarSoundEffects()
 {
-	m_bank.m_active = false;
-	m_bank.m_numVoices = 2;
-	m_bank.m_numSounds = 26;
-	m_bank.m_volume = 255;
-	for (int i = 0; i < m_bank.m_numSounds; i++)
-		m_bank.m_sounds[i].m_sample = 0;
-	m_bank.m_minDistance = 5.0f;
+	m_bank.Init(26, 2);
 	m_numContacts = 0;
 	m_numSurfaces = 0;
 	m_minDistance = 10.0f;

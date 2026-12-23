@@ -4,6 +4,7 @@
 #define LUATABLE_H
 
 #include "LuaScript.h"
+#include "ScriptError.h"
 #include "VectorMath.h"
 #include "FloatToInt.h"
 #include "GameString.h"
@@ -35,9 +36,12 @@ public:
 	bool IsNil() const { return lua_type(m_state, m_index) == LUA_TNIL; }
 	bool IsNumber() const { return lua_type(m_state, m_index) == LUA_TNUMBER; }
 	bool IsString() const { return lua_isstring(m_state, m_index) != 0; }	// 0x004e2040
+	bool IsFunction() const;	// 0x004d7be0
 	bool IsTable() const { return lua_type(m_state, m_index) == LUA_TTABLE; }	// 0x00443d70
 	bool IsUserData() const { return lua_isuserdata(m_state, m_index) != 0; }	// 0x0049bc10
 	void *ToUserData() const { return lua_touserdata(m_state, m_index); }
+
+	int GetCount() const { return luaL_getn(m_state, m_index); }
 
 	Vector2 ToVector2() const;
 	Vector3 ToVector3() const;
@@ -91,6 +95,13 @@ inline int LuaValue::ToBool() const
 	return lua_toboolean(L, index);
 }
 
+// FUNCTION: FLATOUT 0x004d7be0
+// name: inferred - compares the type with LUA_TFUNCTION
+inline bool LuaValue::IsFunction() const
+{
+	return lua_type(m_state, m_index) == LUA_TFUNCTION;
+}
+
 // name: inferred - puts the Lua stack back when it goes out of scope, 0x4e4670 does so at every return
 class LuaStackGuard
 {
@@ -107,6 +118,17 @@ public:
 };
 
 int LuaPanic(lua_State *L);	// 0x004d7ca0
+
+class File;
+
+// name: inferred - what LuaState::LoadFile gives to lua_load
+struct ScriptReader
+{
+	File *m_file;			// +0x00
+	char m_buffer[512];		// +0x04
+};
+
+const char *ReadScript(lua_State *L, void *data, size_t *size);	// 0x004d5ee0
 
 // name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
 class LuaState
@@ -128,8 +150,8 @@ public:
 		OpenLibraries();
 		m_unk8 = 1;
 	}
-	// name: inferred - expanded in 0x410ed0. Not a destructor: 0x439590 and 0x439620 leave their local object without it
-	void Close()
+	// name: inferred - expanded in 0x410ed0 and 0x4d6860. A state that belongs to somebody else is not closed, so nothing is left of it in 0x439590
+	~LuaState()
 	{
 		if (m_unk8 && m_state)
 			lua_close(m_state);
@@ -151,11 +173,35 @@ public:
 		return LuaValue(m_state, LUA_GLOBALSINDEX)[name];
 	}
 
+	// name: inferred - the two results are not used, setting the threshold to 0 starts a collection
+	void CollectGarbage()
+	{
+		lua_getgccount(m_state);
+		lua_getgcthreshold(m_state);
+		lua_setgcthreshold(m_state, 0);
+		lua_setgcthreshold(m_state, lua_getgccount(m_state) + 20);
+	}
+	LuaValue NewTable()
+	{
+		lua_newtable(m_state);
+		return LuaValue(m_state, lua_gettop(m_state));
+	}
+	int Call(int arguments, int results, int errorFunction)
+	{
+		return lua_pcall(m_state, arguments, results, errorFunction);
+	}
+	// name: inferred - index of the function that lua_pcall gets for errors
+	int PushErrorFunction()
+	{
+		lua_pushcfunction(m_state, ReportScriptError);
+		return lua_gettop(m_state);
+	}
 	// name: inferred - inlined in the script functions 0x49bdb0 and 0x4a0440: the number goes through the stack slot of the parameter "L"
 	void PushNumber(int value) const { lua_pushnumber(m_state, (lua_Number)value); }
 	void PushNumber(float value) const { lua_pushnumber(m_state, value); }
 
 	void OpenLibraries();						// 0x004d59c0
+	const char *PushFormat(const char *format, ...);	// 0x004d5ab0
 	int LoadFile(const char *name, int flags);	// 0x004d5bd0
 	int RunFile(const char *name, int flags);	// 0x004d5ad0
 	int RunString(const char *text);			// 0x004d5b60
@@ -165,6 +211,7 @@ public:
 	int GetInt(const char *name) const;			// 0x004d6030
 	float GetFloat(const char *name) const;		// 0x004d6090
 	const char *GetString(const char *name) const;	// 0x004d60e0
+	Vector3 GetVector3(const char *name) const;	// 0x004d6130
 	Vector4 GetVector4(const char *name) const;	// 0x004d61a0
 
 	const char *m_name;		// +0x00

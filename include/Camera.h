@@ -97,6 +97,7 @@ struct AnimationFrame2
 	AnimationFrame2() {}
 	AnimationFrame2(const Vector3 &carPosition) : m_carPosition(carPosition) {}
 
+
 	Vector3 m_carPosition;	// +0x00
 };
 
@@ -115,6 +116,7 @@ struct PositionFrame1
 	PositionFrame1() {}
 	PositionFrame1(const Vector3 &position) : m_position(position) {}
 
+
 	Vector3 m_position;	// +0x00
 };
 
@@ -123,6 +125,7 @@ struct PositionFrame2
 {
 	PositionFrame2() {}
 	PositionFrame2(const Vector3 &offset) : m_offset(offset) {}
+
 
 	Vector3 m_offset;	// +0x00
 };
@@ -133,6 +136,7 @@ struct PositionFrame3
 	PositionFrame3() {}
 	PositionFrame3(const Vector3 &offset) : m_offset(offset) {}
 
+
 	Vector3 m_offset;	// +0x00
 };
 
@@ -141,6 +145,7 @@ struct PositionFrame4
 {
 	PositionFrame4() {}
 	PositionFrame4(const Vector3 &offset) : m_offset(offset) {}
+
 
 	Vector3 m_offset;	// +0x00
 };
@@ -253,15 +258,15 @@ public:
 
 	void SetFrame(int index, const AnimationFrame2 &frame)
 	{
-		Vector2 point(frame.m_carPosition.x, frame.m_carPosition.z);
-		m_heights[index] = frame.m_carPosition.y;
-		m_spline.SetPoint(index, point);
+		Vector3 position = frame.m_carPosition;
+		m_heights[index] = position.y;
+		m_spline.SetPoint(index, Vector2(position.x, position.z));
 		Restart();
 	}
-	AnimationFrame2 GetKey(int index)
+	Vector3 GetPoint(int index)
 	{
 		const Vector2 &point = m_spline.m_points[index];
-		return AnimationFrame2(Vector3(point.x, m_heights[index], point.y));
+		return Vector3(point.x, m_heights[index], point.y);
 	}
 
 	SharedArray<AnimationFrame2> m_frames;	// +0x04
@@ -273,6 +278,7 @@ public:
 // name: inferred - every frame lasts for its own time
 // VTABLE: FLATOUT 0x00662ab0
 // INSTANCE: FLATOUT 0x0047f520 ??_GCameraAnimation3@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004848e0 ??0CameraAnimation3@@QAE@XZ
 class CameraAnimation3 : public CameraAnimation
 {
 public:
@@ -287,6 +293,11 @@ public:
 	virtual bool Unk1C() { return false; }
 
 	void UpdateLength();
+	void SetFrame(int index, const AnimationFrame3 &frame)
+	{
+		(*m_frames)[index] = frame;
+		UpdateLength();
+	}
 
 	SharedArray<AnimationFrame3> m_frames;	// +0x04
 	bool m_restart;							// +0x10
@@ -319,7 +330,7 @@ public:
 	virtual CameraPosition *Clone() = 0;
 	virtual void SetUnk14(int value) { m_unk14 = value; }
 	virtual Vector3 GetPosition() = 0;
-	virtual Vector3 GetOffset() = 0;
+	virtual void GetOffset(Vector3 &offset) = 0;
 	virtual bool HasMatrix() { return false; }
 	virtual void GetMatrix(Matrix &matrix) {}
 	virtual float Unk1C(float value) { return 1.0f; }
@@ -336,6 +347,7 @@ public:
 // VTABLE: FLATOUT 0x00662a30
 // INSTANCE: FLATOUT 0x00662a2c ??_7CameraPosition1@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047f700 ??_GCameraPosition1@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x00484940 ??0CameraPosition1@@QAE@XZ
 class CameraPosition1 : public CameraPosition
 {
 public:
@@ -344,7 +356,7 @@ public:
 
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00480bd0
-	virtual Vector3 GetOffset();	// 0x00480dc0
+	virtual void GetOffset(Vector3 &offset);	// 0x00480dc0
 	virtual int GetType() { return 1; }
 	virtual unsigned int GetNumFrames();
 	virtual void SetNumFrames(int count);
@@ -368,12 +380,13 @@ public:
 // INSTANCE: FLATOUT 0x00662a78 ??_7CameraPosition2@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047f820 ??_GCameraPosition2@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047f860 ??1CameraPosition2@@UAE@XZ
+// INSTANCE: FLATOUT 0x004849b0 ??0CameraPosition2@@QAE@XZ
 class CameraPosition2 : public CameraPosition
 {
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00480eb0
-	virtual Vector3 GetOffset();	// 0x00481430
+	virtual void GetOffset(Vector3 &offset);	// 0x00481430
 	virtual int GetType() { return 2; }
 	virtual unsigned int GetNumFrames() { return m_frames->GetCount(); }
 	virtual void SetNumFrames(int count);
@@ -388,12 +401,13 @@ public:
 // INSTANCE: FLATOUT 0x006629c4 ??_7CameraPosition3@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047f950 ??_GCameraPosition3@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047f990 ??1CameraPosition3@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484a10 ??0CameraPosition3@@QAE@XZ
 class CameraPosition3 : public CameraPosition
 {
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00481b40
-	virtual Vector3 GetOffset();
+	virtual void GetOffset(Vector3 &offset);
 	virtual bool HasMatrix() { return true; }
 	virtual void GetMatrix(Matrix &matrix);	// 0x00481c40
 	virtual int GetType() { return 3; }
@@ -404,6 +418,7 @@ public:
 		m_frames->Resize(count);
 	}
 
+	void GetFrame(int index, PositionFrame3 &frame) const { frame = (*m_frames)[index]; }
 	void SetFrame(int index, const PositionFrame3 &frame) { (*m_frames)[index] = frame; }
 
 	SharedArray<PositionFrame3> m_frames;	// +0x1C
@@ -414,15 +429,17 @@ public:
 // INSTANCE: FLATOUT 0x006629f8 ??_7CameraPosition4@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047fb00 ??_GCameraPosition4@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047fb40 ??1CameraPosition4@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484a70 ??0CameraPosition4@@QAE@XZ
 class CameraPosition4 : public CameraPosition
 {
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00481750
-	virtual Vector3 GetOffset()
+	virtual void GetOffset(Vector3 &offset)
 	{
-		const Vector3 &offset = (*m_frames)[m_frame].m_offset;
-		return Vector3(offset.x, offset.y, offset.z);
+		PositionFrame4 frame;
+		GetFrame(m_frame, frame);
+		offset = frame.m_offset;
 	}
 	virtual bool HasMatrix() { return true; }
 	virtual void GetMatrix(Matrix &matrix);	// 0x00481850
@@ -434,6 +451,7 @@ public:
 		m_frames->Resize(count);
 	}
 
+	void GetFrame(int index, PositionFrame4 &frame) const { frame = (*m_frames)[index]; }
 	void SetFrame(int index, const PositionFrame4 &frame) { (*m_frames)[index] = frame; }
 
 	SharedArray<PositionFrame4> m_frames;	// +0x1C
@@ -460,6 +478,7 @@ public:
 // INSTANCE: FLATOUT 0x00662b5c ??_7CameraTarget1@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047fc50 ??_GCameraTarget1@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047fc90 ??1CameraTarget1@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484ad0 ??0CameraTarget1@@QAE@XZ
 class CameraTarget1 : public CameraTarget
 {
 public:
@@ -479,6 +498,7 @@ public:
 // INSTANCE: FLATOUT 0x006629a4 ??_7CameraTarget2@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047fdf0 ??_GCameraTarget2@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047fe30 ??1CameraTarget2@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484b30 ??0CameraTarget2@@QAE@XZ
 class CameraTarget2 : public CameraTarget
 {
 public:
@@ -519,6 +539,7 @@ public:
 // INSTANCE: FLATOUT 0x00662ad0 ??_7CameraZoom1@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x0047ff90 ??_GCameraZoom1@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0047ffd0 ??1CameraZoom1@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484b90 ??0CameraZoom1@@QAE@XZ
 class CameraZoom1 : public CameraZoom
 {
 public:
@@ -539,6 +560,7 @@ public:
 // INSTANCE: FLATOUT 0x00662b18 ??_7CameraZoom2@@6BCameraObject@@@
 // INSTANCE: FLATOUT 0x00480140 ??_GCameraZoom2@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x00480180 ??1CameraZoom2@@UAE@XZ
+// INSTANCE: FLATOUT 0x00484bf0 ??0CameraZoom2@@QAE@XZ
 class CameraZoom2 : public CameraZoom
 {
 public:
@@ -640,6 +662,8 @@ public:
 	virtual void Update(float time, CameraView *view);	// 0x00487b80
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488340
 	virtual int GetType() { return 2; }
+
+	CameraTrackerData &GetData() { return m_data; }
 
 	float m_unk8;				// +0x08
 	float m_unkC;				// +0x0C
@@ -797,44 +821,51 @@ public:
 
 	CameraAnimation2 *GetAnimation2() const
 	{
-		if (m_camera->m_animation && m_camera->m_animation->GetType() == 2)
-			return (CameraAnimation2 *)m_camera->m_animation;
+		CameraAnimation *animation = m_camera->m_animation;
+		if (animation && animation->GetType() == 2)
+			return (CameraAnimation2 *)animation;
 		return NULL;
 	}
 	CameraAnimation3 *GetAnimation3() const
 	{
-		if (m_camera->m_animation && m_camera->m_animation->GetType() == 3)
-			return (CameraAnimation3 *)m_camera->m_animation;
+		CameraAnimation *animation = m_camera->m_animation;
+		if (animation && animation->GetType() == 3)
+			return (CameraAnimation3 *)animation;
 		return NULL;
 	}
 	CameraTarget1 *GetTarget1() const
 	{
-		if (m_camera->m_target && m_camera->m_target->GetType() == 1)
-			return (CameraTarget1 *)m_camera->m_target;
+		CameraTarget *target = m_camera->m_target;
+		if (target && target->GetType() == 1)
+			return (CameraTarget1 *)target;
 		return NULL;
 	}
 	CameraTarget2 *GetTarget2() const
 	{
-		if (m_camera->m_target && m_camera->m_target->GetType() == 2)
-			return (CameraTarget2 *)m_camera->m_target;
+		CameraTarget *target = m_camera->m_target;
+		if (target && target->GetType() == 2)
+			return (CameraTarget2 *)target;
 		return NULL;
 	}
 	CameraZoom1 *GetZoom1() const
 	{
-		if (m_camera->m_zoom && m_camera->m_zoom->GetType() == 1)
-			return (CameraZoom1 *)m_camera->m_zoom;
+		CameraZoom *zoom = m_camera->m_zoom;
+		if (zoom && zoom->GetType() == 1)
+			return (CameraZoom1 *)zoom;
 		return NULL;
 	}
 	CameraZoom2 *GetZoom2() const
 	{
-		if (m_camera->m_zoom && m_camera->m_zoom->GetType() == 2)
-			return (CameraZoom2 *)m_camera->m_zoom;
+		CameraZoom *zoom = m_camera->m_zoom;
+		if (zoom && zoom->GetType() == 2)
+			return (CameraZoom2 *)zoom;
 		return NULL;
 	}
 	CameraTracker2 *GetTracker2() const
 	{
-		if (m_camera->m_tracker && m_camera->m_tracker->GetType() == 2)
-			return (CameraTracker2 *)m_camera->m_tracker;
+		CameraTracker *tracker = m_camera->m_tracker;
+		if (tracker && tracker->GetType() == 2)
+			return (CameraTracker2 *)tracker;
 		return NULL;
 	}
 

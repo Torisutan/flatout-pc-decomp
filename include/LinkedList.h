@@ -42,8 +42,8 @@ public:
 		m_next = this;
 	}
 
-	// name: inferred - new last item, expanded in 0x4d4d30 and 0x4d5290
-	void Add(const T &item)
+	// name: inferred - new last item, expanded in 0x4d4d30, 0x4d5290 and 0x4ad6b0, which keeps the node
+	ListNode<T> *Add(const T &item)
 	{
 		ListNode<T> *previous = m_previous;
 		ListNode<T> *node = (ListNode<T> *)g_nodePool.Take();
@@ -53,6 +53,7 @@ public:
 		m_previous->m_next = node;
 		m_previous = node;
 		m_count++;
+		return node;
 	}
 
 	// name: inferred - the head stands for "not found", expanded in 0x4ac3f0
@@ -74,6 +75,66 @@ public:
 	}
 
 	int m_count;			// +0xC
+};
+
+// name: inferred - memory that a list got for its nodes, they follow the pointer
+template <class T> struct ListBlock
+{
+	ListBlock *m_next;		// +0x0
+	ListNode<T> m_nodes[1];	// +0x4, as many as the list says
+};
+
+// name: inferred - list with nodes of its own instead of g_nodePool, expanded in 0x4c1d80
+template <class T> class PooledList : public ListNode<T>
+{
+public:
+	// name: inferred - new last item
+	void Add(const T &item)
+	{
+		ListNode<T> *previous = m_previous;
+		if (!m_free)
+		{
+			int count = m_blockSize;
+			if (!count)
+				FatalError("failed to allocate listnodes!");
+			ListBlock<T> *block = (ListBlock<T> *)malloc(count * sizeof(ListNode<T>) + sizeof(void *));
+			block->m_next = m_blocks;
+			m_blocks = block;
+			ListNode<T> *nodes = block->m_nodes;
+			for (int i = 0; i < count - 1; i++)
+				nodes[i].m_next = &nodes[i + 1];
+			nodes[count - 1].m_next = m_free;
+			m_free = nodes;
+		}
+		ListNode<T> *node = m_free;
+		m_free = node->m_next;
+		node->m_next = this;
+		node->m_previous = previous;
+		node->m_item = item;
+		m_previous->m_next = node;
+		m_previous = node;
+		m_count++;
+	}
+
+	// name: inferred - expanded in 0x4bec40 and 0x4ce6e0
+	void Remove(const T &item)
+	{
+		ListNode<T> *node = m_next;
+		while (node != this && node->m_item != item)
+			node = node->m_next;
+		ListNode<T> *previous = node->m_previous;
+		ListNode<T> *next = node->m_next;
+		next->m_previous = previous;
+		previous->m_next = next;
+		node->m_next = m_free;
+		m_free = node;
+		m_count--;
+	}
+
+	int m_count;			// +0x0C
+	ListNode<T> *m_free;	// +0x10
+	ListBlock<T> *m_blocks;	// +0x14
+	int m_blockSize;		// +0x18, nodes in a block
 };
 
 #endif

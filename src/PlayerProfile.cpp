@@ -11,7 +11,7 @@
 
 const char *PlayerProfile::s_className;
 
-void (*g_unk6C0064)(int);
+ProfileUnlockFunction g_unk6C0064;
 
 // FUNCTION: FLATOUT 0x0044d760
 // name: inferred - sets one of the three members that StartCareer looks at

@@ -18,35 +18,42 @@ void RegisterLuaClass(lua_State *L, const char *name, lua_CFunction create, lua_
 // name: inferred - takes all traces of a class out of the registry and the globals
 void UnregisterLuaClass(lua_State *L, const char *name);	// 0x0044f6b0
 
-// name: inferred - makes the metatable of a class and a global userdata with a pointer to its only object, there is one copy for every class
-// INSTANCE: FLATOUT 0x00464ea0 ??$RegisterObject@VGUI@@@@YAXPAUlua_State@@PBDPAVGUI@@@Z
-// INSTANCE: FLATOUT 0x004e1e90 ??$RegisterObject@VMenu@@@@YAXPAUlua_State@@PBDPAVMenu@@@Z
-// INSTANCE: FLATOUT 0x00467a00 ??$RegisterObject@VMenuScene@@@@YAXPAUlua_State@@PBDPAVMenuScene@@@Z
-template <class T> void RegisterObject(lua_State *L, const char *name, T *object)
+// name: inferred - base of the classes that have one object for scripts. The function is a member: all copies end with "ret 4", which a
+// function outside of a class does not get here
+template <class T> class ScriptObject
 {
-	T::s_className = name;
-	if (!name)
+public:
+	// name: inferred - makes the metatable of the class and a global userdata with a pointer to its only object
+	// INSTANCE: FLATOUT 0x00464ea0 ?RegisterObject@?$ScriptObject@VGUI@@@@QAEXPAUlua_State@@PBD@Z
+	// INSTANCE: FLATOUT 0x004e1e90 ?RegisterObject@?$ScriptObject@VMenu@@@@QAEXPAUlua_State@@PBD@Z
+	// INSTANCE: FLATOUT 0x004d6ee0 ?RegisterObject@?$ScriptObject@VScriptHost@@@@QAEXPAUlua_State@@PBD@Z
+	// INSTANCE: FLATOUT 0x00467a00 ?RegisterObject@?$ScriptObject@VMenuScene@@@@QAEXPAUlua_State@@PBD@Z
+	void RegisterObject(lua_State *L, const char *name)
 	{
-		lua_pushstring(L, "Class name not given!");
-		lua_error(L);
+		T::s_className = name;
+		if (!name)
+		{
+			lua_pushstring(L, "Class name not given!");
+			lua_error(L);
+		}
+		lua_newtable(L);
+		int functions = lua_gettop(L);
+		luaL_newmetatable(L, name);
+		int metatable = lua_gettop(L);
+		lua_pushliteral(L, "__index");
+		lua_pushvalue(L, functions);
+		lua_settable(L, metatable);
+		lua_pushliteral(L, "__newindex");
+		lua_pushvalue(L, functions);
+		lua_settable(L, metatable);
+		lua_settop(L, -3);
+		lua_pushstring(L, name);
+		*(T **)lua_newuserdata(L, sizeof(T *)) = static_cast<T *>(this);
+		luaL_getmetatable(L, name);
+		lua_setmetatable(L, -2);
+		lua_settable(L, LUA_GLOBALSINDEX);
 	}
-	lua_newtable(L);
-	int functions = lua_gettop(L);
-	luaL_newmetatable(L, name);
-	int metatable = lua_gettop(L);
-	lua_pushliteral(L, "__index");
-	lua_pushvalue(L, functions);
-	lua_settable(L, metatable);
-	lua_pushliteral(L, "__newindex");
-	lua_pushvalue(L, functions);
-	lua_settable(L, metatable);
-	lua_settop(L, -3);
-	lua_pushstring(L, name);
-	*(T **)lua_newuserdata(L, sizeof(T *)) = object;
-	luaL_getmetatable(L, name);
-	lua_setmetatable(L, -2);
-	lua_settable(L, LUA_GLOBALSINDEX);
-}
+};
 
 // name: inferred - inlined twice in every function that registers a window class
 inline void AddClassFunctions(lua_State *L, const char *className, const luaL_reg *functions)
@@ -83,6 +90,7 @@ template <class T> inline T **ToObject(lua_State *L, int index)
 // INSTANCE: FLATOUT 0x004ee860 ??$DestroyObject@VProgressBar@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004eacc0 ??$DestroyObject@VColorButton@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004ea7d0 ??$DestroyObject@VInputHandler@@@@YAHPAUlua_State@@@Z
+// INSTANCE: FLATOUT 0x004d7b30 ??$DestroyObject@VFsm@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004edf30 ??$DestroyObject@VStatusBar@@@@YAHPAUlua_State@@@Z
 template <class T> int DestroyObject(lua_State *L)
 {
@@ -105,6 +113,7 @@ template <class T> int DestroyObject(lua_State *L)
 // INSTANCE: FLATOUT 0x004ee750 ??$CreateObject@VProgressBar@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004eabb0 ??$CreateObject@VColorButton@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004ea6c0 ??$CreateObject@VInputHandler@@@@YAHPAUlua_State@@@Z
+// INSTANCE: FLATOUT 0x004d7a20 ??$CreateObject@VFsm@@@@YAHPAUlua_State@@@Z
 // INSTANCE: FLATOUT 0x004ede20 ??$CreateObject@VStatusBar@@@@YAHPAUlua_State@@@Z
 template <class T> int CreateObject(lua_State *L)
 {
