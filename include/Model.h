@@ -56,6 +56,15 @@ public:
 // name: inferred - box and sphere around something
 struct Bounds
 {
+	// name: inferred - a cube around the origin, expanded in 0x46ec70, 0x471170 and 0x479770
+	void SetSize(float size)
+	{
+		m_min = Vector3(-size, -size, -size);
+		m_max = Vector3(size, size, size);
+		m_center = Vector3(0.0f, 0.0f, 0.0f);
+		m_radius = (m_max - m_min).Length() * 0.5f;
+	}
+
 	Vector3 m_min;		// +0x00
 	Vector3 m_max;		// +0x0C
 	Vector3 m_center;	// +0x18

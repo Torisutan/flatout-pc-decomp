@@ -26,11 +26,28 @@ struct ScreenArea
 	int m_height;	// +0xC
 };
 
-// name: inferred - the race owns it, only the virtual destructor is known
+// name: inferred - 0x454000 counts a lap after all of them
+struct RaceCheckpoint
+{
+	char m_pad0[0x18];		// +0x00
+	Vector3 m_position;		// +0x18
+	Vector3 m_normal;		// +0x24
+	float m_radius;			// +0x30
+	float m_distance;		// +0x34, from the start of the track
+	int m_unk38;			// +0x38
+};
+
+// name: inferred - the race owns it, incomplete
 class RaceTrack
 {
 public:
 	virtual ~RaceTrack();
+
+	char m_pad4[0x1134];					// +0x0004
+	String m_path;							// +0x1138, see 0x402320
+	char m_pad1154[0x14];					// +0x1154
+	RaceCheckpoint m_checkpoints[64];		// +0x1168
+	int m_numCheckpoints;					// +0x2068
 };
 
 class CameraView;
@@ -63,6 +80,7 @@ public:
 	void StartSounds();						// 0x0044b910
 	void StopSounds();						// 0x0044b990
 	void UpdateSounds(int numViews, const CameraView *const *views, int time);	// 0x0044ba20
+	void Simulate(int time, int duration, int isStarting);	// 0x0044bc20
 	void UpdateQueues();					// 0x0044c150
 	void AddToQueue1(Player *player);		// 0x0044c350
 	void AddToQueue2(Player *player);		// 0x0044c4e0

@@ -180,6 +180,9 @@ struct ZoomFrame1
 // name: string - "ZoomFrames" 0x663088 with "FOV" 0x663068 and "VirtualDistance" 0x663058
 struct ZoomFrame2
 {
+	ZoomFrame2() {}
+	ZoomFrame2(float fov, float virtualDistance) : m_fov(fov), m_virtualDistance(virtualDistance) {}
+
 	float m_fov;				// +0x00
 	float m_virtualDistance;	// +0x04
 };
@@ -597,6 +600,8 @@ public:
 
 	virtual CameraArea *Clone();
 
+	int GetNumPoints() const { return m_points.GetCount(); }
+	Vector2 &GetPoint(int index) { return m_points[index]; }
 	void UpdateBounds();
 	void AddPoint(const Vector2 &point)
 	{
@@ -613,9 +618,15 @@ public:
 class CameraView
 {
 public:
-	int m_unk0[28];			// +0x00
+	int m_unk0[20];			// +0x00
+	Vector3 m_up;			// +0x50, 0x44ba20 gives this and the direction to the listener of the sound library
+	int m_unk5C;			// +0x5C
+	Vector3 m_direction;	// +0x60
+	int m_unk6C;			// +0x6C
 	Vector3 m_position;		// +0x70
-	int m_unk7C[36];		// +0x7C
+	int m_unk7C;			// +0x7C
+	Matrix m_matrix;		// +0x80, axes and position
+	int m_unkC0[19];		// +0xC0
 	float m_nearClipping;	// +0x10C
 	float m_farClipping;	// +0x110
 	int m_unk114[3];		// +0x114
@@ -898,11 +909,11 @@ public:
 
 private:
 	void LoadCamera(const LuaValue &value);
-	void LoadPositionFrames(const LuaValue &frames, int count, int type);
-	void LoadTargetFrames(const LuaValue &frames, int count, int type);
-	void LoadZoomFrames(const LuaValue &frames, int count, int type);
-	void LoadAnimationFrames(const LuaValue &frames, int count, int type);
-	void LoadTracker(const LuaValue &value, int type);
+	void LoadPositionFrames(int numFrames, int type, const LuaValue &frames);
+	void LoadTargetFrames(int numFrames, int type, const LuaValue &frames);
+	void LoadZoomFrames(int numFrames, int type, const LuaValue &frames);
+	void LoadAnimationFrames(int numFrames, int type, const LuaValue &frames);
+	void LoadTracker(int type, const LuaValue &value);
 	void LoadArea(const LuaValue &value);
 	void LoadTemplates();
 	void SaveCamera(int index);

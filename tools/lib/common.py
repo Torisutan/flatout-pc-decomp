@@ -78,6 +78,8 @@ def env():
 def wine_server():
     """Keep Wine's server alive for 15 idle minutes: starting it for every compiler call costs about 6 seconds each time."""
     n = subprocess.DEVNULL; subprocess.run([os.path.join(os.path.dirname(WINE), 'wineserver'), '-p900'], env=env(), stdin=n, stdout=n, stderr=n)
+    # Wine's first program starts its services, and they keep that program's output open: a compiler call in that place never returns.
+    subprocess.run([WINE, 'cmd', '/c', 'exit'], env=env(), stdin=n, stdout=n, stderr=n)
 
 def run_exe(exe, *args, cwd=None):
     """Run a Windows program, in Wine where needed."""

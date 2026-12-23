@@ -4,6 +4,7 @@
 #define LOADING_SCREEN_H
 
 #include "Font.h"
+#include "FullScreenImage.h"
 #include "Material.h"
 #include "Timer.h"
 
@@ -31,7 +32,7 @@ public:
 	float m_partStarts[MAX_LOADING_PARTS];	// +0x00C
 	float m_partSizes[MAX_LOADING_PARTS];	// +0x04C
 	float m_progress;						// +0x08C, of the part, from 0 to 1
-	Material *m_image;						// +0x090, for DrawFullScreen
+	FullScreenImage *m_image;				// +0x090
 	int m_unk94[3];							// +0x094
 	Material m_bar;							// +0x0A0
 	Timer m_timer;							// +0x140

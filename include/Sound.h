@@ -277,15 +277,20 @@ struct BankVoice
 class SoundBank
 {
 public:
-	// name: inferred - inlined in 0x40ddd0 and 0x4124c0
-	void Init(int numSounds, int numVoices)
+	// name: inferred - inlined three times in 0x40de70
+	void SetSize(int numSounds, int numVoices)
 	{
-		m_active = false;
 		m_numVoices = numVoices;
 		m_numSounds = numSounds;
 		m_volume = 255;
 		for (int i = 0; i < m_numSounds; i++)
 			m_sounds[i].m_sample = 0;
+	}
+	// name: inferred - inlined in 0x40ddd0 and 0x4124c0
+	void Init(int numSounds, int numVoices)
+	{
+		m_active = false;
+		SetSize(numSounds, numVoices);
 		m_minDistance = 5.0f;
 	}
 	void SetSoundName(int sound, const char *name);
@@ -362,6 +367,7 @@ class CarSoundEffects
 {
 public:
 	CarSoundEffects();
+	void Load(int numContacts, const char *fileName);
 	void Reset();
 	// name: inferred - inlined in 0x4141a0
 	void Start()

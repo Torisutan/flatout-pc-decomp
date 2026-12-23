@@ -22,12 +22,14 @@ struct SpriteVertex
 class VertexBuffer;
 class IndexBuffer;
 
+class Material;
+
 // name: inferred - what is drawn: vertex format, kind of primitive and the part of the buffers, filled in 0x506260
 struct DrawCall
 {
 	DrawCall();
 
-	int m_unk0;			// +0x00
+	Material *m_material;	// +0x00, 0x476cd0 gives it to BeginMaterial
 	int m_unk4;			// +0x04
 	int m_unk8;			// +0x08
 	DWORD m_format;		// +0x0C

@@ -5,7 +5,9 @@
 #include "CollisionSound.h"
 #include "Game.h"
 #include "Music.h"
+#include "ParticleSystem.h"
 #include "Race.h"
+#include "RaceLoop.h"
 #include "Scoring.h"
 #include "Settings.h"
 #include "Sound.h"
@@ -104,6 +106,138 @@ void Race::StopSounds()
 	}
 }
 
+// FUNCTION: FLATOUT 0x0044ba20
+// name: inferred - collisions, cars and the places the sounds are heard from
+void Race::UpdateSounds(int numViews, const CameraView *const *views, int time)
+{
+	PlayCollisionSounds(time);
+	for (int i = 0; i < GetNumPlayers(); i++)
+		GetPlayer(i)->m_car->Unk414220(time);
+	if (numViews == 1)
+	{
+		const CameraView *view = views[0];
+		const float *velocity = &view->m_velocity.x;
+		FSOUND_3D_Listener_SetAttributes(&view->m_position.x, g_useSoundVelocity ? velocity : NULL,
+			view->m_direction.x, view->m_direction.y, view->m_direction.z, view->m_up.x, view->m_up.y, view->m_up.z);
+		g_numListeners = numViews;
+		g_listenerPositions[0] = view->m_position;
+	}
+	else
+	{
+		Vector3 positions[MAX_LISTENERS];
+		for (int j = 0; j < numViews; j++)
+			positions[j] = views[j]->m_position;
+		SetListeners(positions, numViews);
+	}
+	int volume = g_settings.m_ingameSfxVolume * 255 / 100;
+	if (g_sfxMasterVolume != volume)
+	{
+		g_sfxMasterVolume = volume;
+		if (!g_sfxMuted)
+			FSOUND_SetSFXMasterVolume(volume);
+	}
+	UpdateMusic();
+	FSOUND_Update();
+}
+
+// FUNCTION: FLATOUT 0x0044bc20
+// name: inferred - moves the drivers and the world in steps of 10 ms, every step begins with another half of the drivers
+void Race::Simulate(int time, int duration, int isStarting)
+{
+	int mask = -1;
+	if (m_unk1E1D0 == 1)
+		mask = 0;
+	int numPlayers = GetNumPlayers();
+	int done = 0;
+	while (done < duration)
+	{
+		int i;
+		int step = duration - done;
+		if (step > 10)
+			step = 10;
+		done += step;
+		if (isStarting && time + done >= 0)
+		{
+			for (i = 0; i < numPlayers; i++)
+				GetPlayer(i)->m_unk4A0 = 0;
+		}
+		for (i = 0; i < numPlayers; i++)
+		{
+			int isOther = (~i ^ m_unk1E1D0) & 1;
+			if (GetPlayer(i)->m_car->m_unk1C70)
+				GetPlayer(i)->Unk14(&m_world, isOther & mask);
+		}
+		for (i = 0; i < numPlayers; i++)
+		{
+			int isOther = (~i ^ m_unk1E1D0) & 1;
+			if (GetPlayer(i)->m_car->m_unk1C70)
+				GetPlayer(i)->Unk18(&m_world, isOther & mask);
+		}
+		for (i = 0; i < numPlayers; i++)
+		{
+			int isOther = (~i ^ m_unk1E1D0) & 1;
+			if (GetPlayer(i)->m_car->m_unk1C70)
+				GetPlayer(i)->Unk1C(&m_world, isOther & mask);
+		}
+		for (i = 0; i < numPlayers; i++)
+		{
+			int isOther = (~i ^ m_unk1E1D0) & 1;
+			if (GetPlayer(i)->m_car->m_unk1C70)
+				GetPlayer(i)->Unk20(&m_world, isOther & mask);
+		}
+		for (i = 0; i < numPlayers; i++)
+		{
+			if (GetPlayer(i)->m_car->m_unk1C70)
+			{
+				Car *car = GetPlayer(i)->m_car;
+				if (car)
+					car->Unk418510(&m_world, false);
+			}
+		}
+		m_world.Step(0.01f);
+		// open: 0x4c6860, a function of the scene
+		g_particleRenderer.Update(step);
+
+		Car *cars[8];
+		int numCars = 0;
+		for (i = 0; i < numPlayers; i++)
+		{
+			Car *car = GetPlayer(i)->m_car;
+			if (car && car->m_unk1C70)
+				cars[numCars++] = car;
+		}
+		for (i = 0; i < numCars; i++)
+			cars[i]->Unk419700();
+		for (i = 0; i < numCars; i++)
+			cars[i]->Unk419780();
+		for (i = 0; i < numCars; i++)
+			cars[i]->Unk419810(&m_world);
+		for (i = 0; i < numCars; i++)
+		{
+			if (!cars[i]->m_unk37CC)
+				cars[i]->Unk42ed00();
+		}
+		for (i = 0; i < numCars; i++)
+		{
+			if (!cars[i]->m_unk37CC)
+				cars[i]->Unk42f100();
+		}
+		for (i = 0; i < numCars; i++)
+		{
+			if (!cars[i]->m_unk37CC)
+				cars[i]->Unk42f190();
+		}
+		for (i = 0; i < numCars; i++)
+		{
+			if (!cars[i]->m_unk37CC)
+				cars[i]->Unk42ee60();
+		}
+		for (i = 0; i < numCars; i++)
+			cars[i]->Unk419890();
+		g_raceScreens->Update(m_world.m_unk1E120);
+	}
+}
+
 // FUNCTION: FLATOUT 0x0044c150
 // name: inferred - cars that wait enter the queues, the first two of a queue leave it
 void Race::UpdateQueues()
@@ -115,7 +249,7 @@ void Race::UpdateQueues()
 		Car *car = player->m_car;
 		if (car->m_unk1C70)
 		{
-			if (!car->m_unk3780 && car->m_contacts.m_end != car->m_contacts.m_begin)
+			if (!car->m_unk3780 && car->m_body.m_contacts->m_end != car->m_body.m_contacts->m_begin)
 				AddToQueue1(player);
 		}
 		if (!car->m_unk3788 && car->m_unk10DC)

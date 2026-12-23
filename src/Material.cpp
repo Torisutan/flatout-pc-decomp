@@ -2,6 +2,13 @@
 // File name: inferred (see Material.h).
 #include "Material.h"
 
+// FUNCTION: FLATOUT 0x004efab0
+// name: inferred - constructor, start values and a name
+Material::Material(const char *name) : m_name(name)
+{
+	Reset();
+}
+
 // FUNCTION: FLATOUT 0x004efbf0
 // name: inferred - start values
 void Material::Reset()
@@ -13,22 +20,22 @@ void Material::Reset()
 	m_shader = NULL;
 	m_unk14 = 0;
 	m_unk18 = 8;
-	m_unk20[0] = 1.0f;
-	m_unk20[1] = 1.0f;
-	m_unk20[2] = 1.0f;
-	m_unk20[3] = 1.0f;
-	m_unk30[0] = 0.0f;
-	m_unk30[1] = 0.0f;
-	m_unk30[2] = 0.0f;
-	m_unk30[3] = 0.0f;
-	m_unk50[0] = 1.0f;
-	m_unk50[1] = 1.0f;
-	m_unk50[2] = 1.0f;
-	m_unk50[3] = 1.0f;
-	m_unk40[0] = 0.0f;
-	m_unk40[1] = 0.0f;
-	m_unk40[2] = 0.0f;
-	m_unk40[3] = 0.0f;
+	m_unk20.x = 1.0f;
+	m_unk20.y = 1.0f;
+	m_unk20.z = 1.0f;
+	m_unk20.w = 1.0f;
+	m_unk30.x = 0.0f;
+	m_unk30.y = 0.0f;
+	m_unk30.z = 0.0f;
+	m_unk30.w = 0.0f;
+	m_unk50.x = 1.0f;
+	m_unk50.y = 1.0f;
+	m_unk50.z = 1.0f;
+	m_unk50.w = 1.0f;
+	m_unk40.x = 0.0f;
+	m_unk40.y = 0.0f;
+	m_unk40.z = 0.0f;
+	m_unk40.w = 0.0f;
 	m_unk60 = 0.0f;
 	m_unk64 = -1;
 	m_flags = 0;

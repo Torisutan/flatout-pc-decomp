@@ -3,6 +3,7 @@
 #ifndef TRACK_H
 #define TRACK_H
 
+#include <stddef.h>
 #include "VectorMath.h"
 
 // name: inferred - results of 0x409c20
@@ -25,9 +26,23 @@ template <class T> inline T Interpolate(const T &a, const T &b, const T &c, cons
 // name: inferred - piece of the track in a list that is linked both ways, 0x4092d0 looks ahead through the pointer at +0x00
 struct TrackSection
 {
+	// name: inferred - inlined in 0x401000
+	TrackSection()
+	{
+		m_distance = 0.0f;
+		m_next = NULL;
+		m_previous = NULL;
+		m_canReset = 1;
+		m_unk80 = 0.0f;
+		m_unk98 = 0;
+	}
+
+	float GetPart(const Vector3 &point) const;		// 0x00409bd0
 	int Locate(const Vector3 &point) const;			// 0x00409c20
 	Vector3 GetPoint(float t, float side) const;	// 0x00409e10
 	Vector3 GetLinePoint(float t) const;			// 0x00409d00
+	float GetCurveRadius(int *direction, float distance) const;	// 0x00409fa0
+	void UpdateRadius();							// 0x0040a220
 
 	// name: inferred - the section that lies the distance ahead and how far into it, inlined in 0x404c30
 	const TrackSection *GetSectionAhead(float distance, float *width, float *t) const
@@ -50,7 +65,7 @@ struct TrackSection
 	TrackSection *m_previous;	// +0x04
 	Vector3 m_unk8;			// +0x08, normal of the left border, see 0x409750
 	Vector3 m_unk14;		// +0x14, normal of the right border
-	char m_pad20[0xC];		// +0x20
+	Vector3 m_unk20;		// +0x20, normal of the front, see 0x409bd0
 	Vector3 m_left;			// +0x2C
 	Vector3 m_right;		// +0x38
 	Vector3 m_unk44;		// +0x44, point of the line that 0x409d00 follows
@@ -61,12 +76,13 @@ struct TrackSection
 	float m_length;			// +0x74, 0x402bc0 subtracts it from the distance
 	float m_unk78;			// +0x78, width
 	float m_distance;		// +0x7C, from the start of the track
-	float m_unk80;			// +0x80, limit of the speed in km/h when it is above 1
+	float m_unk80;		// +0x80, name: string - "SpeedLimit" of "data/sectors.ai", km/h, a limit when it is above 1
 	float m_unk84;			// +0x84, radius of the curve, see 0x4092d0
 	int m_unk88;			// +0x88
 	int m_unk8C;			// +0x8C
 	float m_unk90;			// +0x90
-	char m_pad94[8];		// +0x94
+	int m_canReset;			// +0x94, name: string - "CanReset" of "data/sectors.ai"
+	int m_unk98;			// +0x98
 };
 
 #endif

@@ -31,4 +31,6 @@ public:
 	float m_restTime;		// +0x464
 };
 
+// INSTANCE: FLATOUT 0x00417340 ??_GHingedObject@@UAEPAXI@Z
+
 #endif

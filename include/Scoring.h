@@ -3,9 +3,11 @@
 #ifndef SCORING_H
 #define SCORING_H
 
+class IngameMenu;
 class Material;
 class Player;
-struct RaceWorld;
+class RaceTrack;
+struct TrackSection;
 
 // INSTANCE: FLATOUT 0x00453c60 ??_GDriverResult@@UAEPAXI@Z
 // name: inferred - result of one driver
@@ -15,7 +17,7 @@ class DriverResult
 public:
 	DriverResult(int index) : m_index(index) {}
 	virtual ~DriverResult() {}
-	virtual void Update(Player *player, RaceWorld *world, int time) = 0;
+	virtual void Update(Player *player, RaceTrack *track, int time) = 0;
 	virtual void Reset() = 0;
 	virtual bool IsFinished() = 0;
 	virtual bool IsOut() = 0;
@@ -36,7 +38,7 @@ class LocalDriverResult : public DriverResult
 {
 public:
 	LocalDriverResult(int index) : DriverResult(index), m_round(-1) { Reset(); }
-	virtual void Update(Player *player, RaceWorld *world, int time);	// 0x00454000
+	virtual void Update(Player *player, RaceTrack *track, int time);	// 0x00454000
 	virtual void Reset();
 	virtual bool IsFinished();
 	virtual bool IsOut();
@@ -58,7 +60,7 @@ public:
 	int m_unk20;				// +0x20
 	float m_unk24;				// +0x24
 	float m_unk28;				// +0x28
-	int m_unk2C;				// +0x2C
+	TrackSection *m_section;	// +0x2C
 	float m_lapDistance;		// +0x30
 	float m_distance;			// +0x34, laps times the length of the track and m_lapDistance
 	int m_unk38[3];				// +0x38, one for each round
@@ -85,7 +87,7 @@ public:
 		m_lastSortTime = -500;
 		m_numResults = 0;
 		m_numRounds = 0;
-		m_unk1C = 0;
+		m_ingameMenu = 0;
 	}
 	virtual ~Scoring() {}
 	virtual void Start(int numResults, int numRounds, int takeTurns) = 0;
@@ -115,7 +117,7 @@ public:
 	int m_lastSortTime;			// +0x10
 	int m_takeTurns;			// +0x14, stunt event
 	int m_unk18;				// +0x18
-	int m_unk1C;				// +0x1C
+	IngameMenu *m_ingameMenu;	// +0x1C, draws the finish of a driver
 };
 
 // INSTANCE: FLATOUT 0x004545a0 ??_GLocalScoring@@UAEPAXI@Z
@@ -150,6 +152,15 @@ public:
 	virtual DriverResult **GetResults();
 	virtual int IsHighScore() { return m_isHighScore; }
 
+	void DrawRace(Player *player);						// 0x00454d40
+	void DrawStunt(Player *player);						// 0x00455860
+	void DrawLongJump(LocalDriverResult *result, Player *player);	// 0x00455a40
+	void DrawDarts(LocalDriverResult *result, Player *player);		// 0x00455d20
+	void DrawBowling(LocalDriverResult *result, Player *player);	// 0x00455fe0
+	void DrawHighJump(LocalDriverResult *result, Player *player);	// 0x004562a0
+	void DrawCurling(LocalDriverResult *result, Player *player);	// 0x004566f0
+	void DrawClown(LocalDriverResult *result, Player *player);		// 0x004569e0
+
 	int m_isHighScore;			// +0x20
 	int m_currentPlayer;		// +0x24
 	int m_currentRound;			// +0x28
@@ -171,6 +182,7 @@ public:
 	Scoring *m_scoring;			// +0x00
 };
 
+extern float g_smashMoney[10];	// 0x006bd968, name: inferred - money for one smash of each kind, see LocalDriverResult::Update
 extern ScoringManager *g_scoringManager;	// 0x006c5238
 
 #endif

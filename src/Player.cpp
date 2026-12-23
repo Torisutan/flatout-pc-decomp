@@ -63,7 +63,7 @@ void Player::Unk4478a0()
 	m_unk34C = 0;
 	m_unk374 = 0;
 	m_unk378 = 0;
-	m_unk37C = 0;
+	m_unk37C = 0.0f;
 	m_unk384 = 0;
 	m_unk334 = 0;
 	m_unk20 = NULL;
@@ -131,19 +131,22 @@ void Player::Unk449c40()
 	g_unk6B0ED8 = 1.0f;
 }
 
-// FUNCTION: FLATOUT 0x0044fae0
-// name: inferred - deletes two materials, the last call in it frees the ones that all players share
-void Player::FreePictures()
+// FUNCTION: FLATOUT 0x0044a5f0
+// name: inferred - follows the speed of the car and its nitro slowly, always half when m_unk33C is set
+void Player::UpdateNoise()
 {
-	if (m_unk24)
+	float amount;
+	if (m_unk33C)
+		amount = 0.5f;
+	else
 	{
-		delete m_unk24;
-		m_unk24 = NULL;
+		amount = m_car->m_body.m_speed.Length() * (1.0f / 30.0f);
+		if (amount > 1.0f)
+			amount = 1.0f;
+		amount = amount * 0.2f + 0.05f;
+		if (m_car->m_unk12B0 > 0.01f && m_car->m_performance.m_engine.m_nitro > 0.01f)
+			amount += m_car->m_unk12B0 * 0.25f;
 	}
-	if (m_unk20)
-	{
-		delete m_unk20;
-		m_unk20 = NULL;
-	}
-	FreeSharedPictures();
+	float old = m_unk4C0 * 0.95f;
+	m_unk4C0 = old + amount * 0.05f;
 }

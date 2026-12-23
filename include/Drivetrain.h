@@ -102,6 +102,13 @@ public:
 	void ChangeToGear(int gear);
 	void ShiftGear(int gear);
 	int GetGearForSpeed() const;		// 0x00433880
+	// name: inferred - 1 when the clutch holds, expanded in 0x450ef0
+	float GetClutch() const
+	{
+		if (m_clutchTimer <= m_clutchReleaseTime)
+			return 1.0f - m_clutchTimer / m_clutchReleaseTime;
+		return (m_clutchTimer - m_clutchReleaseTime) / m_clutchEngageTime;
+	}
 
 	int m_gear;						// +0x40
 	int m_unk44;					// +0x44

@@ -11,6 +11,8 @@ addr	xrefs	text
 0065efb0	1	AddFont
 0065f458	3	GetPhrase
 0065f670	1	AddEquipment
+0065f680	1	SetPlayerInventory
+0065f694	1	GetPlayerInventory
 0065fdd8	1	ResetSaveState
 0065fde8	1	GetSaveStatus
 0065fe60	1	SaveSystemData
@@ -51,6 +53,8 @@ addr	xrefs	text
 0066210c	1	ResetMapTopLeft
 00662598	2	LinVelInit
 006625a4	2	RotVelInit
+006625f8	1	DirtParticleSystem
+006628a0	1	SurfaceParticleSystem
 006628d0	1	PushFrame() exceeded allocated frame buffer size
 00662904	1	PushFrame() exceeded buffer limit
 00663398	1	StartNetwork

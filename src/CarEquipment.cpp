@@ -1,0 +1,373 @@
+// Parts of the car that depend on its equipment, and places in its model.
+// File name: inferred (0x42acc0 and 0x42e850..0x42ec60).
+#include <math.h>
+#include <string.h>
+#include "Car.h"
+#include "Inventory.h"
+#include "Model.h"
+#include "NodeTree.h"
+#include "ScriptHost.h"
+
+// FUNCTION: FLATOUT 0x0042acc0
+// name: inferred - shows the engine and the tires that the player has bought
+void Car::UpdateMeshes()
+{
+	LuaState &lua = *g_scriptHost->m_lua;
+	LuaStackGuard guard(lua.m_state);
+	Equipment *engine = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Engine");
+	SetEngineMesh(lua[engine->GetRootTable()][engine->GetTypeTable()][engine->GetName()].GetInt("Mesh") - 1);
+	Equipment *tires = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Tires");
+	SetTireMesh(lua[tires->GetRootTable()][tires->GetTypeTable()][tires->GetName()].GetInt("Mesh") - 1);
+	ShowUnk1098(0);
+}
+
+// FUNCTION: FLATOUT 0x0042af00
+// name: inferred - reads the values of the tires from the script database and scales the table "GlobalDynamics" with them
+void Car::LoadTires()
+{
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Tires");
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	LuaState lua(state);
+	int top = lua_gettop(state);
+	lua.RunFile("data/global/dynamics/tiredynamics.bed", 0);
+	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
+	LuaValue local = table["LocalDynamics"];
+	float rollingResistance = local.GetFloat("RollingResistance");
+	float inducedDragCoeff = local.GetFloat("InducedDragCoeff");
+	float pneumaticTrail = local.GetFloat("PneumaticTrail");
+	float pneumaticOffset = local.GetFloat("PneumaticOffset");
+	float optimalSlipRatio = local.GetFloat("OptimalSlipRatio");
+	float optimalSlipAngle = local.GetFloat("OptimalSlipAngle");
+	float optimalSlipLoad = local.GetFloat("OptimalSlipLoad");
+	float optimalLoadFactor = local.GetFloat("OptimalLoadFactor");
+	Vector2 xFriction = local.GetVector2("XFriction");
+	Vector2 zFriction = local.GetVector2("ZFriction");
+	float weight = m_mass * 0.25f * 9.81f;
+	float xStiffness = optimalSlipLoad * weight * 2.68f / tanf(optimalSlipAngle * (3.14159265f / 180.0f));
+	float loadStiffness = optimalLoadFactor * weight * 0.001f;
+	float zStiffness = optimalSlipLoad / optimalSlipRatio * weight * 2.68f / (weight * 0.001f);
+
+	LuaValue global = LuaValue(state, LUA_GLOBALSINDEX)["GlobalDynamics"];
+	for (int i = 0; i < global.GetCount(); i++)
+	{
+		LuaValue entry = global[i + 1];
+		TireDynamics &dynamics = m_tireDynamics[i];
+		dynamics.m_rollingResistance = entry["RollingResistance"].ToFloat() * rollingResistance;
+		dynamics.m_inducedDragCoeff = entry["InducedDragCoeff"].ToFloat() * inducedDragCoeff;
+		dynamics.m_pneumaticTrail = entry["PneumaticTrail"].ToFloat() * pneumaticTrail;
+		dynamics.m_pneumaticOffset = entry["PneumaticOffset"].ToFloat() * pneumaticOffset;
+		dynamics.m_zStiffness[0] = entry["ZStiffness"][1].ToFloat() * 0.0f;
+		dynamics.m_zStiffness[1] = entry["ZStiffness"][2].ToFloat() * zStiffness;
+		dynamics.m_zStiffness[2] = entry["ZStiffness"][3].ToFloat() * 0.0f;
+		dynamics.m_xStiffness[0] = entry["XStiffness"][1].ToFloat() * xStiffness;
+		dynamics.m_xStiffness[1] = entry["XStiffness"][2].ToFloat() * loadStiffness;
+		dynamics.m_xStiffness[2] = entry["XStiffness"][3].ToFloat() * 0.0f;
+		dynamics.m_cStiffness[0] = entry["CStiffness"][1].ToFloat() * 0.0f;
+		dynamics.m_cStiffness[1] = entry["CStiffness"][2].ToFloat() * 0.0f;
+		dynamics.m_zFriction.x = entry["ZFriction"][1].ToFloat() * zFriction.x;
+		dynamics.m_zFriction.y = entry["ZFriction"][2].ToFloat() * zFriction.y;
+		dynamics.m_xFriction.x = entry["XFriction"][1].ToFloat() * xFriction.x;
+		dynamics.m_xFriction.y = entry["XFriction"][2].ToFloat() * xFriction.y;
+		dynamics.m_slideControl = entry.GetFloat("SlideControl");
+		dynamics.m_underSteer = entry.GetFloat("UnderSteer");
+		dynamics.m_slowDown = entry.GetFloat("SlowDown");
+	}
+
+	m_axleTires[0].m_mass = table.GetFloat("Mass");
+	m_axleTires[0].m_momentOfInertia = table.GetFloat("MomentOfInertia");
+	m_axleTires[0].m_radius = table.GetFloat("Radius");
+	m_axleTires[0].m_width = table.GetFloat("Width");
+	m_axleTires[0].m_suspensionLift = table.GetFloat("SuspensionLift");
+	m_axleTires[1] = m_axleTires[0];
+	lua_settop(state, top);
+}
+
+// FUNCTION: FLATOUT 0x0042b920
+// name: inferred - reads the values of the suspension from the script database, the damping depends on the weight of the car
+void Car::LoadSuspension()
+{
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(state);
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Suspension");
+	float wheelMass = m_mass * 0.25f;
+	float weight = wheelMass * 9.81f;
+	float inverseMass = 1.0f / wheelMass;
+	for (int i = 0; i < 2; i++)
+	{
+		int tableTop = lua_gettop(state);
+		LuaValue table = i == 0 ?
+			LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Front"] :
+			LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Rear"];
+		m_axleSuspension[i].m_minLength = table.GetFloat("MinLength");
+		m_axleSuspension[i].m_maxLength = table.GetFloat("MaxLength");
+		m_axleSuspension[i].m_restLength = table.GetFloat("RestLength");
+		m_axleSuspension[i].m_springRate = weight / table.GetFloat("DefaultCompression");
+		float criticalDamp = sqrtf(m_axleSuspension[i].m_springRate * inverseMass) * wheelMass * 2.0f;
+		m_axleSuspension[i].m_bumpDamp = table.GetFloat("BumpDamp") * criticalDamp;
+		m_axleSuspension[i].m_reboundDamp = table.GetFloat("ReboundDamp") * criticalDamp;
+		m_axleSuspension[i].m_bumperLength = table.GetFloat("BumperLength");
+		m_axleSuspension[i].m_bumperConst = table.GetFloat("BumperConst");
+		m_axleSuspension[i].m_bumperRestitution = table.GetFloat("BumperRestitution");
+		m_axleSuspension[i].m_rollBarStiffness = table.GetFloat("RollBarStiffness") * m_axleSuspension[i].m_springRate;
+		m_axleSuspension[i].m_camberAngle = table.GetFloat("CamberAngle") * (3.14159265f / 180.0f);
+		m_axleSuspension[i].m_camberChangeUp = table.GetFloat("CamberChangeUp") * (3.14159265f / 180.0f);
+		m_axleSuspension[i].m_camberChangeDown = table.GetFloat("CamberChangeDown") * (3.14159265f / 180.0f);
+		m_axleSuspension[i].m_camberChangeIn = table.GetFloat("CamberChangeIn");
+		m_axleSuspension[i].m_camberChangeOut = table.GetFloat("CamberChangeOut");
+		lua_settop(state, tableTop);
+	}
+	lua_settop(state, top);
+}
+
+// FUNCTION: FLATOUT 0x0042c120
+// name: inferred - gives the wheels the values of the tires and of the suspension
+void Car::SetUpWheels()
+{
+	float weight = m_unk1130 * 0.25f * 9.81f;
+	m_axleSuspension[0].m_unk40 = m_axleTires[0].m_suspensionLift + m_axleSuspension[0].m_restLength - weight / m_axleSuspension[0].m_springRate;
+	m_axleSuspension[1].m_unk40 = m_axleTires[1].m_suspensionLift + m_axleSuspension[1].m_restLength - weight / m_axleSuspension[1].m_springRate;
+	for (int i = 0; i < 4; i++)
+	{
+		const AxleTires &tires = m_axleTires[i >> 1];
+		const AxleSuspension &axle = m_axleSuspension[i >> 1];
+		CarWheel &wheel = m_wheels[i];
+		WheelSuspension &suspension = m_wheelSuspension[i];
+		float radius = tires.m_radius;
+		float inertia = tires.m_momentOfInertia;
+		wheel.m_inertia = inertia;
+		wheel.m_mass = tires.m_mass;
+		wheel.m_inverseInertia = 1.0f / inertia;
+		wheel.m_radius = radius;
+		wheel.m_inverseRadius = 1.0f / radius;
+		wheel.m_unk1B0 = 1.0f / (radius * 3.14159265f);
+		wheel.m_unk1B4 = wheel.m_unk1B0 * 10.0f;
+		float lift = tires.m_suspensionLift;
+		suspension.m_position = Vector3(suspension.m_position.x, wheel.m_radius - m_unk1148, suspension.m_position.z);
+		wheel.m_unk130 = suspension.m_position;
+		suspension.m_restLength = lift + axle.m_restLength;
+		suspension.m_minLength = lift + axle.m_minLength;
+		suspension.m_maxLength = lift + axle.m_maxLength;
+		suspension.m_springRate = axle.m_springRate;
+		suspension.m_bumpDamp = axle.m_bumpDamp;
+		suspension.m_reboundDamp = axle.m_reboundDamp;
+		suspension.m_bumperStart = axle.m_bumperLength + axle.m_minLength + lift;
+		suspension.m_bumperConst = axle.m_bumperConst;
+		suspension.m_bumperRestitution = axle.m_bumperRestitution;
+	}
+}
+
+// FUNCTION: FLATOUT 0x0042e490
+// name: inferred - brings the nodes of the body, the loose parts and the wheels to the place of the car
+void Car::UpdateNodes()
+{
+	UpdateTree(m_rootNode);
+	for (DynamicObject **part = m_parts.m_begin; part != m_parts.m_end; part++)
+	{
+		if ((*part)->m_parentNode)
+			UpdateTree((*part)->m_node);
+	}
+	ObjectNode *body = m_unkE50;
+	if (body)
+	{
+		AddFlaggedNode(body);
+		body->m_flags |= 0x200;
+		if (m_unk1D30)
+		{
+			m_unk1D30->m_matrix = body->m_worldMatrix;
+			m_unk1D30->m_worldMatrix = body->m_worldMatrix;
+		}
+	}
+	for (int i = 0; i < 4; i++)
+	{
+		ObjectNode *node = m_unkFC0[i].GetCurrent();
+		m_nodes->m_wheelNodes[i] = node;
+		if (node)
+		{
+			node->m_matrix = m_wheels[i].m_matrix;
+			node->m_worldMatrix = m_wheels[i].m_worldMatrix;
+		}
+	}
+	m_nodes->Update();
+	if (m_driverNodes)
+		m_driverNodes->Update();
+}
+
+// FUNCTION: FLATOUT 0x0042e680
+// name: inferred - 0: seen from the seat of the driver, with all details and other windows, 2: not drawn
+void Car::SetViewMode(int mode)
+{
+	if (mode == m_unk1C68 && !m_unk1C70)
+		return;
+	m_unk1C68 = mode;
+	if (mode == 2)
+		HideTree(m_rootNode);
+	else
+		ShowTree(m_rootNode);
+	int i;
+	int windowMode = 8;
+	if (mode == 0)
+	{
+		if (m_unk2740)
+			m_unk2740->m_lods.SetFixedLod(0);
+		if (m_unk1E30)
+			m_unk1E30->m_lods.SetFixedLod(0);
+		if (m_unkE94)
+			m_unkE94->m_lods.SetFixedLod(0);
+		windowMode = 9;
+		for (i = 0; i < 4; i++)
+		{
+			if (m_windows[i].m_material)
+				m_windows[i].m_material->m_flags |= 2;
+		}
+	}
+	else
+	{
+		if (m_unk2740)
+			m_unk2740->m_lods.SetFixedLod(1);
+		if (m_unk1E30)
+			m_unk1E30->m_lods.SetFixedLod(1);
+		if (m_unkE94)
+			m_unkE94->m_lods.SetFixedLod(1);
+		for (i = 0; i < 4; i++)
+		{
+			if (m_windows[i].m_material)
+				m_windows[i].m_material->m_flags &= ~2;
+		}
+	}
+	for (unsigned int part = 0; part < m_windowParts.GetCount(); part++)
+		m_windowParts[part]->m_unk8 = m_windowParts[part]->m_unk8 & ~0xFF | windowMode;
+}
+
+// FUNCTION: FLATOUT 0x0042e850
+// name: inferred - called with the entry "Mesh" of the engine, the hood changes with the third one
+void Car::SetEngineMesh(int mesh)
+{
+	if (m_engine.m_shown != -1)
+	{
+		m_engine.DetachCurrent();
+		m_engine.HideCurrent();
+		m_engine.m_current = mesh;
+		m_unk1074.DetachCurrent();
+		m_unk1074.HideCurrent();
+		m_unk1074.m_current = mesh;
+		if (mesh != -1)
+		{
+			m_engine.SetParent(m_rootNode);
+			m_engine.Show(mesh);
+			m_unk1074.SetParent(m_rootNode);
+			m_unk1074.Show(mesh);
+		}
+	}
+	else
+	{
+		m_engine.m_current = mesh;
+		m_unk1074.m_current = mesh;
+	}
+	DynamicObject *hood = FindPart("hood_1");
+	if (hood)
+	{
+		if (mesh == 2 && hood->m_unk18)
+		{
+
+			hood->m_parts = hood->m_unk20;	// open: m_node = m_unk18, the type of +0x18 is still int
+		}
+		else
+		{
+			hood->m_node = hood->m_unk14;
+			hood->m_parts = hood->m_unk1C;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0042e9a0
+// name: inferred - called with the entry "Mesh" of the tires
+void Car::SetTireMesh(int mesh)
+{
+	int i;
+	if (m_tires[0].m_shown != -1)
+	{
+		for (i = 0; i < 4; i++)
+		{
+			m_tires[i].DetachCurrent();
+			m_tires[i].HideCurrent();
+			m_tires[i].m_current = mesh;
+			m_unkFC0[i].m_current = mesh;
+			if (mesh != -1)
+			{
+				m_wheels[i].SetNode(m_tires[i].m_nodes[mesh]);
+				m_tires[i].Show(mesh);
+			}
+		}
+	}
+	else
+	{
+		for (i = 0; i < 4; i++)
+		{
+			m_unkFC0[i].m_current = mesh;
+			m_tires[i].m_current = mesh;
+			m_wheels[i].SetNode(mesh == -1 ? NULL : m_tires[i].m_nodes[mesh]);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0042eaf0
+// name: inferred - see SetEngineMesh, always called with 0
+void Car::ShowUnk1098(int index)
+{
+	if (m_unk1098.m_shown != -1)
+	{
+		m_unk1098.DetachCurrent();
+		m_unk1098.HideCurrent();
+		m_unk1098.m_current = index;
+		if (index != -1)
+		{
+			m_unk1098.SetParent(m_rootNode);
+			m_unk1098.Show(index);
+		}
+	}
+	else
+		m_unk1098.m_current = index;
+}
+
+// FUNCTION: FLATOUT 0x0042eb80
+// name: inferred - looks up a place of the model by its name
+Dummy *FindDummy(const Array<Dummy *> &dummies, const char *name)
+{
+	Dummy *found = NULL;
+	for (Dummy **dummy = dummies.m_begin; dummy != dummies.m_end; dummy++)
+	{
+		if (!_stricmp((*dummy)->m_name.c_str(), name))
+		{
+			found = *dummy;
+			break;
+		}
+	}
+	return found;
+}
+
+// FUNCTION: FLATOUT 0x0042ebd0
+// name: inferred - looks for the places "exhaust_r_dummy_1" and "exhaust_l_dummy_1"
+void Car::FindExhausts()
+{
+	m_numExhausts = 0;
+	Dummy *dummy = FindDummy(m_dummies, "exhaust_r_dummy_1");
+	if (dummy)
+		GetTranslation(dummy->m_matrix, m_exhausts[m_numExhausts++]);
+	dummy = FindDummy(m_dummies, "exhaust_l_dummy_1");
+	if (dummy)
+		GetTranslation(dummy->m_matrix, m_exhausts[m_numExhausts++]);
+}
+
+// FUNCTION: FLATOUT 0x0042ec60
+// name: inferred - looks for the places "engine_fire_dummy" and "engine_smoke_dummy"
+void Car::FindEnginePlaces()
+{
+	m_firePosition = Vector3(0.0f, 2.0f, 0.0f);
+	m_smokePosition = Vector3(0.0f, 2.0f, 0.0f);
+	Dummy *dummy = FindDummy(m_dummies, "engine_fire_dummy");
+	if (dummy)
+		GetTranslation(dummy->m_matrix, m_firePosition);
+	dummy = FindDummy(m_dummies, "engine_smoke_dummy");
+	if (dummy)
+		GetTranslation(dummy->m_matrix, m_smokePosition);
+}

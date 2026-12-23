@@ -5,11 +5,27 @@
 
 #include "Sound.h"
 
+// name: inferred - which samples the file of an engine has, 0x40de70 looks whether "Samples" has one value "RPM" for all
+enum EngineSoundType
+{
+	ENGINE_SOUND_ONE_RPM,		// four sounds
+	ENGINE_SOUND_SIX_RPM		// six sounds: low, middle and high revs, with and without throttle
+};
+
+// name: string - "Turbo" and "Supercharger" are the tables 0x40de70 reads
+enum ChargerType
+{
+	CHARGER_NONE,
+	CHARGER_TURBO,
+	CHARGER_SUPERCHARGER
+};
+
 // name: inferred
 class EngineSound
 {
 public:
 	EngineSound();
+	void Load(const char *fileName, bool isSimple, int charger, float chargerVolume);
 	void Reset();
 	void Start();
 	void Stop();
@@ -20,20 +36,29 @@ public:
 
 	float m_position[3];		// +0x000
 	float m_velocity[3];		// +0x00C
-	int m_unk18;				// +0x018
+	float m_unk18;				// +0x018
 	int m_unk1C;				// +0x01C
-	int m_unk20[2];				// +0x020
-	int m_unk28;				// +0x028
-	int m_unk2C[6];				// +0x02C
-	int m_unk44;				// +0x044
+	float m_minDistance;		// +0x020, name: string - "EngineMinDistance", from here to +0x040 read in 0x40de70
+	float m_gearMinDistance;	// +0x024, name: string - "GearShiftMinDistance"
+	float m_minRpm;				// +0x028, name: string - "MinRPM"
+	float m_maxRpm;				// +0x02C, name: string - "MaxRPM"
+	float m_throttleSmooth;		// +0x030, name: string - "ThrottleSmooth"
+	float m_rpmSmooth;			// +0x034, name: string - "RPMSmooth"
+	float m_steadyState;		// +0x038, name: string - "SteadyState" of "LoadSystem"
+	float m_throttleScale;		// +0x03C, name: string - "ThrottleScale" of "LoadSystem"
+	float m_accelerationScale;	// +0x040, name: string - "AccelerationScale" of "LoadSystem"
+	float m_unk44;				// +0x044
 	int m_unk48;				// +0x048
 	int m_unk4C;				// +0x04C
-	int m_unk50;				// +0x050
+	int m_type;					// +0x050, an EngineSoundType
 	bool m_unk54;				// +0x054, no sound is played when it is set
-	int m_unk58[36];			// +0x058
+	SoundFader m_rpmFaders[4];	// +0x058, name: string - "RPMXFader"
+	SoundFader m_loadFaders[2];	// +0x0B8, name: string - "LoadXFader"
 	SoundBank m_bank;			// +0x0E8
 	unsigned int m_unk9B4;		// +0x9B4, sample
-	int m_unk9B8[17];			// +0x9B8
+	int m_unk9B8[10];			// +0x9B8
+	float m_idleRpm;			// +0x9E0, name: string - "RPM" of "IdleSample"
+	float m_sampleRpm[6];		// +0x9E4, revs at which each sound of the bank was recorded
 	int m_unk9FC;				// +0x9FC, its channel
 	unsigned int m_gearSample;	// +0xA00
 	int m_gearChannel;			// +0xA04
@@ -48,7 +73,7 @@ public:
 	int m_unkA28;				// +0xA28
 	float m_unkA2C;				// +0xA2C, volume of the sample at +0xA14
 	float m_loopVolume;		// +0xA30
-	int m_unkA34;				// +0xA34
+	int m_charger;				// +0xA34, a ChargerType
 	float m_unkA38;				// +0xA38
 	unsigned int m_unkA3C;		// +0xA3C, sample
 	int m_unkA40;				// +0xA40, its channel
@@ -57,7 +82,7 @@ public:
 	float m_unkA4C;				// +0xA4C
 	float m_unkA50;				// +0xA50
 	int m_unkA54;				// +0xA54
-	int m_unkA58;				// +0xA58
+	float m_unkA58;				// +0xA58, name: string - "LoopGain" of the charger
 	float m_unkA5C;				// +0xA5C
 };
 

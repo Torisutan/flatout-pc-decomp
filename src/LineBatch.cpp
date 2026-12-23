@@ -11,7 +11,7 @@ Material g_lineMaterial;
 // name: inferred - start values, also expanded in 0x5060b0
 DrawCall::DrawCall()
 {
-	m_unk0 = 0;
+	m_material = 0;
 	m_unk4 = 0;
 	m_unk8 = 0x300;
 	m_format = 0;

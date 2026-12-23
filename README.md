@@ -22,15 +22,15 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json`.*
 
-Byte-identical: **12.29 %** of game code bytes `####..........................`  
-Byte-identical: **30.21 %** of game functions `#########.....................`
+Byte-identical: **13.50 %** of game code bytes `####..........................`  
+Byte-identical: **32.31 %** of game functions `##########....................`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 1,104 (30.21 %) | 132,008 (12.29 %) |
+| Byte-identical with the original | 1,181 (32.31 %) | 144,999 (13.50 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 616 | 176,307 |
-| Not yet written | 1,935 | 765,817 |
+| Written, not yet byte-identical | 714 | 252,072 |
+| Not yet written | 1,760 | 677,061 |
 | **Game code total** | **3,655** | **1,074,132** |
 
 Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
@@ -40,12 +40,12 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `include/Font.h` | 0/2 | 0.0 % |
-| `include/LuaTable.h` | 3/4 | 68.2 % |
+| `include/LuaTable.h` | 13/14 | 83.3 % |
 | `include/Phrases.h` | 1/1 | 100.0 % |
 | `include/Player.h` | 1/1 | 100.0 % |
-| `include/Window.h` | 9/12 | 63.1 % |
+| `include/Window.h` | 9/14 | 39.9 % |
 | `src/AIDriver.cpp` | 12/21 | 39.6 % |
-| `src/AILine.cpp` | 1/1 | 100.0 % |
+| `src/AILine.cpp` | 1/2 | 15.0 % |
 | `src/AIManoeuvre.cpp` | 5/20 | 8.2 % |
 | `src/ActiveNodes.cpp` | 1/6 | 5.8 % |
 | `src/BaseLibrary.cpp` | 7/7 | 100.0 % |
@@ -53,10 +53,12 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
 | `src/Camera.cpp` | 27/47 | 41.2 % |
 | `src/CameraEditor.cpp` | 12/31 | 18.7 % |
-| `src/Car.cpp` | 3/6 | 57.2 % |
+| `src/Car.cpp` | 3/7 | 38.1 % |
+| `src/CarEquipment.cpp` | 4/12 | 10.8 % |
 | `src/CarLights.cpp` | 1/1 | 100.0 % |
+| `src/CarModel.cpp` | 0/1 | 0.0 % |
 | `src/CarPerformance.cpp` | 2/6 | 7.6 % |
-| `src/CollisionSound.cpp` | 4/5 | 39.7 % |
+| `src/CollisionSound.cpp` | 4/6 | 34.9 % |
 | `src/CommandLine.cpp` | 1/3 | 0.7 % |
 | `src/ConfigRegistry.cpp` | 1/3 | 6.3 % |
 | `src/Controller.cpp` | 35/44 | 46.1 % |
@@ -65,21 +67,22 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/DynamicObject.cpp` | 10/25 | 26.7 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 3/6 | 5.5 % |
-| `src/EngineSound.cpp` | 0/7 | 0.0 % |
+| `src/EngineSound.cpp` | 0/8 | 0.0 % |
 | `src/File.cpp` | 4/8 | 53.4 % |
 | `src/Font.cpp` | 3/7 | 9.1 % |
 | `src/FontManager.cpp` | 6/7 | 86.0 % |
 | `src/ForceEffects.cpp` | 12/13 | 98.3 % |
 | `src/ForceFeedback.cpp` | 11/25 | 37.0 % |
+| `src/FullScreenImage.cpp` | 1/2 | 82.7 % |
 | `src/GUI.cpp` | 34/51 | 42.7 % |
-| `src/GameScript.cpp` | 45/58 | 63.5 % |
+| `src/GameScript.cpp` | 45/59 | 59.2 % |
 | `src/GameSpy.cpp` | 4/6 | 35.3 % |
 | `src/Gearbox.cpp` | 3/6 | 15.7 % |
 | `src/HighScores.cpp` | 0/1 | 0.0 % |
 | `src/HingedObject.cpp` | 0/5 | 0.0 % |
-| `src/IngameMenu.cpp` | 11/39 | 13.1 % |
-| `src/InputHandler.cpp` | 1/5 | 4.8 % |
-| `src/Inventory.cpp` | 9/11 | 36.4 % |
+| `src/IngameMenu.cpp` | 12/45 | 8.9 % |
+| `src/InputHandler.cpp` | 2/6 | 8.9 % |
+| `src/Inventory.cpp` | 9/14 | 18.4 % |
 | `src/Joint.cpp` | 0/2 | 0.0 % |
 | `src/JoystickController.cpp` | 25/36 | 63.5 % |
 | `src/Joysticks.cpp` | 9/13 | 64.4 % |
@@ -90,9 +93,9 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/LuaMath.cpp` | 2/2 | 100.0 % |
 | `src/LuaObject.cpp` | 3/3 | 100.0 % |
 | `src/LuaTable.cpp` | 15/21 | 56.4 % |
-| `src/Material.cpp` | 0/1 | 0.0 % |
+| `src/Material.cpp` | 0/2 | 0.0 % |
 | `src/Memory.cpp` | 11/16 | 46.7 % |
-| `src/Menu.cpp` | 20/29 | 42.0 % |
+| `src/Menu.cpp` | 23/36 | 36.0 % |
 | `src/MenuCar.cpp` | 1/6 | 4.1 % |
 | `src/MenuScene.cpp` | 20/28 | 42.4 % |
 | `src/Music.cpp` | 5/9 | 32.8 % |
@@ -102,13 +105,17 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/NetworkScript.cpp` | 17/24 | 68.4 % |
 | `src/NetworkTransport.cpp` | 8/11 | 49.1 % |
 | `src/NodeSwitch.cpp` | 1/2 | 43.5 % |
-| `src/NodeTree.cpp` | 2/2 | 100.0 % |
+| `src/NodeTree.cpp` | 2/3 | 43.5 % |
 | `src/PackedVector.cpp` | 0/1 | 0.0 % |
+| `src/PacketStatistics.cpp` | 1/2 | 57.1 % |
+| `src/ParticleSystem.cpp` | 16/30 | 19.9 % |
 | `src/Phrases.cpp` | 1/4 | 24.7 % |
-| `src/Player.cpp` | 5/7 | 66.8 % |
+| `src/Player.cpp` | 5/7 | 68.1 % |
+| `src/PlayerHud.cpp` | 3/12 | 5.0 % |
 | `src/PlayerProfile.cpp` | 61/65 | 93.1 % |
-| `src/Race.cpp` | 8/12 | 35.6 % |
+| `src/Race.cpp` | 8/14 | 17.6 % |
 | `src/RaceLocal.cpp` | 1/2 | 50.1 % |
+| `src/RaceLoop.cpp` | 2/5 | 13.7 % |
 | `src/RaceMessages.cpp` | 10/23 | 23.4 % |
 | `src/RaceViewport.cpp` | 1/2 | 10.2 % |
 | `src/Ragdoll.cpp` | 3/17 | 6.7 % |
@@ -120,7 +127,7 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/SaveFlow.cpp` | 6/12 | 15.6 % |
 | `src/SaveGame.cpp` | 6/7 | 64.5 % |
 | `src/SaveScript.cpp` | 28/29 | 65.9 % |
-| `src/Scoring.cpp` | 19/23 | 64.2 % |
+| `src/Scoring.cpp` | 21/35 | 19.0 % |
 | `src/ScriptError.cpp` | 2/2 | 100.0 % |
 | `src/ScriptHost.cpp` | 7/9 | 51.0 % |
 | `src/Segment.cpp` | 1/1 | 100.0 % |
@@ -136,20 +143,20 @@ Library code (C runtime, Lua, DirectX, FMOD, zlib) is excluded from the totals.
 | `src/Startup.cpp` | 10/12 | 43.1 % |
 | `src/StateMachine.cpp` | 9/13 | 47.4 % |
 | `src/Steering.cpp` | 5/6 | 40.7 % |
-| `src/SurfaceSounds.cpp` | 2/2 | 100.0 % |
+| `src/SurfaceSounds.cpp` | 2/3 | 23.8 % |
 | `src/SystemLink.cpp` | 12/17 | 51.4 % |
 | `src/Texture.cpp` | 8/11 | 75.5 % |
 | `src/Timer.cpp` | 2/3 | 54.2 % |
-| `src/Track.cpp` | 1/2 | 65.2 % |
-| `src/TrackCameras.cpp` | 9/15 | 29.2 % |
+| `src/Track.cpp` | 2/6 | 14.4 % |
+| `src/TrackCameras.cpp` | 20/30 | 54.2 % |
 | `src/TrackObject.cpp` | 5/17 | 21.7 % |
-| `src/TrackSection.cpp` | 1/3 | 24.2 % |
+| `src/TrackSection.cpp` | 2/5 | 27.1 % |
 | `src/VectorMath.cpp` | 5/9 | 39.0 % |
-| `src/VideoPlayer.cpp` | 7/10 | 42.8 % |
+| `src/VideoPlayer.cpp` | 18/30 | 33.6 % |
 | `src/VirtualKeyboard.cpp` | 10/16 | 77.1 % |
 | `src/VoiceManager.cpp` | 10/15 | 59.6 % |
-| `src/Window.cpp` | 155/278 | 35.5 % |
-| `src/WindowBorder.cpp` | 1/2 | 81.3 % |
+| `src/Window.cpp` | 163/296 | 34.5 % |
+| `src/WindowBorder.cpp` | 2/3 | 71.9 % |
 
 </details>
 

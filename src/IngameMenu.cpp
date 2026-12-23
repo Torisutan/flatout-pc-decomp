@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <wchar.h>
 #include "Application.h"
+#include "Car.h"
 #include "Controller.h"
 #include "FMOD.h"
 #include "FontManager.h"
@@ -26,6 +27,374 @@
 
 int g_countdownNumber;
 IngameMenu *g_ingameMenu;
+
+// FUNCTION: FLATOUT 0x00458130
+// name: inferred - constructor, loads the pictures and their places
+IngameMenu::IngameMenu(void *unk50)
+{
+	m_unk50 = unk50;
+	m_state = -10;
+	m_stateChanged = 1;
+	m_unk4C = g_game->m_unk28F0;
+	m_unk1F0 = NULL;
+	m_unk1F4 = NULL;
+	m_itemsMaterial = NULL;
+	m_unk64 = 0;
+	m_unk58 = 0;
+	m_unk54 = 0;
+	m_infoShown = 0;
+	m_resultBarMaterial = NULL;
+	m_unk130 = NULL;
+	m_stuntImageMaterial = NULL;
+	m_boxMaterial = NULL;
+	m_infoMeterMaterial = NULL;
+	g_ingameMenu = this;
+	m_items.Reserve(10);
+	m_numItems = 0;
+	int i;
+	for (i = 0; i < 4; i++)
+		m_unk0[i] = 0;
+	if (g_game->IsTakingTurns())
+	{
+		for (i = 0; i < g_game->m_unk2C; i++)
+			m_unk0[i] = g_game->m_unkEC[i]->m_unk2B0;
+	}
+	else
+	{
+		for (i = 0; i < g_race->GetNumLocalPlayers(); i++)
+			m_unk0[i] = g_race->GetLocalPlayer(i)->m_unk2B0;
+	}
+
+	g_textureDirectory[0] = '\0';
+	g_sharedTextureDirectory[0] = '\0';
+	m_startItemsMaterial.m_texture = g_textureManager->Load("data/menu/race_start_items.tga", 1, 4);
+	m_startItemsMaterial.m_unk14 = 1;
+	m_startItemsMaterial.m_flags = 0x42;
+	m_startItemsMaterial.m_unk18 = 1;
+	m_startItemsMaterial.m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
+	m_boxMaterial = new Material("stuntbox");
+	m_boxMaterial->m_texture = g_textureManager->Load("data/menu/big_box.tga", 1, 4);
+	m_boxMaterial->m_unk14 = 1;
+	m_boxMaterial->m_unk40.x = 1.0f;
+	m_boxMaterial->m_unk40.y = 1.0f;
+	m_boxMaterial->m_unk40.z = 1.0f;
+	m_boxMaterial->m_unk40.w = 1.0f;
+	m_boxMaterial->m_unk20.x = 1.0f;
+	m_boxMaterial->m_unk20.y = 1.0f;
+	m_boxMaterial->m_unk20.z = 1.0f;
+	m_boxMaterial->m_unk20.w = 1.0f;
+	m_boxMaterial->m_flags = 0x42;
+	m_boxMaterial->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
+	m_unk9C = g_palette[4];
+	m_unkA0 = g_palette[5];
+	m_unkA4 = g_palette[5];
+
+	char directory[] = "data/Menu/";
+	String path(directory);
+	path += "ingame_menuitems.tga";
+	m_itemsMaterial = new Material("ingameitems");
+	m_itemsMaterial->m_texture = g_textureManager->Load(path.c_str(), 1, 0x26);
+	m_itemsMaterial->m_unk14 = 1;
+	m_itemsMaterial->m_flags = 2;
+	m_itemsMaterial->m_flags |= 0x42;
+	m_itemsMaterial->m_unk40.x = 0.0f;
+	m_itemsMaterial->m_unk40.y = 0.0f;
+	m_itemsMaterial->m_unk40.z = 0.0f;
+	m_itemsMaterial->m_unk40.w = 0.0f;
+	m_itemsMaterial->m_unk50.x = 0.0f;
+	m_itemsMaterial->m_unk50.y = 0.0f;
+	m_itemsMaterial->m_unk50.z = 0.0f;
+	m_itemsMaterial->m_unk50.w = 0.0f;
+	m_resultBarMaterial = new Material("resultbalk");
+	m_resultBarMaterial->m_texture = g_textureManager->Load("data/global/overlay/raceresult_balk.tga", 1, 0x26);
+	m_resultBarMaterial->m_unk14 = 1;
+	m_resultBarMaterial->m_flags = 2;
+	m_resultBarMaterial->m_flags |= 0x42;
+	m_resultBarMaterial->m_unk40.x = 0.0f;
+	m_resultBarMaterial->m_unk40.y = 0.0f;
+	m_resultBarMaterial->m_unk40.z = 0.0f;
+	m_resultBarMaterial->m_unk40.w = 0.0f;
+	m_resultBarMaterial->m_unk50.x = 0.0f;
+	m_resultBarMaterial->m_unk50.y = 0.0f;
+	m_resultBarMaterial->m_unk50.z = 0.0f;
+	m_resultBarMaterial->m_unk50.w = 0.0f;
+	m_resultWindowMaterial = new Material("resultwindow");
+	m_resultWindowMaterial->m_texture = g_textureManager->Load("data/menu/timetrial_window.tga", 1, 0x26);
+	m_resultWindowMaterial->m_unk14 = 1;
+	m_resultWindowMaterial->m_flags = 2;
+	m_resultWindowMaterial->m_flags |= 0x42;
+	m_resultWindowMaterial->m_unk40.x = 0.0f;
+	m_resultWindowMaterial->m_unk40.y = 0.0f;
+	m_resultWindowMaterial->m_unk40.z = 0.0f;
+	m_resultWindowMaterial->m_unk40.w = 0.0f;
+	m_resultWindowMaterial->m_unk50.x = 0.0f;
+	m_resultWindowMaterial->m_unk50.y = 0.0f;
+	m_resultWindowMaterial->m_unk50.z = 0.0f;
+	m_resultWindowMaterial->m_unk50.w = 0.0f;
+	m_emptyMaterial = new Material("ingameempty");
+	m_emptyMaterial->m_unk14 = 1;
+	m_emptyMaterial->m_flags = 2;
+	m_emptyMaterial->m_unk40.x = 0.0f;
+	m_emptyMaterial->m_unk40.y = 0.0f;
+	m_emptyMaterial->m_unk40.z = 0.0f;
+	m_emptyMaterial->m_unk40.w = 0.0f;
+	m_emptyMaterial->m_unk50.x = 0.0f;
+	m_emptyMaterial->m_unk50.y = 0.0f;
+	m_emptyMaterial->m_unk50.z = 0.0f;
+	m_emptyMaterial->m_unk50.w = 0.0f;
+	m_emptyMaterial->m_shader = g_renderDevice->GetShader(16);
+	path = directory;
+	path += "voice_items.tga";
+
+	LuaState script("unnamed");
+	m_commonMaterial.m_texture = g_textureManager->Load("data/menu/common.tga", 1, 4);
+	m_commonMaterial.m_unk14 = 1;
+	m_commonMaterial.m_flags = 0x42;
+	m_commonMaterial.m_unk18 = 1;
+	script.RunFile("data/menu/common.bed", 0);
+	Vector2 size = script["common_size"].ToVector2();
+	LuaValue common = script["common"];
+	m_symbols[0] = common.GetVector4("ps2_nelio");
+	m_symbols[1] = common.GetVector4("ps2_risti");
+	m_symbols[2] = common.GetVector4("ps2_ympyra");
+	m_symbols[3] = common.GetVector4("ps2_kolmio");
+	m_symbols[4] = common.GetVector4("xbox_a");
+	m_symbols[5] = common.GetVector4("xbox_b");
+	m_symbols[6] = common.GetVector4("xbox_x");
+	m_symbols[7] = common.GetVector4("xbox_y");
+	m_symbols[8] = common.GetVector4("xbox_black");
+	m_symbols[9] = common.GetVector4("xbox_white");
+	m_symbols[10] = common.GetVector4("nuoliylos");
+	m_symbols[11] = common.GetVector4("nuolialas");
+	m_symbols[12] = common.GetVector4("mininuolivasen");
+	m_symbols[13] = common.GetVector4("mininuolioikea");
+	float texelWidth = 1.0f / size.x;
+	float texelHeight = 1.0f / size.y;
+	for (i = 0; i < NUM_SYMBOLS; i++)
+	{
+		m_symbolSizes[i].x = m_symbols[i].z;
+		m_symbolSizes[i].y = m_symbols[i].w;
+		m_symbols[i].x *= texelWidth;
+		m_symbols[i].y *= texelHeight;
+		m_symbols[i].z = texelWidth * m_symbols[i].z + m_symbols[i].x;
+		m_symbols[i].w = texelHeight * m_symbols[i].w + m_symbols[i].y;
+	}
+
+	script.RunFile("data/Menu/race_start_items.bed", 0);
+	size = script["race_start_items_size"].ToVector2();
+	LuaValue startItems = script["race_start_items"];
+	m_startItems[0] = startItems.GetVector4("start_three");
+	m_startItems[1] = startItems.GetVector4("start_two");
+	m_startItems[2] = startItems.GetVector4("start_one");
+	m_startItems[3] = startItems.GetVector4("go");
+	texelWidth = 1.0f / size.x;
+	texelHeight = 1.0f / size.y;
+	for (i = 0; i < 4; i++)
+	{
+		m_startItemSizes[i].x = m_startItems[i].z;
+		m_startItemSizes[i].y = m_startItems[i].w;
+		m_startItems[i].x *= texelWidth;
+		m_startItems[i].y *= texelHeight;
+		m_startItems[i].z = texelWidth * m_startItems[i].z + m_startItems[i].x;
+		m_startItems[i].w = texelHeight * m_startItems[i].w + m_startItems[i].y;
+	}
+	m_finishItems[0] = startItems.GetVector4("finish");
+	m_finishItems[1] = startItems.GetVector4("finish_blur");
+	for (i = 0; i < 2; i++)
+	{
+		m_finishItemSizes[i].x = m_finishItems[i].z;
+		m_finishItemSizes[i].y = m_finishItems[i].w;
+		m_finishItems[i].x *= texelWidth;
+		m_finishItems[i].y *= texelHeight;
+		m_finishItems[i].z = texelWidth * m_finishItems[i].z + m_finishItems[i].x;
+		m_finishItems[i].w = texelHeight * m_finishItems[i].w + m_finishItems[i].y;
+	}
+
+	script.RunFile("data/Menu/ingame_menuitems.bed", 0);
+	LuaValue itemsSize = script["ingame_menuitems_size"];
+	m_itemsSize.x = itemsSize[1].ToFloat();
+	m_itemsSize.y = itemsSize[2].ToFloat();
+	LuaValue items = script["ingame_menuitems"];
+	LuaValue window = items["ingame_window"];
+	m_windowArea.x = window[1].ToFloat();
+	m_windowArea.y = window[2].ToFloat();
+	m_windowArea.z = window[3].ToFloat();
+	m_windowArea.w = window[4].ToFloat();
+	m_soundFrameArea = items.GetVector4("sound_frame");
+	m_soundBarArea = items.GetVector4("sound_bar");
+	if (!g_windowBorder && !g_numWindowBorderUsers)
+		g_windowBorder = new WindowBorder;
+	g_numWindowBorderUsers++;
+
+	{
+		LuaValue item = items["rewind_off"];
+		m_buttonSize.x = item[3].ToFloat();
+		m_buttonSize.y = item[4].ToFloat();
+		m_rewindOff.x = item[1].ToFloat();
+		m_rewindOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["rewind_on"];
+		m_rewindOn.x = item[1].ToFloat();
+		m_rewindOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["stop_off"];
+		m_stopOff.x = item[1].ToFloat();
+		m_stopOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["stop_on"];
+		m_stopOn.x = item[1].ToFloat();
+		m_stopOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["play_off"];
+		m_playOff.x = item[1].ToFloat();
+		m_playOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["play_on"];
+		m_playOn.x = item[1].ToFloat();
+		m_playOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["ffwd_off"];
+		m_fastForwardOff.x = item[1].ToFloat();
+		m_fastForwardOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["ffwd_on"];
+		m_fastForwardOn.x = item[1].ToFloat();
+		m_fastForwardOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["slowmo_off"];
+		m_slowMotionOff.x = item[1].ToFloat();
+		m_slowMotionOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["slowmo_on"];
+		m_slowMotionOn.x = item[1].ToFloat();
+		m_slowMotionOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["pause_off"];
+		m_pauseOff.x = item[1].ToFloat();
+		m_pauseOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["pause_on"];
+		m_pauseOn.x = item[1].ToFloat();
+		m_pauseOn.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["eject_off"];
+		m_ejectOff.x = item[1].ToFloat();
+		m_ejectOff.y = item[2].ToFloat();
+	}
+	{
+		LuaValue item = items["eject_on"];
+		m_ejectOn.x = item[1].ToFloat();
+		m_ejectOn.y = item[2].ToFloat();
+	}
+	LuaValue bar = items["balk"];
+	m_barArea.x = bar[1].ToFloat();
+	m_barArea.y = bar[2].ToFloat();
+	m_barArea.z = bar[3].ToFloat();
+	m_barArea.w = bar[4].ToFloat();
+
+	m_infoMeterArea.x = 449.0f;
+	m_infoMeterArea.y = 281.0f;
+	m_infoMeterArea.z = 128.0f;
+	m_infoMeterArea.w = 128.0f;
+	m_infoMeterTextPosition.x = 435.0f;
+	m_infoMeterTextPosition.y = 244.0f;
+	m_infoTitlePosition.x = 56.0f;
+	m_infoTitlePosition.y = 44.0f;
+	m_scoreTitlePosition.x = 56.0f;
+	m_scoreTitlePosition.y = 244.0f;
+	m_infoTextPosition.x = 56.0f;
+	m_infoTextPosition.y = 79.0f;
+	m_unkE0.x = 56.0f;
+	m_unkE0.y = 166.0f;
+	if (g_game->m_eventType == EVENTTYPE_STUNT || g_game->m_eventType == EVENTTYPE_DERBY)
+	{
+		m_infoMeterMaterial = new Material("infometer");
+		m_infoMeterMaterial->m_texture = g_textureManager->Load("data/menu/nitro_indicator.tga", 1, 4);
+		m_infoMeterMaterial->m_unk14 = 1;
+		m_infoMeterMaterial->m_unk40.x = 1.0f;
+		m_infoMeterMaterial->m_unk40.y = 1.0f;
+		m_infoMeterMaterial->m_unk40.z = 1.0f;
+		m_infoMeterMaterial->m_unk40.w = 1.0f;
+		m_infoMeterMaterial->m_unk20.x = 1.0f;
+		m_infoMeterMaterial->m_unk20.y = 1.0f;
+		m_infoMeterMaterial->m_unk20.z = 1.0f;
+		m_infoMeterMaterial->m_unk20.w = 1.0f;
+		m_infoMeterMaterial->m_flags = 0x42;
+		m_infoMeterMaterial->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
+	}
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
+	{
+		m_stuntImageMaterial = new Material;
+		m_stuntImageMaterial->m_name = "StuntImage";
+		switch (g_game->m_subEventType)
+		{
+		case SUBEVENTTYPE_STUNT_LONGJUMP:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/longjump.tga", 1, 0x26);
+			m_stuntImageArea.x = 228.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 128.0f;
+			m_stuntImageArea.w = 128.0f;
+			break;
+		case SUBEVENTTYPE_STUNT_HIGHJUMP:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/highjump.tga", 1, 0x26);
+			m_stuntImageArea.x = 228.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 128.0f;
+			m_stuntImageArea.w = 128.0f;
+			break;
+		case SUBEVENTTYPE_STUNT_DARTS:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/darts.tga", 1, 0x26);
+			m_stuntImageArea.x = 228.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 128.0f;
+			m_stuntImageArea.w = 128.0f;
+			break;
+		case SUBEVENTTYPE_STUNT_CLOWN:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/clown.tga", 1, 0x26);
+			m_stuntImageArea.x = 56.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 256.0f;
+			m_stuntImageArea.w = 128.0f;
+			break;
+		case SUBEVENTTYPE_STUNT_BOWLING:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bowling.tga", 1, 0x26);
+			m_stuntImageArea.x = 228.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 128.0f;
+			m_stuntImageArea.w = 128.0f;
+			break;
+		case SUBEVENTTYPE_STUNT_CURLING:
+			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bullseye.tga", 1, 0x26);
+			m_stuntImageArea.x = 228.0f;
+			m_stuntImageArea.y = 281.0f;
+			m_stuntImageArea.z = 128.0f;
+			m_stuntImageArea.w = 64.0f;
+			break;
+		}
+		m_stuntImageMaterial->m_unk40.x = 0.0f;
+		m_stuntImageMaterial->m_unk40.y = 0.0f;
+		m_stuntImageMaterial->m_unk40.z = 0.0f;
+		m_stuntImageMaterial->m_unk40.w = 0.0f;
+		m_stuntImageMaterial->m_unk50.x = 0.0f;
+		m_stuntImageMaterial->m_unk50.y = 0.0f;
+		m_stuntImageMaterial->m_unk50.z = 0.0f;
+		m_stuntImageMaterial->m_unk50.w = 0.0f;
+		m_stuntImageMaterial->m_unk14 = 1;
+		m_stuntImageMaterial->m_flags |= 0x4E;
+	}
+}
 
 // FUNCTION: FLATOUT 0x00459970
 // name: inferred - destructor, frees what 0x458130 loads
@@ -703,6 +1072,38 @@ int IngameMenu::UpdateCountdown()
 	return INGAMEMENU_COUNTDOWN;
 }
 
+// FUNCTION: FLATOUT 0x0045b2d0
+// name: inferred - "finish" in the middle of a part of the screen, for a second a second picture falls down on it
+void IngameMenu::DrawFinish(float x, float y, float width, float height, int time)
+{
+	RenderDevice *device = g_renderDevice;
+	Quad quad;
+	device->SetMaterial(&m_startItemsMaterial);
+	int item = 0;
+	quad.m_color.m_value = 0xFFFFFFFF;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	float centerX = width * 0.5f + x;
+	float centerY = height * 0.5f + y;
+	if (time < 1000)
+	{
+		item = 1;
+		quad.m_color.m_value = ((time * 255 / 1000) << 24) | 0xFFFFFF;
+		centerY = (height - scaleY * m_finishItemSizes[0].y) * (1.0f - powf(time * 0.001f, 2.0f)) + centerY;
+	}
+	quad.m_sourceLeft = m_finishItems[item].x;
+	quad.m_sourceTop = m_finishItems[item].y;
+	quad.m_sourceRight = m_finishItems[item].z;
+	quad.m_sourceBottom = m_finishItems[item].w;
+	float halfWidth = scaleX * m_finishItemSizes[item].x * 0.5f;
+	float halfHeight = scaleY * m_finishItemSizes[item].y * 0.5f;
+	quad.m_left = centerX - halfWidth;
+	quad.m_top = centerY - halfHeight;
+	quad.m_right = centerX + halfWidth;
+	quad.m_bottom = centerY + halfHeight;
+	device->DrawQuad(quad);
+}
+
 // FUNCTION: FLATOUT 0x0045b430
 // name: inferred - winner or loser of a derby, the results follow after five seconds or a button
 int IngameMenu::UpdateFinish()
@@ -756,6 +1157,431 @@ int IngameMenu::FinishRace()
 {
 	g_scoringManager->m_scoring->Unk1C();
 	return INGAMEMENU_SAVE;
+}
+
+// FUNCTION: FLATOUT 0x0045b670
+// name: inferred - table with the drivers and their times
+int IngameMenu::UpdateResults()
+{
+	int state = INGAMEMENU_RESULTS;
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
+		return UpdateStuntResults();
+	if (m_stateChanged)
+	{
+		m_stateTime = g_race->m_unk1E24C;
+		m_stateChanged = 0;
+		g_scoringManager->m_scoring->m_unk18 = 1;
+	}
+	if (g_game->m_eventType == EVENTTYPE_RACE && g_game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL)
+		return UpdateTimeTrialResults();
+
+	RenderDevice *device = g_renderDevice;
+	device->Unk40();
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	Quad quad;
+	quad.m_color.m_value = 0x7F000000;
+	quad.m_sourceLeft = 0.0f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 1.0f;
+	quad.m_sourceBottom = 1.0f;
+	quad.m_left = 0.0f;
+	quad.m_top = 0.0f;
+	quad.m_right = (float)device->m_width;
+	quad.m_bottom = (float)device->m_height;
+	device->SetMaterial(m_emptyMaterial);
+	device->DrawQuad(quad);
+
+	Font *font = g_fontManager->GetFont("Ingame24");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	g_scoringManager->m_scoring->Sort();
+	DriverResult **results = g_scoringManager->m_scoring->GetResults();
+	float top = scaleY * 36.0f;
+	float y = scaleY * 100.0f + top;
+	float x;
+	for (int i = 0; i < g_scoringManager->m_scoring->m_numResults; i++)
+	{
+		DriverResult *result = results[i];
+		if (!result->IsFinished() && !result->IsOut())
+			continue;
+
+		float height = scaleY * 32.0f;
+		quad.m_left = 0.0f;
+		quad.m_top = y - scaleY * 5.0f;
+		quad.m_right = scaleX * 640.0f;
+		quad.m_bottom = height + quad.m_top;
+		quad.m_sourceLeft = 0.1f;
+		quad.m_sourceTop = 0.0f;
+		quad.m_sourceRight = 0.45f;
+		quad.m_sourceBottom = 1.0f;
+		quad.m_color.m_value = 0xFFFFFFFF;
+		device->SetMaterial(m_resultBarMaterial);
+		device->DrawQuad(quad);
+
+		unsigned int color = g_race->GetPlayer(result->m_index)->m_unk328 == 1 ? g_palette[4] : g_palette[5];
+		font = g_fontManager->GetFont("Ingame18");
+		x = scaleX * 48.0f;
+		unsigned int oldColor = font->m_color.m_value;
+		font->m_scaleX = scaleX;
+		font->m_scaleY = scaleY;
+		font->m_color.m_value = color;
+		font->DrawFormatted(scaleX * 11.0f + x, y - scaleY * 7.0f, L"%d.", result->m_position);
+		font->m_color.m_value = oldColor;
+
+		font = g_fontManager->GetFont("Ingame12");
+		oldColor = font->m_color.m_value;
+		font->m_scaleX = scaleX;
+		font->m_scaleY = scaleY;
+		font->m_color.m_value = color;
+		font->DrawFormatted(scaleX * 45.0f + x, y, g_race->GetPlayer(result->m_index)->m_name.c_str());
+		font->DrawFormatted(scaleX * 276.0f + x, y, L"%S", g_race->GetPlayer(result->m_index)->m_car->m_name.c_str());
+		if (g_game->m_eventType == EVENTTYPE_RACE && g_game->m_subEventType == SUBEVENTTYPE_RACE_NORMAL && result->IsOut())
+			font->DrawFormatted(scaleX * 396.0f + x, y, GetPhrase(0x311));
+		else if ((g_game->m_gameMode != GAMEMODE_HOST && g_game->m_gameMode != GAMEMODE_JOIN)
+			|| (g_game->m_eventType == EVENTTYPE_DERBY && result->IsOut()) || g_game->m_eventType == EVENTTYPE_RACE)
+		{
+			int time = result->GetEndTime() / 10;
+			font->DrawFormatted(scaleX * 396.0f + x, y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+		}
+		font->m_color.m_value = oldColor;
+		y += height;
+	}
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_ingameFont14;
+	font->SetAlignment(0);
+	oldScaleX = font->m_scaleX;
+	oldScaleY = font->m_scaleY;
+	font->m_scaleX = 2.0f * g_screenScaleX;
+	font->m_scaleY = 2.0f * g_screenScaleY;
+	font->m_color.m_value = g_palette[11];
+	y = scaleY * 11.0f + top;
+	quad.m_left = 0.0f;
+	quad.m_top = y;
+	quad.m_right = scaleX * 640.0f;
+	quad.m_bottom = scaleY * 32.0f + quad.m_top;
+	quad.m_sourceLeft = 0.55f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 0.9f;
+	quad.m_sourceBottom = 1.0f;
+	quad.m_color.m_value = 0xFFFFFFFF;
+	device->SetMaterial(m_resultBarMaterial);
+	device->DrawQuad(quad);
+	x = scaleX * 48.0f;
+	font->DrawFormatted(scaleX * 41.0f + x, y, GetPhrase(0x312));
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame10");
+	oldScaleX = font->m_scaleX;
+	oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[11];
+	y = scaleY * 72.0f + top;
+	font->DrawFormatted(scaleX * 45.0f + x, y, GetPhrase(0x313));
+	font->DrawFormatted(scaleX * 276.0f + x, y, GetPhrase(0x314));
+	font->DrawFormatted(scaleX * 396.0f + x, y, g_game->m_eventType == EVENTTYPE_DERBY ? GetPhrase(0x315) : GetPhrase(0x316));
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	{
+		Session *session = g_session;
+		const wchar_t *text = L"";
+		if (!g_scoringManager->IsEveryoneFinished())
+			text = GetPhrase(0x338);
+		else if (session->m_raceStarted)
+		{
+			if (session->Unk451ab0())
+				text = session->GetSessionInfo().m_ratedGame ? GetPhrase(0x33D) : GetPhrase(0x338);
+			else
+				session->Unk8(0);
+		}
+		else
+		{
+			text = GetPhrase(0x336);
+			if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
+			{
+				session->DeleteLeftPlayers();
+				state = INGAMEMENU_QUIT;
+			}
+		}
+		font = g_fontManager->GetFont("Ingame12");
+		x = g_displayAdapter->m_width * 0.5f;
+		x -= GetSymbolTextWidth(font, text, -1, L"") * 0.5f;
+		DrawSymbolText(x, scaleY * 389.0f, font, text, -1, L"");
+		font = g_fontManager->GetFont("Ingame24");
+	}
+	else
+	{
+		font = g_fontManager->GetFont("Ingame10");
+		font->m_scaleX = scaleX;
+		font->m_scaleY = scaleY;
+		font->m_color.m_value = g_palette[5];
+		DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
+		if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
+			state = INGAMEMENU_START_REPLAY;
+	}
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	device->Unk44();
+	return state;
+}
+
+// FUNCTION: FLATOUT 0x0045c060
+// name: inferred - time of every lap and the best one
+int IngameMenu::UpdateTimeTrialResults()
+{
+	RenderDevice *device = g_renderDevice;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	Quad quad;
+	quad.m_color.m_value = 0x7F000000;
+	quad.m_sourceLeft = 0.0f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 1.0f;
+	quad.m_sourceBottom = 1.0f;
+	quad.m_left = 0.0f;
+	quad.m_top = 0.0f;
+	quad.m_right = (float)device->m_width;
+	quad.m_bottom = (float)device->m_height;
+	device->SetMaterial(m_emptyMaterial);
+	device->DrawQuad(quad);
+
+	Font *font = g_ingameFont14;
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->SetAlignment(0);
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->m_scaleX = 2.0f * g_screenScaleX;
+	font->m_scaleY = 2.0f * g_screenScaleY;
+	font->DrawFormatted(scaleX * 48.0f + scaleX * 50.0f, scaleY * 36.0f + scaleY * 17.0f, GetPhrase(0x317));
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame10");
+	unsigned int oldColor = font->m_color.m_value;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[11];
+	device->SetMaterial(m_resultBarMaterial);
+	float right = scaleX * 283.0f;
+	float height = scaleY * 32.0f;
+	quad.m_color.m_value = 0xFFFFFFFF;
+	quad.m_sourceLeft = 0.1f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 0.45f;
+	quad.m_sourceBottom = 1.0f;
+	quad.m_left = 0.0f;
+	quad.m_top = scaleY * 151.0f;
+	quad.m_right = right;
+	quad.m_bottom = height + quad.m_top;
+	device->DrawQuad(quad);
+	quad.m_top = scaleY * 209.0f;
+	quad.m_bottom = height + quad.m_top;
+	device->DrawQuad(quad);
+	quad.m_sourceLeft = 0.0f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 1.0f;
+	quad.m_sourceBottom = 1.0f;
+	quad.m_left = right;
+	quad.m_top = scaleY * 146.0f;
+	quad.m_right = scaleX * 256.0f + quad.m_left;
+	quad.m_bottom = scaleY * 256.0f + quad.m_top;
+	device->SetMaterial(m_resultWindowMaterial);
+	device->DrawQuad(quad);
+
+	font->SetAlignment(0);
+	float titleX = scaleX * 72.0f;
+	font->Draw(titleX, scaleY * 158.0f, 0, 0, GetPhrase(0x316));
+	float bestY = scaleY * 216.0f;
+	font->Draw(titleX, bestY, 0, 0, GetPhrase(0x318));
+	font->Draw(scaleX * 337.0f, scaleY * 161.0f, 0, 0, GetPhrase(0x319));
+	font->m_color.m_value = oldColor;
+
+	font = g_fontManager->GetFont("Ingame12");
+	oldColor = font->m_color.m_value;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	LocalDriverResult *result = (LocalDriverResult *)g_scoringManager->m_scoring->GetResult(g_race->GetLocalPlayer(0)->m_index);
+	int time = result->GetEndTime() / 10;
+	float timeX = scaleX * 191.0f;
+	font->DrawFormatted(timeX, scaleY * 159.0f, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+
+	int numLaps = g_scoringManager->m_scoring->m_numRounds;
+	float y = scaleY * 192.0f;
+	int best = 0x7FFFFFFF;
+	int previous = 0;
+	for (int i = 0; i < numLaps; i++)
+	{
+		int lapEnd = result->m_lapTimes[i] / 10;
+		int lap = lapEnd - previous;
+		if (lap < best)
+			best = lap;
+		font->m_color.m_value = g_palette[11];
+		wchar_t text[16];
+		swprintf(text, L"%d. ", i + 1);
+		float width = font->GetTextWidth(text);
+		font->Draw(scaleX * 338.0f, y, 0, 0, text);
+		font->m_color.m_value = 0xFFFFFFFF;
+		font->DrawFormatted(scaleX * 363.0f + width, y, L"%02d'%02d''%02d", lap / 6000, lap / 100 % 60, lap % 100);
+		y += font->m_lineHeight * font->m_scaleY;
+		previous = lapEnd;
+	}
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->DrawFormatted(timeX, bestY, L"%02d'%02d''%02d", best / 6000, best / 100 % 60, best % 100);
+
+	font = g_fontManager->GetFont("Ingame10");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[5];
+	DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
+	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
+	{
+		font->m_color.m_value = oldColor;
+		return INGAMEMENU_START_REPLAY;
+	}
+	font->m_color.m_value = oldColor;
+	return INGAMEMENU_RESULTS;
+}
+
+// FUNCTION: FLATOUT 0x0045c710
+// name: inferred - players of a stunt event in the order of their points, the winner follows
+int IngameMenu::UpdateStuntResults()
+{
+	int state = INGAMEMENU_RESULTS;
+	if (m_stateChanged)
+	{
+		g_scoringManager->m_scoring->m_unk18 = 1;
+		m_unk54 = 0;
+		m_stateChanged = 0;
+	}
+	if (m_unk54)
+		return UpdateStuntWinner();
+
+	RenderDevice *device = g_renderDevice;
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame12");
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	DrawWindow();
+	font->m_color.m_value = g_palette[10];
+	DrawTitle(GetPhrase(0x31A));
+	float y = scaleY * 231.0f;
+	LocalDriverResult **results = (LocalDriverResult **)g_scoringManager->m_scoring->GetResults();
+	for (int i = 0; i < g_scoringManager->m_scoring->m_numResults; i++)
+	{
+		LocalDriverResult *result = results[i];
+		font->SetAlignment(0);
+		font->m_color.m_value = g_palette[2];
+		font->DrawFormatted(scaleX * 198.0f, y, L"%d. %s", i + 1, g_game->m_stuntModePlayerNames[result->m_index]);
+		font->SetAlignment(0);
+		font->m_color.m_value = g_palette[3];
+		switch (g_game->m_subEventType)
+		{
+		case SUBEVENTTYPE_STUNT_LONGJUMP:
+		case SUBEVENTTYPE_STUNT_HIGHJUMP:
+			{
+				int length = result->GetUnk38Sum();
+				font->DrawFormatted(scaleX * 343.0f, y, L"%d.%d%d %s", length / 100, length / 10 % 10, length % 10, GetPhrase(PHRASE_METERS));
+			}
+			break;
+		case SUBEVENTTYPE_STUNT_DARTS:
+		case SUBEVENTTYPE_STUNT_CURLING:
+		case SUBEVENTTYPE_STUNT_BOWLING:
+			font->DrawFormatted(scaleX * 343.0f, y, L"%d %s", result->GetUnk4CSum(), GetPhrase(PHRASE_POINTS));
+			break;
+		case SUBEVENTTYPE_STUNT_CLOWN:
+			font->DrawFormatted(scaleX * 343.0f, y, L"$%d", result->GetUnk4CSum());
+			break;
+		}
+		y += scaleY * 30.0f;
+	}
+	device->Unk44();
+	font->SetAlignment(0);
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame10");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[5];
+	DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
+	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
+	{
+		if (g_scoringManager->m_scoring->IsHighScore() && !m_unk54)
+			m_unk54 = 1;
+		else
+			state = INGAMEMENU_AFTER_SAVE;
+	}
+	return state;
+}
+
+// FUNCTION: FLATOUT 0x0045cad0
+// name: inferred - score and name of the best player of a stunt event
+int IngameMenu::UpdateStuntWinner()
+{
+	RenderDevice *device = g_renderDevice;
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame12");
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	DrawWindow();
+	font->m_color.m_value = g_palette[10];
+	LocalDriverResult *result = (LocalDriverResult *)g_scoringManager->m_scoring->GetResults()[0];
+	wchar_t text[128];
+	switch (g_game->m_subEventType)
+	{
+	case SUBEVENTTYPE_STUNT_LONGJUMP:
+	case SUBEVENTTYPE_STUNT_HIGHJUMP:
+		{
+			int length = result->GetUnk38Sum();
+			swprintf(text, L"%d.%d%d %s", length / 100, length / 10 % 10, length % 10, GetPhrase(PHRASE_METERS));
+		}
+		break;
+	case SUBEVENTTYPE_STUNT_DARTS:
+	case SUBEVENTTYPE_STUNT_CURLING:
+	case SUBEVENTTYPE_STUNT_BOWLING:
+		swprintf(text, L"%d %s", result->GetUnk4CSum(), GetPhrase(PHRASE_POINTS));
+		break;
+	case SUBEVENTTYPE_STUNT_CLOWN:
+		swprintf(text, L"$%d", result->GetUnk4CSum());
+		break;
+	}
+	float halfWidth = font->GetTextWidth(text) * 0.5f;
+	float center = scaleX * 309.0f;
+	font->Draw(center - halfWidth, scaleY * 234.0f, 0, 0, text);
+	DrawTitle(GetPhrase(0x31B));
+	const wchar_t *name = g_game->m_stuntModePlayerNames[result->m_index];
+	halfWidth = font->GetTextWidth(name) * 0.5f;
+	font->Draw(center - halfWidth, scaleY * 267.0f, 0, 0, name);
+	device->Unk44();
+	font->SetAlignment(0);
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame10");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[5];
+	DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
+	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
+		return g_game->m_careerMode ? INGAMEMENU_AFTER_SAVE : INGAMEMENU_SAVE;
+	return INGAMEMENU_RESULTS;
 }
 
 // FUNCTION: FLATOUT 0x0045ce10
@@ -1402,13 +2228,13 @@ void IngameMenu::DrawScoreTable()
 			wchar_t money[128];
 			swprintf(score, L"");
 			swprintf(money, L"");
-			int value = g_game->m_unk5C0[i];
+			int value = g_game->m_eventInfo.m_unk464[i];
 			if (value > 0)
 			{
 				if (g_game->m_eventType == EVENTTYPE_DERBY)
 				{
 					swprintf(score, L"%d. %02d'%02d''%02d", i + 1, value / 60, value % 60, 0);
-					swprintf(money, L"$%d", g_game->m_unk5DC[i]);
+					swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
 				}
 				else
 				{
@@ -1417,17 +2243,17 @@ void IngameMenu::DrawScoreTable()
 					case SUBEVENTTYPE_STUNT_LONGJUMP:
 					case SUBEVENTTYPE_STUNT_HIGHJUMP:
 						swprintf(score, L"%d %s", value, GetPhrase(PHRASE_METERS));
-						swprintf(money, L"$%d", g_game->m_unk5DC[i]);
+						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
 						break;
 					case SUBEVENTTYPE_STUNT_DARTS:
 					case SUBEVENTTYPE_STUNT_CURLING:
 					case SUBEVENTTYPE_STUNT_BOWLING:
 						swprintf(score, L"%d %s", value, GetPhrase(PHRASE_POINTS));
-						swprintf(money, L"$%d", g_game->m_unk5DC[i]);
+						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
 						break;
 					case SUBEVENTTYPE_STUNT_CLOWN:
 						swprintf(score, L"");
-						swprintf(money, L"$%d", g_game->m_unk5DC[i]);
+						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
 						break;
 					}
 				}

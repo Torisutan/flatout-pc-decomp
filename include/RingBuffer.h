@@ -1,0 +1,129 @@
+// Queue with a fixed number of places, and averages over the last values that went through one.
+// File name: inferred (0x48b590, 0x48b670, 0x48b750 and 0x48b830 set up the same queue with 40, 5, 10 and 20 places).
+#ifndef RINGBUFFER_H
+#define RINGBUFFER_H
+
+#include "FixedArray.h"
+
+// name: inferred - the array and a position in it
+template <class T, int N> class RingBufferIterator
+{
+public:
+	RingBufferIterator() {}
+	RingBufferIterator(FixedArray<T, N + 1> *elements, T *position) : m_elements(elements), m_position(position) {}
+	T &operator*() const { return *m_position; }
+	bool operator==(const RingBufferIterator &other) const { return m_position == other.m_position; }
+	bool operator!=(const RingBufferIterator &other) const { return m_position != other.m_position; }
+	RingBufferIterator &operator++()
+	{
+		m_position++;
+		if (m_position == m_elements->m_end)
+			m_position = m_elements->m_begin;
+		return *this;
+	}
+	RingBufferIterator &operator--()
+	{
+		if (m_position == m_elements->m_begin)
+			m_position = m_elements->m_end;
+		m_position--;
+		return *this;
+	}
+
+	FixedArray<T, N + 1> *m_elements;	// +0x00
+	T *m_position;						// +0x04
+};
+
+// name: inferred - array that is used in a circle, elements are added at the end and taken from the start. One place always stays free
+template <class T, int N> class RingBuffer
+{
+public:
+	RingBuffer()
+	{
+		m_count = 0;
+		m_elements.m_end = m_elements.m_begin + N + 1;
+		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
+		m_last = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
+	}
+	void Clear()
+	{
+		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
+		m_last = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
+		m_count = 0;
+	}
+	unsigned int GetCount() const { return m_count; }
+	T &GetFirst() const { return *m_first; }
+	// name: inferred - the oldest value makes room for a new one when all places are taken, 0x48b5f0
+	void Add(const T &value)
+	{
+		*m_last = value;
+		++m_last;
+		if (m_count == N)
+			++m_first;
+		else
+			m_count++;
+	}
+	bool IsEmpty() const { return m_first == m_last; }
+	void Push(const T &element)
+	{
+		*m_last = element;
+		++m_last;
+		m_count++;
+	}
+	// name: inferred - keeps the element that was written behind the last one
+	void Grow()
+	{
+		++m_last;
+		m_count++;
+	}
+	void Pop()
+	{
+		if (m_first != m_last)
+		{
+			++m_first;
+			m_count--;
+		}
+	}
+
+	int m_count;						// +0x00
+	FixedArray<T, N + 1> m_elements;	// +0x04
+	RingBufferIterator<T, N> m_first;					// behind the elements
+	RingBufferIterator<T, N> m_last;					// behind m_first
+};
+
+// name: inferred - average of the last N values
+// INSTANCE: FLATOUT 0x0048b590 ??0?$RunningAverage@$0CI@@@QAE@XZ
+// INSTANCE: FLATOUT 0x0048b5f0 ?Add@?$RunningAverage@$0CI@@@QAEXG@Z
+// INSTANCE: FLATOUT 0x0048b670 ??0?$RunningAverage@$04@@QAE@XZ
+// INSTANCE: FLATOUT 0x0048b6d0 ?Add@?$RunningAverage@$04@@QAEXG@Z
+// INSTANCE: FLATOUT 0x0048b750 ??0?$RunningAverage@$09@@QAE@XZ
+// INSTANCE: FLATOUT 0x0048b7b0 ?Add@?$RunningAverage@$09@@QAEXG@Z
+// INSTANCE: FLATOUT 0x0048b830 ??0?$RunningAverage@$0BE@@@QAE@XZ
+// INSTANCE: FLATOUT 0x0048b890 ?Add@?$RunningAverage@$0BE@@@QAEXG@Z
+template <int N> class RunningAverage
+{
+public:
+	RunningAverage() { Clear(); }
+
+	void Clear()
+	{
+		m_values.Clear();
+		m_average = m_sum = 0;
+	}
+	void Add(unsigned short value)
+	{
+		m_sum += value;
+		if (m_values.GetCount() == m_size)
+		{
+			m_sum -= m_values.GetFirst();
+			m_average = m_sum / N;
+		}
+		m_values.Add(value);
+	}
+
+	RingBuffer<unsigned short, N> m_values;	// +0x00
+	unsigned int m_average;
+	unsigned int m_sum;
+	unsigned int m_size;	// not set by the constructor
+};
+
+#endif

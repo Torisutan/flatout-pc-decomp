@@ -27,6 +27,7 @@ public:
 	// INSTANCE: FLATOUT 0x00464ea0 ?RegisterObject@?$ScriptObject@VGUI@@@@QAEXPAUlua_State@@PBD@Z
 	// INSTANCE: FLATOUT 0x004e1e90 ?RegisterObject@?$ScriptObject@VMenu@@@@QAEXPAUlua_State@@PBD@Z
 	// INSTANCE: FLATOUT 0x004d6ee0 ?RegisterObject@?$ScriptObject@VScriptHost@@@@QAEXPAUlua_State@@PBD@Z
+	// INSTANCE: FLATOUT 0x004df2c0 ?RegisterObject@?$ScriptObject@VWindowManager@@@@QAEXPAUlua_State@@PBD@Z
 	// INSTANCE: FLATOUT 0x00467a00 ?RegisterObject@?$ScriptObject@VMenuScene@@@@QAEXPAUlua_State@@PBD@Z
 	void RegisterObject(lua_State *L, const char *name)
 	{
@@ -48,7 +49,7 @@ public:
 		lua_settable(L, metatable);
 		lua_settop(L, -3);
 		lua_pushstring(L, name);
-		*(T **)lua_newuserdata(L, sizeof(T *)) = static_cast<T *>(this);
+		*(ScriptObject **)lua_newuserdata(L, sizeof(ScriptObject *)) = this;
 		luaL_getmetatable(L, name);
 		lua_setmetatable(L, -2);
 		lua_settable(L, LUA_GLOBALSINDEX);

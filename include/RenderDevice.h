@@ -107,7 +107,7 @@ public:
 	virtual void SetUnk6C4B40(const Vector4 &value) = 0;
 	virtual void ResetWorldMatrix() = 0;
 	virtual void SetWorldMatrix(const Matrix &matrix) = 0;
-	virtual void Unk9C() = 0;
+	virtual void SetCameraMatrix(const Matrix &camera) = 0;
 	virtual void UnkA0() = 0;
 	virtual const Vector4 *GetUnk6C508C() = 0;
 	virtual const Matrix *GetWorldMatrix() = 0;
@@ -129,17 +129,18 @@ public:
 	virtual int GetUnk2C8(int index) = 0;
 	virtual int GetUnk2CC(int index) = 0;
 	virtual Texture *LoadTexture(const char *name, int flags) = 0;
-	virtual void ReloadTexture(Texture *texture, const char *name, int flags) = 0;
+	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags) = 0;
 	virtual void UnkF8() = 0;
 	virtual void UnkFC() = 0;
 	virtual void Unk100() = 0;
 	virtual void Unk104() = 0;
-	virtual void Unk108() = 0;
+	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool,
+		int flags) = 0;	// "DX9 custom" is the name of the new texture
 	virtual void Unk10C() = 0;
 	virtual void Unk110() = 0;
 	virtual void Unk114() = 0;
-	virtual void Unk118() = 0;
-	virtual void Unk11C() = 0;
+	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags) = 0;	// to what the device can do
+	virtual int FindTextureFormat(int format, int type, int a, int flags) = 0;	// the next best one the device has
 	virtual void Unk120(int a, int b) {}	// 0x00448f60
 };
 
@@ -189,7 +190,7 @@ public:
 	virtual void SetUnk6C4B40(const Vector4 &value);
 	virtual void ResetWorldMatrix();
 	virtual void SetWorldMatrix(const Matrix &matrix);
-	virtual void Unk9C();	// 0x00507820
+	virtual void SetCameraMatrix(const Matrix &camera);	// 0x00507820
 	virtual void UnkA0();	// 0x00507a00
 	virtual const Vector4 *GetUnk6C508C();
 	virtual const Matrix *GetWorldMatrix();
@@ -211,17 +212,17 @@ public:
 	virtual int GetUnk2C8(int index);
 	virtual int GetUnk2CC(int index);
 	virtual Texture *LoadTexture(const char *name, int flags);	// 0x0050af60
-	virtual void ReloadTexture(Texture *texture, const char *name, int flags);	// 0x0050b060
+	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags);	// 0x0050b060
 	virtual void UnkF8();	// 0x0050b410
 	virtual void UnkFC();	// 0x0050b660
 	virtual void Unk100();	// 0x0050b8b0
 	virtual void Unk104();	// 0x0050ba20
-	virtual void Unk108();	// 0x0050ba50
+	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool, int flags);	// 0x0050ba50
 	virtual void Unk10C();	// 0x0050bc60
 	virtual void Unk110();	// 0x0050bdf0
 	virtual void Unk114();	// 0x0050be20
-	virtual void Unk118();	// 0x0050c460
-	virtual void Unk11C();	// 0x0050be50
+	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags);	// 0x0050c460
+	virtual int FindTextureFormat(int format, int type, int a, int flags);	// 0x0050be50
 
 	HWND Open(HWND parent, HINSTANCE instance, const char *title, HICON icon, HCURSOR cursor, DisplayMode *mode, int refreshRate,
 		int multisample, int flags);	// 0x00504de0

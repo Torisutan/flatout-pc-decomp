@@ -18,7 +18,7 @@ public:
 		m_unkE5 = false;
 		m_timeLimit = 0;
 	}
-	virtual void Update(Player *player, RaceWorld *world, int time);	// 0x00492280
+	virtual void Update(Player *player, RaceTrack *track, int time);	// 0x00492280
 	virtual void Reset();				// 0x00492400
 	virtual bool IsFinished();			// 0x00492490
 	virtual bool IsOut();				// 0x004924a0
@@ -49,7 +49,7 @@ class NetworkDerbyResult : public DriverResult
 {
 public:
 	NetworkDerbyResult(int index) : DriverResult(index) { m_gone = false; }
-	virtual void Update(Player *player, RaceWorld *world, int time);	// 0x00493310
+	virtual void Update(Player *player, RaceTrack *track, int time);	// 0x00493310
 	virtual void Reset();				// 0x00493420
 	virtual bool IsFinished();			// 0x00493440
 	virtual bool IsOut();				// 0x00493450
@@ -78,7 +78,7 @@ class NetworkDoubleSmashResult : public DriverResult
 {
 public:
 	NetworkDoubleSmashResult(int index) : DriverResult(index) {}
-	virtual void Update(Player *player, RaceWorld *world, int time);	// 0x00493ea0
+	virtual void Update(Player *player, RaceTrack *track, int time);	// 0x00493ea0
 	virtual void Reset();				// 0x00493f20
 	virtual bool IsFinished() { return m_finished; }
 	virtual bool IsOut() { return m_out; }

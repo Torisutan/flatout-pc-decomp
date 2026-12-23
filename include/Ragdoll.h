@@ -74,7 +74,8 @@ struct ModelUnk10
 struct MaterialRecord
 {
 	String m_name;			// +0x00
-	int m_unk1C[21];		// +0x1C
+	String m_textureName;	// +0x1C, given to the texture manager in 0x44fb70
+	int m_unk38[14];		// +0x38
 	int m_flags;			// +0x70
 	int m_unk74;			// +0x74
 	int m_type;				// +0x78

@@ -2,6 +2,15 @@
 // File name: inferred, the functions 0x409c20..0x409e10 lie behind those of AIDriver.
 #include "Track.h"
 
+// FUNCTION: FLATOUT 0x00409bd0
+// name: inferred - 0 at the start of the section, 1 at the start of the next one
+float TrackSection::GetPart(const Vector3 &point) const
+{
+	float start = (point - m_left).Dot(m_unk20);
+	float end = -(point - m_next->m_right).Dot(m_next->m_unk20);
+	return start / (start + end);
+}
+
 // FUNCTION: FLATOUT 0x00409c20
 // name: inferred - where a point lies: inside, ahead of the next section, behind this one or beside the borders
 int TrackSection::Locate(const Vector3 &point) const
@@ -56,4 +65,17 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 		(x1 * 1.5f - x0 * 0.5f - x2 * 1.5f + x3 * 0.5f) * t3 + (x0 - x1 * 2.5f + x2 * 2.0f - x3 * 0.5f) * t2 + (x2 * 0.5f - x0 * 0.5f) * t + x1,
 		0.0f,
 		(z1 * 1.5f - z0 * 0.5f - z2 * 1.5f + z3 * 0.5f) * t3 + (z0 - z1 * 2.5f + z2 * 2.0f - z3 * 0.5f) * t2 + (z2 * 0.5f - z0 * 0.5f) * t + z1);
+}
+
+// FUNCTION: FLATOUT 0x0040a220
+// name: inferred - mixes the radius over 15 and over 20 metres and keeps the direction of the curve when it is narrow, 0x401b80 calls it for all sections
+void TrackSection::UpdateRadius()
+{
+	int direction = 0;
+	float radius = GetCurveRadius(&direction, 15.0f);
+	m_unk84 = GetCurveRadius(NULL, 20.0f) * 0.25f + radius * 0.75f;
+	if (m_unk84 < 80.0f)
+		m_unk88 = direction;
+	else
+		m_unk88 = 0;
 }

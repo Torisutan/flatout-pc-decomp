@@ -1,11 +1,13 @@
 // The list of buttons that the menu scripts fill and walk through.
 // File name: inferred (see Menu.h).
 #include "Menu.h"
+#include "FloatToInt.h"
 #include "LuaObject.h"
 #include "LuaTable.h"
 #include "Phrases.h"
 #include "ScriptHost.h"
 #include "Sound.h"
+#include <math.h>
 #include <stdlib.h>
 
 const char *Menu::s_className;
@@ -62,7 +64,7 @@ void Menu::Reset()
 	m_unk24 = 0;
 	m_unk28 = 0;
 	m_activeItem = 0;
-	m_unk18 = 0;
+	m_shownItem = 0;
 	m_firstItem = 0;
 	m_buttonImage = NULL;
 	g_windowManager->m_rootWindow->FreeResource(m_background);
@@ -70,8 +72,8 @@ void Menu::Reset()
 	m_title = L"";
 	m_subTitle = L"";
 	m_background = NULL;
-	m_unk58 = 0;
-	m_unk5C = 0;
+	m_titleAlpha = 0;
+	m_subTitleAlpha = 0;
 	m_unk3C = 1;
 	m_unk38 = 1;
 	m_unk64 = m_time;
@@ -131,6 +133,228 @@ void Menu::SetActiveItem(int item)
 	m_unk94 ^= 1;
 	for (MenuItem *other = m_items.m_begin; other != m_items.m_end; other++)
 		other->m_window->Hide();
+}
+
+// FUNCTION: FLATOUT 0x004dfa90
+// name: inferred - 0x462930 calls it for every frame: the action of the active item, brightness of the items, movement to the active item
+void Menu::Update(float time, float frameTime)
+{
+	CallUpdateFunction(time);
+	if (!m_buttonsEnabled)
+		return;
+	switch (m_unk0)
+	{
+	case 1:
+		CallItemAction();
+		m_unk0 = 0;
+		break;
+	case 2:
+		CallBackAction();
+		m_unk0 = 0;
+		break;
+	}
+	int i = 0;
+	for (MenuItem *item = m_items.m_begin; item != m_items.m_end; item++)
+	{
+		if (item->m_unkC)
+		{
+			item->m_activeTime = time;
+			item->m_unkC = 0;
+		}
+		if (i == m_activeItem && item->m_unk0 == 0)
+			item->m_alpha = cosf((item->m_activeTime - time) * 5.0f - 1.57079637f) * 0.25f + 0.75f;
+		else
+			item->m_alpha = 0.5f - (unsigned int)item->m_distance * 0.04f * 0.5f;
+		if (item->m_resource)
+		{
+			if (i == m_activeItem)
+				item->m_resourceAlpha = 1.0f - (cosf((item->m_activeTime - time) * 5.0f - 1.57079637f) + 1.0f) * 0.5f;
+			else
+				item->m_resourceAlpha = 0.0f;
+			item->m_alpha = 1.0f;
+		}
+		i++;
+	}
+	if (m_unk38)
+	{
+		float progress = (time - m_unk64) * 0.5f;
+		if (progress >= 1.0f)
+		{
+			progress = 1.0f;
+			m_unk38 = 0;
+		}
+		float alpha = 1.0f - powf(1.0f - progress, 4.0f);
+		m_unk40.x = (1.0f - alpha) * m_unk50.x + 20.0f;
+		m_unk40.y = 28.0f;
+		m_unk48.x = alpha * 3.0f;
+		m_unk48.y = alpha * 2.0f;
+		m_titleAlpha = alpha;
+	}
+	else
+	{
+		m_unk40.x = 20.0f;
+		m_unk40.y = 28.0f;
+		m_unk48.x = 3.0f;
+		m_unk48.y = 2.0f;
+	}
+	if (m_unk3C)
+	{
+		float progress = time - m_unk60;
+		if (progress >= 1.0f)
+		{
+			progress = 1.0f;
+			m_unk3C = 0;
+		}
+		m_subTitleAlpha = 1.0f - powf(1.0f - progress, 4.0f);
+	}
+	m_time = time;
+	float target = (float)m_activeItem;
+	float difference = target - m_shownItem;
+	float distance = fabsf(difference);
+	float step = (distance > 1.0f ? distance * frameTime : frameTime) * 3.5f;
+	if (distance <= step)
+	{
+		m_shownItem = target;
+		if (m_unk24)
+		{
+			for (MenuItem *item = m_items.m_begin; item != m_items.m_end; item++)
+				item->m_unkC = 1;
+		}
+		m_unk24 = 0;
+	}
+	else
+	{
+		m_unk24 = 1;
+		if (difference < 0.0f)
+			m_shownItem -= step;
+		else
+			m_shownItem += step;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004dfd30
+// name: inferred - gives the windows of the items their places and colors, m_shownItem lies at the position of the menu
+void Menu::DrawItems()
+{
+	if (m_items.m_end == m_items.m_begin)
+		return;
+	if (m_unk20)
+	{
+		m_unk2C = m_time;
+		m_unk20 = 0;
+	}
+	int first = FloatToInt((float)(floor(m_shownItem) + 0.1f));
+	float fraction = m_shownItem - floorf(m_shownItem);
+	MenuItem &shown = m_items[first];
+	float halfWidth = shown.m_size.x * 0.5f;
+	Vector2 position;
+	position.x = 320.0f - halfWidth;
+	position.y = m_position.y;
+	for (int i = 0; i < first; i++)
+	{
+		if (m_orientation == MENU_VERTICAL)
+			position.y -= m_items[i].m_size.y;
+		else
+			position.x -= m_items[i].m_size.x;
+		position.x -= m_spacing.x;
+		position.y -= m_spacing.y;
+	}
+	if (first < m_items.GetCount() - 1)
+	{
+		if (m_orientation == MENU_VERTICAL)
+			position.y -= fraction * shown.m_size.y;
+		else
+			position.x -= (m_items[first + 1].m_size.x * 0.5f + halfWidth) * fraction;
+		position.x -= fraction * m_spacing.x;
+		position.y -= fraction * m_spacing.y;
+	}
+	for (MenuItem *item = m_items.m_begin; item != m_items.m_end; item++)
+	{
+		Window *window = item->m_window;
+		item->m_position = position;
+		if (m_orientation == MENU_VERTICAL)
+			position.y += item->m_size.y;
+		else
+			position.x += item->m_size.x;
+		position.x += m_spacing.x;
+		position.y += m_spacing.y;
+		window->SetPosition(item->m_position);
+		Color color;
+		color.m_value = ((unsigned int)(item->m_alpha * 255.0f) << 24) | (window->m_color.m_value & 0xFFFFFF);
+		window->SetColor(color);
+		window->SetSize(item->m_size);
+		window->SetTitle(item->m_text);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e0040
+// name: inferred - draws the resources of the items and the glow of the active one over them
+void Menu::DrawResources()
+{
+	for (MenuItem *item = m_items.m_begin; item != m_items.m_end; item++)
+	{
+		if (item->m_resource)
+		{
+			Color color;
+			color.m_value = ((unsigned int)(item->m_resourceAlpha * 255.0f) << 24) | 0xFFFFFF;
+			WindowArea area;
+			area.m_position = item->m_position;
+			area.m_size = item->m_size;
+			item->m_resource->Draw(area, NULL, 1.0f, 1.0f);
+			Resource *glow = g_windowManager->FindResourceByName("circleglow");
+			if (glow && glow->m_image)
+			{
+				Material *image = glow->m_image;
+				switch (glow->m_type)
+				{
+				case RESOURCE_BITMAP:
+				case RESOURCE_BITMAP_ACTIVE:
+				case RESOURCE_BITMAP_INACTIVE:
+				case RESOURCE_TEXTURE:
+				{
+					int saved = image->m_unk14;
+					image->m_unk14 = 3;
+					glow->Draw(area, &color, 1.0f, 1.0f);
+					image->m_unk14 = saved;
+					break;
+				}
+				}
+			}
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e0140
+// name: inferred - draws the title with a shadow and the subtitle
+void Menu::DrawTitle()
+{
+	if (g_windowManager->m_menuActive && m_font && m_title)
+	{
+		Color savedColor = m_font->m_color;
+		float scaleX = m_font->m_scaleX;
+		float scaleY = m_font->m_scaleY;
+		Color color;
+		color.m_value = (unsigned int)(m_titleAlpha * 0.25f * 255.0f) << 24;
+		m_font->m_scaleX = g_textScaleX;
+		m_font->m_scaleY = g_textScaleY;
+		m_font->m_color = color;
+		m_font->Draw((m_unk48.x + m_unk40.x) * g_textScaleX, (m_unk48.y + m_unk40.y) * g_textScaleY, 0, 0.0f, m_title);
+		color.m_value = ((unsigned int)(m_titleAlpha * 255.0f) << 24) | 0xFFFFFF;
+		m_font->m_color = color;
+		m_font->Draw(g_textScaleX * m_unk40.x, g_textScaleY * m_unk40.y, 0, 0.0f, m_title);
+		if (m_subTitle)
+		{
+			color.m_value = ((unsigned int)(m_subTitleAlpha * 255.0f) << 24) | (color.m_value & 0xFFFFFF);
+			m_font->m_color = color;
+			float height = m_font->m_scaleY * m_font->m_lineHeight;
+			m_font->m_scaleX = g_textScaleX * 0.8f;
+			m_font->m_scaleY = g_textScaleY * 0.8f;
+			m_font->Draw(g_textScaleX * 20.0f, g_textScaleY * 28.0f + height * 2.0f, 0, 0.0f, m_subTitle);
+		}
+		m_font->m_color = savedColor;
+		m_font->m_scaleX = scaleX;
+		m_font->m_scaleY = scaleY;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004e02e0
@@ -298,6 +522,31 @@ void Menu::OnRight()
 	CallItemEnter();
 }
 
+// FUNCTION: FLATOUT 0x004e0b90
+// name: inferred - calls the function that the script stored as "back_action" 0x6656e4 in its table "options"
+void Menu::CallBackAction()
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "options");
+	lua_gettable(L, table);
+	int options = lua_gettop(L);
+	if (lua_type(L, options) == LUA_TTABLE)
+	{
+		lua_pushstring(L, "back_action");
+		lua_gettable(L, options);
+		if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+		{
+			StartMenuSound(2);
+			lua_call(L, 0, 0);
+		}
+		else
+			StartMenuSound(3);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004e0c60
 // name: inferred - calls the function that the script stored as "deinit_function" 0x6656d4
 void Menu::CallDeinitFunction()
@@ -404,6 +653,25 @@ void Menu::CallPreinitFunction()
 		lua_call(L, 0, 0);
 }
 
+// FUNCTION: FLATOUT 0x004e0fc0
+// name: inferred - calls the function that the script stored as "update_function" 0x66566c
+void Menu::CallUpdateFunction(float time)
+{
+	if (!m_name)
+		return;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "update_function");
+	lua_gettable(L, table);
+	if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+	{
+		lua_pushnumber(L, time);
+		lua_call(L, 1, 0);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004e1050
 // name: inferred - SetMenu 0x4e1780 gives it to the window of every item, the menu is the last argument
 static bool OnMenuKey(const Vector2 &position, Window *window, void *data)
@@ -456,6 +724,31 @@ static bool OnMenuAction(const Vector2 &position, Window *window, void *data)
 	if (menu->m_items[menu->m_activeItem].m_unk0 == 0)
 		menu->m_unk0 = 1;
 	return true;
+}
+
+// FUNCTION: FLATOUT 0x004e1140
+// name: inferred - calls the function at place 3 of the script table of the active item
+void Menu::CallItemAction()
+{
+	int index = m_activeItem + 1;
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(L);
+	lua_getglobal(L, m_name);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "items");
+	lua_gettable(L, table);
+	int items = lua_gettop(L);
+	if (lua_type(L, items) == LUA_TTABLE)
+	{
+		lua_rawgeti(L, items, index);
+		int item = lua_gettop(L);
+		lua_rawgeti(L, item, 3);
+		if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+		{
+			StartMenuSound(1);
+			lua_call(L, 0, 0);
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x004e1200
@@ -581,7 +874,7 @@ static int SetMenuSubTitle(lua_State *L)
 	{
 		menu->m_unk60 = menu->m_time;
 		menu->m_unk3C = 1;
-		menu->m_unk5C = 0;
+		menu->m_subTitleAlpha = 0;
 	}
 	return 0;
 }

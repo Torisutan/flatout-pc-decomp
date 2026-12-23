@@ -11,10 +11,24 @@ typedef struct FSOUND_SAMPLE FSOUND_SAMPLE;
 typedef struct FSOUND_STREAM FSOUND_STREAM;
 typedef struct FSOUND_DSPUNIT FSOUND_DSPUNIT;
 
+#define F_CALLBACKAPI __stdcall
+
 #define FSOUND_FREE -1	// name: sdk - picks any free channel
+
+// name: sdk - bits of the mode, 0x47b0a0 puts them together from the format of the sound
+#define FSOUND_8BITS	0x00000008
+#define FSOUND_16BITS	0x00000010
+#define FSOUND_MONO		0x00000020
+#define FSOUND_STEREO	0x00000040
+#define FSOUND_SIGNED	0x00000100
+
+typedef signed char (F_CALLBACKAPI *FSOUND_STREAMCALLBACK)(FSOUND_STREAM *stream, void *buff, int len, void *userdata);
 
 extern "C"
 {
+FSOUND_STREAM * F_API FSOUND_Stream_Create(FSOUND_STREAMCALLBACK callback, int length, unsigned int mode, int samplerate, void *userdata);	// 0x005ff2fd
+int F_API FSOUND_Stream_PlayEx(int channel, FSOUND_STREAM *stream, FSOUND_DSPUNIT *dsp, signed char startpaused);	// 0x005ff465
+signed char F_API FSOUND_Stream_Stop(FSOUND_STREAM *stream);	// 0x005fd06c
 signed char F_API FSOUND_Stream_Close(FSOUND_STREAM *stream);	// 0x005fd983
 signed char F_API FSOUND_StopSound(int channel);	// 0x005ff7ed
 signed char F_API FSOUND_SetPaused(int channel, signed char paused);	// 0x005ffb20

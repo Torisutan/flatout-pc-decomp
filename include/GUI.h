@@ -20,6 +20,17 @@ class Menu;
 class MenuScene;
 class VideoPlayer;
 
+// name: inferred - owner of a film: 0x43cfa0 makes the player when it constructs this member of the GUI, 0x43d030 calls the destructor
+class Video
+{
+public:
+	~Video();
+	int Open(const char *fileName, int unk);
+	void CloseFile();
+
+	VideoPlayer *m_player;	// +0x00
+};
+
 // name: inferred - the picture behind the menu, LoadBackground 0x463ce0 fills and clears it
 class Background
 {
@@ -92,7 +103,7 @@ public:
 	Timer m_timer;					// +0x020
 	Menu *m_menu;					// +0x040
 	int m_videoPlaying;				// +0x044
-	VideoPlayer *m_videoPlayer;		// +0x048
+	Video m_video;					// +0x048
 	int m_renderScene;				// +0x04C
 	MenuScene *m_menuScene;			// +0x050
 	Background m_background;		// +0x054

@@ -12,6 +12,10 @@ class ForceFeedback;
 // functions of the runtime library's exception that the exe keeps as separate copies, thrown in 0x4fae10
 // INSTANCE: FLATOUT 0x00420b90 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z
 // INSTANCE: FLATOUT 0x00420f00 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z
+// INSTANCE: FLATOUT 0x00420b30 ?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEX_NI@Z
+// INSTANCE: FLATOUT 0x00420e90 ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@PBD@Z
+// INSTANCE: FLATOUT 0x00420ed0 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z
+// INSTANCE: FLATOUT 0x00420ff0 ??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00420c80 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z
 // INSTANCE: FLATOUT 0x00420d00 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEXII@Z
 // INSTANCE: FLATOUT 0x004faf30 ??0runtime_error@std@@QAE@ABV01@@Z

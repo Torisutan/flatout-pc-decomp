@@ -1,6 +1,124 @@
-// Search for the piece of the track at a point.
-// File name: inferred, 0x402bc0 lies before the functions of AIManoeuvre.
+// The track as the computer drivers see it, and the search for the piece of it at a point.
+// File name: inferred, 0x401000..0x402ce0 lie before the functions of AIManoeuvre.
+#include "File.h"
+#include "Game.h"
+#include "GameString.h"
+#include "LuaTable.h"
 #include "Player.h"
+#include "Race.h"
+
+// FUNCTION: FLATOUT 0x004011d0
+// name: inferred - reads lines and sections of a track, 0x44b3a0 calls it when the track is loaded
+void DriverList::Load(RaceTrack *track)
+{
+	m_track = track;
+	LoadLines();
+	BuildSections();
+	LoadSections();
+	m_unk9C14 = 100.0f;
+	if (g_game->m_eventType == EVENTTYPE_DERBY)
+	{
+		float left = m_sections[0].m_left.Length();
+		float right = m_sections[0].m_right.Length();
+		m_unk9C14 = right > left ? right : left;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00401260
+// name: inferred - deletes the lines, 0x4520c0 and 0x4a7740 call it
+void DriverList::Free()
+{
+	if (m_rightBorder)
+	{
+		delete m_rightBorder;
+		m_rightBorder = NULL;
+	}
+	if (m_leftBorder)
+	{
+		delete m_leftBorder;
+		m_leftBorder = NULL;
+	}
+	if (m_raceLine)
+	{
+		delete m_raceLine;
+		m_raceLine = NULL;
+	}
+	m_rightBorder = NULL;
+	m_leftBorder = NULL;
+	m_raceLine = NULL;
+	m_numSections = 0;
+	m_track = NULL;
+}
+
+// FUNCTION: FLATOUT 0x00402320
+// name: inferred - reads the three lines from "data/splines.ai" of the track
+void DriverList::LoadLines()
+{
+	LuaState lua("unnamed");
+	String path = m_track->m_path;
+	path += "data/splines.ai";
+	lua.RunFile(path.c_str(), 0);
+	LuaValue splines = lua["Splines"];
+	int count;
+	count = splines["AIRaceLine"]["Count"].ToInt();
+	{
+		LuaValue points = splines["AIRaceLine"]["ControlPoints"];
+		m_raceLine = new AILine(count);
+		for (int i = 0; i < count; i++)
+		{
+			float x = points[i + 1][1].ToFloat();
+			float z = points[i + 1][3].ToFloat();
+			m_raceLine->SetPoint(i, Vector3(x, 0.0f, z));
+		}
+		m_raceLine->UpdateLength();
+	}
+	count = splines["AIBorderLineRight"]["Count"].ToInt();
+	{
+		LuaValue points = splines["AIBorderLineRight"]["ControlPoints"];
+		m_rightBorder = new AILine(count);
+		for (int i = 0; i < count; i++)
+		{
+			float x = points[i + 1][1].ToFloat();
+			float z = points[i + 1][3].ToFloat();
+			m_rightBorder->SetPoint(i, Vector3(x, 0.0f, z));
+		}
+		m_rightBorder->UpdateLength();
+	}
+	count = splines["AIBorderLineLeft"]["Count"].ToInt();
+	{
+		LuaValue points = splines["AIBorderLineLeft"]["ControlPoints"];
+		m_leftBorder = new AILine(count);
+		for (int i = 0; i < count; i++)
+		{
+			float x = points[i + 1][1].ToFloat();
+			float z = points[i + 1][3].ToFloat();
+			m_leftBorder->SetPoint(i, Vector3(x, 0.0f, z));
+		}
+		m_leftBorder->UpdateLength();
+	}
+}
+
+// FUNCTION: FLATOUT 0x004028d0
+// name: inferred - reads what "data/sectors.ai" of the track says about the sections, the file may be missing
+void DriverList::LoadSections()
+{
+	LuaState lua("unnamed");
+	String path = m_track->m_path;
+	path += "data/sectors.ai";
+	if (!FileExists(path.c_str(), 0))
+		return;
+	lua.RunFile(path.c_str(), 0);
+	int count = lua["SectorCount"].ToInt();
+	if (count > m_numSections)
+		count = m_numSections;
+	LuaValue sectors = lua["Sectors"];
+	for (int i = 0; i < count; i++)
+	{
+		GetSection(i)->m_unk80 = (float)sectors[i + 1]["SpeedLimit"].ToInt();
+		if (sectors[i + 1]["CanReset"].IsNumeric())
+			GetSection(i)->m_canReset = sectors[i + 1]["CanReset"].ToInt();
+	}
+}
 
 // FUNCTION: FLATOUT 0x00402bc0
 // name: inferred - looks at the start first, then up to the distance in both directions, first in the one where the point lies

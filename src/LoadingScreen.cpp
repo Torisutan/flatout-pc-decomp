@@ -63,7 +63,7 @@ void LoadingScreen::Draw(int time, float progress)
 	device->SetState(3, 8);
 	device->Unk84(0);
 	device->Unk40();
-	DrawFullScreen(m_image, 1.0f);
+	m_image->Draw(1.0f);
 	device->Flush(3);
 	float width = (float)device->m_width;
 	float scaleX = width * (1.0f / 640.0f);

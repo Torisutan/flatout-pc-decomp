@@ -211,3 +211,42 @@ void AddCollisionSound(const CollisionContact *contact)
 		return;
 	}
 }
+
+// FUNCTION: FLATOUT 0x0040da80
+// name: inferred - remembers a special sound for the next update; the sounds 4 and 5 are chosen at random, the others by force
+void AddSpecialSound(int sound, RigidBody *body, float force)
+{
+	SpecialSoundState &state = g_specialSounds[sound];
+	CollisionSoundType &type = g_specialTypes[sound];
+	if (state.m_delay > 0)
+		return;
+	if (sound != 4 && sound != 5)
+	{
+		state.m_wait = 0;
+		if (force < 0.0f)
+		{
+			state.m_body = body;
+			state.m_level = type.m_numLevels - 1;
+			return;
+		}
+		int level = -1;
+		for (int i = 0; i < type.m_numLevels; i++)
+		{
+			if (force >= type.m_minForce[i])
+				level = i;
+			else
+				break;
+		}
+		if (level > state.m_level)
+		{
+			state.m_body = body;
+			state.m_level = level;
+		}
+	}
+	else if (g_settings.m_productVersion != 2)
+	{
+		state.m_body = body;
+		state.m_level = GetRandomInt() % (type.m_numLevels - 1);
+		state.m_wait = 200;
+	}
+}

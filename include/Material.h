@@ -3,13 +3,26 @@
 #ifndef MATERIAL_H
 #define MATERIAL_H
 
+#include <windows.h>
 #include "GameString.h"
+#include "VectorMath.h"
+
+// name: inferred - pixels of a locked texture, 0x50ab60 fills it
+struct LockedTexture
+{
+	int m_pitch;			// +0x00
+	unsigned char *m_bits;	// +0x04
+};
 
 // name: inferred - counted object, Material holds references to it
 class Texture
 {
 public:
 	virtual ~Texture();
+	virtual bool Unk4(int a, int b, int c, int d, int e, int f, int g) = 0;
+	virtual bool Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags) = 0;
+	virtual void Unlock(int face, int level) = 0;
+	virtual void Update(Texture *source) = 0;	// copies the changed parts of a texture in system memory
 
 	void Release()
 	{
@@ -19,7 +32,7 @@ public:
 
 	int m_references;	// +0x04
 	int m_unk8;			// +0x08
-	int m_unkC;			// +0x0C
+	int m_format;		// +0x0C, a value of FindTextureFormat
 	int m_flags;		// +0x10, 1: loaded
 	int m_loadFlags;	// +0x14
 	int m_unk18;		// +0x18
@@ -35,20 +48,21 @@ class Material
 {
 public:
 	Material() { Reset(); }
+	explicit Material(const char *name);	// 0x004efab0
 	void Reset();	// 0x004efbf0
 
 	Texture *m_texture;		// +0x00
 	int m_unk4;				// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
+	Texture *m_unk8;		// +0x08, second texture: the lights of a car store here what 0x4efe40 has loaded
+	Texture *m_unkC;		// +0x0C, 0x41ed30 uses it when m_unk8 is taken
 	Shader *m_shader;		// +0x10, see 0x5073b0
 	int m_unk14;			// +0x14
 	int m_unk18;			// +0x18
 	int m_unk1C;			// +0x1C
-	float m_unk20[4];		// +0x20
-	float m_unk30[4];		// +0x30
-	float m_unk40[4];		// +0x40
-	float m_unk50[4];		// +0x50
+	Vector4 m_unk20;		// +0x20
+	Vector4 m_unk30;		// +0x30
+	Vector4 m_unk40;		// +0x40
+	Vector4 m_unk50;		// +0x50
 	float m_unk60;			// +0x60
 	int m_unk64;			// +0x64
 	int m_flags;			// +0x68
@@ -60,5 +74,7 @@ public:
 	int m_unk98;			// +0x98
 	int m_unk9C;			// +0x9C
 };
+
+// INSTANCE: FLATOUT 0x0041d650 ??_GMaterial@@QAEPAXI@Z
 
 #endif

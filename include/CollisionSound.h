@@ -100,6 +100,7 @@ int FindCollisionSoundType(const char *name);
 void ResetCollisionSounds();
 void FreeCollisionSounds();
 void PlayCollisionSounds(int time);
+void AddSpecialSound(int sound, RigidBody *body, float force);
 void AddCollisionSound(const CollisionContact *contact);
 
 #endif

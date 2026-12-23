@@ -43,6 +43,16 @@ void InputHandler::Register(lua_State *L)
 	SetNumber(L, table, "BUTTON_RIGHT_TRIGGER", BUTTON_RIGHT_TRIGGER);
 }
 
+// FUNCTION: FLATOUT 0x004ea340
+// name: inferred - constructor of the script class "InputHandler", called by its create function
+InputHandler::InputHandler(lua_State *L) : Window(WINDOW_INPUTHANDLER)
+{
+	m_unkEC |= 4;
+	s_ownedByScripts = 0;
+	Init(L);
+	m_nextKey = 0;
+}
+
 // FUNCTION: FLATOUT 0x004ea3c0
 // name: inferred - keeps the key and sends the script event "onKeyPressed" with its number
 bool InputHandler::OnKeyPressed(int character, int key, int flags)

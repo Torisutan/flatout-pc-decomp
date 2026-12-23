@@ -82,7 +82,7 @@ bool NetworkDoubleSmashResult::IsEqualTo(DriverResult *other)
 
 // FUNCTION: FLATOUT 0x00492280
 // name: inferred - for a driver of this machine, tells the others about laps and the distance
-void NetworkRaceResult::Update(Player *player, RaceWorld *world, int time)
+void NetworkRaceResult::Update(Player *player, RaceTrack *track, int time)
 {
 	if (m_finished || IsOut())
 		return;
@@ -91,7 +91,7 @@ void NetworkRaceResult::Update(Player *player, RaceWorld *world, int time)
 		DriverResult *local = &m_local;
 		int numLaps = local->GetNumLaps();
 		int numLapTimes = m_local.m_numLapTimes;
-		local->Update(player, world, time);
+		local->Update(player, track, time);
 		if (m_timeLimit && time > m_timeLimit && !m_timeLimitSent)
 		{
 			m_timeLimitSent = true;
@@ -359,7 +359,7 @@ void NetworkScoring::Free()
 
 // FUNCTION: FLATOUT 0x00493310
 // name: inferred - for a driver of this machine, tells the others about the value that 0x416e40 gives for the car and the end of the driver
-void NetworkDerbyResult::Update(Player *player, RaceWorld *world, int time)
+void NetworkDerbyResult::Update(Player *player, RaceTrack *track, int time)
 {
 	if (m_finished || m_out || !player->m_unk320)
 		return;
@@ -590,7 +590,7 @@ void NetworkScoring::Reset()
 
 // FUNCTION: FLATOUT 0x00493ea0
 // name: inferred - for a driver of this machine, tells the others about the value at Player+0x310
-void NetworkDoubleSmashResult::Update(Player *player, RaceWorld *world, int time)
+void NetworkDoubleSmashResult::Update(Player *player, RaceTrack *track, int time)
 {
 	if (m_finished || !player->m_unk320)
 		return;

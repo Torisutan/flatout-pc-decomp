@@ -19,6 +19,7 @@
 
 class Window;
 class Resource;
+class FullScreenImage;
 class WindowManager;
 
 extern WindowManager *g_windowManager;	// 0x006c5248
@@ -125,6 +126,7 @@ union EventData
 	float m_position[2];	// +0x00, of the mouse
 };
 
+// INSTANCE: FLATOUT 0x004e5670 ??_GEvent@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665b0c
 // name: inferred - queued by the window manager, most are taken from g_eventPool
 class Event
@@ -160,6 +162,7 @@ struct WindowStyle
 };
 
 
+// INSTANCE: FLATOUT 0x004df660 ??_GWindowArea@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x0066528c
 // name: inferred - part of every window at +0xCC, it has a virtual destructor of its own (table 0x66528c)
 class WindowArea
@@ -185,7 +188,13 @@ enum ResourceType
 	RESOURCE_BITMAP_LARGE = 3,
 	RESOURCE_COLOR = 4,
 	RESOURCE_FONT = 6,
+	RESOURCE_TEXTURE = 7,		// name: inferred - 0x4e23e0 makes an image of a texture that is already loaded
 	RESOURCE_SUBBITMAP = 8
+};
+
+enum
+{
+	RESOURCE_LOADED = 3		// name: inferred - 0x4e23e0 leaves this value in Resource::m_loadState
 };
 
 void RegisterResourceTypes();	// 0x004e2060
@@ -216,6 +225,7 @@ inline Window **FindInList(const PointerList<Window *> &list, Window *const &win
 	return position;
 }
 
+// INSTANCE: FLATOUT 0x004e3190 ??_GWindow@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665820
 // name: script - the functions of table 0x65d058 are called on it, the class of the derived windows' base constructor 0x4e3070
 class Window
@@ -276,7 +286,8 @@ public:
 	virtual int SetField(const char *key, const LuaValue &value);	// slot 0xD0
 	virtual int CreateClone(lua_State *L);	// slot 0xD4
 
-	Window(int type);
+	Window(WindowType type);	// 0x004e3070
+	Window(int type);			// 0x004e31b0
 
 	WindowArea GetArea() const;	// 0x004df630
 	void CopyFlags(const WindowFlags &flags);	// 0x004e4450
@@ -441,28 +452,33 @@ extern const char *g_borderImages[9];	// 0x006943a0
 extern float g_textScaleX;	// 0x00694398
 extern float g_textScaleY;	// 0x0069439c
 
+// VTABLE: FLATOUT 0x006657b4
+// INSTANCE: FLATOUT 0x004e2290 ??_GResource@@UAEPAXI@Z
 // name: script - "Resource" in the names NewResource and DeleteResource of the functions that work on it
 // Incomplete: only members used by written functions have names.
 class Resource
 {
 public:
-	Resource(const char *name, int type, const char *fileName, int unk4, const void *data);	// 0x004e2160
+	Resource(const char *name, int type, const char *fileName, int loadState, const void *data);	// 0x004e2160
 	virtual ~Resource();
+	int Load();					// 0x004e23e0
+	int Unload();				// 0x004e2640
 	float GetWidth() const;		// 0x004e2320
 	float GetHeight() const;	// 0x004e2370
 	void Draw(const WindowArea &area, const Color *color, float scaleX, float scaleY) const;	// 0x004e2a30
 	void Draw(const WindowArea &area, const WindowArea &source, const Color *color) const;	// 0x004e2cd0
 
-	int m_unk4;					// +0x04
+	int m_loadState;			// +0x04, name: inferred - 0x4e23e0 does nothing if it is RESOURCE_LOADED
 	union
 	{
 		Font *m_renderer;	// +0x08, for a font
 		Material *m_image;
+		FullScreenImage *m_fullScreen;	// for RESOURCE_BITMAP_LARGE
 	};
-	int m_unkC;					// +0x0C
+	Texture *m_texture;			// +0x0C, the image shows this one if the type was RESOURCE_TEXTURE
 	String m_name;			// +0x10
 	String m_fileName;			// +0x2C
-	int m_unk48;				// +0x48
+	int m_ownsImage;			// +0x48, name: inferred - 0x4e22b0 only then deletes the image
 	int m_hasSubCoordinates;	// +0x4C
 	WindowArea m_subArea;		// +0x50
 	float m_originalWidth;		// +0x64
@@ -475,7 +491,6 @@ public:
 
 void DrawTextInArea(Font *font, const wchar_t *text, const Color *color, const WindowArea &area, int wordWrap);	// 0x004e2ff0
 void DrawImage(const WindowArea &target, const WindowArea &source, Material *image, const Color *color);	// 0x004e2ee0
-void DrawFullScreen(Material *image, float brightness);	// 0x004f2710
 void DrawRectangle(const WindowArea &area, const Color *color);	// 0x004e2eb0
 
 extern const Color *g_cornerColors;	// 0x006c0068
@@ -645,6 +660,7 @@ public:
 	virtual void Show();
 	virtual void Hide();
 	virtual void OnChildAction(const void *child);	// 0x004e81f0, same code as the one of ButtonGroup
+	virtual void CallScript(const char *function, int row);
 	virtual void SetSelected(Window *child);	// 0x004e80e0, same code as the one of ButtonGroup
 	virtual void Draw(unsigned int layer);
 
@@ -660,6 +676,8 @@ public:
 	void SelectRow(int row, int position);		// 0x004e9220
 	void ScrollNext();								// 0x004e9430
 	void Refresh();									// 0x004e9480
+	Window *GetRowWindow(int row);			// 0x004e94f0
+	LuaValue PushFunction(const LuaState &lua, const char *name);	// 0x004e9540
 	void SendNeedData(int row);
 	void ShowScrollDownArrow();
 	void ShowScrollUpArrow();
@@ -711,7 +729,8 @@ public:
 // name: inferred - place of an item on the page of a list
 struct ListCell
 {
-	int m_unk0[2];		// +0x00
+	int m_row;			// +0x00
+	int m_column;		// +0x04
 	Vector2 m_position;	// +0x08, relative to the list
 	Vector2 m_size;		// +0x10
 	Window *m_window;	// +0x18
@@ -737,17 +756,18 @@ public:
 	virtual int HandleEvent(Event *event, int unk);
 	virtual void Draw(unsigned int layer);
 
-	virtual void AddItem(List *item);								// slot 0xD8
-	virtual void SetLayout(int unk0, int unk1, Vector2 unk2);		// slot 0xDC
+	virtual int AddItem(Window *item);								// slot 0xD8, always returns 0
+	virtual void SetLayout(int numColumns, int numRows, Vector2 itemSize);	// slot 0xDC
 	virtual void SetPage(int page);									// slot 0xE0
+	virtual int GetPage();											// slot 0xE4
 
 	PointerList<Window *> m_items;	// +0x128
 	SliderBar *m_slider;	// +0x134, its value is the page
 	Resource *m_activeBitmap;	// +0x138
 	Resource *m_inactiveBitmap;	// +0x13C
-	int m_unk140;			// +0x140
+	int m_itemsOnLastPage;	// +0x140
 	int m_itemsPerPage;		// +0x144
-	int m_unk148;			// +0x148
+	int m_numPages;			// +0x148
 	int m_page;				// +0x14C
 	int m_numRows;			// +0x150
 	int m_numColumns;		// +0x154
@@ -903,12 +923,14 @@ public:
 	static int SetChecked(lua_State *L);
 };
 
+// INSTANCE: FLATOUT 0x004ec960 ??_GEditText@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x006669f8
 // name: script - "EditText" registered at 0x4ec7d7
 class EditText : public Window
 {
 public:
 	EditText(lua_State *L);			// 0x004ec880
+	virtual ~EditText();
 	static const char *s_className;	// 0x006c52ec
 	static int s_ownedByScripts;	// 0x00695e94
 	static void Register(lua_State *L);
@@ -919,6 +941,7 @@ public:
 			m_font = resource;
 	}
 	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
 	virtual bool OnKeyPressed(int character, int key, int flags);
 
 	void InsertCharacter(int character, int unk);	// 0x004ed350
@@ -929,16 +952,17 @@ public:
 	void SetTextBuffer(const wchar_t *text);	// 0x004ecf30
 	const char *GetTextBuffer();				// 0x004ecf90
 
+	// name: inferred - the use of the members in 0x4ed0c0 and 0x4eca50, a deleted selection leaves the cursor at its start
 	Resource *m_font;			// +0x128
-	bool m_unk12C;				// +0x12C
-	int m_unk130;				// +0x130
-	int m_unk134;				// +0x134
-	std::wstring m_unk138;		// +0x138
-	int m_unk154;				// +0x154
+	bool m_hasSelection;				// +0x12C
+	int m_selectionStart;				// +0x130
+	int m_selectionEnd;				// +0x134
+	std::wstring m_text;		// +0x138
+	int m_cursor;				// +0x154
 	int m_textBufferSize;		// +0x158
 	std::wstring m_textBuffer;	// +0x15C
-	String m_unk178;		// +0x178
-	int m_unk194;				// +0x194
+	String m_textBufferAnsi;		// +0x178
+	unsigned int m_blinkTime;				// +0x194
 
 	// called by scripts
 	static int ResetTextBuffer(lua_State *L);
@@ -948,6 +972,12 @@ public:
 	static int GetTextBuffer(lua_State *L);
 	static int GetTextBufferUnicode(lua_State *L);
 };
+
+// FUNCTION: FLATOUT 0x004ec980
+// name: inferred - destructor, stores the virtual table 0x6669f8
+inline EditText::~EditText()
+{
+}
 
 // INSTANCE: FLATOUT 0x004ee910 ??_GMenuItemWindow@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666d60
@@ -990,6 +1020,7 @@ public:
 	Resource *m_background;		// +0x12C
 };
 
+// INSTANCE: FLATOUT 0x004eecb0 ??_GEventHandler@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666e38
 // name: inferred - base of the four objects that 0x4dd0e0 creates for the window manager, each takes some of the event types
 class EventHandler
@@ -1023,6 +1054,7 @@ public:
 	virtual int HandleEvent(Window *window, Event *event);	// 0x004e58f0
 };
 
+// INSTANCE: FLATOUT 0x004e5a10 ??_GWindowEventHandler@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00665b38
 // name: inferred - events that change a window. Its table has only the destructor, so it does not share the base class.
 class WindowEventHandler
@@ -1032,15 +1064,26 @@ public:
 	int HandleEvent(Window *window, Event *event);			// 0x004e5a30
 };
 
+// name: inferred - counts the users of the only window manager, see Create 0x464e40. An empty base class before ScriptObject: the scripts get the
+// address of the byte at +0x09 and the timer aligns the class to 8 bytes, so the base classes start at +0x08.
+class WindowManagerUsers
+{
+public:
+	static int s_numUsers;				// 0x006c5260
+};
+
+// INSTANCE: FLATOUT 0x004dd2a0 ??_GWindowManager@@UAEPAXI@Z
+// VTABLE: FLATOUT 0x00665290
 // name: inferred - the scripts call it "wm" (0x65b018), 0x4e5230 queues events in it
 // Incomplete: only members used by written functions have names.
-class WindowManager
+class WindowManager : public WindowManagerUsers, public ScriptObject<WindowManager>
 {
 public:
 	WindowManager();							// 0x004dd0e0
 	virtual ~WindowManager();					// 0x004dd2c0
 
 	static void Create();						// 0x00464e40
+	void Init(lua_State *L, int unk);			// 0x004dd570
 
 	WindowStyle *FindStyle(const char *name);	// 0x004ddc80
 	void AttachResource(Window *window, void *resource);	// 0x004ddb00
@@ -1052,6 +1095,7 @@ public:
 	Window *GetWindowByName(const char *name);	// 0x004dda00
 	void SetFocus(Window *window);				// 0x004dda50
 	void DeleteResource(Resource *resource);	// 0x004ddb70
+	int LoadResources(int unused);		// 0x004ddc40
 	Resource *FindResourceByName(const char *name);	// 0x004ddbd0
 	void ActivateWindow(Window *window);		// 0x004de070
 	void RemoveEvents(Window *window);			// 0x004de2e0
@@ -1082,6 +1126,7 @@ public:
 		sprintf(name, "win%05d", ++m_numCreated);
 		return name;
 	}
+	void AddStyle(WindowStyle *style) { m_styles.Add(style); }
 	void AddWindow(Window *window)
 	{
 		if (!GetWindowByName(window->m_name))
@@ -1115,9 +1160,7 @@ public:
 	}
 
 	static const char *s_className;	// 0x006c52bc
-	static int s_numUsers;				// 0x006c5260
 
-	int m_unk8;							// +0x008, the scripts get the address of the byte at +0x09 as "wm"
 	int m_menuResult;					// +0x00C
 	int m_menuFinished;					// +0x010
 	int m_unk14;						// +0x014
@@ -1137,7 +1180,7 @@ public:
 	Window *m_rootWindow;				// +0x064
 	const Resource *m_cursor;			// +0x068
 	Resource *m_font;					// +0x06C, its height is the height of the status bar 0x4edc90
-	int m_unk70;						// +0x070
+	Material *m_emptyMaterial;			// +0x070
 	String m_toolTip;				// +0x074
 	Vector2 m_toolTipPosition;			// +0x090
 	Vector2 m_cursorOffset;				// +0x098, subtracted from the position of the mouse in 0x4dde70
@@ -1195,11 +1238,15 @@ inline void WindowManager::SetStatusText(const char *text)
 extern MemoryPool g_eventPool;			// 0x0069507c
 
 // INSTANCE: FLATOUT 0x004df380 ?push_back@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@QAEXABQAVEvent@@@Z
+// INSTANCE: FLATOUT 0x004df400 ?_Tidy@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IAEXXZ
 // INSTANCE: FLATOUT 0x004df470 ?_Growmap@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IAEXI@Z
 // INSTANCE: FLATOUT 0x004f1990 ?_Xlen@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IBEXXZ
 // INSTANCE: FLATOUT 0x00477a50 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@PBGI@Z
 // INSTANCE: FLATOUT 0x00477b30 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@ABV12@II@Z
 // INSTANCE: FLATOUT 0x00477c40 ?erase@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@II@Z
+// INSTANCE: FLATOUT 0x004ed810 ?append@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IG@Z
+// INSTANCE: FLATOUT 0x004ed8d0 ?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IPBGI@Z
+// INSTANCE: FLATOUT 0x004eda50 ?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IABV12@II@Z
 // INSTANCE: FLATOUT 0x00477cc0 ?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@IAEXII@Z
 
 Event *MakeEvent(int type, const void *data, int unk8);	// 0x004e5690
@@ -1240,12 +1287,18 @@ inline void WindowManager::Create()
 	s_numUsers++;
 }
 
+// FUNCTION: FLATOUT 0x004de0b0
+// name: inferred - puts an event for a window into the queue
 inline void WindowManager::PostEvent(Event *event, Window *window, int unk)
 {
 	event->m_window = window;
 	event->m_unk14 = unk;
 	m_events.push_back(event);
 }
+
+int wmNewWindowStyle(lua_State *L);	// 0x004e6100
+
+extern const char g_windowFunctionsScript[7947];	// 0x0065b018, the file "WindowFunctions.bed" that its first lines name
 
 extern const luaL_reg g_windowManagerFunctions[];	// 0x0065cf28
 extern const luaL_reg g_windowFunctions[];	// 0x0065d058

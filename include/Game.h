@@ -4,6 +4,7 @@
 #define GAME_H
 
 #include "Array.h"
+#include "DynamicObject.h"
 #include "HighScores.h"
 #include "Player.h"
 #include "PlayerProfile.h"
@@ -71,6 +72,20 @@ struct SaveGameInfo
 	int m_slot;				// +0x60
 };
 
+// name: inferred - what belongs to one event, 0x4565c0 is its copy constructor. There the positions are copied one by one, not as a block.
+// INSTANCE: FLATOUT 0x004565c0 ??0EventInfo@@QAE@ABU0@@Z
+struct EventInfo
+{
+	int m_unk0;						// +0x000
+	Vector3 m_positions[40];		// +0x004, the first one is the target of the curling and the bar of the high jump
+	RigidBody *m_bodies[78];		// +0x1E4, 0x440f60 looks whether the first ten, the pins of the bowling, have fallen
+	int m_hits[78];					// +0x31C, by the bonus type of the bodies counted from 100
+	int m_unk454;					// +0x454, 0x440f60 does nothing more when it is set
+	Array<Contact> m_contacts;		// +0x458
+	int m_unk464[7];				// +0x464, 0x45e510 shows them as times or points for the first seven places
+	int m_unk480[7];				// +0x480, 0x45e510 shows them as money for the same places, 0x4569e0 as points of the rings
+};
+
 // name: inferred - members named by the script functions that read and set them
 class Game
 {
@@ -119,6 +134,8 @@ public:
 	// name: inferred - several players on one machine do a stunt event one after the other
 	bool IsTakingTurns() const { return m_gameMode == GAMEMODE_SPLITSCREEN && m_eventType == EVENTTYPE_STUNT; }
 
+	void LoadStuntData();			// 0x00440aa0
+	void UpdateStuntHits();			// 0x00440f60
 	void SetStuntModePlayerName(int player, const wchar_t *name);	// 0x00440f20
 	bool IsLevelSelected() const { return m_levelSelected != 0; }
 	void SelectLevel(int level)
@@ -154,10 +171,7 @@ public:
 	int m_autoTransmission;		// +0x150
 	int m_eventType;			// +0x154
 	int m_subEventType;			// +0x158
-	char m_pad15C[0x458];		// +0x15C
-	Array<int> m_unk5B4;		// +0x5B4, type of the elements not known
-	int m_unk5C0[7];			// +0x5C0, 0x45e510 shows them as times or points for the first seven places
-	int m_unk5DC[7];			// +0x5DC, 0x45e510 shows them as money for the same places
+	EventInfo m_eventInfo;		// +0x15C
 	PlayerProfile m_profile;	// +0x5F8
 	HighScores m_highScores;	// +0x780
 	char m_pad2804[0xA8];		// +0x2804

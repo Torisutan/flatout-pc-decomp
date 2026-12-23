@@ -394,6 +394,65 @@ const char *Game::GetLevelName(int level) const
 	return name;
 }
 
+// FUNCTION: FLATOUT 0x00440aa0
+// name: inferred - targets of the high jump and of the curling, "Score" and "Winnings" of the level for the first seven places
+void Game::LoadStuntData()
+{
+	if (m_eventType == EVENTTYPE_STUNT)
+	{
+		LuaState lua("unnamed");
+		lua.RunFile("data/tracks/stunt/stunt1/a/data/dummies.bed", 0);
+		lua.GetInt("Count");
+		int numPositions = 0;
+		LuaValue dummies = lua["Dummies"];
+		lua_State *state = lua.m_state;
+		switch (m_subEventType)
+		{
+		case 9:
+			lua_pushnil(state);
+			while (lua_next(state, dummies.m_index))
+			{
+				int key = lua_gettop(state) - 1;
+				LuaValue value(state);
+				if (!strncmp(lua_tostring(state, key), "Dummy_HiJump_", 13))
+					m_eventInfo.m_positions[numPositions++] = value.ToVector3();
+				lua_settop(state, -2);
+			}
+			break;
+		case 12:
+			m_eventInfo.m_positions[0] = dummies["curling_center"].GetVector3("Position");
+			numPositions = 1;
+			break;
+		}
+		m_eventInfo.m_unk0 = numPositions;
+	}
+	if (m_eventType == EVENTTYPE_STUNT || m_eventType == 1)
+	{
+		LuaStackGuard guard(g_scriptHost->m_lua->m_state);
+		LuaValue level = (*g_scriptHost->m_lua)["Levels"][m_currentLevel];
+		LuaValue scores = level["Score"];
+		LuaValue winnings = level["Winnings"];
+		for (int i = 0; i < 7; i++)
+		{
+			LuaStackGuard entryGuard(g_scriptHost->m_lua->m_state);
+			m_eventInfo.m_unk464[i] = 0;
+			m_eventInfo.m_unk480[i] = 0;
+			if (scores.IsTable())
+			{
+				LuaValue score = scores[i + 1];
+				if (!score.IsNil())
+					m_eventInfo.m_unk464[i] = score.ToInt();
+			}
+			if (winnings.IsTable())
+			{
+				LuaValue money = winnings[i + 1];
+				if (!money.IsNil())
+					m_eventInfo.m_unk480[i] = money.ToInt();
+			}
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x00440f20
 // name: inferred - "SetStuntModePlayerNameFromKeyboard" 0x441b80 calls it
 void Game::SetStuntModePlayerName(int player, const wchar_t *name)

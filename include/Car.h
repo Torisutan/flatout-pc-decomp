@@ -8,6 +8,7 @@
 #include "DynamicObject.h"
 #include "EngineSound.h"
 #include "Material.h"
+#include "NodeSwitch.h"
 #include "Player.h"
 #include "Ragdoll.h"
 #include "SkidMarks.h"
@@ -29,11 +30,125 @@ struct WheelSurface
 // name: inferred - one of the four entries that 0x41c1d0 constructs with 0x434a30 at Car+0x5D0
 struct CarWheel
 {
-	char m_pad0[0x170];				// +0x000
+	void SetNode(ObjectNode *node);	// 0x00434cb0
+
+	char m_pad0[0x40];				// +0x000
+	Matrix m_matrix;				// +0x040
+	Matrix m_worldMatrix;			// +0x080
+	char m_padC0[0x44];				// +0x0C0
+	float m_inertia;				// +0x104
+	float m_inverseInertia;			// +0x108
+	char m_pad10C[0x24];			// +0x10C
+	Vector3 m_unk130;				// +0x130, starts as the position in WheelSuspension
+	char m_pad13C[0xC];				// +0x13C
+	float m_radius;					// +0x148
+	float m_unk14C;					// +0x14C
+	float m_inverseRadius;			// +0x150
+	float m_mass;					// +0x154
+	char m_pad158[0x18];			// +0x158
 	int m_unk170;					// +0x170, 0x407ff0 and 0x408160 look for an entry where it is set
 	char m_pad174[0x10];			// +0x174
 	WheelSurface *m_surface;		// +0x184
-	char m_pad188[0x58];			// +0x188
+	char m_pad188[0x28];			// +0x188
+	float m_unk1B0;					// +0x1B0, 1 / (pi * radius)
+	float m_unk1B4;					// +0x1B4, ten times that
+	char m_pad1B8[0x28];			// +0x1B8
+};
+
+// name: inferred - expanded in 0x42ebd0 and 0x42ec60
+inline void GetTranslation(const Matrix &matrix, Vector3 &position)
+{
+	position.x = matrix.m[3][0];
+	position.y = matrix.m[3][1];
+	position.z = matrix.m[3][2];
+}
+
+// name: string - the values that 0x42b920 reads from the equipment "Suspension", for two wheels
+struct AxleSuspension
+{
+	int m_unk0;						// +0x00
+	float m_minLength;				// +0x04
+	float m_maxLength;				// +0x08
+	float m_restLength;				// +0x0C
+	float m_springRate;				// +0x10, name: inferred - weight on the wheel for each unit of "DefaultCompression"
+	float m_bumpDamp;				// +0x14
+	float m_reboundDamp;			// +0x18
+	float m_bumperLength;			// +0x1C
+	float m_bumperConst;			// +0x20
+	float m_bumperRestitution;		// +0x24
+	float m_rollBarStiffness;		// +0x28
+	float m_camberAngle;			// +0x2C
+	float m_camberChangeUp;			// +0x30
+	float m_camberChangeDown;		// +0x34
+	float m_camberChangeIn;			// +0x38
+	float m_camberChangeOut;		// +0x3C
+	float m_unk40;					// +0x40, length under the weight of the car, with the lift of the tire
+};
+
+// name: string - the values that 0x42af00 reads from the equipment "Tires", for two wheels
+struct AxleTires
+{
+	float m_radius;					// +0x00
+	float m_width;					// +0x04
+	float m_mass;					// +0x08
+	float m_momentOfInertia;		// +0x0C
+	float m_suspensionLift;			// +0x10
+};
+
+// name: string - entry of the table "GlobalDynamics" in tiredynamics.bed, multiplied with the values of the tires
+struct TireDynamics
+{
+	float m_rollingResistance;		// +0x00
+	float m_inducedDragCoeff;		// +0x04
+	float m_pneumaticTrail;			// +0x08
+	float m_pneumaticOffset;		// +0x0C
+	float m_zStiffness[3];			// +0x10
+	float m_xStiffness[3];			// +0x1C
+	float m_cStiffness[2];			// +0x28
+	Vector2 m_zFriction;			// +0x30
+	Vector2 m_xFriction;			// +0x38
+	float m_slideControl;			// +0x40
+	float m_underSteer;				// +0x44
+	float m_slowDown;				// +0x48
+};
+
+// name: inferred - spring of one wheel, 0x42c120 fills it from AxleSuspension and AxleTires
+struct WheelSuspension
+{
+	Vector3 m_position;				// +0x00
+	float m_springRate;				// +0x0C
+	float m_bumpDamp;				// +0x10
+	float m_reboundDamp;			// +0x14
+	float m_restLength;				// +0x18, this one and the next two with the lift of the tire
+	float m_minLength;				// +0x1C
+	float m_maxLength;				// +0x20
+	char m_pad24[8];				// +0x24
+	float m_bumperStart;			// +0x2C
+	float m_bumperConst;			// +0x30
+	int m_unk34;					// +0x34
+	float m_bumperRestitution;		// +0x38
+	int m_unk3C;					// +0x3C
+};
+
+// name: inferred - parts of the object 0x4737d0 constructs, one for the car and one for the driver of a local player
+class CarNodes
+{
+public:
+	void Update();					// 0x00473cb0
+
+	char m_pad0[0x278];				// +0x000
+	ObjectNode *m_node;				// +0x278
+	ObjectNode *m_wheelNodes[4];	// +0x27C
+	Ragdoll *m_ragdoll;				// +0x28C
+};
+
+// name: string - 0x41d6a0 looks for the materials "window_front", "window_rear", "window_left" and "window_right"
+struct CarWindow
+{
+	Material *m_material;			// +0x00
+	Texture *m_texture;				// +0x04, first texture of the material
+	int m_unk8[2];					// +0x08
+	ModelPart *m_part;				// +0x10, part with this material
 };
 
 // name: inferred - what a recorder does, 0x433d70 stores a frame every 100 ms or moves the car along the stored ones
@@ -104,6 +219,7 @@ public:
 	}
 
 	~Car();	// 0x0041cf90
+	void LoadSounds();	// 0x00413f90
 	void StartSounds();	// 0x004141a0
 	void Unk414220(int time);	// 0x00414220
 	void SetRecorderState(int state);	// 0x00428e30
@@ -112,10 +228,34 @@ public:
 	void Unk418120(int a, int timeStep);	// 0x00418120
 	float Unk416e40() const;	// 0x00416e40
 	void CollectContacts();	// 0x00415b00
-	void SetReflection(int a, int texture);	// 0x0041ed30
+	void Unk418510(RaceWorld *world, bool a);	// 0x00418510
+	void Unk419700();			// 0x00419700
+	void Unk419780();			// 0x00419780
+	void Unk419810(RaceWorld *world);	// 0x00419810
+	void Unk419890();			// 0x00419890
+	void Unk42ed00();			// 0x0042ed00
+	void Unk42ee60();			// 0x0042ee60
+	void Unk42f100();			// 0x0042f100
+	void Unk42f190();			// 0x0042f190
+	void SetReflection(int a, Texture *texture);	// 0x0041ed30
+	DynamicObject *FindPart(const char *name) const;	// 0x0041ed90
+	void UpdateMeshes();			// 0x0042acc0
+	void LoadTires();				// 0x0042af00
+	void LoadSuspension();			// 0x0042b920
+	void SetUpWheels();				// 0x0042c120
+	void SetEngineMesh(int mesh);	// 0x0042e850
+	void SetTireMesh(int mesh);		// 0x0042e9a0
+	void ShowUnk1098(int index);	// 0x0042eaf0
+	void UpdateNodes();				// 0x0042e490
+	void SetViewMode(int mode);		// 0x0042e680
+	void FindExhausts();			// 0x0042ebd0
+	void FindEnginePlaces();		// 0x0042ec60
 
 	int m_unk0[10];					// +0x0000, counters, 0x41d6a0 clears them and 0x41b9d0 counts them up
-	char m_pad28[0x128];			// +0x0028
+	char m_pad28[0x54];				// +0x0028
+	String m_name;					// +0x007C, name: inferred - 0x45b670 prints it in the table of results
+	String m_unk98;					// +0x0098, 0x41d6a0 gives it to the loader of the model 0x424490
+	char m_padB4[0x9C];				// +0x00B4
 	RigidBody m_body;				// +0x0150
 	char m_pad330[0x18];			// +0x0330
 	ObjectNode *m_rootNode;			// +0x0348
@@ -123,9 +263,30 @@ public:
 	CarPerformance m_performance;	// +0x0350
 	char m_pad5C4[0xC];				// +0x05C4
 	CarWheel m_wheels[4];			// +0x05D0
-	char m_padD50[0x38C];			// +0x0D50
+	WheelSuspension m_wheelSuspension[4];	// +0x0D50
+	ObjectNode *m_unkE50;			// +0x0E50, node with the body of the car
+	char m_padE54[0x40];			// +0x0E54
+	ObjectNode *m_unkE94;			// +0x0E94
+	char m_padE98[0x98];			// +0x0E98
+	NodeSwitch m_tires[4];			// +0x0F30, one for each wheel, see 0x42e9a0
+	NodeSwitch m_unkFC0[4];			// +0x0FC0, the same number is chosen as in m_tires
+	NodeSwitch m_engine;			// +0x1050, see 0x42e850
+	NodeSwitch m_unk1074;			// +0x1074, the same number is chosen as in m_engine
+	NodeSwitch m_unk1098;			// +0x1098
+	Array<DynamicObject *> m_parts;	// +0x10BC, 0x41ed90 looks for one by the name of its node
+	char m_pad10C8[0x14];			// +0x10C8
 	int m_unk10DC;					// +0x10DC
-	char m_pad10E0[0x1BC];			// +0x10E0
+	Array<Dummy *> m_dummies;		// +0x10E0, places in the model of the car
+	Array<Material *> m_materials;	// +0x10EC, 0x41d6a0 looks for the windows here
+	char m_pad10F8[0x34];			// +0x10F8
+	float m_mass;					// +0x112C, name: inferred - a quarter of it times 9.81 is the weight on a wheel
+	float m_unk1130;				// +0x1130, 0x42c120 uses it in the same way
+	char m_pad1134[0x14];			// +0x1134
+	float m_unk1148;				// +0x1148, a height
+	char m_pad114C[0x88];			// +0x114C
+	AxleSuspension m_axleSuspension[2];	// +0x11D4, name: string - "Front" and "Rear"
+	AxleTires m_axleTires[2];		// +0x125C, the second one is a copy of the first
+	char m_pad1284[0x18];			// +0x1284
 	float m_unk129C;				// +0x129C
 	char m_pad12A0[4];				// +0x12A0
 	bool m_unk12A4;					// +0x12A4, full brake
@@ -136,21 +297,47 @@ public:
 	float m_steering;				// +0x12B8
 	char m_pad12BC[0x14];			// +0x12BC
 	Vector3 m_previousSpeed;		// +0x12D0, m_body.m_speed before the update
-	char m_pad12DC[0x994];			// +0x12DC
+	char m_pad12DC[0x34];			// +0x12DC
+	TireDynamics m_tireDynamics[30];	// +0x1310, name: inferred - one for each kind of ground
+	int m_wheelSurfaces[4];			// +0x1BF8, kind of the ground below each wheel
+	Vector3 m_unk1C08[4];			// +0x1C08
+	char m_pad1C38[0x30];			// +0x1C38
+	int m_unk1C68;					// +0x1C68, argument of 0x42e680
+	char m_pad1C6C[4];				// +0x1C6C
 	bool m_unk1C70;					// +0x1C70
-	char m_pad1C71[0x26F];			// +0x1C71
+	char m_pad1C71[0x17];			// +0x1C71
+	CarNodes *m_nodes;				// +0x1C88
+	CarNodes *m_driverNodes;		// +0x1C8C, only for a local player
+	char m_pad1C90[0xA0];			// +0x1C90
+	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
+	char m_pad1D34[0xFC];			// +0x1D34
+	ObjectNode *m_unk1E30;			// +0x1E30
+	char m_pad1E34[8];				// +0x1E34
+	int m_unk1E3C;					// +0x1E3C, ends the turn of a stunt event, see 0x455a40
+	char m_pad1E40[8];				// +0x1E40
+	Vector3 m_unk1E48;				// +0x1E48, 0x4562a0 compares its place with the bar of the high jump
+	char m_pad1E54[0x8C];			// +0x1E54
 	RigidBody *m_driverBodies;		// +0x1EE0, parts of the driver, start of the object that 0x4bf200 constructs
 	int m_numDriverBodies;			// +0x1EE4
 	char m_pad1EE8[0x18];			// +0x1EE8
-	int m_unk1F00;					// +0x1F00
-	char m_pad1F04[0xAF4];			// +0x1F04
+	int m_unk1F00;					// +0x1F00, not 0 when the driver has left the car, see 0x455a40
+	char m_pad1F04[0x83C];			// +0x1F04
+	ObjectNode *m_unk2740;			// +0x2740
+	char m_pad2744[0x54];			// +0x2744
+	int m_numExhausts;				// +0x2798
+	Vector3 m_exhausts[2];			// +0x279C, places of the exhausts
+	Vector3 m_firePosition;			// +0x27B4, where the engine burns
+	Vector3 m_smokePosition;		// +0x27C0
+	char m_pad27CC[0x22C];			// +0x27CC
 	SkidMarks m_skidMarks[4];		// +0x29F8, one for each wheel
 	int m_unk3698;					// +0x3698
 	int m_unk369C;					// +0x369C
-	int m_lightTexture;				// +0x36A0, second texture of a light that is off, as in Material::m_unk8
-	int m_litTexture;				// +0x36A4, the same for a light that is on
+	Texture *m_lightTexture;			// +0x36A0, second texture of a light that is off, as in Material::m_unk8
+	Texture *m_litTexture;			// +0x36A4, the same for a light that is on
 	Array<Material *> m_reflecting;	// +0x36A8, materials that 0x41ed30 changes
-	char m_pad36B4[0x68];			// +0x36B4
+	char m_pad36B4[0xC];			// +0x36B4
+	Array<ModelPart *> m_windowParts;	// +0x36C0, parts whose material has a name that starts with "window"
+	CarWindow m_windows[4];			// +0x36CC
 	Array<CarLight *> m_lights;		// +0x371C
 	Player *m_player;				// +0x3728
 	MotionRecorder m_driverRecorder;	// +0x372C, 0x418510 gives it to 0x433fd0 with the ragdoll
@@ -172,7 +359,8 @@ public:
 	int m_timeStep;					// +0x37C0, in ms
 	float m_timeStepSeconds;		// +0x37C4
 	int m_unk37C8;					// +0x37C8, first argument of 0x418120
-	char m_pad37CC[0x2C];			// +0x37CC
+	bool m_unk37CC;					// +0x37CC, 0x44bc20 leaves out four updates while it is set
+	char m_pad37CD[0x2B];			// +0x37CD
 	EngineSound m_engineSound;		// +0x37F8
 	CarSoundEffects m_soundEffects;	// +0x4258
 	Array<Contact> m_contacts;		// +0x4FD4, those of this update

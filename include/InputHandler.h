@@ -35,18 +35,13 @@ enum
 	MAX_QUEUED_KEYS = 16	// name: inferred - 0x4ea3c0 starts again at 0 there
 };
 
+// INSTANCE: FLATOUT 0x004ea390 ??_GInputHandler@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00666320
 // name: script - "InputHandler" 0x666568
 class InputHandler : public Window
 {
 public:
-	InputHandler(lua_State *L) : Window(WINDOW_INPUTHANDLER)
-	{
-		m_unkEC |= 4;
-		s_ownedByScripts = 0;
-		Init(L);
-		m_nextKey = 0;
-	}
+	InputHandler(lua_State *L);		// 0x004ea340
 	static const char *s_className;	// 0x006c52d8
 	static int s_ownedByScripts;	// 0x00695e80
 	static void Register(lua_State *L);

@@ -391,16 +391,16 @@ static int PlayVideo(lua_State *L)
 	GUI *gui = *CheckObject<GUI>(L, 1);
 	char fileName[128];
 	sprintf(fileName, "%s.avi", luaL_checkstring(L, 2));
-	gui->m_videoPlaying = OpenVideo(&gui->m_videoPlayer, fileName, 0);
+	gui->m_videoPlaying = gui->m_video.Open(fileName, 0);
 	if (gui->m_videoPlaying)
 	{
 		g_controllerManager->Poll();
 		g_controllerManager->ClearPressed();
-		if (gui->m_videoPlayer->m_file)
-			gui->m_videoPlaying = PlayVideo(gui->m_videoPlayer);
+		if (gui->m_video.m_player->m_file)
+			gui->m_videoPlaying = gui->m_video.m_player->Play();
 		else
 			gui->m_videoPlaying = 1;
-		VideoPlayer *player = gui->m_videoPlayer;
+		VideoPlayer *player = gui->m_video.m_player;
 		if (player->m_file)
 		{
 			delete player->m_file;

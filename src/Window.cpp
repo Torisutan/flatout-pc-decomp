@@ -1,9 +1,13 @@
 // Script functions of the windows and their controls.
 // File name: string - "Window" and the control names are class names of the menu scripts; address order 0x4ddb00..0x4ee750.
 #include "Window.h"
+#include "Application.h"
+#include "FullScreenImage.h"
 #include "InputHandler.h"
 #include "RenderDevice.h"
 #include "Sound.h"
+#include "Texture.h"
+#include "VirtualKeyboard.h"
 #include "ScriptHost.h"
 #include <math.h>
 #include <stdio.h>
@@ -17,7 +21,7 @@ const char *g_borderImages[9] =
 	"window_background"
 };
 const char *WindowManager::s_className;
-int WindowManager::s_numUsers;
+int WindowManagerUsers::s_numUsers;
 const char *StaticText::s_className;
 const char *Button::s_className;
 const char *ButtonGroup::s_className;
@@ -44,7 +48,7 @@ WindowManager::WindowManager()
 	m_numCreated = 0;
 	m_unk2C = 0;
 	m_unkD0 = 0;
-	m_unk70 = 0;
+	m_emptyMaterial = NULL;
 	m_systemHandler = new SystemEventHandler;
 	m_keyHandler = new KeyEventHandler;
 	m_mouseHandler = new MouseEventHandler;
@@ -59,21 +63,27 @@ WindowManager::WindowManager()
 	m_statusText = "Ready.";
 	m_menuFinished = 0;
 	m_menuResult = -1;
-	m_cursorOffset = Vector2(0.0f, 0.0f);
+	m_cursorOffset.x = 0.0f;
+	m_cursorOffset.y = 0.0f;
 }
 
 // FUNCTION: FLATOUT 0x004dd2c0
 // name: inferred - destructor
-// Incomplete: the object at +0x70 is not known.
 WindowManager::~WindowManager()
 {
-	if (m_L && s_className)
+	lua_State *L = m_L;
+	if (L && s_className)
 	{
-		UnregisterLuaClass(m_L, s_className);
-		lua_pushstring(m_L, s_className);
-		lua_pushnil(m_L);
-		lua_rawset(m_L, LUA_GLOBALSINDEX);
+		UnregisterLuaClass(L, s_className);
+		lua_pushstring(L, s_className);
+		lua_pushnil(L);
+		lua_rawset(L, LUA_GLOBALSINDEX);
 		s_className = NULL;
+	}
+	if (m_emptyMaterial)
+	{
+		delete m_emptyMaterial;
+		m_emptyMaterial = NULL;
 	}
 	delete m_rootWindow;
 	for (WindowStyle **style = m_styles.Begin(); style != m_styles.End(); style++)
@@ -112,6 +122,54 @@ WindowManager::~WindowManager()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004dd570
+// name: inferred - gives the scripts the object "wm" and its functions, then makes the first windows and resources
+void WindowManager::Init(lua_State *L, int unk)
+{
+	m_timer.Reset();
+	m_unk2C = unk;
+	m_L = L;
+	LuaState lua(L);
+	m_unk14 = lua_gettop(L);
+	if (!m_unk2C)
+	{
+		lua_newtable(L);
+		int table = lua_gettop(L);
+		lua_pushstring(L, "__mode");
+		lua_pushstring(L, "v");
+		lua_settable(L, table);
+		lua_pushvalue(L, table);
+		lua_setmetatable(L, table);
+		lua_pushstring(L, "wmWeakRef");
+		lua_pushvalue(L, table);
+		lua_settable(L, LUA_REGISTRYINDEX);
+	}
+	RegisterObject(L, "wm");
+	AddClassFunctions(L, s_className, g_windowManagerFunctions);
+
+	int top = lua_gettop(L);
+	if (!lua.LoadBuffer(g_windowFunctionsScript, sizeof(g_windowFunctionsScript), "WindowFunctions"))
+		lua_pcall(L, 0, LUA_MULTRET, 0);
+	lua_settop(L, top);
+	RegisterClasses();
+
+	m_defaultStyle = new WindowStyle("default");
+	m_rootWindow = new RootWindow;
+	m_focus = m_rootWindow;
+	m_exclusive = NULL;
+	m_rootWindow->SetPosition(0.0f, 0.0f);
+	m_rootWindow->SetSize(640.0f, 480.0f);
+	g_textScaleX = 1.0f;
+	g_textScaleY = 1.0f;
+	m_emptyMaterial = new Material("empty");
+	m_emptyMaterial->m_unk14 = 1;
+	m_emptyMaterial->m_flags = 2;
+	Resource *cursor = new Resource("mousecursor1", 5, "data/menu/mousecursor.tga", 2, NULL);
+	AddResource(cursor);
+	m_cursor = cursor;
+	m_unk24 = 1;
+}
+
 // FUNCTION: FLATOUT 0x004dd820
 // name: inferred - registers the script classes of the windows and the constants they use
 void WindowManager::RegisterClasses()
@@ -130,7 +188,9 @@ void WindowManager::RegisterClasses()
 	SetNumber(L, LUA_GLOBALSINDEX, "TITLE_CENTER_XY", TITLE_CENTER_XY);
 	if (!m_unk2C)
 	{
-		// the classes "VirtualKeyboard" (0x4d9eb0) and the function "wmNewWindowStyle" (0x4e6100) are not written yet
+		VirtualKeyboard::Register(m_L);
+		L = m_L;
+		lua_register(L, "wmNewWindowStyle", wmNewWindowStyle);
 		ColorButton::Register(m_L);
 		List::Register(m_L);
 		Slider::Register(m_L);
@@ -242,6 +302,16 @@ Resource *WindowManager::FindResourceByName(const char *name)
 			return resource;
 	}
 	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004ddc40
+// name: inferred - loads the resources that wait for it, 0x462150 calls it with 0
+int WindowManager::LoadResources(int unused)
+{
+	for (Resource **resource = m_resources.Begin(); resource != m_resources.End(); resource++)
+		if (!(*resource)->Load())
+			return 0;
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004ddc80
@@ -899,6 +969,63 @@ void RegisterResourceTypes()
 	SetNumber(L, LUA_GLOBALSINDEX, "COLOR", RESOURCE_COLOR);
 }
 
+// FUNCTION: FLATOUT 0x004e2160
+// name: inferred - constructor, stores the virtual table 0x6657b4. A font, a color and an image that is made elsewhere come in data.
+Resource::Resource(const char *name, int type, const char *fileName, int loadState, const void *data)
+{
+	m_image = (Material *)data;
+	m_type = type;
+	m_name = name;
+	m_ownsImage = false;
+	m_hasSubCoordinates = false;
+	m_texture = NULL;
+	m_color.m_value = 0xFFFFFFFF;
+	m_subArea.m_position.x = m_subArea.m_position.y = 0.0f;
+	m_subArea.m_size.x = m_subArea.m_size.y = 0.0f;
+	g_cornerColors = NULL;
+	g_useCornerColors = 0;
+	m_fading = 0;
+	if (fileName)
+		m_fileName = fileName;
+	else
+		m_fileName = "";
+	m_loadState = loadState;
+	if (m_type == RESOURCE_TEXTURE)
+	{
+		m_texture = (Texture *)data;
+		Load();
+		m_type = RESOURCE_BITMAP;
+		m_ownsImage = true;
+	}
+	else if (m_type == RESOURCE_COLOR)
+	{
+		m_color = *(const Color *)data;
+		m_loadState = RESOURCE_LOADED;
+	}
+	else
+	{
+		m_color.m_value = 0xFFFFFFFF;
+		if (!data)
+		{
+			Load();
+			m_ownsImage = true;
+		}
+	}
+	if (m_type == RESOURCE_SUBBITMAP)
+	{
+		m_type = RESOURCE_BITMAP;
+		m_hasSubCoordinates = true;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e22b0
+// name: inferred - destructor, stores the virtual table 0x6657b4
+Resource::~Resource()
+{
+	if (m_ownsImage)
+		Unload();
+}
+
 // FUNCTION: FLATOUT 0x004e2320
 // name: inferred - width of the image, first value of GetResourceSize
 float Resource::GetWidth() const
@@ -945,6 +1072,115 @@ float Resource::GetHeight() const
 		}
 	}
 	return size;
+}
+
+// FUNCTION: FLATOUT 0x004e23e0
+// name: inferred - loads the file or takes the texture
+int Resource::Load()
+{
+	if (m_loadState != RESOURCE_LOADED)
+	{
+		switch (m_type)
+		{
+		case RESOURCE_BITMAP:
+		case RESOURCE_BITMAP_ACTIVE:
+		case RESOURCE_BITMAP_INACTIVE:
+		case 5:
+		{
+			Material *image = new Material;
+			image->m_name = m_name;
+			image->m_texture = g_textureManager->Load(m_fileName.c_str(), 0, 0x26);
+			image->m_unk40.x = 0.0f;
+			image->m_unk40.y = 0.0f;
+			image->m_unk40.z = 0.0f;
+			image->m_unk40.w = 0.0f;
+			image->m_unk50.x = 0.0f;
+			image->m_unk50.y = 0.0f;
+			image->m_unk50.z = 0.0f;
+			image->m_unk50.w = 0.0f;
+			image->m_unk14 = 1;
+			image->m_flags |= 0x4E;
+			m_image = image;
+			g_windowManager->m_unk30 = 1;
+			break;
+		}
+		case RESOURCE_BITMAP_LARGE:
+			m_fullScreen = new FullScreenImage(m_fileName.c_str(), 1);
+			break;
+		case RESOURCE_TEXTURE:
+		{
+			Material *image = new Material;
+			image->m_name = m_name;
+			image->m_texture = m_texture;
+			image->m_unk40.x = 0.0f;
+			image->m_unk40.y = 0.0f;
+			image->m_unk40.z = 0.0f;
+			image->m_unk40.w = 0.0f;
+			image->m_unk50.x = 0.0f;
+			image->m_unk50.y = 0.0f;
+			image->m_unk50.z = 0.0f;
+			image->m_unk50.w = 0.0f;
+			image->m_unk14 = 1;
+			image->m_flags |= 0x4E;
+			m_image = image;
+			break;
+		}
+		case RESOURCE_SUBBITMAP:
+		{
+			Material *image = new Material;
+			image->m_name = m_name;
+			image->m_texture = g_textureManager->Load(m_fileName.c_str(), 0, 0x26);
+			image->m_texture->m_references++;
+			image->m_unk40.x = 0.0f;
+			image->m_unk40.y = 0.0f;
+			image->m_unk40.z = 0.0f;
+			image->m_unk40.w = 0.0f;
+			image->m_unk50.x = 0.0f;
+			image->m_unk50.y = 0.0f;
+			image->m_unk50.z = 0.0f;
+			image->m_unk50.w = 0.0f;
+			image->m_unk14 = 1;
+			image->m_flags |= 0x4E;
+			m_image = image;
+			g_windowManager->m_unk30 = 1;
+			break;
+		}
+		}
+		m_loadState = RESOURCE_LOADED;
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e2640
+// name: inferred - deletes what 0x4e23e0 made. Only a part of a bitmap has its own reference to the texture.
+int Resource::Unload()
+{
+	Material *image = m_image;
+	if (image && m_ownsImage)
+	{
+		switch (m_type)
+		{
+		case RESOURCE_BITMAP:
+		case RESOURCE_BITMAP_ACTIVE:
+		case RESOURCE_BITMAP_INACTIVE:
+		case 5:
+			if (m_hasSubCoordinates && image->m_texture)
+			{
+				image->m_texture->Release();
+				image->m_texture = NULL;
+			}
+			delete image;
+			m_image = NULL;
+			break;
+		case RESOURCE_TEXTURE:
+			delete image;
+			break;
+		case RESOURCE_BITMAP_LARGE:
+			delete m_fullScreen;
+			break;
+		}
+	}
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004e26f0
@@ -1052,7 +1288,7 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 	switch (m_type)
 	{
 	case RESOURCE_BITMAP_LARGE:
-		DrawFullScreen(m_image, 1.0f);
+		m_fullScreen->Draw(1.0f);
 		break;
 	case RESOURCE_BITMAP:
 	case RESOURCE_BITMAP_ACTIVE:
@@ -1111,7 +1347,7 @@ void Resource::Draw(const WindowArea &area, const WindowArea &source, const Colo
 	switch (m_type)
 	{
 	case RESOURCE_BITMAP_LARGE:
-		DrawFullScreen(m_image, 1.0f);
+		m_fullScreen->Draw(1.0f);
 		break;
 	case RESOURCE_BITMAP:
 	case RESOURCE_BITMAP_ACTIVE:
@@ -1202,7 +1438,7 @@ void DrawTextInArea(Font *font, const wchar_t *text, const Color *color, const W
 
 // FUNCTION: FLATOUT 0x004e3070
 // name: inferred - constructor of all window classes, stores the virtual table 0x665820
-Window::Window(int type)
+Window::Window(WindowType type)
 {
 	m_type = type;
 	m_name[0] = 0;
@@ -1215,6 +1451,32 @@ Window::Window(int type)
 	m_unkE0_5 = false;
 	m_unkEC = 1;
 	SetCallback0(NULL, NULL);
+	SetCallback1(NULL, NULL);
+	SetMouseOverCallback(NULL, NULL);
+	SetDrawCallback(NULL, NULL);
+	m_toolTip = "";
+	m_color.m_value = 0xFFFFFFFF;
+	m_handle = s_nextHandle++;
+	m_selected = NULL;
+	m_style = g_windowManager->m_defaultStyle;
+}
+
+// FUNCTION: FLATOUT 0x004e31b0
+// name: inferred - constructor for the windows of the menu items 0x4ee890. It differs from the first one in the bit m_unkE0, which it clears, and in
+// m_callback0, which it leaves alone. How its parameters differed is not known, here it is the type of the number.
+Window::Window(int type)
+{
+	m_type = type;
+	m_name[0] = 0;
+	m_parent = NULL;
+	ResetFlags();
+	m_visible = true;
+	m_unkE0 = false;
+	m_focused = false;
+	m_mouseOver = false;
+	m_isSelected = false;
+	m_unkE0_5 = false;
+	m_unkEC = 1;
 	SetCallback1(NULL, NULL);
 	SetMouseOverCallback(NULL, NULL);
 	SetDrawCallback(NULL, NULL);
@@ -1764,7 +2026,10 @@ void Window::SetFields(const LuaValue &table)
 		{
 			LuaValue key(L, lua_gettop(L) - 1);
 			LuaValue value(L, lua_gettop(L));
-			SetField(key.IsString() ? key.ToString() : NULL, value);
+			if (key.IsString())
+				SetField(key.ToString(), value);
+			else
+				SetField(NULL, value);
 			lua_pop(L, 1);
 		}
 	}
@@ -2448,6 +2713,17 @@ WindowStyle::~WindowStyle()
 			m_unk38[j] = NULL;
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004e6100
+// name: script - "wmNewWindowStyle" 0x665b3c
+int wmNewWindowStyle(lua_State *L)
+{
+	const char *name = lua_tostring(L, 1);
+	WindowStyle *style = new WindowStyle(name);
+	if (style)
+		g_windowManager->AddStyle(style);
+	return 0;
 }
 
 // FUNCTION: FLATOUT 0x004e6160
@@ -3425,6 +3701,73 @@ void ListBox::Refresh()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004e94f0
+// name: inferred - returns the child that shows the row, NULL if none does
+Window *ListBox::GetRowWindow(int row)
+{
+	int index = GetCurrentIndex();
+	if (index != -1)
+	{
+		index = index - m_selectedRow + row;
+		if (index < (int)m_children.GetCount() && index >= 0)
+			return m_children[index];
+	}
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e9540
+// name: inferred - looks for a function of the script object. If there is one it lies on the stack now with the object as its first argument.
+LuaValue ListBox::PushFunction(const LuaState &lua, const char *name)
+{
+	PushBoundObject(lua.m_state, this);
+	int object = lua_gettop(lua.m_state);
+	lua_pushstring(lua.m_state, name);
+	lua_gettable(lua.m_state, object);
+	LuaValue function(lua.m_state, lua_gettop(lua.m_state));
+	if (function.IsFunction())
+		lua_pushvalue(lua.m_state, object);
+	return function;
+}
+
+// FUNCTION: FLATOUT 0x004e95b0
+// name: inferred - two of the script functions get more than the object: "onNeedData" the window of the row and its numbers,
+// "onSelectedRowChanged" the number of the row. Scripts count rows from 1.
+void ListBox::CallScript(const char *function, int row)
+{
+	LuaState lua(g_windowManager->m_L);
+	LuaStackGuard guard(lua.m_state);
+	String name = function;
+	if (name == "onNeedData")
+	{
+		Window *window = GetRowWindow(row);
+		if (window)
+		{
+			LuaValue value = PushFunction(lua, function);
+			if (value.IsFunction())
+			{
+				char text[32];
+				PushBoundObject(lua.m_state, window);
+				lua.PushNumber(row + 1);
+				lua.PushNumber(FindInList(m_children, window) - m_children.Begin() + 1);
+				sprintf(text, "%d", row + 1);
+				lua_pushstring(lua.m_state, text);
+				lua_call(value.m_state, 5, 0);
+			}
+		}
+	}
+	else if (name == "onSelectedRowChanged")
+	{
+		LuaValue value = PushFunction(lua, function);
+		if (value.IsFunction())
+		{
+			lua.PushNumber(row + 1);
+			lua_call(value.m_state, 2, 0);
+		}
+	}
+	else
+		Window::CallScript(function, row);
+}
+
 // FUNCTION: FLATOUT 0x004e97b0
 // name: inferred - sends the script event "onNeedData" 0x666298
 void ListBox::SendNeedData(int row)
@@ -3688,9 +4031,9 @@ List::List(lua_State *L) : Window(WINDOW_LIST)
 	m_flags.m_borders = true;
 	m_unkEC |= 6;
 	m_itemsPerPage = 0;
-	m_unk140 = 0;
+	m_itemsOnLastPage = 0;
 	m_page = -1;
-	m_unk148 = 0;
+	m_numPages = 0;
 	m_cells = NULL;
 	m_slider = NULL;
 	s_ownedByScripts = 0;
@@ -3728,6 +4071,34 @@ void List::SetSize(float width, float height)
 	{
 		m_slider->SetPosition(width - 10.0f - m_slider->GetWidth(), 10.0f);
 		m_slider->SetSize(m_slider->GetWidth(), height - 20.0f);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004eafa0
+// name: inferred - what the script function SetLayout calls, the places are made only once
+void List::SetLayout(int numColumns, int numRows, Vector2 itemSize)
+{
+	m_numColumns = numColumns;
+	m_numRows = numRows;
+	m_itemsPerPage = numColumns * numRows;
+	if (!m_cells)
+	{
+		m_cells = new ListCell[m_itemsPerPage];
+		m_numPages = 1;
+		for (int row = 0; row < m_numRows; row++)
+		{
+			for (int column = 0; column < m_numColumns; column++)
+			{
+				ListCell *cell = &m_cells[row * m_numColumns + column];
+				cell->m_row = row;
+				cell->m_column = column;
+				cell->m_position.x = (column + 1) * m_padding.x + column * itemSize.x;
+				cell->m_position.y = (row + 1) * m_padding.y + row * itemSize.y;
+				cell->m_size.x = itemSize.x;
+				cell->m_size.y = itemSize.y;
+				cell->m_window = NULL;
+			}
+		}
 	}
 }
 
@@ -3795,6 +4166,66 @@ void List::Draw(unsigned int layer)
 		}
 	}
 	Window::Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004eb290
+// name: inferred - the script function "ListAddItem" calls it. The item stays hidden until its page is shown.
+int List::AddItem(Window *item)
+{
+	if (m_cells)
+	{
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), item);
+		if (FindInList(m_items, item) == m_items.End())
+		{
+			m_items.Add(item);
+			if (++m_itemsOnLastPage > m_itemsPerPage)
+			{
+				m_numPages++;
+				m_itemsOnLastPage = 0;
+				if (m_slider)
+					m_slider->m_maximum = m_numPages - 1;
+			}
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004eb370
+// name: inferred - the script function "SetPage" calls it. Behind the last page comes the first one.
+void List::SetPage(int page)
+{
+	if (m_cells && page != m_page)
+	{
+		if (page >= m_numPages)
+			page = 0;
+		else if (page < 0)
+			page = m_numPages - 1;
+		Window **item = m_items.Begin() + m_itemsPerPage * page;
+		for (int row = 0; row < m_numRows; row++)
+		{
+			for (int column = 0; column < m_numColumns; column++)
+			{
+				ListCell &cell = m_cells[row * m_numColumns + column];
+				if (cell.m_window)
+				{
+					Event *event = NewEvent(EVENT_HIDE_WINDOW, NULL, 0);
+					WindowManager::Get()->PostEvent(event, cell.m_window);
+				}
+				if (item != m_items.End())
+				{
+					cell.m_window = *item;
+					Event *event = NewEvent(EVENT_SHOW_WINDOW, NULL, 0);
+					WindowManager::Get()->PostEvent(event, cell.m_window);
+					item++;
+				}
+				else
+					cell.m_window = NULL;
+			}
+		}
+		m_page = page;
+		if (m_slider)
+			m_slider->SetValue(page);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004eb530
@@ -3894,13 +4325,20 @@ int List::SetPage(lua_State *L)
 int List::SetLayout(lua_State *L)
 {
 	List *list = *ToObject<List>(L, 1);
-	int unk0 = LuaValue(L, 2).ToInt();
-	int unk1 = LuaValue(L, 3).ToInt();
+	int numColumns = LuaValue(L, 2).ToInt();
+	int numRows = LuaValue(L, 3).ToInt();
 	float x = lua_tonumber(L, 4);
 	float y = lua_tonumber(L, 5);
-	list->SetLayout(unk0, unk1, Vector2(x, y));
+	list->SetLayout(numColumns, numRows, Vector2(x, y));
 	return 0;
 }
+// FUNCTION: FLATOUT 0x004eba50
+// name: inferred - returns what the script function "GetPage" returns, last virtual function of the class
+int List::GetPage()
+{
+	return m_page;
+}
+
 // FUNCTION: FLATOUT 0x004eba60
 // name: inferred - registers the class "Slider" 0x666888
 void Slider::Register(lua_State *L)
@@ -4197,10 +4635,10 @@ void EditText::Register(lua_State *L)
 EditText::EditText(lua_State *L) : Window(WINDOW_EDITTEXT)
 {
 	m_font = NULL;
-	m_unk154 = 0;
-	m_unk194 = 500;
-	m_unk138 = L"";
-	m_unk12C = false;
+	m_cursor = 0;
+	m_blinkTime = 500;
+	m_text = L"";
+	m_hasSelection = false;
 	m_unkEC |= 6;
 	m_flags.m_borders = false;
 	m_flags.m_unk3 = true;
@@ -4215,6 +4653,94 @@ void EditText::FreeResource(Resource *resource)
 {
 	if (resource == m_font)
 		m_font = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004eca50
+// name: inferred - see Window::Draw: a line under the text, the selected part, the text and the blinking cursor
+void EditText::Draw(unsigned int layer)
+{
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	WindowArea area;
+	area.m_position = GetScreenPosition();
+	area.m_size = GetSize();
+	WindowArea line;
+	line.m_position.x = area.m_position.x;
+	line.m_position.y = area.m_position.y + area.m_size.y - 2.0f;
+	line.m_size.x = area.m_size.x;
+	line.m_size.y = 1.0f;
+	Color color;
+	color.m_value = 0xFFFFFFFF;
+	DrawRectangle(line, &color);
+
+	Font *font = m_font->m_renderer;
+	wchar_t text[1024];
+	char ansiText[1024];
+	float width = 0.0f;
+	float height = 0.0f;
+	wcscpy(text, m_text.c_str());
+	font->GetTextSize(text, &width, &height, 0);
+	area.m_position.x = g_textScaleX * area.m_position.x;
+	area.m_position.y = g_textScaleY * area.m_position.y + height;
+	sprintf(ansiText, "%S", text);
+	if (m_hasSelection)
+	{
+		Color selectionColor;
+		selectionColor.m_value = 0x7F0000FF;
+		wcsncpy(text, m_text.c_str(), m_selectionStart);
+		text[m_selectionStart] = 0;
+		WindowArea selection;
+		selection.m_position = GetScreenPosition();
+		selection.m_size = GetSize();
+		width = 0.0f;
+		height = 0.0f;
+		font->GetTextSize(text, &width, &height, 0);
+		line.m_position.x = selection.m_position.x + width;
+		line.m_position.y = selection.m_size.y * 0.5f + selection.m_position.y - 5.0f;
+		wcsncpy(text, m_text.c_str() + m_selectionStart, m_selectionEnd - m_selectionStart);
+		text[m_selectionEnd - m_selectionStart] = 0;
+		width = 0.0f;
+		height = 0.0f;
+		font->GetTextSize(text, &width, &height, 0);
+		line.m_size.x = width;
+		line.m_size.y = selection.m_size.y * 0.5f + 3.0f;
+		DrawRectangle(line, &selectionColor);
+	}
+
+	wcscpy(text, m_text.c_str());
+	if (m_font->m_type == RESOURCE_FONT)
+	{
+		Font *font = m_font->m_renderer;
+		float scaleX = font->m_scaleX;
+		float scaleY = font->m_scaleY;
+		font->m_color = m_font->m_color;
+		font->m_scaleX = g_textScaleX;
+		font->m_scaleY = g_textScaleY;
+		g_useCornerColors = 0;
+		font->Draw(area.m_position.x, area.m_position.y, 0, 0.0f, text);
+		font->m_scaleX = scaleX;
+		font->m_scaleY = scaleY;
+	}
+
+	area.m_position = GetScreenPosition();
+	area.m_size = GetSize();
+	text[m_cursor] = 0;
+	sprintf(ansiText, "%S", text);
+	if (g_application->m_timer.m_time % (m_blinkTime * 2) < m_blinkTime)
+	{
+		float cursorX = 0.0f;
+		float cursorHeight = 0.0f;
+		font->GetTextSize(text, &cursorX, &cursorHeight, 0);
+		line.m_position.x = cursorX + area.m_position.x;
+		line.m_position.y = area.m_size.y * 0.5f + area.m_position.y - 5.0f;
+		line.m_size.x = 1.5f;
+		line.m_size.y = area.m_size.y * 0.5f + 3.0f;
+		DrawRectangle(line, &color);
+	}
+	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004ecec0
@@ -4235,11 +4761,11 @@ void EditText::SetTextBuffer(const wchar_t *text)
 	if (text)
 	{
 		m_textBuffer = text;
-		m_unk138 = m_textBuffer;
-		m_unk154 = m_unk138.size();
-		m_unk130 = 0;
-		m_unk134 = m_unk138.size();
-		m_unk12C = true;
+		m_text = m_textBuffer;
+		m_cursor = m_text.size();
+		m_selectionStart = 0;
+		m_selectionEnd = m_text.size();
+		m_hasSelection = true;
 	}
 }
 
@@ -4248,23 +4774,144 @@ void EditText::SetTextBuffer(const wchar_t *text)
 const char *EditText::GetTextBuffer()
 {
 	char buffer[1024];
-	if (m_unk138.size() > 0)
-		m_textBuffer = m_unk138;
+	if (m_text.size() > 0)
+		m_textBuffer = m_text;
 	const wchar_t *text = m_textBuffer.c_str();
 	if (!text)
 		return NULL;
 	_snprintf(buffer, m_textBufferSize + 1, "%S", text);
-	m_unk178 = buffer;
-	return m_unk178.c_str();
+	m_textBufferAnsi = buffer;
+	return m_textBufferAnsi.c_str();
 }
 
 // FUNCTION: FLATOUT 0x004ed040
 // name: inferred - body of the script function ResetTextBuffer
 void EditText::ResetTextBuffer()
 {
-	m_unk154 = 0;
-	m_unk138 = L"";
+	m_cursor = 0;
+	m_text = L"";
 	m_textBuffer.assign(1, L'\0');
+}
+
+// FUNCTION: FLATOUT 0x004ed0c0
+// name: inferred - the keys that change the text without a character. The text is ready with the return key.
+void EditText::HandleKey(int key)
+{
+	switch (key)
+	{
+	case VK_BACK:
+		if (m_hasSelection)
+		{
+			m_text.erase(m_selectionStart, m_selectionEnd - m_selectionStart);
+			m_cursor = m_selectionStart;
+			m_selectionStart = 0;
+			m_selectionEnd = 0;
+			m_hasSelection = false;
+		}
+		else if (m_cursor > 0)
+		{
+			m_text.erase(m_cursor - 1, 1);
+			m_cursor--;
+		}
+		break;
+	case VK_RETURN:
+		if (m_text.size() > 0)
+		{
+			m_textBuffer = m_text;
+			m_textBuffer[m_cursor] = 0;
+			m_text = L"";
+			m_cursor = 0;
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onTextEntered", 0), this);
+		}
+		break;
+	case VK_LEFT:
+		if (m_cursor > 0)
+			m_cursor--;
+		if (GetKeyState(VK_SHIFT) & 0x8000)
+		{
+			if (!m_hasSelection)
+			{
+				m_selectionEnd = m_cursor + 1;
+				m_hasSelection = true;
+				m_selectionStart = m_cursor;
+			}
+			else if (m_cursor >= m_selectionStart)
+				m_selectionEnd = m_cursor;
+			else
+				m_selectionStart = m_cursor;
+			if (m_selectionStart == m_selectionEnd)
+				m_hasSelection = false;
+		}
+		else
+			m_hasSelection = false;
+		break;
+	case VK_RIGHT:
+		if (m_cursor < m_text.size())
+			m_cursor++;
+		if (GetKeyState(VK_SHIFT) & 0x8000)
+		{
+			if (!m_hasSelection)
+			{
+				m_selectionStart = m_cursor - 1;
+				m_hasSelection = true;
+				m_selectionEnd = m_cursor;
+			}
+			else if (m_cursor <= m_selectionEnd)
+				m_selectionStart = m_cursor;
+			else
+				m_selectionEnd = m_cursor;
+			if (m_selectionStart == m_selectionEnd)
+				m_hasSelection = false;
+		}
+		else
+			m_hasSelection = false;
+		break;
+	case VK_DELETE:
+		if (m_hasSelection)
+		{
+			m_text.erase(m_selectionStart, m_selectionEnd - m_selectionStart);
+			m_cursor = m_selectionStart;
+			m_selectionStart = 0;
+			m_selectionEnd = 0;
+			m_hasSelection = false;
+		}
+		else
+			m_text.erase(m_cursor, 1);
+		break;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ed350
+// name: inferred - replaces the selection by a character. Backspace and return are keys, a tab is ignored.
+void EditText::InsertCharacter(int character, int unk)
+{
+	switch (character)
+	{
+	case '\b':
+	case '\r':
+		HandleKey(character);
+		break;
+	case '\t':
+		break;
+	default:
+		if (m_text.size() < m_textBufferSize)
+		{
+			if (m_hasSelection)
+			{
+				m_text.erase(m_selectionStart, m_selectionEnd - m_selectionStart);
+				m_cursor = m_selectionStart;
+				m_selectionStart = 0;
+				m_selectionEnd = 0;
+				m_hasSelection = false;
+			}
+			if (m_cursor == m_text.size())
+				m_text.append(1, (wchar_t)character);
+			else
+				m_text.insert(m_cursor, (const wchar_t *)&character);
+			m_cursor++;
+		}
+		break;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004ed440
@@ -4547,7 +5194,7 @@ int ProgressBar::SetGradientColor(lua_State *L)
 
 // FUNCTION: FLATOUT 0x004ee890
 // name: inferred - constructor, stores the virtual table 0x666d60
-MenuItemWindow::MenuItemWindow() : Window(WINDOW_MENUITEM)
+MenuItemWindow::MenuItemWindow() : Window((int)WINDOW_MENUITEM)
 {
 	m_font = NULL;
 	m_bitmap = NULL;

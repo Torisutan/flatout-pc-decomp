@@ -23,22 +23,20 @@ public:
 		m_state = state;
 		m_index = lua_gettop(state);
 	}
+	~LuaValue();	// 0x00403650
 	LuaValue operator[](const char *key) const;	// 0x004035a0
-	LuaValue operator[](int index) const
-	{
-		lua_rawgeti(m_state, m_index, index);
-		return LuaValue(m_state, lua_gettop(m_state));
-	}
-	float ToFloat() const { return lua_tonumber(m_state, m_index); }
+	LuaValue operator[](int index) const;	// 0x00403580
+	float ToFloat() const;	// 0x00403640
 	const char *ToString() const { return lua_tostring(m_state, m_index); }
 	int ToInt() const;	// 0x004035d0
 	int ToBool() const;	// 0x00443d10
-	bool IsNil() const { return lua_type(m_state, m_index) == LUA_TNIL; }
+	bool IsNil() const;	// 0x0040ddb0
 	bool IsNumber() const { return lua_type(m_state, m_index) == LUA_TNUMBER; }
-	bool IsString() const { return lua_isstring(m_state, m_index) != 0; }	// 0x004e2040
+	bool IsNumeric() const;	// 0x00403550
+	bool IsString() const;	// 0x004e2040
 	bool IsFunction() const;	// 0x004d7be0
-	bool IsTable() const { return lua_type(m_state, m_index) == LUA_TTABLE; }	// 0x00443d70
-	bool IsUserData() const { return lua_isuserdata(m_state, m_index) != 0; }	// 0x0049bc10
+	bool IsTable() const;	// 0x00443d70
+	bool IsUserData() const;	// 0x0049bc10
 	void *ToUserData() const { return lua_touserdata(m_state, m_index); }
 
 	int GetCount() const { return luaL_getn(m_state, m_index); }
@@ -60,6 +58,64 @@ public:
 	lua_State *m_state;		// +0x00
 	int m_index;			// +0x04
 };
+
+// FUNCTION: FLATOUT 0x00403580
+// name: inferred - element of a table by number, the value stays on the Lua stack
+inline LuaValue LuaValue::operator[](int index) const
+{
+	lua_rawgeti(m_state, m_index, index);
+	return LuaValue(m_state, lua_gettop(m_state));
+}
+
+// FUNCTION: FLATOUT 0x00403650
+// name: inferred - 0x4035a0 returns this type by value and the exe has this copy that clears both members
+inline LuaValue::~LuaValue()
+{
+	m_state = NULL;
+	m_index = 0;
+}
+
+// FUNCTION: FLATOUT 0x00403640
+// name: inferred - gives the number of the value at the index, calls lua_tonumber
+inline float LuaValue::ToFloat() const
+{
+	return lua_tonumber(m_state, m_index);
+}
+
+// FUNCTION: FLATOUT 0x0040ddb0
+// name: inferred - compares the type with LUA_TNIL
+inline bool LuaValue::IsNil() const
+{
+	return lua_type(m_state, m_index) == LUA_TNIL;
+}
+
+// FUNCTION: FLATOUT 0x00403550
+// name: inferred - calls lua_isnumber, which also accepts strings that hold a number
+inline bool LuaValue::IsNumeric() const
+{
+	return lua_isnumber(m_state, m_index) != 0;
+}
+
+// FUNCTION: FLATOUT 0x004e2040
+// name: inferred - calls lua_isstring
+inline bool LuaValue::IsString() const
+{
+	return lua_isstring(m_state, m_index) != 0;
+}
+
+// FUNCTION: FLATOUT 0x00443d70
+// name: inferred - compares the type with LUA_TTABLE
+inline bool LuaValue::IsTable() const
+{
+	return lua_type(m_state, m_index) == LUA_TTABLE;
+}
+
+// FUNCTION: FLATOUT 0x0049bc10
+// name: inferred - calls lua_isuserdata
+inline bool LuaValue::IsUserData() const
+{
+	return lua_isuserdata(m_state, m_index) != 0;
+}
 
 // FUNCTION: FLATOUT 0x004035a0
 // name: inferred - field of a table, the value stays on the Lua stack
@@ -111,11 +167,18 @@ public:
 		m_state = state;
 		m_top = lua_gettop(state);
 	}
-	~LuaStackGuard() { lua_settop(m_state, m_top); }
+	~LuaStackGuard();	// 0x00409ba0
 
 	lua_State *m_state;		// +0x00
 	int m_top;				// +0x04
 };
+
+// FUNCTION: FLATOUT 0x00409ba0
+// name: inferred - sets the top of the Lua stack back to the one of the constructor, calls lua_settop
+inline LuaStackGuard::~LuaStackGuard()
+{
+	lua_settop(m_state, m_top);
+}
 
 int LuaPanic(lua_State *L);	// 0x004d7ca0
 
@@ -156,12 +219,8 @@ public:
 		if (m_unk8 && m_state)
 			lua_close(m_state);
 	}
-	LuaValue operator[](const char *name) const
-	{
-		lua_pushstring(m_state, name);
-		lua_gettable(m_state, LUA_GLOBALSINDEX);
-		return LuaValue(m_state, lua_gettop(m_state));
-	}
+	LuaValue operator[](const char *name) const;	// 0x00403660
+
 	void SetFunction(const char *name, lua_CFunction function)
 	{
 		lua_pushstring(m_state, name);
@@ -218,5 +277,14 @@ public:
 	lua_State *m_state;		// +0x04
 	int m_unk8;				// +0x08
 };
+
+// FUNCTION: FLATOUT 0x00403660
+// name: inferred - global variable by name, the value stays on the Lua stack
+inline LuaValue LuaState::operator[](const char *name) const
+{
+	lua_pushstring(m_state, name);
+	lua_gettable(m_state, LUA_GLOBALSINDEX);
+	return LuaValue(m_state, lua_gettop(m_state));
+}
 
 #endif

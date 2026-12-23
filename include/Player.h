@@ -57,6 +57,8 @@ public:
 	virtual ~PlayerPart();
 };
 
+class Controller;
+
 // name: inferred - owner of a car, set by the Car constructor 0x41c1d0 from its second argument
 // VTABLE: FLATOUT 0x00660598
 class Player
@@ -68,8 +70,8 @@ public:
 	virtual void Unk8();		// 0x00449a50
 	virtual void UnkC();		// 0x00449920
 	virtual void Unk10(int a, int b);	// 0x00448600
-	virtual void Unk14(int a, int b);	// 0x00448c90
-	virtual void Unk18(int a, int b);	// 0x00448f60
+	virtual void Unk14(RaceWorld *world, int b);	// 0x00448c90
+	virtual void Unk18(RaceWorld *world, int b);	// 0x00448f60
 	virtual void Unk1C(RaceWorld *world, int b);	// 0x00448f60
 	virtual void Unk20(RaceWorld *world, int b);	// 0x00448f60
 	virtual void Unk24(int a);	// 0x00448f70
@@ -86,23 +88,29 @@ public:
 	virtual bool Unk50() { return true; }
 	virtual void Unk54() {}
 
+	int GetNumCameras() const { return m_unk10.GetCount(); }	// name: inferred - expanded in 0x484860
 	void Free();				// 0x00447b20
 	void Unk4478a0();			// 0x004478a0
 	void Unk449c40();			// 0x00449c40
 	void AddNitro(float amount);	// 0x00448f90
+	void UpdateNoise();			// 0x0044a5f0
+	void LoadPictures();		// 0x0044f730
 	void FreePictures();		// 0x0044fae0
+	void Unk44fef0();			// 0x0044fef0
+	void Unk450260();			// 0x00450260
+	void Unk4505b0();			// 0x004505b0
+	void DrawArrow();			// 0x00450b20
+	void DrawGauges();			// 0x00450ef0
 
-	char m_pad4[0xC];		// +0x004
 	Array<PlayerPart *> m_unk10;	// +0x010
 	float m_unk1C;			// +0x01C, distance along the track, 0x4092d0 subtracts it from the one of a section
 	Material *m_unk20;		// +0x020
 	Material *m_unk24;		// +0x024
-	char m_pad28[8];		// +0x028
 	Material m_unk30;		// +0x030
 	Material m_unkD0;		// +0x0D0
 	Material m_unk170;		// +0x170
 	Material m_unk210;		// +0x210
-	int m_unk2B0;			// +0x2B0
+	Controller *m_unk2B0;	// +0x2B0, the race asks it for the buttons
 	int m_unk2B4;			// +0x2B4
 	int m_unk2B8;			// +0x2B8
 	int m_unk2BC;			// +0x2BC
@@ -113,9 +121,13 @@ public:
 	bool m_unk2CD;			// +0x2CD
 	int m_unk2D0;			// +0x2D0
 	int m_unk2D4;			// +0x2D4
-	char m_pad2D8[0x38];	// +0x2D8
+	char m_pad2D8[0x2C];	// +0x2D8
+	int m_unk304;			// +0x304, 0x450ef0 draws the light of the nitro while it is set
+	int m_unk308;			// +0x308
+	char m_pad30C[4];		// +0x30C
 	float m_unk310;			// +0x310
-	char m_pad314[8];		// +0x314
+	float m_unk314;			// +0x314, 0 to 1, fills the bar of the gauges in a race
+	char m_pad318[4];		// +0x318
 	int m_unk31C;			// +0x31C
 	int m_unk320;			// +0x320
 	int m_index;			// +0x324, selects the equipment list
@@ -130,12 +142,14 @@ public:
 	int m_unk348;			// +0x348
 	int m_unk34C;			// +0x34C
 	int m_unk350;			// +0x350
-	char m_pad354[0x18];	// +0x354
+	char m_pad354[8];		// +0x354
+	int m_unk35C;			// +0x35C, a picture with a text moves into the screen while it goes from 0 to 1000
+	Vector3 m_unk360;		// +0x360, 0x4505b0 shows the distance to it
 	unsigned int m_unk36C;	// +0x36C, looks like a color
 	int m_unk370;			// +0x370
 	int m_unk374;			// +0x374
 	int m_unk378;			// +0x378
-	int m_unk37C;			// +0x37C
+	float m_unk37C;			// +0x37C, 0 to 1, fills the bar of the gauges in a stunt event
 	int m_unk380;			// +0x380
 	int m_unk384;			// +0x384
 	int m_unk388;			// +0x388
@@ -182,48 +196,19 @@ inline TrackSection *Player::GetSection()
 }
 
 void FreeSharedPictures();	// 0x0044fce0
+struct SpriteVertex;
+void PlaceNeedle(SpriteVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail);	// 0x0044fdc0
 
 // name: inferred - what the race passes to every driver in each update, only a few members are known
 struct RaceWorld
 {
 	~RaceWorld();			// 0x004ad4f0
+	void Step(float time);	// 0x004b3e20
 
 	char m_pad0[0x1E120];	// +0x00000
 	float m_unk1E120;		// +0x1E120, time since the last update, see 0x406cf0
 	int m_unk1E124;			// +0x1E124
 	int m_unk1E128;			// +0x1E128
-};
-
-enum
-{
-	MAX_TRACK_SECTIONS = 256	// name: inferred - the sections of DriverList end where its member +0x9C10 starts
-};
-
-// name: inferred - the global object with the pointers to all drivers, only these members are known
-struct DriverList
-{
-	int GetCount() const { return m_end - m_first; }
-
-	TrackSection *FindSection(const Vector3 &point, TrackSection *start, float distance);	// 0x00402bc0
-
-	TrackSection *FindSectionNear(const Vector3 &point, TrackSection *start);	// 0x00402ce0
-
-	// name: inferred - inlined in 0x402ce0, -1 is the last section
-	TrackSection *GetSection(int index)
-	{
-		if (index < 0)
-			index = m_numSections - 1;
-		return &m_sections[index % m_numSections];
-	}
-
-	char m_pad0[0xC];		// +0x0000
-	int m_numSections;		// +0x000C
-	TrackSection m_sections[MAX_TRACK_SECTIONS];	// +0x0010
-	float m_length;			// +0x9C10, of the whole track, see 0x4092d0
-	float m_unk9C14;		// +0x9C14
-	int m_unk9C18;			// +0x9C18
-	Player **m_first;		// +0x9C1C
-	Player **m_end;			// +0x9C20
 };
 
 extern float g_unk6B0EC8;	// 0x006b0ec8, 0x449c40 sets this one and the next four
@@ -232,6 +217,6 @@ extern float g_unk6B0ED0;	// 0x006b0ed0
 extern float g_unk6B0ED4;	// 0x006b0ed4
 extern float g_unk6B0ED8;	// 0x006b0ed8
 
-extern DriverList *g_driverList;	// 0x006c5220
+#include "DriverList.h"
 
 #endif

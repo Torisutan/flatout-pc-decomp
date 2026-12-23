@@ -20,8 +20,8 @@ PlayerInventory *g_playerInventory;
 
 static int AddEquipment(lua_State *L);
 // name: script - registered in 0x43bc60
-int GetPlayerInventory(lua_State *L);	// 0x0043c690
-int SetPlayerInventory(lua_State *L);	// 0x0043cb80
+static int GetPlayerInventory(lua_State *L);
+static int SetPlayerInventory(lua_State *L);
 
 // FUNCTION: FLATOUT 0x0043ba10
 // name: inferred - constructor
@@ -192,6 +192,65 @@ void PlayerInventory::LoadEquipment(Player *player)
 	lua_settop(L, top);
 }
 
+// FUNCTION: FLATOUT 0x0043c250
+// name: inferred - fills the list of a player from the script table Players and stops the game when a part does not exist
+void PlayerInventory::LoadPlayerEquipment(Player *player)
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	int index = player->m_index;
+	LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][player->m_unk2C4 + 1];
+	if (owned.IsNil())
+	{
+		lua_settop(L, top);
+		return;
+	}
+	EquipmentList *list = &m_equipment[index];
+	list->Clear(0);
+	Equipment *equipment;
+	equipment = m_equipment[0].Find(owned["Body"].ToString());
+	if (equipment)
+	{
+		equipment->m_unk4 = 0;
+		list->Add(equipment);
+	}
+	else
+		FatalError("EquipmentManager::Body not found for player %d", index);
+	equipment = m_equipment[0].Find(owned["Engine"].ToString());
+	if (equipment)
+	{
+		equipment->m_unk4 = 0;
+		list->Add(equipment);
+	}
+	else
+		FatalError("EquipmentManager::Engine not found for player %d", index);
+	equipment = m_equipment[0].Find(owned["Gearbox"].ToString());
+	if (equipment)
+	{
+		equipment->m_unk4 = 0;
+		list->Add(equipment);
+	}
+	else
+		FatalError("EquipmentManager::Gearbox not found for player %d", index);
+	equipment = m_equipment[0].Find(owned["Suspension"].ToString());
+	if (equipment)
+	{
+		equipment->m_unk4 = 0;
+		list->Add(equipment);
+	}
+	else
+		FatalError("EquipmentManager::Suspension not found for player %d", index);
+	equipment = m_equipment[0].Find(owned["Tires"].ToString());
+	if (equipment)
+	{
+		equipment->m_unk4 = 0;
+		list->Add(equipment);
+	}
+	else
+		FatalError("EquipmentManager::Tires not found for player %d", index);
+	lua_settop(L, top);
+}
+
 // FUNCTION: FLATOUT 0x0043c510
 // name: string - registered in 0x43bc60, arguments are category, type and name of the equipment
 static int AddEquipment(lua_State *L)
@@ -208,6 +267,88 @@ static int AddEquipment(lua_State *L)
 	equipment->m_price = price;
 	g_playerInventory->m_equipment[0].Add(equipment);
 	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x0043c690
+// name: string - registered in 0x43bc60, gives the script a table with class and name of all parts of a player
+static int GetPlayerInventory(lua_State *L)
+{
+	EquipmentList *list = g_playerInventory->GetEquipmentList(LuaValue(L, 1).ToInt());
+	lua_newtable(L);
+	int result = lua_gettop(L);
+
+	Equipment *equipment = list->Find(1);
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "BODY");
+	lua_pushvalue(L, table);
+	lua_settable(L, result);
+	SetString(L, table, "Class", equipment->GetTypeTable());
+	SetString(L, table, "Name", equipment->GetName());
+	SetInteger(L, table, "ID", 0);
+
+	equipment = list->Find(2);
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "ENGINE");
+	lua_pushvalue(L, table);
+	lua_settable(L, result);
+	SetString(L, table, "Class", equipment->GetTypeTable());
+	SetString(L, table, "Name", equipment->GetName());
+	SetInteger(L, table, "ID", 1);
+
+	equipment = list->Find(4);
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "SUSPENSION");
+	lua_pushvalue(L, table);
+	lua_settable(L, result);
+	SetString(L, table, "Class", equipment->GetTypeTable());
+	SetString(L, table, "Name", equipment->GetName());
+	SetInteger(L, table, "ID", 5);
+
+	equipment = list->Find(3);
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "GEARBOX");
+	lua_pushvalue(L, table);
+	lua_settable(L, result);
+	SetString(L, table, "Class", equipment->GetTypeTable());
+	SetString(L, table, "Name", equipment->GetName());
+	SetInteger(L, table, "ID", 3);
+
+	equipment = list->Find(5);
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "TIRES");
+	lua_pushvalue(L, table);
+	lua_settable(L, result);
+	SetString(L, table, "Class", equipment->GetTypeTable());
+	SetString(L, table, "Name", equipment->GetName());
+	SetInteger(L, table, "ID", 4);
+
+	lua_pushvalue(L, result);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x0043cb80
+// name: string - registered in 0x43bc60, takes such a table and replaces all parts except the body
+static int SetPlayerInventory(lua_State *L)
+{
+	EquipmentList *list = g_playerInventory->GetEquipmentList(LuaValue(L, 1).ToInt());
+	LuaValue part = LuaValue(L, 2)["ENGINE"];
+	list->Remove(list->Find(2));
+	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
+	part = LuaValue(L, 2)["SUSPENSION"];
+	list->Remove(list->Find(4));
+	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
+	part = LuaValue(L, 2)["GEARBOX"];
+	list->Remove(list->Find(3));
+	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
+	part = LuaValue(L, 2)["TIRES"];
+	list->Remove(list->Find(5));
+	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
 	return 0;
 }
 

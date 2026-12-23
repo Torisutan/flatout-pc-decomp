@@ -68,15 +68,17 @@ class IngameMenu
 public:
 	IngameMenu(void *unk50);	// 0x00458130
 	~IngameMenu();						// 0x00459970
+	void DrawFinish(float x, float y, float width, float height, int time);	// 0x0045b2d0
 	int Update(int state);				// 0x00459f10
+	void DrawSymbol(int symbol, unsigned int color, float x, float y, float width, float height);	// 0x00459e70
 
-	int m_unk0[4];						// +0x000, Player::m_unk2B0 of the players
+	Controller *m_unk0[4];				// +0x000, Player::m_unk2B0 of the players
 	int m_numItems;						// +0x010
 	Array<const wchar_t *> m_items;		// +0x014
 	FixedArray<int, MAX_MENU_ITEMS> m_itemStates;	// +0x020, IngameMenuState that an item leads to
 	int m_unk4C;						// +0x04C
 	void *m_unk50;						// +0x050, first argument of 0x451ba0, type not known
-	int m_unk54;						// +0x054
+	int m_unk54;						// +0x054, 1: the winner of a stunt event is shown, see 0x45c710
 	int m_unk58;						// +0x058
 	int m_state;						// +0x05C, IngameMenuState
 	int m_selectedItem;					// +0x060
@@ -156,6 +158,9 @@ private:
 	int UpdateCountdown();				// 0x0045b150
 	int UpdateFinish();					// 0x0045b430
 	int UpdateResults();				// 0x0045b670
+	int UpdateTimeTrialResults();		// 0x0045c060
+	int UpdateStuntResults();			// 0x0045c710
+	int UpdateStuntWinner();			// 0x0045cad0
 	int UpdateSave();					// 0x0045ce10
 	int UpdateConfirmQuit();			// 0x0045cf00
 	int UpdateConfirmRestart();			// 0x0045d280
@@ -186,7 +191,6 @@ private:
 		quad.m_sourceBottom = texelHeight * m_buttonSize.y + quad.m_sourceTop;
 	}
 
-	void DrawSymbol(int symbol, unsigned int color, float x, float y, float width, float height);	// 0x00459e70
 	void DrawSymbolText(float x, float y, Font *font, const wchar_t *before, int symbol, const wchar_t *after);	// 0x00459c80
 	float GetSymbolTextWidth(Font *font, const wchar_t *before, int symbol, const wchar_t *after);	// 0x00459da0
 	void DrawSoundBar(float x, float y, float value);	// 0x0045de50

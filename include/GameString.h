@@ -54,13 +54,28 @@ typedef std::basic_string<char, std::char_traits<char>, HeapAllocator<char> > St
 typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wchar_t> > WideString;
 
 // functions of the class that the exe keeps as separate copies
+// INSTANCE: FLATOUT 0x00402f00 ?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBD@Z
+// INSTANCE: FLATOUT 0x00402f20 ?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z
+// INSTANCE: FLATOUT 0x00403030 ?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z
+// INSTANCE: FLATOUT 0x0040dd30 ??$?HDU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@ABV10@PBD@Z
+// INSTANCE: FLATOUT 0x00426c80 ?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ID@Z
 // INSTANCE: FLATOUT 0x00403130 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z
 // INSTANCE: FLATOUT 0x00403230 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@II@Z
 // INSTANCE: FLATOUT 0x004a61d0 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE?AViterator@12@V312@0@Z
 // INSTANCE: FLATOUT 0x00403350 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z
 // INSTANCE: FLATOUT 0x004034c0 ?allocate@?$HeapAllocator@D@@QAEPADI@Z
 // INSTANCE: FLATOUT 0x004034f0 ?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEX_NI@Z
+// INSTANCE: FLATOUT 0x0043b0c0 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@ABV12@II@Z
+// INSTANCE: FLATOUT 0x0043b1e0 ?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEXII@Z
+// INSTANCE: FLATOUT 0x00477c40 ?erase@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@II@Z
+// INSTANCE: FLATOUT 0x0043b350 ?allocate@?$HeapAllocator@G@@QAEPAGI@Z
 // INSTANCE: FLATOUT 0x0043af30 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBGI@Z
+// INSTANCE: FLATOUT 0x004036a0 ?c_str@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEPBDXZ
+// INSTANCE: FLATOUT 0x004036b0 ??1?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@XZ
+// INSTANCE: FLATOUT 0x0040dbe0 ??0?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@PBD@Z
+// INSTANCE: FLATOUT 0x0040dc30 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBD@Z
+// INSTANCE: FLATOUT 0x00426c60 ??Y?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV01@D@Z
+// INSTANCE: FLATOUT 0x00426c70 ?size@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEIXZ
 // INSTANCE: FLATOUT 0x0040dc50 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z
 // INSTANCE: FLATOUT 0x00443c70 ??$?8DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z
 // INSTANCE: FLATOUT 0x00443ca0 ?compare@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEHIIPBDI@Z

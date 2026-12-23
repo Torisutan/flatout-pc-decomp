@@ -1,6 +1,44 @@
 // File name: inferred (functions 0x412d20..0x413080 handle the roll and slide sounds of the surfaces).
+#include "GameString.h"
+#include "LuaTable.h"
 #include "Sound.h"
 #include "SoundMath.h"
+
+// FUNCTION: FLATOUT 0x00412530
+// name: inferred - reads the sounds of the surfaces from a script, 0x413f90 calls it with "data/sound/surface_sounds.bed"
+void CarSoundEffects::Load(int numContacts, const char *fileName)
+{
+	m_numContacts = numContacts;
+	m_numSurfaces = MAX_SURFACES;
+	LuaState lua("unnamed");
+	lua.RunFile(fileName, 0);
+	m_minDistance = lua.GetFloat("MinDistance");
+	m_nominalPitch = lua.GetFloat("NominalPitch");
+	m_minPitch = lua.GetFloat("MinPitch");
+	m_maxPitch = lua.GetFloat("MaxPitch");
+	m_pitchScale = lua.GetFloat("PitchScale");
+	LuaValue samples = lua["Samples"];
+	String directory("");
+	String name;
+	for (int i = 0; i < m_numSurfaces; i++)
+	{
+		LuaStackGuard guard(lua.m_state);
+		m_surfaces[i].m_smooth = samples[i + 1].GetFloat("Smooth");
+		name = directory + samples[i + 1].GetString("Roll");
+		m_bank.SetSoundName(i * SOUNDS_PER_SURFACE, name.c_str());
+		name = directory + samples[i + 1].GetString("Slide");
+		m_bank.SetSoundName(i * SOUNDS_PER_SURFACE + 1, name.c_str());
+		m_surfaces[i].m_volumeFader.m_fadeStart = samples[i + 1]["VolumeFader"].GetFloat("FadeStart");
+		m_surfaces[i].m_volumeFader.m_fadeEnd = samples[i + 1]["VolumeFader"].GetFloat("FadeEnd");
+		m_surfaces[i].m_slideFader.m_fadeStart = samples[i + 1]["SlideXFader"].GetFloat("FadeStart");
+		m_surfaces[i].m_slideFader.m_fadeEnd = samples[i + 1]["SlideXFader"].GetFloat("FadeEnd");
+		m_surfaces[i].m_slideFader.m_gainRoll = samples[i + 1]["SlideXFader"].GetFloat("GainRoll");
+		m_surfaces[i].m_slideFader.m_gainSlide = samples[i + 1]["SlideXFader"].GetFloat("GainSlide");
+	}
+	m_bank.Load();
+	m_bank.SetMinDistance(m_minDistance);
+	m_bank.m_volume = 255;
+}
 
 // FUNCTION: FLATOUT 0x00412d20
 // name: inferred - silences all surfaces, called before the bank is started

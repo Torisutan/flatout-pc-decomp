@@ -1,7 +1,36 @@
 // File name: inferred, see Car.h.
+#include <stdio.h>
 #include "Car.h"
 #include "CollisionSound.h"
+#include "Game.h"
+#include "Inventory.h"
+#include "LuaTable.h"
+#include "Race.h"
+#include "ScriptHost.h"
 #include "Settings.h"
+
+// FUNCTION: FLATOUT 0x00413f90
+// name: inferred - the engine in the inventory of the player tells the file of its sounds. All sounds only for up to two players at this machine.
+void Car::LoadSounds()
+{
+	bool allSounds;
+	if (m_player && m_player->m_unk320 && m_flags & 1)
+		allSounds = true;
+	else
+		allSounds = false;
+	int numPlayers = g_race->GetNumLocalPlayers();
+	if (g_game->IsTakingTurns())
+		numPlayers = g_game->m_unk2C;
+	if (numPlayers > 2)
+		allSounds = false;
+	LuaState &lua = *g_scriptHost->m_lua;
+	LuaStackGuard guard(lua.m_state);
+	Equipment *engine = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Engine");
+	char fileName[256];
+	sprintf(fileName, "data/sound/%s", lua[engine->GetRootTable()][engine->GetTypeTable()][engine->GetName()].GetString("Sound"));
+	m_engineSound.Load(fileName, !allSounds, CHARGER_NONE, 0.0f);
+	m_soundEffects.Load(4, "data/sound/surface_sounds.bed");
+}
 
 // FUNCTION: FLATOUT 0x004141a0
 // name: inferred - starts all sounds and gives the body of the driver the voice of a man or a woman
@@ -89,7 +118,7 @@ void CountCarContact(const CarContactObject *object, Car *car)
 
 // FUNCTION: FLATOUT 0x0041ed30
 // name: inferred - gives the materials of the list another texture, in the second place when the first one is taken
-void Car::SetReflection(int a, int texture)
+void Car::SetReflection(int a, Texture *texture)
 {
 	for (unsigned int i = 0; i < m_reflecting.GetCount(); i++)
 	{

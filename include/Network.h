@@ -3,6 +3,7 @@
 #ifndef NETWORK_H
 #define NETWORK_H
 
+#include "RingBuffer.h"
 #include <windows.h>
 #include <string.h>
 #include <algorithm>
@@ -317,73 +318,6 @@ public:
 extern MemoryPool g_connectionPool;		// 0x00694d5c, name: inferred - 0x4a1ac0 takes the memory of a connection from it
 extern MemoryPool g_packetPool;			// 0x00694d74
 extern CRITICAL_SECTION g_packetLock;	// 0x00694d90
-
-// name: inferred - the array and a position in it
-template <class T, int N> class RingBufferIterator
-{
-public:
-	RingBufferIterator() {}
-	RingBufferIterator(FixedArray<T, N + 1> *elements, T *position) : m_elements(elements), m_position(position) {}
-	T &operator*() const { return *m_position; }
-	bool operator==(const RingBufferIterator &other) const { return m_position == other.m_position; }
-	bool operator!=(const RingBufferIterator &other) const { return m_position != other.m_position; }
-	RingBufferIterator &operator++()
-	{
-		m_position++;
-		if (m_position == m_elements->m_end)
-			m_position = m_elements->m_begin;
-		return *this;
-	}
-	RingBufferIterator &operator--()
-	{
-		if (m_position == m_elements->m_begin)
-			m_position = m_elements->m_end;
-		m_position--;
-		return *this;
-	}
-
-	FixedArray<T, N + 1> *m_elements;	// +0x00
-	T *m_position;						// +0x04
-};
-
-// name: inferred - array that is used in a circle, elements are added at the end and taken from the start
-template <class T, int N> class RingBuffer
-{
-public:
-	RingBuffer()
-	{
-		m_count = 0;
-		m_elements.m_end = m_elements.m_begin + N + 1;
-		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
-		m_last = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
-	}
-	bool IsEmpty() const { return m_first == m_last; }
-	void Push(const T &element)
-	{
-		*m_last = element;
-		++m_last;
-		m_count++;
-	}
-	// name: inferred - keeps the element that was written behind the last one
-	void Grow()
-	{
-		++m_last;
-		m_count++;
-	}
-	void Pop()
-	{
-		if (m_first != m_last)
-		{
-			++m_first;
-			m_count--;
-		}
-	}
-
-	int m_count;						// +0x00
-	FixedArray<T, N + 1> m_elements;	// +0x04
-	RingBufferIterator<T, N> m_first;					// behind the elements
-	RingBufferIterator<T, N> m_last;					// behind m_first
-};
 
 // name: inferred - packets that must be read in the order of their numbers, 0x814 bytes
 class PacketWindow

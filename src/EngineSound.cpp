@@ -1,5 +1,7 @@
 // File name: inferred, see EngineSound.h.
 #include "EngineSound.h"
+#include "GameString.h"
+#include "LuaTable.h"
 
 // FUNCTION: FLATOUT 0x0040ddd0
 // name: inferred - called by the constructor of Car
@@ -21,8 +23,225 @@ EngineSound::EngineSound()
 	m_unkA40 = 0;
 	m_unkA44 = 0;
 	m_unkA48 = 0;
-	m_unk28 = 0;
+	m_minRpm = 0.0f;
 	Reset();
+}
+
+// FUNCTION: FLATOUT 0x0040de70
+// name: inferred - reads the sounds of an engine from a script, 0x413f90 calls it with "data/sound/" and the value "Sound" of the engine
+void EngineSound::Load(const char *fileName, bool isSimple, int charger, float chargerVolume)
+{
+	m_unk54 = isSimple;
+	m_charger = charger;
+	m_unkA38 = chargerVolume;
+	LuaState lua("unnamed");
+	lua.RunFile(fileName, 0);
+	lua.RunFile("data/sound/equip_sounds.bed", 0);
+	if (lua["Samples"].GetInt("RPM"))
+		m_type = ENGINE_SOUND_ONE_RPM;
+	else
+		m_type = ENGINE_SOUND_SIX_RPM;
+	if (!m_unk54)
+	{
+		switch (m_type)
+		{
+		case ENGINE_SOUND_ONE_RPM:
+			m_bank.SetSize(4, 4);
+			break;
+		case ENGINE_SOUND_SIX_RPM:
+			m_bank.SetSize(6, 6);
+			break;
+		}
+	}
+	else
+		m_bank.SetSize(2, 2);
+	m_bank.m_volume = m_unk54 ? 224 : 255;
+	m_minDistance = lua.GetFloat("EngineMinDistance");
+	m_gearMinDistance = lua.GetFloat("GearShiftMinDistance");
+	m_minRpm = lua.GetFloat("MinRPM");
+	m_maxRpm = lua.GetFloat("MaxRPM");
+	m_throttleSmooth = lua.GetFloat("ThrottleSmooth");
+	m_rpmSmooth = lua.GetFloat("RPMSmooth");
+	m_steadyState = lua["LoadSystem"].GetFloat("SteadyState");
+	m_throttleScale = lua["LoadSystem"].GetFloat("ThrottleScale");
+	m_accelerationScale = lua["LoadSystem"].GetFloat("AccelerationScale");
+	String name;
+	m_gearVolume = lua["GearShiftSample"].GetFloat("Gain");
+	name = lua["GearShiftSample"].GetString("Wave");
+	if (!m_unk54)
+		m_gearSample = LoadSample(name.c_str(), 2);
+	else
+		m_gearSample = 0;
+	if (!m_unk54)
+	{
+		switch (m_charger)
+		{
+		case CHARGER_NONE:
+			m_unkA44 = m_unkA3C = 0;
+			break;
+		case CHARGER_TURBO:
+			m_unkA3C = LoadSample(lua["Turbo"].GetString("LoopSample"), 3);
+			m_unkA44 = LoadSample(lua["Turbo"].GetString("ValveSample"), 2);
+			SetSampleMinDistance(m_unkA3C, lua["Turbo"].GetFloat("MinDistance"));
+			SetSampleMinDistance(m_unkA44, lua["Turbo"].GetFloat("MinDistance"));
+			m_unkA54 = lua["Turbo"].GetInt("Delay");
+			m_unkA58 = lua["Turbo"].GetFloat("LoopGain");
+			m_unkA5C = lua["Turbo"].GetFloat("ValveGain");
+			break;
+		case CHARGER_SUPERCHARGER:
+			m_unkA3C = LoadSample(lua["Supercharger"].GetString("LoopSample"), 3);
+			m_unkA44 = 0;
+			SetSampleMinDistance(m_unkA3C, lua["Supercharger"].GetFloat("MinDistance"));
+			m_unkA54 = lua["Supercharger"].GetInt("Delay");
+			m_unkA58 = lua["Supercharger"].GetFloat("LoopGain");
+			break;
+		}
+	}
+	else
+		m_unkA44 = m_unkA3C = 0;
+	m_idleRpm = lua["IdleSample"].GetFloat("RPM");
+	name = lua["IdleSample"].GetString("Wave");
+	if (!m_unk54)
+		m_unk9B4 = LoadSample(name.c_str(), 3);
+	else
+		m_unk9B4 = 0;
+	bool hasSimpleSamples = !lua["AI_Samples"].IsNil();
+	switch (m_type)
+	{
+	case ENGINE_SOUND_ONE_RPM:
+		m_sampleRpm[3] = m_sampleRpm[2] = m_sampleRpm[1] = m_sampleRpm[0] = lua["Samples"].GetFloat("RPM");
+		if (!m_unk54)
+		{
+			name = lua["Samples"].GetString("OnLow");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["Samples"].GetString("OnHigh");
+			m_bank.SetSoundName(1, name.c_str());
+			name = lua["Samples"].GetString("OffLow");
+			m_bank.SetSoundName(2, name.c_str());
+			name = lua["Samples"].GetString("OffHigh");
+			m_bank.SetSoundName(3, name.c_str());
+		}
+		else if (hasSimpleSamples)
+		{
+			name = lua["AI_Samples"].GetString("On");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["AI_Samples"].GetString("Off");
+			m_bank.SetSoundName(1, name.c_str());
+		}
+		else
+		{
+			name = lua["Samples"].GetString("OnHigh");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["Samples"].GetString("OffHigh");
+			m_bank.SetSoundName(1, name.c_str());
+		}
+		break;
+	case ENGINE_SOUND_SIX_RPM:
+		m_sampleRpm[0] = lua["Samples"].GetFloat("OnLow_RPM");
+		m_sampleRpm[1] = lua["Samples"].GetFloat("OnMid_RPM");
+		m_sampleRpm[2] = lua["Samples"].GetFloat("OnHigh_RPM");
+		m_sampleRpm[3] = lua["Samples"].GetFloat("OffLow_RPM");
+		m_sampleRpm[4] = lua["Samples"].GetFloat("OffMid_RPM");
+		m_sampleRpm[5] = lua["Samples"].GetFloat("OffHigh_RPM");
+		if (!m_unk54)
+		{
+			name = lua["Samples"].GetString("OnLow");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["Samples"].GetString("OnMid");
+			m_bank.SetSoundName(1, name.c_str());
+			name = lua["Samples"].GetString("OnHigh");
+			m_bank.SetSoundName(2, name.c_str());
+			name = lua["Samples"].GetString("OffLow");
+			m_bank.SetSoundName(3, name.c_str());
+			name = lua["Samples"].GetString("OffMid");
+			m_bank.SetSoundName(4, name.c_str());
+			name = lua["Samples"].GetString("OffHigh");
+			m_bank.SetSoundName(5, name.c_str());
+		}
+		else if (hasSimpleSamples)
+		{
+			name = lua["AI_Samples"].GetString("On");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["AI_Samples"].GetString("Off");
+			m_bank.SetSoundName(1, name.c_str());
+			m_sampleRpm[0] = lua["AI_Samples"].GetFloat("RPM");
+			m_sampleRpm[1] = lua["AI_Samples"].GetFloat("RPM");
+		}
+		else
+		{
+			name = lua["Samples"].GetString("OnHigh");
+			m_bank.SetSoundName(0, name.c_str());
+			name = lua["Samples"].GetString("OffHigh");
+			m_bank.SetSoundName(1, name.c_str());
+			m_sampleRpm[0] = m_sampleRpm[2];
+			m_sampleRpm[1] = m_sampleRpm[5];
+		}
+		break;
+	}
+	int numFaders = m_type == ENGINE_SOUND_SIX_RPM ? 4 : 3;
+	{
+		LuaStackGuard guard(lua.m_state);
+		LuaValue faders = lua["RPMXFader"];
+		int i;
+		for (i = 0; i < numFaders; i++)
+		{
+			m_rpmFaders[i].m_gain = faders[i + 1].GetFloat("Gain");
+			m_rpmFaders[i].m_fadeInStart = faders[i + 1].GetFloat("Min");
+			m_rpmFaders[i].m_fadeOutEnd = faders[i + 1].GetFloat("Max");
+		}
+		for (i = 0; i < numFaders; i++)
+		{
+			if (i == 0)
+				m_rpmFaders[i].m_fadeInEnd = m_rpmFaders[0].m_fadeInStart;
+			else
+				m_rpmFaders[i].m_fadeInEnd = m_rpmFaders[i - 1].m_fadeOutEnd;
+			if (i == numFaders - 1)
+				m_rpmFaders[i].m_fadeOutStart = m_rpmFaders[i].m_fadeOutEnd;
+			else
+				m_rpmFaders[i].m_fadeOutStart = m_rpmFaders[i + 1].m_fadeInStart;
+		}
+	}
+	{
+		LuaStackGuard guard(lua.m_state);
+		LuaValue faders = lua["LoadXFader"];
+		for (int i = 0; i < 2; i++)
+		{
+			m_loadFaders[i].m_gain = faders[i + 1].GetFloat("Gain");
+			m_loadFaders[i].m_fadeInStart = faders[i + 1].GetFloat("Min");
+			m_loadFaders[i].m_fadeOutEnd = faders[i + 1].GetFloat("Max");
+		}
+		m_loadFaders[0].m_fadeInEnd = m_loadFaders[0].m_fadeInStart;
+		m_loadFaders[0].m_fadeOutStart = m_loadFaders[1].m_fadeInStart;
+		m_loadFaders[1].m_fadeInEnd = m_loadFaders[0].m_fadeOutEnd;
+		m_loadFaders[1].m_fadeOutStart = m_loadFaders[1].m_fadeOutEnd;
+	}
+	m_unk44 = m_minRpm;
+	m_unk18 = m_minRpm;
+	m_unk4C = 0;
+	m_unk1C = 0;
+	if (!m_unk54)
+	{
+		m_unkA14 = LoadSample(lua["Nitro"].GetString("ShotSample"), 2);
+		m_loopSample = LoadSample(lua["Nitro"].GetString("LoopSample"), 3);
+		SetSampleMinDistance(m_unkA14, lua["Nitro"].GetFloat("ShotMinDistance"));
+		SetSampleMinDistance(m_loopSample, lua["Nitro"].GetFloat("LoopMinDistance"));
+		m_unkA28 = lua["Nitro"].GetInt("Delay");
+		m_unkA2C = lua["Nitro"].GetFloat("ShotGain");
+		m_loopVolume = lua["Nitro"].GetFloat("LoopGain");
+	}
+	else
+	{
+		m_unkA14 = 0;
+		m_loopSample = 0;
+	}
+	m_bank.Load();
+	m_bank.SetMinDistance(m_minDistance);
+	if (!m_unk54)
+	{
+		SetSampleMinDistance(m_unk9B4, m_minDistance);
+		SetSampleMinDistance(m_gearSample, m_gearMinDistance);
+		SetSampleVolume(m_gearSample, (int)(m_gearVolume * 255.0f));
+	}
 }
 
 // FUNCTION: FLATOUT 0x0040fa10
@@ -109,8 +328,8 @@ void EngineSound::Stop()
 void EngineSound::Reset()
 {
 	m_unk1C = 0;
-	m_unk18 = m_unk28;
-	m_unk44 = m_unk28;
+	m_unk18 = m_minRpm;
+	m_unk44 = m_minRpm;
 	m_unk4C = 0;
 	m_gearChannel = 0;
 	m_timeSinceGear = 1000;
