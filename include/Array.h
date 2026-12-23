@@ -3,13 +3,63 @@
 #ifndef ARRAY_H
 #define ARRAY_H
 
+#include <stdlib.h>
+#include <string.h>
+#include <new>
+
+extern "C" void *memmove(void *destination, const void *source, size_t size);	// 0x005e62a0
+
 // name: inferred - three pointers. Not std::vector: 0x4114e0 grows the storage with realloc.
-// Incomplete: adding elements, construction and destruction are not written yet.
 template <class T> class Array
 {
 public:
+	Array() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
+	~Array() { free(m_begin); }
+
 	unsigned int GetCount() const { return m_end - m_begin; }
 	T &operator[](unsigned int index) { return m_begin[index]; }
+	void Clear() { m_end = m_begin; }
+
+	// name: inferred - never makes the storage smaller, expanded in 0x4f9530 (4 elements) and 0x4fee50 (64 elements)
+	void Reserve(unsigned int count)
+	{
+		unsigned int size = count * sizeof(T);
+		if ((unsigned int)((char *)m_storageEnd - (char *)m_begin) < size)
+		{
+			unsigned int used = (char *)m_end - (char *)m_begin;
+			m_begin = (T *)realloc(m_begin, size);
+			m_end = (T *)((char *)m_begin + used);
+			m_storageEnd = (T *)((char *)m_begin + size);
+		}
+	}
+
+	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVBfsArchive@@@@QAEXXZ
+	// INSTANCE: FLATOUT 0x004f9e80 ?Grow@?$Array@UBfsRequest@@@@QAEXXZ
+	// INSTANCE: FLATOUT 0x004ff610 ?Grow@?$Array@UZlibBlock@@@@QAEXXZ
+	// name: inferred - half as much again, at least two elements, 0x4f9e30, 0x4f9e80, 0x4ff610
+	void Grow()
+	{
+		unsigned int count = GetCount();
+		Reserve(count <= 1 ? 2 : count * 3 / 2);
+	}
+
+	// name: inferred - expanded in 0x4f9700, 0x4f9aa0 and 0x4ff4f0
+	void Add(const T &element)
+	{
+		if (m_storageEnd == m_end)
+			Grow();
+		new (m_end++) T(element);
+	}
+
+	// name: inferred - closes the gap with memmove, expanded in 0x4f9b20, 0x4f9be0 and 0x4ff560
+	void Remove(T *element)
+	{
+		T *end = m_end;
+		unsigned int size = (char *)end - (char *)element;
+		if (size > sizeof(T))
+			memmove(element, element + 1, size - sizeof(T));
+		m_end = end - 1;
+	}
 
 	T *m_begin;			// +0x00
 	T *m_end;			// +0x04

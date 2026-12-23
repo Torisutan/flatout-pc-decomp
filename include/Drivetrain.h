@@ -60,6 +60,7 @@ public:
 	virtual void Reset();
 	virtual void CalculateTorque();
 	virtual void Process(float time);
+	void Load();
 	float GetEngineSpeed(float rpm);
 
 	float m_friction;				// +0x40
@@ -97,6 +98,7 @@ public:
 	}
 	virtual void Reset();
 	virtual void Process(float time);
+	void Load();
 	void ChangeToGear(int gear);
 	void ShiftGear(int gear);
 
@@ -128,6 +130,7 @@ public:
 	}
 	virtual void Reset();
 	virtual void Process(float time);
+	void Load();
 
 	float m_unk40;					// +0x40
 	int m_unk44;					// +0x44

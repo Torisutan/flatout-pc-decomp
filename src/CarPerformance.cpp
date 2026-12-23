@@ -1,5 +1,7 @@
 // File name: inferred (functions 0x430670..0x431280 in address order).
-#include "Drivetrain.h"
+#include "Car.h"
+#include "Inventory.h"
+#include "ScriptHost.h"
 
 // FUNCTION: FLATOUT 0x00430670
 // name: inferred - slot 1 of every drivetrain vtable, clears the motion state
@@ -7,6 +9,23 @@ void Differential::Reset()
 {
 	DrivetrainPart::Reset();
 	m_unk44 = 0;
+}
+
+// FUNCTION: FLATOUT 0x00430680
+// name: inferred - reads the values of the differential from the script tables of the car's engine and gearbox
+void Differential::Load()
+{
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(state);
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Engine");
+	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
+	SetInertia(table.GetFloat("InertiaDriveShaft"));
+	table.GetFloat("DifferentialLock");
+	equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Gearbox");
+	table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
+	SetRatio(table.GetFloat("EndRatio"));
+	m_unk40 = 100.0f;
+	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x00430cf0

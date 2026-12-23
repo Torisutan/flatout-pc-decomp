@@ -59,6 +59,31 @@ void Matrix::SetFromQuaternion(const Quaternion &q)
 	m[2][3] = 0.0f;
 }
 
+// FUNCTION: FLATOUT 0x00501d80
+// name: inferred - general inverse of an affine matrix with the determinant of its 3x3 part, the fourth column is copied
+void Matrix::SetInverse(const Matrix &source)
+{
+	const float (*s)[4] = source.m;
+	float inv = 1.0f / (s[0][0] * s[1][1] * s[2][2] + s[0][1] * s[1][2] * s[2][0] + s[0][2] * s[1][0] * s[2][1]
+		- s[0][2] * s[1][1] * s[2][0] - s[0][1] * s[1][0] * s[2][2] - s[0][0] * s[1][2] * s[2][1]);
+	m[0][0] = (s[1][1] * s[2][2] - s[1][2] * s[2][1]) * inv;
+	m[0][1] = (s[0][2] * s[2][1] - s[0][1] * s[2][2]) * inv;
+	m[0][2] = (s[0][1] * s[1][2] - s[0][2] * s[1][1]) * inv;
+	m[0][3] = s[0][3];
+	m[1][0] = (s[1][2] * s[2][0] - s[1][0] * s[2][2]) * inv;
+	m[1][1] = (s[0][0] * s[2][2] - s[0][2] * s[2][0]) * inv;
+	m[1][2] = (s[0][2] * s[1][0] - s[0][0] * s[1][2]) * inv;
+	m[1][3] = s[1][3];
+	m[2][0] = (s[1][0] * s[2][1] - s[1][1] * s[2][0]) * inv;
+	m[2][1] = (s[0][1] * s[2][0] - s[0][0] * s[2][1]) * inv;
+	m[2][2] = (s[0][0] * s[1][1] - s[0][1] * s[1][0]) * inv;
+	m[2][3] = s[2][3];
+	m[3][0] = -(s[3][0] * m[0][0] + s[3][1] * m[1][0] + s[3][2] * m[2][0]);
+	m[3][1] = -(s[3][0] * m[0][1] + s[3][1] * m[1][1] + s[3][2] * m[2][1]);
+	m[3][2] = -(s[3][0] * m[0][2] + s[3][1] * m[1][2] + s[3][2] * m[2][2]);
+	m[3][3] = s[3][3];
+}
+
 // FUNCTION: FLATOUT 0x00502030
 // name: inferred - rotation about the first axis
 void Matrix::SetRotationX(float angle)

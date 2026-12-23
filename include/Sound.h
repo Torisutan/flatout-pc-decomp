@@ -4,9 +4,18 @@
 #define SOUND_H
 
 #include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <string>
 #include "FMOD.h"
 #include "SoundMath.h"
+#include "VectorMath.h"
+
+enum
+{
+	MAX_LISTENERS = 4	// name: inferred - 0x6c0158 to 0x6c0188, one per player on the screen
+};
 
 enum
 {
@@ -28,6 +37,31 @@ enum
 // name: inferred - a loaded FMOD sample, entry of the table that 0x411bc0 fills
 struct Sample
 {
+	// name: inferred - inlined in 0x40fdf0 and 0x4104a0
+	int Play(int volume)
+	{
+		if (!m_sample)
+			return 0;
+		int channel;
+		if (volume == -1)
+		{
+			channel = FSOUND_PlaySound(FSOUND_FREE, m_sample);
+			printf("** PlaySound: %s -> channel %d\n", m_name, channel);
+		}
+		else
+		{
+			channel = FSOUND_PlaySoundEx(FSOUND_FREE, m_sample, 0, true);
+			if (channel != -1)
+			{
+				FSOUND_SetVolume(channel, volume);
+				FSOUND_SetPaused(channel, false);
+			}
+		}
+		if (channel == -1)
+			return 0;
+		return channel;
+	}
+
 	FSOUND_SAMPLE *m_sample;	// +0x00
 	char m_name[48];			// +0x04
 	int m_flags;				// +0x34
@@ -52,17 +86,24 @@ extern int g_ingameMusicVolume;	// 0x006c02e8
 extern int g_ingameSfxVolume;	// 0x006c02f0
 extern int g_sfxMasterVolume;	// 0x0068b6a4
 extern bool g_sfxMuted;	// 0x006bff70
+extern int g_numListeners;	// 0x006bff74
+extern Vector3 g_listenerPositions[MAX_LISTENERS];	// 0x006c0158
+extern std::string g_menuSampleNames[NUM_MENUSFX];	// 0x006c0188
 extern int g_menuSoundChannel;	// 0x006bff80
 extern unsigned int g_menuSamples[NUM_MENUSFX];	// 0x006a8038
 extern char g_sampleFile[MAX_PATH];	// 0x006a7f30
 extern int g_useSampleBank;	// 0x006a8034
 extern SampleBankEntry g_sampleBank[MAX_SAMPLES];	// 0x006a8048
 extern int g_numSampleBankEntries;	// 0x006ab448
+extern int g_useSoundVelocity;	// 0x0068b6a8
 extern Sample g_samples[MAX_SAMPLES];	// 0x006ab450
 extern unsigned int g_numSamples;	// 0x006b0450
 
 // name: inferred - inlined in 0x410680 and 0x4106e0, standalone at 0x412220
 void SetSampleMinDistance(unsigned int sample, float distance);
+void SetListeners(const Vector3 *positions, int count);
+bool IsNearListener(const Vector3 &position, float loudness, float range);
+void LoadMenuSamples();
 unsigned int LoadSample(const char *name, int flags);
 void StartMenuSound(int sound);
 void UpdateSound();
@@ -83,6 +124,72 @@ inline int StartSample(unsigned int sample)
 	return channel;
 }
 
+// name: inferred - inlined in 0x40fdf0 and 0x4104a0. A volume of -1 keeps the defaults of the sample.
+inline int PlaySample(unsigned int sample, int volume)
+{
+	if (sample > g_numSamples)
+		return 0;
+	return g_samples[sample].Play(volume);
+}
+
+// name: inferred - the same with a start position, inlined in 0x4107c0 with a random one
+inline int PlaySample(unsigned int sample, int volume, int position)
+{
+	if (sample > g_numSamples)
+		return 0;
+	FSOUND_SAMPLE *data = g_samples[sample].m_sample;
+	if (!data)
+		return 0;
+	int channel;
+	if (volume == -1)
+	{
+		channel = FSOUND_PlaySound(FSOUND_FREE, data);
+		printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
+	}
+	else
+	{
+		channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+		if (channel != -1)
+		{
+			FSOUND_SetVolume(channel, volume);
+			if (position != -1)
+				FSOUND_SetCurrentPosition(channel, position);
+			FSOUND_SetPaused(channel, false);
+		}
+	}
+	if (channel == -1)
+		return 0;
+	return channel;
+}
+
+// name: inferred - inlined in 0x4106e0 and 0x4107c0
+inline void SetSampleVolume(unsigned int sample, int volume)
+{
+	if (sample <= g_numSamples)
+	{
+		g_samples[sample].m_volume = volume;
+		if (g_samples[sample].m_sample)
+			FSOUND_Sample_SetDefaults(g_samples[sample].m_sample, -1, volume, -1, -1);
+	}
+}
+
+inline void SetSamplePriority(unsigned int sample, int priority)
+{
+	if (sample <= g_numSamples)
+	{
+		g_samples[sample].m_priority = priority;
+		if (g_samples[sample].m_sample)
+			FSOUND_Sample_SetDefaults(g_samples[sample].m_sample, -1, -1, -1, priority);
+	}
+}
+
+inline int GetSampleFrequency(unsigned int sample)
+{
+	if (sample > g_numSamples)
+		return 0;
+	return g_samples[sample].m_frequency;
+}
+
 // name: inferred - inlined in 0x40fcd0 and 0x410950, each with its own test for channel 0
 inline void ReleaseChannel(int channel)
 {
@@ -94,6 +201,30 @@ inline void StopChannel(int channel)
 {
 	if (channel)
 		FSOUND_StopSound(channel);
+}
+
+inline void ReserveChannel(int channel)
+{
+	if (channel)
+		FSOUND_SetReserved(channel, true);
+}
+
+inline void SetChannelFrequency(int channel, int frequency)
+{
+	if (channel)
+		FSOUND_SetFrequency(channel, frequency);
+}
+
+inline void SetChannelPosition(int channel, const float *position, const float *velocity)
+{
+	if (channel)
+		FSOUND_3D_SetAttributes(channel, position, g_useSoundVelocity ? velocity : 0);
+}
+
+inline void SetChannelVolume(int channel, int volume)
+{
+	if (channel)
+		FSOUND_SetVolume(channel, volume);
 }
 
 // name: inferred - a sound that a bank can play. 0x4109b0 moves volume and pitch to their targets and passes them on to the voice.
@@ -114,10 +245,10 @@ struct BankSound
 struct BankVoice
 {
 	int m_channel;			// +0x00
-	int m_unk4;				// +0x04
+	int m_volume;			// +0x04
 	int m_sound;			// +0x08
-	int m_unkC;				// +0x0C
-	int m_unk10;			// +0x10
+	int m_frequency;		// +0x0C
+	int m_updates;			// +0x10
 };
 
 // name: inferred - a set of sounds that share a few channels, two of them are in the sound objects of a car
@@ -126,13 +257,17 @@ class SoundBank
 public:
 	void SetSoundName(int sound, const char *name);
 	void SetMinDistance(float distance);
+	void Load();
+	void Start();
 	void Stop();
+	void Update();
 
 	bool m_active;						// +0x00
-	int m_unk4[6];						// +0x04
+	float m_position[3];				// +0x04
+	float m_velocity[3];				// +0x10
 	int m_numSounds;					// +0x1C
 	int m_numVoices;					// +0x20
-	int m_unk24;						// +0x24
+	int m_volume;						// +0x24
 	float m_minDistance;				// +0x28
 	BankSound m_sounds[MAX_BANK_SOUNDS];	// +0x2C
 	BankVoice m_voices[MAX_BANK_VOICES];	// +0x82C
@@ -197,8 +332,8 @@ public:
 	void Reset();
 	void UpdateVolumes();
 
-	int m_unk0;								// +0x000
-	int m_unk4;								// +0x004
+	int m_numContacts;						// +0x000
+	int m_numSurfaces;						// +0x004
 	SurfaceContact m_contacts[MAX_SURFACES];	// +0x008
 	SurfaceInput m_inputs[MAX_SURFACES];	// +0x10C
 	SurfaceSound m_surfaces[MAX_SURFACES];	// +0x1A8

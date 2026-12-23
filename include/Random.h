@@ -18,4 +18,17 @@ extern int g_randomLeft;	// 0x006948f0
 void SeedRandom(unsigned long seed);	// 0x00501a60
 void UpdateRandomState();	// 0x00501ac0
 
+// name: inferred - genrand_int32 of the published generator, expanded in 0x403940, 0x405e80 and 0x407a80
+inline unsigned long GetRandom()
+{
+	if (--g_randomLeft == 0)
+		UpdateRandomState();
+	unsigned long y = *g_randomNext++;
+	y ^= y >> 11;
+	y ^= (y << 7) & 0x9d2c5680UL;
+	y ^= (y << 15) & 0xefc60000UL;
+	y ^= y >> 18;
+	return y;
+}
+
 #endif

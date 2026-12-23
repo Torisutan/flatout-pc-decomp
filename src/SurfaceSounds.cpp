@@ -1,0 +1,94 @@
+// File name: inferred (functions 0x412d20..0x413080 handle the roll and slide sounds of the surfaces).
+#include "Sound.h"
+#include "SoundMath.h"
+
+// FUNCTION: FLATOUT 0x00412d20
+// name: inferred - silences all surfaces, called before the bank is started
+void CarSoundEffects::Reset()
+{
+	int i;
+	for (i = 0; i < m_numContacts; i++)
+	{
+		m_contacts[i].m_surface = 0;
+		m_contacts[i].m_load = 0.0f;
+		m_contacts[i].m_unk8 = 0.0f;
+		m_contacts[i].m_unkC = 0.0f;
+		m_contacts[i].m_unk10 = 0.0f;
+	}
+	for (i = 0; i < m_numSurfaces; i++)
+	{
+		m_inputs[i].m_slide = 0.0f;
+		m_inputs[i].m_speed = 0.0f;
+		m_inputs[i].m_load = 0.0f;
+		m_surfaces[i].m_input.m_slide = 0.0f;
+		m_surfaces[i].m_input.m_speed = 0.0f;
+		m_surfaces[i].m_input.m_load = 0.0f;
+		m_surfaces[i].m_rollVolume = 0.0f;
+		m_surfaces[i].m_slideVolume = 0.0f;
+		m_surfaces[i].m_unk30 = 0;
+		m_surfaces[i].m_unk34 = 0;
+	}
+	m_unkD50[0] = m_unkD50[1] = m_unkD50[2] = 0.0f;
+	m_unkD5C[0] = m_unkD5C[1] = m_unkD5C[2] = 0.0f;
+	m_pitch = 1.0f;
+}
+
+// FUNCTION: FLATOUT 0x00413080
+// name: inferred - smooths the inputs, sets the roll and slide volume of every surface and the common pitch
+void CarSoundEffects::UpdateVolumes()
+{
+	float speed = 0.0f;
+	float load = 0.0f;
+	for (int i = 0; i < m_numSurfaces; i++)
+	{
+		SurfaceInput &input = m_inputs[i];
+		SurfaceSound &surface = m_surfaces[i];
+		surface.m_input.m_slide += (input.m_slide - surface.m_input.m_slide) * surface.m_smooth;
+		surface.m_input.m_speed += (input.m_speed - surface.m_input.m_speed) * surface.m_smooth;
+		surface.m_input.m_load += (input.m_load - surface.m_input.m_load) * surface.m_smooth;
+		speed += surface.m_input.m_speed;
+		load += surface.m_input.m_load;
+
+		float volume;
+		if (surface.m_input.m_speed < surface.m_volumeFader.m_fadeStart)
+			volume = 0.0f;
+		else if (surface.m_input.m_speed > surface.m_volumeFader.m_fadeEnd)
+			volume = 1.0f;
+		else
+			volume = (surface.m_input.m_speed - surface.m_volumeFader.m_fadeStart) / (surface.m_volumeFader.m_fadeEnd - surface.m_volumeFader.m_fadeStart);
+		volume *= surface.m_input.m_load;
+		float slide = surface.m_input.m_slide;
+		float roll;
+		float slideVolume;
+		if (slide < surface.m_slideFader.m_fadeStart)
+		{
+			roll = surface.m_slideFader.m_gainRoll;
+			slideVolume = 0.0f;
+		}
+		else if (slide > surface.m_slideFader.m_fadeEnd)
+		{
+			roll = 0.0f;
+			slideVolume = surface.m_slideFader.m_gainSlide;
+		}
+		else
+		{
+			float angle = (slide - surface.m_slideFader.m_fadeStart) / (surface.m_slideFader.m_fadeEnd - surface.m_slideFader.m_fadeStart) * PI;
+			roll = (Sin(angle + HALF_PI) + 1.0f) * surface.m_slideFader.m_gainRoll * 0.5f;
+			slideVolume = (Sin(angle - HALF_PI) + 1.0f) * surface.m_slideFader.m_gainSlide * 0.5f;
+		}
+		surface.m_rollVolume = roll * volume;
+		surface.m_slideVolume = slideVolume * volume;
+		m_bank.m_sounds[i * SOUNDS_PER_SURFACE].m_targetVolume = surface.m_rollVolume;
+		m_bank.m_sounds[i * SOUNDS_PER_SURFACE + 1].m_targetVolume = surface.m_slideVolume;
+	}
+	if (load > 0.01f)
+	{
+		float averageSpeed = speed / load;
+		float pitch = (averageSpeed / m_nominalPitch - 1.0f) * m_pitchScale + 1.0f;
+		if (pitch < m_minPitch)
+			pitch = m_minPitch;
+		else if (pitch > m_maxPitch)
+			pitch = m_maxPitch;
+		m_pitch = pitch;
+	}
+}

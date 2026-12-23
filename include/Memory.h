@@ -5,8 +5,10 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 extern "C" void *malloc(size_t size);	// 0x005eb023
+extern "C" void *memmove(void *destination, const void *source, size_t size);	// 0x005e62a0
 
 // name: sdk - the global operators of C++; the game calls malloc (0x5eb023) and free (0x5e819d) wherever it uses them.
 // new[] and delete[] also exist as 0x4d86a0 and 0x4d86b0, new as 0x4d8690.
@@ -19,12 +21,50 @@ inline void operator delete[](void *memory) { free(memory); }
 class PointerArray
 {
 public:
+	PointerArray() : m_begin(0), m_end(0), m_capacity(0) {}
+	PointerArray(int capacity)
+	{
+		m_begin = 0;
+		m_end = 0;
+		m_capacity = 0;
+		Reserve(capacity);
+	}
+	~PointerArray() { free(m_begin); }
+
 	void Reserve(int capacity);
 	void Grow();
+	int GetCount() const { return m_end - m_begin; }
+	void *&operator[](int index) { return m_begin[index]; }
+	void Clear() { m_end = m_begin; }
+	// also exists as 0x43ce60
+	void Add(void *item)
+	{
+		if (m_capacity == m_end)
+			Grow();
+		*m_end++ = item;
+	}
+	void Erase(void **item)
+	{
+		int count = m_end - item;
+		if (count > 1)
+			memmove(item, item + 1, (count - 1) * sizeof(void *));
+		m_end--;
+	}
 
 	void **m_begin;		// +0x00
 	void **m_end;		// +0x04
 	void **m_capacity;	// +0x08
+};
+
+// name: inferred - a PointerArray with typed elements; the loops over windows in 0x4dda00 and 0x4e37b0 walk it by pointer
+template <class T> class PointerList : public PointerArray
+{
+public:
+	T *Begin() const { return (T *)m_begin; }
+	T *End() const { return (T *)m_end; }
+	T &operator[](int index) { return Begin()[index]; }
+	void Add(T item) { PointerArray::Add(item); }
+	void Erase(T *item) { PointerArray::Erase((void **)item); }
 };
 
 // name: inferred - head of a free block in the heap, the list is sorted by address (0x4d8890)
@@ -89,9 +129,10 @@ private:
 			block->m_prev->m_next = block->m_next;
 	}
 
+public:
 	HeapChunk *m_chunks;	// +0x00
 	HeapBlock *m_free;		// +0x04
-	int m_unk8;				// +0x08
+	unsigned int m_maxSize;	// +0x08, the string allocators return it as max_size()
 	unsigned int m_chunkSize;	// +0x0C
 };
 
@@ -127,6 +168,33 @@ public:
 	void AddBlockSorted();	// 0x004d8be0
 	void FreeBlocks();	// 0x004d8cc0
 	void Reset();	// 0x004d8d00
+	// name: inferred - puts the item back at its place in the sorted list, expanded in 0x4de2e0
+	void Free(void *item)
+	{
+		void *free = m_free;
+		if (!free || item < free)
+		{
+			*(void **)item = m_free;
+			m_free = item;
+			return;
+		}
+		while (*(void **)free && *(void **)free <= item)
+			free = *(void **)free;
+		*(void **)item = *(void **)free;
+		*(void **)free = item;
+	}
+	void *Alloc()
+	{
+		if (!m_free)
+		{
+			AddBlockSorted();
+			if (!m_free)
+				return NULL;
+		}
+		void *item = m_free;
+		m_free = *(void **)item;
+		return item;
+	}
 
 private:
 	static void *LinkItems(char *memory, unsigned int size, unsigned int itemSize, void *next)

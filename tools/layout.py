@@ -19,8 +19,8 @@ def members(text):
     return out
 
 def measure(headers, want):
-    d = tempfile.mkdtemp(); cpp, exe = os.path.join(d, 'l.cpp'), os.path.join(d, 'l.exe')
-    L = ['#include <stdio.h>', '#include <stddef.h>', '#define private public', '#define protected public'] + ['#include "%s"' % h.replace('\\', '/') for h in headers]
+    os.makedirs(C.P('build'), exist_ok=True); d = tempfile.mkdtemp(dir=C.P('build')); cpp, exe = os.path.join(d, 'l.cpp'), os.path.join(d, 'l.exe')
+    L = ['#include <stdio.h>', '#include <stddef.h>', '#define private public', '#define protected public'] + ['#include "%s"' % C.win(h).replace('\\', '/') for h in headers]
     L += ['int main()', '{'] + ['\tprintf("%s %s %%u\\n", (unsigned)offsetof(%s, %s));' % (c, m, c, m) for c, m, _ in want]
     L += ['\tprintf("%s sizeof %%u\\n", (unsigned)sizeof(%s));' % (c, c) for c in dict.fromkeys(c for c, _, _ in want)] + ['\treturn 0;', '}']
     open(cpp, 'w').write('\n'.join(L) + '\n')

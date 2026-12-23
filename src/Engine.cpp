@@ -1,5 +1,7 @@
 // File name: inferred (functions 0x4312e0..0x431ed0 in address order).
-#include "Drivetrain.h"
+#include "Car.h"
+#include "Inventory.h"
+#include "ScriptHost.h"
 
 // FUNCTION: FLATOUT 0x004312e0
 // name: community - nya-common-fo1 "Engine", re-checked: constructor, stores the vtable 0x65ea68, called from 0x430d30
@@ -17,6 +19,30 @@ Engine::Engine()
 	m_unk128 = 1.0f;
 	m_idleRpm = 1200.0f;
 	m_friction = 0.015f;
+}
+
+// FUNCTION: FLATOUT 0x004314b0
+// name: inferred - reads the values of the car's engine from the script database
+void Engine::Load()
+{
+	// Incomplete: the retail function also reads the points of the torque curve, ExhaustPeakRpm and the values at +0x100 and +0x104, and
+	// changes the result for computer drivers.
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(state);
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Engine");
+	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
+	m_mass = table.GetFloat("Mass");
+	float inertia = table.GetFloat("InertiaEngine");
+	m_unk44 = inertia;
+	SetInertia(inertia);
+	m_idleRpm = table.GetFloat("IdleRpm");
+	m_zeroPowerRpm = m_idleRpm * 0.5f;
+	m_turbo = table.GetFloat("TurboAcceleration");
+	m_nitroAcceleration = table.GetFloat("NitroAcceleration");
+	m_torqueMax = table.GetFloat("TorqueMax");
+	m_numTorquePoints = table.GetInt("TorqueCurveParams");
+	m_friction = table.GetFloat("EngineFriction");
+	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x00431ce0

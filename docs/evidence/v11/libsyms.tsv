@@ -153,6 +153,7 @@ addr	size	lib	name
 00511890	238	lua-5.0.2	_str_concat
 00511980	995	lua-5.0.2	_auxsort
 00511d70	92	lua-5.0.2	_luaB_sort
+00511dd0	31	lua-5.0.2	_luaopen_table
 00511df0	92	lua-5.0.2	_io_type
 00511e50	60	lua-5.0.2	_tofile
 00511e90	95	lua-5.0.2	_registerfile
@@ -210,6 +211,7 @@ addr	size	lib	name
 005147f0	325	lua-5.0.2	_luaI_addquoted
 00514940	235	lua-5.0.2	_scanformat
 00514a30	668	lua-5.0.2	_str_format
+00514cd0	31	lua-5.0.2	_luaopen_string
 00514cf0	647	lua-5.0.2	_getinfo
 00514f80	143	lua-5.0.2	_getlocal
 00515010	117	lua-5.0.2	_setlocal
@@ -410,6 +412,8 @@ addr	size	lib	name
 00521710	112	lua-5.0.2	_codebinop
 00521780	500	lua-5.0.2	_luaK_posfix
 00521980	66	lua-5.0.2	_luaK_patchlist
+005219c2	63	libcpmt	?_Xran@_String_base@std@@QBEXXZ
+00521a02	63	libcpmt	?_Xlen@_String_base@std@@QBEXXZ
 00521a42	34	libcpmt	?_Callfns@ios_base@std@@AAEXW4event@12@@Z
 00521a64	66	libcpmt	?_Tidy@ios_base@std@@AAEXXZ
 00521aa6	64	libcpmt	??1ios_base@std@@UAE@XZ
@@ -1096,6 +1100,7 @@ addr	size	lib	name
 0055b044	460	d3dx9	?ApplyParameterBlock@CEffect@D3DXEffects@@UAGJPBD@Z
 0055b210	23	d3dx9	??0CD3DXSetCall@D3DXEffects@@QAE@XZ
 0055b227	644	d3dx9	?_AddRefObjects@D3DXEffects@@YGJPAPAE0PAPAVCD3DXRefObject@1@PAIH@Z
+0055b4ab	32	d3dx9	?AddRefObjects@D3DXEffects@@YGJPAE0PAVCD3DXRefObject@1@PAIH@Z
 0055b4cb	13	d3dx9	??0CD3DXRefObject@D3DXEffects@@QAE@XZ
 0055b4cb	13	libcmt	??0DNameNode@@IAE@XZ
 0055b4d8	48	d3dx9	??1CD3DXRefObject@D3DXEffects@@QAE@XZ
@@ -1116,6 +1121,8 @@ addr	size	lib	name
 0055d652	71	d3dx9	??_ESArgument@D3DXEffects@@QAEPAXI@Z
 0055d699	536	d3dx9	?BuildPreShaderArguments@CEffect@D3DXEffects@@AAEJIIPAE@Z
 0055d8b1	127	d3dx9	?RemoveArgument@CEffect@D3DXEffects@@AAEJIII@Z
+0055d930	242	d3dx9	?UpdateVSRef@CEffect@D3DXEffects@@AAEJPAUSReference@2@@Z
+0055da22	242	d3dx9	?UpdatePSRef@CEffect@D3DXEffects@@AAEJPAUSReference@2@@Z
 0055db14	78	d3dx9	??_ESHandle@D3DXEffects@@QAEPAXI@Z
 0055db62	78	d3dx9	??_ESReference@D3DXEffects@@QAEPAXI@Z
 0055dbb0	428	d3dx9	?RelocateData@CEffect@D3DXEffects@@AAEJPAVCD3DXVariable@2@AAI11@Z
@@ -1154,6 +1161,7 @@ addr	size	lib	name
 0056115a	1200	d3dx9	?CastAssignment@CEffect@D3DXEffects@@AAEJII@Z
 0056160a	43	d3dx9	??0CD3DXVariable@D3DXEffects@@QAE@XZ
 00561635	72	d3dx9	??1CD3DXVariable@D3DXEffects@@QAE@XZ
+0056169e	78	d3dx9	??_ESAssignment@D3DXEffects@@QAEPAXI@Z
 005616ec	128	d3dx9	?ResizeAssignments@SBlock@D3DXEffects@@QAEJG@Z
 0056176c	31	d3dx9	??1SPass@D3DXEffects@@QAE@XZ
 0056178b	78	d3dx9	??_ESPass@D3DXEffects@@QAEPAXI@Z
@@ -1404,6 +1412,7 @@ addr	size	lib	name
 005738a2	62	d3dx9	?Copy@CNodeBuffer@D3DXShader@@UAEPAV12@XZ
 005738e0	85	d3dx9	?Copy@CNodeRegister@D3DXShader@@UAEPAV12@XZ
 00573935	123	d3dx9	??0CCompiler@D3DXShader@@QAE@XZ
+005739b0	32	d3dx9	??_GCInstruction@D3DXShader@@QAEPAXI@Z
 005739d0	99	d3dx9	?Scratch@CCompiler@D3DXShader@@IAEPAII@Z
 00573a33	129	d3dx9	?StackAlloc@CCompiler@D3DXShader@@IAEPAII@Z
 00573ab4	57	d3dx9	?StackFree@CCompiler@D3DXShader@@IAEXPAI@Z
@@ -1417,6 +1426,7 @@ addr	size	lib	name
 00574cf4	406	d3dx9	?IsColumnMajor@CCompiler@D3DXShader@@IAEHPAIW4_D3DXTYPE_TEMPLATE@2@II@Z
 00574e8a	278	d3dx9	?FindFunction@CCompiler@D3DXShader@@IAEPAVCNode@2@PBD@Z
 00574fa0	284	d3dx9	?FindFunction@CCompiler@D3DXShader@@IAEPAVCNode@2@PAV32@PAPBD@Z
+005750bc	32	d3dx9	??_GCArgument@D3DXShader@@QAEPAXI@Z
 005750dc	218	d3dx9	?PragmaDef@CCompiler@D3DXShader@@IAEJXZ
 005751b6	114	d3dx9	?GetToken@CCompiler@D3DXShader@@IAEPAUD3DXTOKEN@2@PAVCNode@2@@Z
 00575228	114	d3dx9	?Error@CCompiler@D3DXShader@@IAAJPAVCNode@2@IPBDZZ
@@ -1682,6 +1692,7 @@ addr	size	lib	name
 00591899	28	d3dx9	?IsEndIf@CInstruction@D3DXShader@@QAEHXZ
 005918b5	359	d3dx9	?IsFlowControl@CInstruction@D3DXShader@@QAEHXZ
 00591a1c	116	d3dx9	?IsGradient@CInstruction@D3DXShader@@QAEHXZ
+00591a90	24	d3dx9	?SetAlloc@CInstruction@D3DXShader@@SGXPAVCAlloc@D3DXCore@@@Z
 00591aa8	29	d3dx9	?Alloc@CInstruction@D3DXShader@@SGPAII@Z
 00591ac5	45	d3dx9	??2CInstruction@D3DXShader@@SGPAXI@Z
 00591af2	30	d3dx9	??3CInstruction@D3DXShader@@SGXPAX@Z
@@ -1691,6 +1702,7 @@ addr	size	lib	name
 00591ea2	112	d3dx9	?Initialize@CArgument@D3DXShader@@QAEJIIIN@Z
 00591f12	188	d3dx9	?Initialize@CArgument@D3DXShader@@QAEJPAV12@@Z
 00591fce	61	d3dx9	?Instance@CArgument@D3DXShader@@QAEJPAV12@@Z
+0059200b	24	d3dx9	?SetAlloc@CArgument@D3DXShader@@SGXPAVCAlloc@D3DXCore@@@Z
 00592023	45	d3dx9	??2CArgument@D3DXShader@@SGPAXI@Z
 00592050	30	d3dx9	??3CArgument@D3DXShader@@SGXPAX@Z
 0059206e	38	d3dx9	??0CBaseProgram@D3DXShader@@QAE@XZ
@@ -2029,11 +2041,13 @@ addr	size	lib	name
 005bf5e1	231	d3dx9	?MatchNEZero@CShaderProgram@D3DXShader@@IAEJXZ
 005bf6c8	334	d3dx9	?MatchNEEQ@CShaderProgram@D3DXShader@@IAEJXZ
 005bf816	354	d3dx9	?MatchNEEQ2@CShaderProgram@D3DXShader@@IAEJXZ
+005bf978	536	d3dx9	?MatchIFCOND@CShaderProgram@D3DXShader@@IAEJXZ
 005bfb90	1207	d3dx9	?MatchBREAK@CShaderProgram@D3DXShader@@IAEJXZ
 005c0047	1242	d3dx9	?FoldIterator@CShaderProgram@D3DXShader@@IAEJXZ
 005c0521	2078	d3dx9	?FoldBreak@CShaderProgram@D3DXShader@@IAEJXZ
 005c0d3f	334	d3dx9	?MatchBREAK_NEEQ@CShaderProgram@D3DXShader@@IAEJXZ
 005c0e8d	354	d3dx9	?MatchBREAK_NEEQ2@CShaderProgram@D3DXShader@@IAEJXZ
+005c0fef	536	d3dx9	?MatchBREAK_COND@CShaderProgram@D3DXShader@@IAEJXZ
 005c1207	1539	d3dx9	?MatchNRM@CShaderProgram@D3DXShader@@IAEJXZ
 005c180a	704	d3dx9	?MatchDP2Add@CShaderProgram@D3DXShader@@IAEJXZ
 005c1aca	246	d3dx9	?ConvertDP2@CShaderProgram@D3DXShader@@IAEJXZ
@@ -2402,6 +2416,7 @@ addr	size	lib	name
 005e5cb0	586	d3dx9	?jpeg_fdct_ifast@D3DX@@YGXPAF@Z
 005e5f00	827	d3dx9	?jpeg_fdct_islow@D3DX@@YGXPAF@Z
 005e623b	88	libcmt	_sprintf
+005e62a0	829	libcmt	_memmove
 005e65dd	13	libcmt	_srand
 005e65ea	34	libcmt	_rand
 005e660c	128	libcmt	__onexit_lk
@@ -2436,12 +2451,14 @@ addr	size	lib	name
 005e7707	50	libcmt	__Strftime
 005e7739	27	libcmt	_strftime
 005e7754	28	libcmt	_wcscpy
+005e7770	64	libcmt	_floor
 005e77b0	225	libcmt	__floor_pentium4
 005e78a0	109	libcmt	_shortsort
 005e7910	643	libcmt	_qsort
 005e7b93	87	libcmt	_vsprintf
 005e7bfc	115	libcmt	__dosmaperr
 005e7c6f	447	libcmt	_strtoxl
+005e7e45	23	libcmt	_strtoul
 005e7e5c	608	libcmt	_strtoxq
 005e80f0	173	libcmt	_memchr
 005e819d	113	libcmt	_free
@@ -2449,6 +2466,7 @@ addr	size	lib	name
 005e829f	469	libcmt	_WinMainCRTStartup
 005e84cc	117	libcmt	__ftol2
 005e8541	233	libcmt	__fread_lk
+005e862a	76	libcmt	_fread
 005e8676	80	libcmt	_strerror
 005e86c6	92	libcmt	__fsopen
 005e86c6	92	libcmt	__wfsopen
@@ -2471,6 +2489,10 @@ addr	size	lib	name
 005e8adb	80	libcmt	_fgetc
 005e8adb	80	libcmt	_getc
 005e8b2b	169	libcmt	___initstdio
+005e8be8	47	libcmt	__lock_file
+005e8c17	35	libcmt	__lock_file2
+005e8c3a	47	libcmt	__unlock_file
+005e8c69	35	libcmt	__unlock_file2
 005e8c8c	94	libcmt	_fprintf
 005e8c8c	94	libcmt	_fwprintf
 005e8cea	47	libcmt	___crtExitProcess
@@ -2491,6 +2513,7 @@ addr	size	lib	name
 005e90be	74	libcmt	_fwscanf
 005e9108	134	libcmt	_fgets
 005e918e	263	libcmt	__fwrite_lk
+005e9295	76	libcmt	_fwrite
 005e92e1	354	libcmt	__ftell_lk
 005e9443	65	libcmt	_ftell
 005e9484	143	libcmt	__fseek_lk
@@ -2536,6 +2559,7 @@ addr	size	lib	name
 005eb690	110	libcmt	_vswprintf
 005eb6fe	247	libcmt	__ftime
 005eb800	139	libcmt	_strlen
+005eb890	829	libcmt	_memcpy
 005ebbcd	48	libcmt	?_JumpToContinuation@@YGXPAXPAUEHRegistrationNode@@@Z
 005ebc04	82	libcmt	?_UnwindNestedFrames@@YGXPAUEHRegistrationNode@@PAUEHExceptionRecord@@@Z
 005ebc56	54	libcmt	___CxxFrameHandler
@@ -2588,6 +2612,7 @@ addr	size	lib	name
 005eda14	22	libcmt	__controlfp
 005eda2c	39	libcmt	__ftol
 005eda60	63	libcmt	_pow
+005edaa0	59	libcmt	__CIpow
 005edadb	527	libcmt	__CIpow_default
 005edcea	86	libcmt	__vsnprintf
 005edd40	52	libcmt	_sscanf
@@ -2678,6 +2703,7 @@ addr	size	lib	name
 005f24c2	41	libcmt	__ms_p5_mp_test_fdiv
 005f24eb	225	libcmt	__filbuf
 005f25cc	475	libcmt	__read_lk
+005f27a7	171	libcmt	__read
 005f2852	360	libcmt	__openfile
 005f29ba	290	libcmt	__getstream
 005f2adc	131	libcmt	__close_lk
@@ -2690,7 +2716,9 @@ addr	size	lib	name
 005f2de2	22	libcmt	__inc
 005f2df8	3452	libcmt	__input
 005f3b74	462	libcmt	__write_lk
+005f3d42	171	libcmt	__write
 005f3ded	116	libcmt	__lseek_lk
+005f3e61	171	libcmt	__lseek
 005f3f0c	188	libcmt	__commit
 005f3fc8	871	libcmt	__get_lc_time
 005f432f	400	libcmt	___free_lc_time
@@ -2762,6 +2790,8 @@ addr	size	lib	name
 005f6ef8	553	libcmt	__ValidateEH3RN
 005f7121	102	libcmt	___security_init_cookie
 005f7187	327	libcmt	___security_error_handler
+005f72cf	28	libcmt	?_ValidateRead@@YAHPBXI@Z
+005f72eb	28	libcmt	?_ValidateWrite@@YAHPAXI@Z
 005f7307	24	libcmt	?_ValidateExecute@@YAHP6GHXZ@Z
 005f731f	46	libcmt	_siglookup
 005f734d	377	libcmt	_raise
@@ -2826,6 +2856,7 @@ addr	size	lib	name
 005fa48a	336	libcmt	__setmbcp
 005fa5f8	214	libcmt	__putwc_lk
 005fa6ce	192	libcmt	___mbtowc_mt
+005fa78e	43	libcmt	_mbtowc
 005fa7b9	50	libcmt	__ZeroTail
 005fa7eb	77	libcmt	__IncMan
 005fa838	114	libcmt	__RoundMan

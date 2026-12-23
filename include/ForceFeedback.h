@@ -5,6 +5,7 @@
 
 #define DIRECTINPUT_VERSION 0x0800
 #include <windows.h>
+#include "Controller.h"
 #include <dinput.h>
 
 // name: sdk - dinput.h declares these, the addresses are where the exe holds the same 16 bytes
@@ -92,7 +93,6 @@ public:
 };
 
 // name: inferred - created with DirectInput8Create in 0x4fb640
-extern char *g_unk6943EC;	// 0x006943ec
 extern LPDIRECTINPUT8 g_directInput;	// 0x006c00bc
 // name: inferred - window passed to SetCooperativeLevel in 0x5001f0
 extern HWND g_inputWindow;	// 0x006c00c0
@@ -235,30 +235,6 @@ public:
 	int m_periodic[MAX_JOYSTICKS][3];			// +0x5080
 };
 
-// name: inferred - base of the keyboard (vtable 0x667470) and joystick controllers, constructor 0x4fb5d0
-// Incomplete: the vtable 0x667390 has more slots, only the ones used here are declared.
-class Controller
-{
-public:
-	Controller();
-	virtual ~Controller() {}
-
-	int m_type;							// +0x004
-	GUID m_guid;						// +0x008
-	char m_unk18[260];					// +0x018
-	int m_unk11C;						// +0x11C
-	int m_unk120;						// +0x120
-	int m_hasForces;					// +0x124
-	int m_unk128;						// +0x128
-	int m_unk12C;						// +0x12C
-	bool m_unk130;						// +0x130
-	int m_unk134[404];					// +0x134
-	int m_unk784;						// +0x784
-	int m_unk788;						// +0x788
-	char m_unk78C[12];					// +0x78C
-	int m_unk798;						// +0x798
-};
-
 // name: inferred - a player's joystick, vtable 0x667578, constructor 0x4fd480
 // Incomplete: only the virtual functions written so far are declared, so their slots differ from the original.
 class JoystickController : public Controller
@@ -266,6 +242,9 @@ class JoystickController : public Controller
 public:
 	JoystickController(ForceFeedback *forceFeedback, int joystick);
 	virtual ~JoystickController() { Release(); }
+	virtual int IsMenuButtonPressed(int button);	// 0x004fdad0
+	virtual int IsMenuButtonDown(int button);		// 0x004fdb50
+	virtual int Init(int index);					// 0x004fd5a0
 	virtual void SetGain(DWORD percent);
 	virtual void SetAutoCenter(int enable);
 	virtual void PlaySpring(int offset, int saturation, int coefficient);

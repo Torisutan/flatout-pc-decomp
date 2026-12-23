@@ -1,5 +1,38 @@
 // File name: inferred (functions 0x433880..0x433a80 in address order).
-#include "Drivetrain.h"
+#include "Car.h"
+#include "Inventory.h"
+#include "ScriptHost.h"
+
+// FUNCTION: FLATOUT 0x00433220
+// name: inferred - reads the values of the car's gearbox from the script database
+void Gearbox::Load()
+{
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(state);
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Gearbox");
+	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
+	m_numGears = table.GetInt("NumGears");
+	m_gearRatios[0] = table.GetVector3("GearRRatio").y;
+	m_gearRatios[1] = table.GetVector3("Gear1Ratio").y;
+	m_gearRatios[2] = table.GetVector3("Gear1Ratio").y;
+	m_gearRatios[3] = table.GetVector3("Gear2Ratio").y;
+	m_gearRatios[4] = table.GetVector3("Gear3Ratio").y;
+	m_gearRatios[5] = table.GetVector3("Gear4Ratio").y;
+	m_gearRatios[6] = table.GetVector3("Gear5Ratio").y;
+	m_gearRatios[7] = table.GetVector3("Gear6Ratio").y;
+	m_gearInertias[0] = table.GetFloat("GearRInertia");
+	m_gearInertias[1] = table.GetFloat("Gear1Inertia");
+	m_gearInertias[2] = table.GetFloat("Gear1Inertia");
+	m_gearInertias[3] = table.GetFloat("Gear2Inertia");
+	m_gearInertias[4] = table.GetFloat("Gear3Inertia");
+	m_gearInertias[5] = table.GetFloat("Gear4Inertia");
+	m_gearInertias[6] = table.GetFloat("Gear5Inertia");
+	m_gearInertias[7] = table.GetFloat("Gear6Inertia");
+	m_clutchEngageTime = table.GetFloat("ClutchEngageTime");
+	m_clutchReleaseTime = table.GetFloat("ClutchReleaseTime");
+	m_performance->m_unk264 = table.GetFloat("ClutchTorque");
+	lua_settop(state, top);
+}
 
 // FUNCTION: FLATOUT 0x00433970
 // name: inferred - slot 1 of every drivetrain vtable, back to neutral

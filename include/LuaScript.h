@@ -52,4 +52,13 @@ template <class T> inline T **CheckObject(lua_State *L, int index)
 	return object;
 }
 
+// name: inferred - scripts get wide strings as bytes with the final 0, inlined in 0x44dea0, 0x44ef60 and 0x442c30
+inline void PushWideString(lua_State *L, const wchar_t *text)
+{
+	size_t size = 0;
+	for (int i = 0; text[i]; i++)
+		size += sizeof(wchar_t);
+	lua_pushlstring(L, (const char *)text, size + sizeof(wchar_t));
+}
+
 #endif

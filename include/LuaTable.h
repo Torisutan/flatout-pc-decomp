@@ -1,0 +1,120 @@
+// Access to Lua values by stack index, used wherever game code reads the database scripts.
+// File name: inferred (functions 0x4d6030..0x4d6860 are neighbours and share these two classes).
+#ifndef LUATABLE_H
+#define LUATABLE_H
+
+#include "LuaScript.h"
+#include "VectorMath.h"
+#include "FloatToInt.h"
+
+// name: inferred - a value on the Lua stack: state and absolute stack index (0x4d6280, 0x4d62d0 read both, index is the result of lua_gettop)
+class LuaValue
+{
+public:
+	LuaValue(lua_State *state, int index)
+	{
+		m_state = state;
+		m_index = index;
+	}
+	explicit LuaValue(lua_State *state)
+	{
+		m_state = state;
+		m_index = lua_gettop(state);
+	}
+	LuaValue operator[](const char *key) const;	// 0x004035a0
+	LuaValue operator[](int index) const
+	{
+		lua_rawgeti(m_state, m_index, index);
+		return LuaValue(m_state, lua_gettop(m_state));
+	}
+	float ToFloat() const { return lua_tonumber(m_state, m_index); }
+	const char *ToString() const { return lua_tostring(m_state, m_index); }
+	int ToInt() const;	// 0x004035d0
+	int ToBool() const;	// 0x00443d10
+	bool IsNil() const { return lua_type(m_state, m_index) == LUA_TNIL; }
+	void *ToUserData() const { return lua_touserdata(m_state, m_index); }
+
+	Vector2 ToVector2() const;
+	Vector3 ToVector3() const;
+	Vector4 ToVector4() const;
+
+	// each of these leaves the Lua stack as it was
+	float GetFloat(const char *key) const;		// 0x004d6280
+	int GetInt(const char *key) const;			// 0x004d62d0
+	const char *GetString(const char *key) const;	// 0x004d6360
+	void *GetUserData(const char *key) const;	// 0x004d63b0
+	Vector2 GetVector2(const char *key) const;	// 0x004d6610
+	Vector3 GetVector3(const char *key) const;	// 0x004d66b0
+	Vector4 GetVector4(const char *key) const;	// 0x004d6770
+
+	lua_State *m_state;		// +0x00
+	int m_index;			// +0x04
+};
+
+// FUNCTION: FLATOUT 0x004035a0
+// name: inferred - field of a table, the value stays on the Lua stack
+inline LuaValue LuaValue::operator[](const char *key) const
+{
+	lua_State *L = m_state;
+	lua_pushstring(L, key);
+	lua_gettable(L, m_index);
+	return LuaValue(L);
+}
+
+// FUNCTION: FLATOUT 0x004035d0
+// name: inferred - booleans count as 0 and 1, numbers are truncated
+inline int LuaValue::ToInt() const
+{
+	int index = m_index;
+	lua_State *L = m_state;
+	if (lua_type(L, index) == LUA_TBOOLEAN)
+		return lua_toboolean(L, index);
+	return FloatToInt(lua_tonumber(L, index));
+}
+
+// FUNCTION: FLATOUT 0x00443d10
+// name: inferred - nil counts as false, numbers count as true unless they are 0
+inline int LuaValue::ToBool() const
+{
+	int index = m_index;
+	lua_State *L = m_state;
+	if (lua_type(L, index) == LUA_TNIL)
+		return 0;
+	if (lua_isnumber(L, index))
+		return ToInt() != 0;
+	return lua_toboolean(L, index);
+}
+
+// name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
+class LuaState
+{
+public:
+	LuaValue operator[](const char *name) const
+	{
+		lua_pushstring(m_state, name);
+		lua_gettable(m_state, LUA_GLOBALSINDEX);
+		return LuaValue(m_state, lua_gettop(m_state));
+	}
+	void SetFunction(const char *name, lua_CFunction function)
+	{
+		lua_pushstring(m_state, name);
+		lua_pushcfunction(m_state, function);
+		lua_settable(m_state, LUA_GLOBALSINDEX);
+	}
+	LuaValue GetGlobal(const char *name) const
+	{
+		return LuaValue(m_state, LUA_GLOBALSINDEX)[name];
+	}
+
+	// values of global variables, each of these leaves the Lua stack as it was
+	int GetInt(const char *name) const;			// 0x004d6030
+	float GetFloat(const char *name) const;		// 0x004d6090
+	const char *GetString(const char *name) const;	// 0x004d60e0
+	Vector4 GetVector4(const char *name) const;	// 0x004d61a0
+
+	const char *m_name;		// +0x00
+	lua_State *m_state;		// +0x04
+	int m_unk8;				// +0x08
+};
+
+#endif

@@ -4,6 +4,8 @@
 #define MENUSCENE_H
 
 #include "LuaScript.h"
+#include "VectorMath.h"
+#include "LuaTable.h"
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
 // Incomplete: only members used by written functions have names. The scripts set a value with a flag beside it, the scene takes it over later.
@@ -14,6 +16,12 @@ public:
 
 	void StartFadeOff();
 	void StartFadeOn();
+	void SetSplinePoint(int point, const Vector3 &position)
+	{
+		m_splinePoints[point] = position;
+		m_unk1F88 = -1;
+		m_unk1EEC = 1;
+	}
 
 	int m_unk0[5];					// +0x0000
 	float m_fade;					// +0x0014
@@ -26,7 +34,22 @@ public:
 	int m_fadeOnRequested;			// +0x1EE0
 	int m_unk1EE4;					// +0x1EE4
 	int m_loaded;					// +0x1EE8
-	int m_unk1EEC[128];				// +0x1EEC
+	int m_unk1EEC;					// +0x1EEC, set together with a spline point
+	int m_unk1EF0[27];				// +0x1EF0
+	Vector3 *m_splinePoints;		// +0x1F5C
+	int m_unk1F60[10];				// +0x1F60
+	int m_unk1F88;					// +0x1F88
+	int m_unk1F8C[17];				// +0x1F8C
+	Vector3 m_cameraTargetOffset;	// +0x1FD0
+	Vector3 m_cameraPositionOffset;	// +0x1FDC
+	int m_unk1FE8[22];				// +0x1FE8
+	int m_setCameraTarget;			// +0x2040
+	Vector3 m_newTargetPosition;	// +0x2044
+	Matrix m_newTargetMatrix;		// +0x2050
+	int m_resetCar;					// +0x2090
+	int m_unk2094[3];				// +0x2094
+	Matrix m_newCarMatrix;			// +0x20A0
+	Vector3 m_newCarPosition;		// +0x20E0
 	int m_setCameraFov;				// +0x20EC
 	float m_newCameraFov;			// +0x20F0
 	float m_cameraFov;				// +0x20F4
@@ -34,16 +57,38 @@ public:
 	float m_moveFovStart;			// +0x20FC
 	float m_moveFovEnd;				// +0x2100
 	float m_moveFovTime;			// +0x2104
-	int m_unk2108[17];				// +0x2108
+	int m_moveTargetOffset;			// +0x2108
+	int m_unk210C;					// +0x210C, the same request while the coordinate mode is 1
+	Vector3 m_moveOffsetStart;		// +0x2110
+	Vector3 m_moveOffsetEnd;		// +0x211C
+	float m_moveOffsetTime;			// +0x2128
+	int m_setPositionOffset;		// +0x212C
+	int m_setTargetOffset;			// +0x2130
+	Vector3 m_newPositionOffset;	// +0x2134
+	Vector3 m_newTargetOffset;		// +0x2140
 	int m_setCoordinateMode;		// +0x214C
 	unsigned int m_newCoordinateMode;	// +0x2150
 	int m_coordinateMode;			// +0x2154
 	int m_setSmoke;					// +0x2158
 	int m_newSmoke;					// +0x215C
 	int m_smoke;					// +0x2160
+	Vector3 m_smokePosition;		// +0x2164
 };
 
 // name: inferred - passed to luaL_openlib in 0x464f90
 extern const luaL_reg g_menuSceneFunctions[];	// 0x00659b70
+
+// name: inferred - returns a vector as a table with three numbers, expanded in 0x4668e0, 0x466a70 and 0x467880
+inline void PushVector3(lua_State *L, const Vector3 &v)
+{
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushnumber(L, v.x);
+	lua_rawseti(L, table, 1);
+	lua_pushnumber(L, v.y);
+	lua_rawseti(L, table, 2);
+	lua_pushnumber(L, v.z);
+	lua_rawseti(L, table, 3);
+}
 
 #endif

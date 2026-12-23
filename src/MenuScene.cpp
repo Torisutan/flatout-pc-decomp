@@ -1,6 +1,7 @@
 // Script functions of the MenuScene object.
 // File name: string - class name "MenuScene" 0x661eb8.
 #include "MenuScene.h"
+#include "LuaTable.h"
 
 const char *MenuScene::s_className;
 
@@ -61,6 +62,131 @@ static int IsFading(lua_State *L)
 	return 1;
 }
 
+// FUNCTION: FLATOUT 0x004668e0
+// name: script - registered in table 0x659b70
+static int GetCameraPositionOffset(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	PushVector3(L, scene->m_cameraPositionOffset);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00466980
+// name: script - registered in table 0x659b70
+static int SetCameraPositionOffset(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int top = lua_gettop(L);
+	Vector3 offset;
+	if (lua_gettop(L) == 4)
+	{
+		offset.x = lua_tonumber(L, 2);
+		offset.y = lua_tonumber(L, 3);
+		offset.z = lua_tonumber(L, 4);
+	}
+	else
+		offset = LuaValue(L, 2).ToVector3();
+	scene->m_newPositionOffset = offset;
+	scene->m_setPositionOffset = 1;
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00466a70
+// name: script - registered in table 0x659b70
+static int GetCameraTargetOffset(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	PushVector3(L, scene->m_cameraTargetOffset);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00466b10
+// name: script - registered in table 0x659b70
+static int SetCameraTargetOffset(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int top = lua_gettop(L);
+	Vector3 offset;
+	if (lua_gettop(L) == 4)
+	{
+		offset.x = lua_tonumber(L, 2);
+		offset.y = lua_tonumber(L, 3);
+		offset.z = lua_tonumber(L, 4);
+	}
+	else
+		offset = LuaValue(L, 2).ToVector3();
+	scene->m_newTargetOffset = offset;
+	scene->m_setTargetOffset = 1;
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00466c00
+// name: script - registered in table 0x659b70
+static int MoveCameraTargetOffset(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int top = lua_gettop(L);
+	Vector3 offset;
+	if (lua_gettop(L) == 4)
+	{
+		offset.x = lua_tonumber(L, 2);
+		offset.y = lua_tonumber(L, 3);
+		offset.z = lua_tonumber(L, 4);
+	}
+	else
+		offset = LuaValue(L, 2).ToVector3();
+	if (scene->m_coordinateMode != 1)
+	{
+		scene->m_moveTargetOffset = 1;
+		scene->m_unk210C = 0;
+	}
+	else
+		scene->m_unk210C = 1;
+	scene->m_moveOffsetStart = scene->m_cameraTargetOffset;
+	scene->m_moveOffsetEnd = offset;
+	scene->m_moveOffsetTime = 0.0f;
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00466d30
+// name: script - registered in table 0x659b70
+static int SetCameraTarget(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int top = lua_gettop(L);
+	Matrix matrix;
+	matrix.SetIdentity();
+	Vector3 position;
+	if (lua_gettop(L) == 4)
+	{
+		position.x = lua_tonumber(L, 2);
+		position.y = lua_tonumber(L, 3);
+		position.z = lua_tonumber(L, 4);
+	}
+	else
+	{
+		position = LuaValue(L, 2).ToVector3();
+		matrix.m[0][0] = LuaValue(L, 3)["x"][1].ToFloat();
+		matrix.m[0][1] = LuaValue(L, 3)["x"][2].ToFloat();
+		matrix.m[0][2] = LuaValue(L, 3)["x"][3].ToFloat();
+		matrix.m[1][0] = LuaValue(L, 3)["y"][1].ToFloat();
+		matrix.m[1][1] = LuaValue(L, 3)["y"][2].ToFloat();
+		matrix.m[1][2] = LuaValue(L, 3)["y"][3].ToFloat();
+		matrix.m[2][0] = LuaValue(L, 3)["z"][1].ToFloat();
+		matrix.m[2][1] = LuaValue(L, 3)["z"][2].ToFloat();
+		matrix.m[2][2] = LuaValue(L, 3)["z"][3].ToFloat();
+	}
+	scene->m_setCameraTarget = 1;
+	scene->m_newTargetPosition = position;
+	scene->m_newTargetMatrix = matrix;
+	scene->m_newTargetMatrix.SetPosition(position);
+	lua_settop(L, top);
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x00467080
 // name: script - registered in table 0x659b70
 static int GetCameraFov(lua_State *L)
@@ -92,6 +218,35 @@ static int MoveCameraFov(lua_State *L)
 	return 0;
 }
 
+// FUNCTION: FLATOUT 0x00467260
+// name: script - registered in table 0x659b70
+static int ResetCar(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int top = lua_gettop(L);
+	Vector3 position;
+	position.x = LuaValue(L, 2)[1].ToFloat();
+	position.y = LuaValue(L, 2)[2].ToFloat();
+	position.z = LuaValue(L, 2)[3].ToFloat();
+	Matrix matrix;
+	matrix.SetIdentity();
+	matrix.m[0][0] = LuaValue(L, 3)["x"][1].ToFloat();
+	matrix.m[0][1] = LuaValue(L, 3)["x"][2].ToFloat();
+	matrix.m[0][2] = LuaValue(L, 3)["x"][3].ToFloat();
+	matrix.m[1][0] = LuaValue(L, 3)["y"][1].ToFloat();
+	matrix.m[1][1] = LuaValue(L, 3)["y"][2].ToFloat();
+	matrix.m[1][2] = LuaValue(L, 3)["y"][3].ToFloat();
+	matrix.m[2][0] = LuaValue(L, 3)["z"][1].ToFloat();
+	matrix.m[2][1] = LuaValue(L, 3)["z"][2].ToFloat();
+	matrix.m[2][2] = LuaValue(L, 3)["z"][3].ToFloat();
+	scene->m_resetCar = 1;
+	scene->m_newCarPosition = position;
+	scene->m_newCarMatrix = matrix;
+	scene->m_newCarMatrix.SetPosition(position);
+	lua_settop(L, top);
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x00467600
 // name: script - registered in table 0x659b70
 static int SetCameraCoordinateMode(lua_State *L)
@@ -111,6 +266,20 @@ static int GetCameraCoordinateMode(lua_State *L)
 	return 1;
 }
 
+// FUNCTION: FLATOUT 0x004676d0
+// name: script - registered in table 0x659b70
+static int StartSmoke(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	if (!scene->m_smoke)
+	{
+		scene->m_setSmoke = 1;
+		scene->m_newSmoke = 1;
+		scene->m_smokePosition = LuaValue(L, 2).ToVector3();
+	}
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x00467770
 // name: script - registered in table 0x659b70
 static int StopSmoke(lua_State *L)
@@ -121,6 +290,17 @@ static int StopSmoke(lua_State *L)
 		scene->m_setSmoke = 1;
 		scene->m_newSmoke = 0;
 	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004677d0
+// name: script - registered in table 0x659b70
+static int SetCameraSplinePoint(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int point = (unsigned int)luaL_checknumber(L, 2);
+	Vector3 position = LuaValue(L, 3).ToVector3();
+	scene->SetSplinePoint(point, position);
 	return 0;
 }
 
@@ -156,11 +336,20 @@ const luaL_reg g_menuSceneFunctions[] =
 	{ "FadeOff", FadeOff },
 	{ "IsLoaded", IsLoaded },
 	{ "IsFading", IsFading },
+	{ "SetCameraSplinePoint", SetCameraSplinePoint },
+	{ "GetCameraPositionOffset", GetCameraPositionOffset },
+	{ "SetCameraPositionOffset", SetCameraPositionOffset },
+	{ "SetCameraTarget", SetCameraTarget },
+	{ "MoveCameraTargetOffset", MoveCameraTargetOffset },
+	{ "GetCameraTargetOffset", GetCameraTargetOffset },
+	{ "SetCameraTargetOffset", SetCameraTargetOffset },
 	{ "GetCameraFov", GetCameraFov },
 	{ "SetCameraFov", SetCameraFov },
 	{ "MoveCameraFov", MoveCameraFov },
+	{ "ResetCar", ResetCar },
 	{ "SetCameraCoordinateMode", SetCameraCoordinateMode },
 	{ "GetCameraCoordinateMode", GetCameraCoordinateMode },
+	{ "StartSmoke", StartSmoke },
 	{ "StopSmoke", StopSmoke },
 	{ "ResetFadeOn", ResetFadeOn },
 	{ "ResetFadeOff", ResetFadeOff },

@@ -1,0 +1,174 @@
+// File name: inferred (functions 0x4d6030..0x4d6860 in address order).
+#include "LuaTable.h"
+#include "FloatToInt.h"
+
+// FUNCTION: FLATOUT 0x004d6030
+// name: inferred - global variable as int
+int LuaState::GetInt(const char *name) const
+{
+	int top = lua_gettop(m_state);
+	int value = GetGlobal(name).ToInt();
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6090
+// name: inferred - global variable as float
+float LuaState::GetFloat(const char *name) const
+{
+	int top = lua_gettop(m_state);
+	float value = GetGlobal(name).ToFloat();
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d60e0
+// name: inferred - global variable as string
+const char *LuaState::GetString(const char *name) const
+{
+	int top = lua_gettop(m_state);
+	const char *value = GetGlobal(name).ToString();
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d61a0
+// name: inferred - global variable as four numbers
+Vector4 LuaState::GetVector4(const char *name) const
+{
+	int top = lua_gettop(m_state);
+	Vector4 value = LuaValue(m_state, LUA_GLOBALSINDEX).GetVector4(name);
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6280
+// name: inferred - number stored under the key
+float LuaValue::GetFloat(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	float value = lua_tonumber(m_state, lua_gettop(m_state));
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d62d0
+// name: inferred - number stored under the key, truncated to int
+int LuaValue::GetInt(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	int value = FloatToInt(lua_tonumber(m_state, lua_gettop(m_state)));
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6360
+// name: inferred - string stored under the key
+const char *LuaValue::GetString(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	const char *value = lua_tostring(m_state, lua_gettop(m_state));
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d63b0
+// name: inferred - user data stored under the key
+void *LuaValue::GetUserData(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	void *value = lua_touserdata(m_state, lua_gettop(m_state));
+	lua_settop(m_state, top);
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6400
+// name: inferred - reads the elements 1 and 2 of the table
+Vector2 LuaValue::ToVector2() const
+{
+	int top = lua_gettop(m_state);
+	float x = (*this)[1].ToFloat();
+	float y = (*this)[2].ToFloat();
+	lua_settop(m_state, top);
+	return Vector2(x, y);
+}
+
+// FUNCTION: FLATOUT 0x004d6480
+// name: inferred - reads the elements 1 to 3 of the table
+Vector3 LuaValue::ToVector3() const
+{
+	int top = lua_gettop(m_state);
+	float x = (*this)[1].ToFloat();
+	float y = (*this)[2].ToFloat();
+	float z = (*this)[3].ToFloat();
+	lua_settop(m_state, top);
+	return Vector3(x, y, z);
+}
+
+// FUNCTION: FLATOUT 0x004d6530
+// name: inferred - reads the elements 1 to 4 of the table
+Vector4 LuaValue::ToVector4() const
+{
+	Vector4 v;
+	int top = lua_gettop(m_state);
+	v.x = (*this)[1].ToFloat();
+	v.y = (*this)[2].ToFloat();
+	v.z = (*this)[3].ToFloat();
+	v.w = (*this)[4].ToFloat();
+	lua_settop(m_state, top);
+	return v;
+}
+
+// FUNCTION: FLATOUT 0x004d6610
+// name: inferred - table of two numbers stored under the key
+Vector2 LuaValue::GetVector2(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	LuaValue element(m_state, lua_gettop(m_state));
+	float x = element[1].ToFloat();
+	float y = element[2].ToFloat();
+	lua_settop(m_state, top);
+	return Vector2(x, y);
+}
+
+// FUNCTION: FLATOUT 0x004d66b0
+// name: inferred - table of three numbers stored under the key
+Vector3 LuaValue::GetVector3(const char *key) const
+{
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	LuaValue element(m_state, lua_gettop(m_state));
+	float x = element[1].ToFloat();
+	float y = element[2].ToFloat();
+	float z = element[3].ToFloat();
+	lua_settop(m_state, top);
+	return Vector3(x, y, z);
+}
+
+// FUNCTION: FLATOUT 0x004d6770
+// name: inferred - table of four numbers stored under the key
+Vector4 LuaValue::GetVector4(const char *key) const
+{
+	Vector4 v;
+	int top = lua_gettop(m_state);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	LuaValue element(m_state, lua_gettop(m_state));
+	v.x = element[1].ToFloat();
+	v.y = element[2].ToFloat();
+	v.z = element[3].ToFloat();
+	v.w = element[4].ToFloat();
+	lua_settop(m_state, top);
+	return v;
+}

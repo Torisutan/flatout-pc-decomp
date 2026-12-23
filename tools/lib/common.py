@@ -10,6 +10,19 @@ A = lambda *a: os.path.join(ASSETS, *a)
 RETAIL = open(A('flatout.exe'), 'rb').read()
 assert len(RETAIL) == 2822144, 'wrong flatout.exe: need the v1.1 build'
 EV = P('docs', 'evidence', 'v11')
+def drive(folder):
+    """A drive letter for a folder, until logoff (like subst); '' when there is none. cl looks up every parent folder of every header, and on one PC
+    the lookup in C:\\ took 33 ms: windows.h needed 30 s instead of 0.8 s."""
+    if os.name != 'nt' or len(folder) < 4: return ''
+    import ctypes; k = ctypes.windll.kernel32; buf = ctypes.create_unicode_buffer(1024); want = ('\\??\\' + folder).lower()
+    goal = lambda d: buf.value.lower() if k.QueryDosDeviceW(d, buf, 1024) else ''
+    D = [c + ':' for c in 'TUVWXYSRQP']
+    for d in D:
+        if goal(d) == want: return d
+    for d in D:
+        if not goal(d) and k.DefineDosDeviceW(0, d, folder): return d if goal(d) == want else ''
+    return ''
+DRIVES = [(f, drive(f)) for f in (os.path.join(os.path.abspath(ASSETS), 'toolchain'), os.path.dirname(os.path.abspath(ASSETS)))]     # toolchain, work copies
 VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk'); LUA = A('toolchain', 'src', 'lua-5.0.2', 'include')
 CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/Ow', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
 cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32); cs.detail = True
@@ -35,18 +48,22 @@ def retail(va, n): return RETAIL[va - BASE:va - BASE + n]          # file offset
 WINE = None if os.name == 'nt' else (glob.glob(A('wine', '*.app', 'Contents', 'Resources', 'wine', 'bin', 'wine')) + [shutil.which('wine') or 'wine'])[0]
 
 def win(p):
-    """Path as the Windows tools need it. In Wine, / is Z:."""
-    return 'Z:' + p.replace('/', '\\') if WINE and os.path.isabs(p) else p
+    """Path as the compiler gets it. In Wine, / is Z:. In Windows, a path below one of DRIVES goes through its letter."""
+    if WINE: return 'Z:' + p.replace('/', '\\') if os.path.isabs(p) else p
+    q = os.path.abspath(p)
+    for f, d in DRIVES:
+        if d and q.lower().startswith(f.lower() + '\\'): return d + q[len(f):]
+    return p
 
 def winarg(a):
     """The same for a whole argument: a path, or an option with a path behind it such as /Fo or /OUT:."""
-    if not WINE: return a
-    m = re.match(r'(/(?:Fo|Fe|I|OUT:|MAP:))(/.*)$', a)
-    return m.group(1) + win(m.group(2)) if m else win(a) if os.path.exists(a) else a
+    m = re.match(r'(/(?:Fo|Fe|I|OUT:|MAP:))(/.*|[A-Za-z]:[\\/].*)$', a)
+    return m.group(1) + win(m.group(2)) if m else win(a) if os.path.isabs(a) and os.path.exists(a) else a
 
 def env():
     e = dict(os.environ); e['WINEPATH' if WINE else 'PATH'] = win(os.path.join(VC, 'bin')) + ('' if WINE else ';' + e['PATH'])
     if WINE: e['WINEPREFIX'] = A('wineprefix'); e['WINEDEBUG'] = '-all'
+    elif DRIVES[1][1]: t = P('build', 'tmp'); os.makedirs(t, exist_ok=True); e['TMP'] = e['TEMP'] = win(t)
     e['INCLUDE'] = ';'.join(map(win, [P('include'), P('src'), os.path.join(DX, 'Include'), os.path.join(VC, 'include'), os.path.join(VC, 'PlatformSDK', 'Include'), LUA]))
     e['LIB'] = ';'.join(map(win, [os.path.join(DX, 'Lib'), os.path.join(VC, 'lib'), os.path.join(VC, 'PlatformSDK', 'Lib')]))
     return e
@@ -59,7 +76,7 @@ def wine_server():
 def run_exe(exe, *args, cwd=None):
     """Run a Windows program, in Wine where needed."""
     if WINE: wine_server()
-    return subprocess.run([*([WINE] if WINE else []), exe, *map(winarg, args)], env=env(), cwd=cwd, capture_output=True, text=True, errors='replace')
+    return subprocess.run([*([WINE] if WINE else []), exe if WINE else win(exe), *map(winarg, args)], env=env(), cwd=cwd if WINE else win(cwd or os.getcwd()), capture_output=True, text=True, errors='replace')
 
 def tool(name, *args, cwd=None):
     p = run_exe(os.path.join(VC, 'bin', name), *args, cwd=cwd)

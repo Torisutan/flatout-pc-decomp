@@ -3,20 +3,16 @@
 #ifndef SCRIPTHOST_H
 #define SCRIPTHOST_H
 
-#include "LuaScript.h"
+#include "LuaTable.h"
 
-// name: inferred - holds the Lua state of the scripts behind the pointer at +0x04
-// Incomplete: 0x411900 reads only these two members.
-struct ScriptState
+// name: string - "host" is the name under which 0x4d6860 registers it in Lua, 0x4a7620 creates it
+class ScriptHost
 {
-	int m_unk0;			// +0x00
-	lua_State *m_L;		// +0x04
-};
-
-struct ScriptHost
-{
-	int m_unk0;				// +0x00
-	ScriptState *m_state;	// +0x04
+public:
+	char m_unk0;			// +0x00
+	bool m_unk1;			// +0x01
+	bool m_unk2;			// +0x02
+	LuaState *m_lua;		// +0x04
 };
 
 extern ScriptHost *g_scriptHost;	// 0x006c5224
@@ -33,6 +29,13 @@ inline void SetNumber(lua_State *L, int table, const char *name, lua_Number valu
 {
 	lua_pushstring(L, name);
 	lua_pushnumber(L, value);
+	lua_settable(L, table);
+}
+
+inline void SetString(lua_State *L, int table, const char *name, const char *value)
+{
+	lua_pushstring(L, name);
+	lua_pushstring(L, value);
 	lua_settable(L, table);
 }
 

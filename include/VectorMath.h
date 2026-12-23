@@ -19,7 +19,18 @@ struct Vector3
 	Vector3() {}
 	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 
+	Vector3 &operator=(const Vector3 &v)
+	{
+		x = v.x;
+		y = v.y;
+		z = v.z;
+		return *this;
+	}
+	Vector3 operator+(const Vector3 &v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
 	Vector3 operator-(const Vector3 &v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+	Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+	// name: inferred - inlined in 0x4288f0 and 0x417180, both store z first
+	void Clear() { x = y = z = 0.0f; }
 	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
 
 	float x;	// +0x0
@@ -33,6 +44,7 @@ struct Vector4
 {
 	Vector4() {}
 	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
 
 	float x;	// +0x0
 	float y;	// +0x4
@@ -53,6 +65,21 @@ struct Quaternion
 __declspec(align(16))
 struct Matrix
 {
+	void SetIdentity()	// no standalone copy found, expanded in 0x466d30
+	{
+		m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+		m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+	}
+	void SetPosition(const Vector3 &v)	// expanded in 0x466d30 and 0x467260
+	{
+		m[0][1] = m[0][2] = m[0][3] = 0.0f;
+		m[1][0] = m[1][2] = m[1][3] = 0.0f;
+		m[2][0] = m[2][1] = m[2][3] = 0.0f;
+		m[3][0] = m[3][1] = m[3][2] = 0.0f;
+		m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+	}
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
 	void Orthonormalize();

@@ -1,0 +1,2777 @@
+// Script functions of the windows and their controls.
+// File name: string - "Window" and the control names are class names of the menu scripts; address order 0x4ddb00..0x4ee750.
+#include "Window.h"
+#include <stdio.h>
+
+unsigned int Window::s_nextHandle;
+const char *StaticText::s_className;
+const char *Button::s_className;
+const char *ButtonGroup::s_className;
+const char *Frame::s_className;
+const char *ListBox::s_className;
+const char *List::s_className;
+const char *ColorButton::s_className;
+const char *Slider::s_className;
+const char *CheckBox::s_className;
+const char *EditText::s_className;
+const char *StatusBar::s_className;
+const char *ProgressBar::s_className;
+
+// FUNCTION: FLATOUT 0x004dd9a0
+// name: inferred - what the script function RemoveWindow calls
+void WindowManager::RemoveWindow(Window *window)
+{
+	if (m_focus == window)
+		m_focus = NULL;
+	RemoveEvents(window);
+	Window **position = FindInList(m_windows, window);
+	if (position != m_windows.End())
+	{
+		m_windows.Erase(position);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004dda00
+// name: inferred - what the script function GetWindow calls, compares check sums of the names
+Window *WindowManager::GetWindowByName(const char *name)
+{
+	if (name)
+	{
+		unsigned int hash = Crc32(name, strlen(name), NULL);
+		for (Window **window = m_windows.Begin(); window != m_windows.End(); window++)
+		{
+			if (hash == (*window)->m_nameHash)
+				return *window;
+		}
+	}
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004dda50
+// name: inferred - what the script function SetFocus calls
+void WindowManager::SetFocus(Window *window)
+{
+	Window *focus = m_focus;
+	if (HasWindow(focus))
+		focus->OnFocusLost();
+	if (window)
+	{
+		m_focus = window;
+		window->OnFocus();
+	}
+	else
+		m_focus = m_rootWindow;
+}
+
+// FUNCTION: FLATOUT 0x004ddb00
+// name: inferred - body of the script function AttachResource
+void WindowManager::AttachResource(Window *window, void *resource)
+{
+	Event *event = NewEvent(EVENT_ATTACH_RESOURCE, resource, 0);
+	if (!window)
+		HandleEvent(event, 0);
+	else
+		window->HandleEvent(event, 0);
+}
+
+// FUNCTION: FLATOUT 0x004ddb70
+// name: inferred - what the script function DeleteResource calls
+void WindowManager::DeleteResource(Resource *resource)
+{
+	for (Resource **position = m_resources.Begin(); position != m_resources.End(); position++)
+	{
+		if (resource == *position)
+		{
+			m_resources.Erase(position);
+			delete resource;
+			return;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ddbd0
+// name: inferred - what the script function GetResource calls
+Resource *WindowManager::GetResource(const char *name)
+{
+	for (Resource **resource = m_resources.Begin(); resource != m_resources.End(); resource++)
+	{
+		if (strcmp((*resource)->m_name.c_str(), name) == 0)
+			return *resource;
+	}
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004ddc80
+// name: inferred - returns the style with the given name, the default style if there is none
+WindowStyle *WindowManager::FindStyle(const char *name)
+{
+	if (!name)
+		return NULL;
+	for (WindowStyle **style = m_styles.Begin(); style != m_styles.End(); style++)
+	{
+		if ((*style)->m_name && strcmp(name, (*style)->m_name) == 0)
+			return *style;
+	}
+	return m_defaultStyle;
+}
+
+// FUNCTION: FLATOUT 0x004ddd00
+// name: inferred - event without a window, it goes to the focus window or to the default one
+void WindowManager::HandleEvent(Event *event, int unk)
+{
+	m_unkA4->Unk04(0);
+	if (event->m_type == 1 || event->m_type == 2 || event->m_type == 4 || event->m_type == 3 || event->m_type == 5)
+	{
+		m_unkB8 = event->m_data.m_data;
+		m_unkBC = event->m_data.m_unk4;
+	}
+	if (m_exclusive)
+		m_exclusive->HandleEvent(event, unk);
+	else
+		m_rootWindow->HandleEvent(event, unk);
+}
+
+// FUNCTION: FLATOUT 0x004de070
+// name: inferred - what the script function ActivateWindow calls
+void WindowManager::ActivateWindow(Window *window)
+{
+	if (window)
+	{
+		m_rootWindow->AddChild(window);
+		PostEvent(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004de2e0
+// name: inferred - takes the events of a window out of the queue, the others keep their order
+void WindowManager::RemoveEvents(Window *window)
+{
+	PointerList<Event *> events;
+	while (!m_events.empty())
+	{
+		Event *event = m_events.front();
+		if (event->m_window != window)
+			events.Add(event);
+		else
+			g_eventPool.Free(event);
+		m_events.pop_front();
+	}
+	for (Event **event = events.Begin(); event != events.End(); event++)
+		m_events.push_back(*event);
+}
+
+// FUNCTION: FLATOUT 0x004de570
+// name: inferred - what the script function RepostEvent calls
+void WindowManager::RepostEvent()
+{
+	if (m_currentEvent)
+	{
+		Event *event = new Event;
+		event->m_type = m_currentEvent->m_type;
+		event->m_unk14 = m_currentEvent->m_unk14;
+		event->m_window = m_currentEvent->m_window;
+		event->m_data = m_currentEvent->m_data;
+		m_repostedEvents.push_back(event);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004de600
+// name: script - "RepostEvent"
+int WindowManager::RepostEvent(lua_State *L)
+{
+	WindowManager::Get()->RepostEvent();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004de610
+// name: script - "SetFocus"
+int WindowManager::SetFocus(lua_State *L)
+{
+	WindowManager *manager = g_windowManager;
+	int index = lua_gettop(L);
+	if (lua_type(L, index) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmDeactivateWindow: Invalid parameter 1");
+		lua_error(L);
+		return 0;
+	}
+	Window *window = NULL;
+	if (lua_isuserdata(L, index))
+		window = ::GetWindow(L, index);
+	manager->SetFocus(window);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004de680
+// name: script - "GetFocus"
+int WindowManager::GetFocus(lua_State *L)
+{
+	Window *window = g_windowManager->m_focus;
+	if (window)
+		PushBoundObject(L, window);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004de6c0
+// name: script - "SetStatusText"
+int WindowManager::SetStatusText(lua_State *L)
+{
+	const char *text = lua_tostring(L, 1);
+	Event *event = NewEvent(EVENT_STATUS_TEXT, text, 0);
+	g_windowManager->PostEvent(event, NULL);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004de740
+// name: script - "NewResource"
+int WindowManager::NewResource(lua_State *L)
+{
+	WindowManager *manager = g_windowManager;
+	if (lua_gettop(L) < 3)
+	{
+		lua_pushstring(L, "wmNewResource: Invalid number of arguments");
+		lua_error(L);
+	}
+	int type = LuaValue(L, 1).ToInt();
+	const char *name = lua_tostring(L, 2);
+	const char *fileName = lua_tostring(L, 3);
+	Resource *resource = manager->GetResource(name);
+	if (!resource)
+	{
+		if (type == 4)
+		{
+			Color color;
+			color.m_red = LuaValue(L, 4)[1].ToInt();
+			color.m_green = LuaValue(L, 4)[2].ToInt();
+			color.m_blue = LuaValue(L, 4)[3].ToInt();
+			color.m_alpha = LuaValue(L, 4)[4].ToInt();
+			resource = new Resource(name, type, fileName, 2, &color);
+		}
+		else
+			resource = new Resource(name, type, fileName, 0, NULL);
+		manager->AddResource(resource);
+	}
+	lua_pushlightuserdata(L, resource);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004de940
+// name: script - "SetSubCoordinates"
+int WindowManager::SetSubCoordinates(lua_State *L)
+{
+	int top = lua_gettop(L);
+	if (lua_type(L, 1) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmSetSubCoordinates: Invalid parameter 1");
+		lua_error(L);
+		lua_settop(L, top);
+		return 0;
+	}
+	if (lua_isuserdata(L, 1))
+	{
+		Resource *resource = (Resource *)lua_touserdata(L, 1);
+		if (resource && lua_type(L, 2) == LUA_TTABLE)
+		{
+			LuaValue coordinates(L, 2);
+			float x = coordinates[1].ToFloat();
+			float y = coordinates[2].ToFloat();
+			float width = coordinates[3].ToFloat();
+			float height = coordinates[4].ToFloat();
+			resource->m_subArea.m_position.x = x;
+			resource->m_subArea.m_position.y = y;
+			resource->m_subArea.m_size.x = width;
+			resource->m_subArea.m_size.y = height;
+		}
+	}
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004dea60
+// name: script - "SetOriginalImageSize"
+int WindowManager::SetOriginalImageSize(lua_State *L)
+{
+	int top = lua_gettop(L);
+	if (lua_type(L, 1) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmSetOriginalImageSize: Invalid parameter 1");
+		lua_error(L);
+		lua_settop(L, top);
+		return 0;
+	}
+	if (lua_isuserdata(L, 1))
+	{
+		Resource *resource = (Resource *)lua_touserdata(L, 1);
+		if (resource && lua_type(L, 2) == LUA_TTABLE)
+		{
+			LuaValue size(L, 2);
+			float width = size[1].ToFloat();
+			float height = size[2].ToFloat();
+			resource->m_originalWidth = width;
+			resource->m_originalHeight = height;
+		}
+	}
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004deb20
+// name: script - "GetResource"
+int WindowManager::GetResource(lua_State *L)
+{
+	Resource *resource = g_windowManager->GetResource(lua_tostring(L, 1));
+	if (resource)
+		lua_pushlightuserdata(L, resource);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004deb60
+// name: script - "GetResourceSize"
+int WindowManager::GetResourceSize(lua_State *L)
+{
+	if (lua_type(L, 1) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmGetResourceSize: Invalid parameter 1");
+		lua_error(L);
+		return 0;
+	}
+	if (lua_isuserdata(L, 1))
+	{
+		Resource *resource = (Resource *)lua_touserdata(L, 1);
+		lua_newtable(L);
+		int table = lua_gettop(L);
+		lua_pushnumber(L, 1);
+		lua_pushnumber(L, resource->GetWidth());
+		lua_settable(L, table);
+		lua_pushnumber(L, 2);
+		lua_pushnumber(L, resource->GetHeight());
+		lua_settable(L, table);
+	}
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004dec20
+// name: script - "DeleteResource"
+int WindowManager::DeleteResource(lua_State *L)
+{
+	WindowManager *manager = g_windowManager;
+	if (lua_type(L, 1) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmDeleteResource: Invalid parameter 1");
+		lua_error(L);
+		return 0;
+	}
+	if (lua_isuserdata(L, 1))
+		manager->DeleteResource((Resource *)lua_touserdata(L, 1));
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004dec80
+// name: script - "ActivateWindow"
+int WindowManager::ActivateWindow(lua_State *L)
+{
+	int index = lua_gettop(L);
+	if (lua_type(L, index) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmActivateWindow: Invalid parameter 1");
+		lua_error(L);
+		return 0;
+	}
+	if (lua_isuserdata(L, index))
+	{
+		Window *window = ::GetWindow(L, index);
+		if (window)
+			g_windowManager->ActivateWindow(window);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004decf0
+// name: script - "DeactivateWindow"
+int WindowManager::DeactivateWindow(lua_State *L)
+{
+	int index = lua_gettop(L);
+	if (lua_type(L, index) == LUA_TNIL)
+	{
+		lua_pushstring(L, "wmDeactivateWindow: Invalid parameter 1");
+		lua_error(L);
+		return 0;
+	}
+	if (lua_isuserdata(L, index))
+	{
+		Window *window = ::GetWindow(L, index);
+		if (window)
+			g_windowManager->m_rootWindow->RemoveChild(window);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ded60
+// name: script - "RemoveWindow"
+int WindowManager::RemoveWindow(lua_State *L)
+{
+	Window *window = ::GetWindow(L, 1);
+	if (window)
+		g_windowManager->RemoveWindow(window);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ded90
+// name: script - "QuitMenu"
+int WindowManager::QuitMenu(lua_State *L)
+{
+	WindowManager::Get()->QuitMenu(LuaValue(L, 1).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004dedd0
+// name: script - "SetExclusive"
+int WindowManager::SetExclusive(lua_State *L)
+{
+	if (!lua_isuserdata(L, 1))
+	{
+		WindowManager *manager = g_windowManager;
+		if (manager->m_exclusive)
+			manager->m_exclusive->m_unkE0_5 = false;
+		manager->m_exclusive = NULL;
+		return 0;
+	}
+	WindowManager *manager = g_windowManager;
+	if (manager->m_exclusive)
+		manager->m_exclusive->m_unkE0_5 = false;
+	manager->m_exclusive = ::GetWindow(L, 1);
+	g_windowManager->m_exclusive->m_unkE0_5 = true;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004dee50
+// name: script - "EnterMenu"
+int WindowManager::EnterMenu(lua_State *L)
+{
+	WindowManager::Get()->EnterMenu(lua_tostring(L, 1));
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004dee80
+// name: script - "GetMenuResult"
+int WindowManager::GetMenuResult(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_windowManager->m_menuResult);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004deea0
+// name: script - "GetWindow"
+int WindowManager::GetWindow(lua_State *L)
+{
+	Window *window = g_windowManager->GetWindowByName(luaL_checkstring(L, 1));
+	if (window)
+		PushBoundObject(L, window);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004deef0
+// name: script - "GetWindowByHandle"
+int WindowManager::GetWindowByHandle(lua_State *L)
+{
+	unsigned int handle = strtoul(luaL_checkstring(L, 1), NULL, 10);
+	Window *window = g_windowManager->GetWindowByHandle(handle);
+	if (window)
+		PushBoundObject(L, window);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004def60
+// name: script - "SetTextInput"
+int WindowManager::SetTextInput(lua_State *L)
+{
+	size_t length;
+	const wchar_t *text;
+	if (lua_type(L, 1) == LUA_TNUMBER)
+		text = GetString((unsigned int)lua_tonumber(L, 1));
+	else
+		text = (const wchar_t *)luaL_checklstring(L, 1, &length);
+	WindowManager::Get()->m_textInput = text;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004defe0
+// name: script - "GetTextInput"
+int WindowManager::GetTextInput(lua_State *L)
+{
+	const wchar_t *text = g_windowManager->m_textInput.c_str();
+	const wchar_t *character = text;
+	int size = 0;
+	while (*character)
+	{
+		character++;
+		size += sizeof(wchar_t);
+	}
+	lua_pushlstring(L, (const char *)text, size);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004df030
+// name: script - "ResetTextInput"
+int WindowManager::ResetTextInput(lua_State *L)
+{
+	WindowManager::Get()->m_textInput = L"";
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004df060
+// name: script - "GetTextWidth"
+int WindowManager::GetTextWidth(lua_State *L)
+{
+	WideString text;
+	if (lua_type(L, 1) == LUA_TNUMBER)
+		text = GetString(LuaValue(L, 1).ToInt());
+	else
+		text = (const wchar_t *)lua_tostring(L, 1);
+	Resource *font = (Resource *)lua_touserdata(L, 2);
+	float width = ::GetTextWidth(font->m_renderer, text.c_str());
+	lua_pushnumber(L, width);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004df150
+// name: script - "SetResourceFade"
+int WindowManager::SetResourceFade(lua_State *L)
+{
+	Resource *resource = (Resource *)lua_touserdata(L, 1);
+	int fading = (unsigned int)luaL_checknumber(L, 2) != 0;
+	if (resource)
+	{
+		resource->m_fading = fading;
+		if (fading)
+			resource->m_fadeStart = g_windowManager->m_time * 0.001f;
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004df1c0
+// name: script - "SetResourceColor"
+int WindowManager::SetResourceColor(lua_State *L)
+{
+	Resource *resource = (Resource *)lua_touserdata(L, 1);
+	LuaValue color(L, 2);
+	int r = color[1].ToInt();
+	int g = color[2].ToInt();
+	int b = color[3].ToInt();
+	int a = color[4].ToInt();
+	resource->m_color.Set((((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (b & 0xFF));
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004df5c0
+// name: inferred - reads the table that BindObject fills
+int PushBoundObject(lua_State *L, void *object)
+{
+	char key[16];
+	int top = lua_gettop(L);
+	lua_pushliteral(L, "ClassBind");
+	lua_rawget(L, LUA_REGISTRYINDEX);
+	sprintf(key, "%x", object);
+	lua_pushstring(L, key);
+	lua_rawget(L, -2);
+	lua_remove(L, -2);
+	return lua_gettop(L) - top;
+}
+
+// FUNCTION: FLATOUT 0x004df6b0
+// name: inferred - true when the two areas do not overlap, used before drawing a child
+int WindowArea::IsOutside(const WindowArea &other) const
+{
+	return m_size.x + m_position.x < other.m_position.x
+		|| m_size.y + m_position.y < other.m_position.y
+		|| other.m_position.x + (other.m_size.x + m_position.x) < m_position.x
+		|| other.m_position.y + (other.m_size.y + m_position.y) < m_position.y;
+}
+
+// FUNCTION: FLATOUT 0x004e2320
+// name: inferred - width of the image, first value of GetResourceSize
+float Resource::GetWidth() const
+{
+	float size = 0.0f;
+	if (m_image)
+	{
+		switch (m_type)
+		{
+		case 0:
+		case 1:
+		case 2:
+		case 5:
+			if (m_hasSubCoordinates)
+				size = m_originalWidth * m_subArea.m_size.x;
+			else
+				size = (float)m_image->m_data->m_width;
+			break;
+		}
+	}
+	return size;
+}
+
+// FUNCTION: FLATOUT 0x004e2370
+// name: inferred - height of the image or of the text, second value of GetResourceSize
+float Resource::GetHeight() const
+{
+	float size = 0.0f;
+	if (m_image)
+	{
+		switch (m_type)
+		{
+		case 0:
+		case 1:
+		case 2:
+		case 5:
+			if (m_hasSubCoordinates)
+				size = m_originalHeight * m_subArea.m_size.y;
+			else
+				size = (float)m_image->m_data->m_height;
+			break;
+		case 6:
+			return m_renderer->m_scaleY * m_renderer->m_lineHeight;
+		}
+	}
+	return size;
+}
+
+// FUNCTION: FLATOUT 0x004e3070
+// name: inferred - constructor of all window classes, stores the virtual table 0x665820
+Window::Window(int type)
+{
+	m_type = type;
+	m_name[0] = 0;
+	m_parent = NULL;
+	ResetFlags();
+	m_visible = true;
+	m_focused = false;
+	m_showPending = false;
+	m_isSelected = false;
+	m_unkE0_5 = false;
+	m_unkEC = 1;
+	SetCallback0(NULL, NULL);
+	SetCallback1(NULL, NULL);
+	SetMouseOverCallback(NULL, NULL);
+	SetDrawCallback(NULL, NULL);
+	m_toolTip = "";
+	m_color.m_value = 0xFFFFFFFF;
+	m_handle = s_nextHandle++;
+	m_selected = NULL;
+	m_style = g_windowManager->m_defaultStyle;
+}
+
+// FUNCTION: FLATOUT 0x004e34a0
+// name: inferred - position on the screen, the position of the window is relative to its parent
+Vector2 Window::GetScreenPosition()
+{
+	float x = 0.0f;
+	float y = 0.0f;
+	if (m_parent)
+	{
+		Vector2 position = m_parent->GetScreenPosition();
+		x = position.x;
+		y = position.y;
+	}
+	return Vector2(x + m_area.m_position.x, y + m_area.m_position.y);
+}
+
+// FUNCTION: FLATOUT 0x004e3500
+// name: inferred - calls the other overload
+void Window::SetPosition(const Vector2 &position)
+{
+	SetPosition(position.x, position.y);
+}
+
+// FUNCTION: FLATOUT 0x004e3520
+// name: inferred - selects one child, the change is reported to both windows
+void Window::SetSelected(Window *child)
+{
+	if (!child)
+	{
+		if (m_parent)
+			m_parent->SetSelected(this);
+		else
+			OnSelected();
+		return;
+	}
+	if (m_selected)
+	{
+		m_selected->m_isSelected = false;
+		m_selected->OnDeselected();
+	}
+	m_selected = child;
+	child->m_isSelected = true;
+	m_selected->OnSelected();
+}
+
+// FUNCTION: FLATOUT 0x004e3590
+// name: inferred - calls the other overload
+void Window::SetSize(const Vector2 &size)
+{
+	SetSize(size.x, size.y);
+}
+
+// FUNCTION: FLATOUT 0x004e35b0
+// name: inferred - stores what GetSize returns
+void Window::SetSize(float width, float height)
+{
+	m_area.m_size = Vector2(width, height);
+}
+
+// FUNCTION: FLATOUT 0x004e35d0
+// name: inferred - script name SetColor
+void Window::SetColor(const Color &color)
+{
+	m_color.m_red = color.m_red;
+	m_color.m_green = color.m_value >> 8;
+	m_color.m_blue = color.m_blue;
+	m_color.m_alpha = color.m_alpha;
+	if (!m_unkE0)
+		m_unkAC = m_color;
+	if (m_flags.m_unk7)
+		SetColors(color, color, color, color);
+}
+
+// FUNCTION: FLATOUT 0x004e3630
+// name: inferred - stores four colours
+void Window::SetColors(const Color &color0, const Color &color1, const Color &color2, const Color &color3)
+{
+	m_colors[0] = color0;
+	m_colors[1] = color1;
+	m_colors[2] = color2;
+	m_colors[3] = color3;
+}
+
+// FUNCTION: FLATOUT 0x004e3670
+// name: inferred - stores a function and its argument
+void Window::SetCallback0(void *callback, void *data)
+{
+	m_callback0 = callback;
+	m_callbackData0 = data;
+}
+
+// FUNCTION: FLATOUT 0x004e3690
+// name: inferred - stores a function and its argument
+void Window::SetCallback1(void *callback, void *data)
+{
+	m_callback1 = callback;
+	m_callbackData1 = data;
+}
+
+// FUNCTION: FLATOUT 0x004e36b0
+// name: inferred - stores a function and its argument
+void Window::SetMouseOverCallback(void *callback, void *data)
+{
+	m_mouseOverCallback = callback;
+	m_mouseOverData = data;
+}
+
+// FUNCTION: FLATOUT 0x004e36d0
+// name: inferred - stores a function and its argument
+void Window::SetDrawCallback(void *callback, void *data)
+{
+	m_drawCallback = (DrawCallback)callback;
+	m_drawData = data;
+}
+
+// FUNCTION: FLATOUT 0x004e37b0
+// name: inferred - offers an event to the children until one handles it
+int Window::SendToChildren(Event *event, int unk)
+{
+	int handled = 0;
+	for (Window **child = m_children.Begin(); child != m_children.End(); child++)
+	{
+		Window *window = *child;
+		if (g_windowManager->HasWindow(window))
+		{
+			handled = window->HandleEvent(event, unk);
+			if (handled)
+				break;
+		}
+	}
+	return handled;
+}
+
+// FUNCTION: FLATOUT 0x004e3820
+// name: inferred - adds a child window once and becomes its parent
+void Window::AddChild(Window *child)
+{
+	if (!child)
+		return;
+	if (FindInList(m_children, child) == m_children.End())
+	{
+		m_children.Add(child);
+		child->m_parent = this;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e3880
+// name: inferred - deletes the child
+void Window::RemoveChild(Window *child)
+{
+	Window **position = FindInList(m_children, child);
+	if (position != m_children.End())
+	{
+		child->m_parent = NULL;
+		m_children.Erase(position);
+		delete child;
+	}
+	if (m_selected == child)
+		m_selected = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e3900
+// name: inferred - checks the list of children
+int Window::HasChild(Window *child)
+{
+	if (!child)
+		return 0;
+	return FindInList(m_children, child) != m_children.End();
+}
+
+// FUNCTION: FLATOUT 0x004e3940
+// name: inferred - deletes the children that the window manager still knows
+void Window::RemoveAllChildren()
+{
+	for (Window **child = m_children.Begin(); child != m_children.End(); child++)
+	{
+		Window *window = *child;
+		if (window && g_windowManager->HasWindow(window))
+		{
+			window->RemoveAllChildren();
+			window->m_parent = NULL;
+			delete window;
+		}
+	}
+	m_children.Clear();
+}
+
+// FUNCTION: FLATOUT 0x004e3cd0
+// name: inferred - calls the function given to SetDrawCallback and draws the children
+void Window::Draw(unsigned int layer)
+{
+	if (!m_visible)
+		return;
+	if (m_parent && m_parent->GetArea().IsOutside(m_area))
+		return;
+	if (m_drawCallback && layer == m_flags.m_layer)
+	{
+		Vector2 position(0.0f, 0.0f);
+		m_drawCallback(&position, this, m_drawData);
+	}
+	for (Window **child = m_children.Begin(); child != m_children.End(); child++)
+		(*child)->Draw(layer);
+}
+
+// FUNCTION: FLATOUT 0x004e3da0
+// name: inferred - sends the script event "onInit" 0x665968
+void Window::OnInit()
+{
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onInit", 0);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e3ec0
+// name: string - "onShow" 0x665960
+void Window::Show()
+{
+	if (!m_visible)
+	{
+		m_visible = true;
+		m_showPending = false;
+		m_focused = false;
+		WindowManager::Get()->PostEvent(CreateEvent(EVENT_CALL_SCRIPT, "onShow", 0), this);
+		SendToChildren(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), 0);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e3f30
+// name: string - "onHide" 0x665958
+void Window::Hide()
+{
+	m_visible = false;
+	m_showPending = false;
+	if (m_focused)
+		WindowManager::Get()->ResetFocus();
+	m_focused = false;
+	WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onHide", 0), this);
+	SendToChildren(NewEvent(EVENT_HIDE_WINDOW, NULL, 0), 0);
+}
+
+// FUNCTION: FLATOUT 0x004e4030
+// name: inferred - sends the script event "onSelected" 0x66594c
+void Window::OnSelected()
+{
+	m_isSelected = true;
+	HandleEvent(NewEvent(EVENT_CALL_SCRIPT, "onSelected", 0), 0);
+}
+
+// FUNCTION: FLATOUT 0x004e4080
+// name: inferred - sends the script event "onDeselected" 0x66593c
+void Window::OnDeselected()
+{
+	m_isSelected = false;
+	HandleEvent(NewEvent(EVENT_CALL_SCRIPT, "onDeselected", 0), 0);
+}
+
+// FUNCTION: FLATOUT 0x004e40d0
+// name: inferred - calls a function of the script object, the events with the names of script functions end here
+void Window::CallScript(const char *function, int unk)
+{
+	if (function)
+	{
+		lua_State *L = g_windowManager->m_L;
+		int top = lua_gettop(L);
+		PushBoundObject(L, this);
+		int object = lua_gettop(L);
+		lua_pushstring(L, function);
+		lua_gettable(L, object);
+		if (lua_type(L, lua_gettop(L)) == LUA_TFUNCTION)
+		{
+			lua_pushvalue(L, object);
+			lua_call(L, 1, 0);
+		}
+		lua_settop(L, top);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e4150
+// name: inferred - the property numbers are the cases of its switch
+void Window::SetProperty(int property, int value)
+{
+	switch (property)
+	{
+	case PROPERTY_MOUSE_OVER_TEXT:
+		m_flags.m_hasMouseOverText = value;
+		break;
+	case PROPERTY_TOOL_TIP:
+		m_flags.m_hasToolTip = value;
+		break;
+	case PROPERTY_BORDERS:
+		m_flags.m_borders = value;
+		break;
+	case 3:
+		m_flags.m_unk3 = value;
+		break;
+	case PROPERTY_CALL_PARENT_ON_ACTION:
+		m_flags.m_callParentOnAction = value;
+		break;
+	case PROPERTY_DRAW_BACKGROUND_COLOR:
+		m_flags.m_drawBackgroundColor = value;
+		break;
+	case PROPERTY_SOUND:
+		m_flags.m_sound = value;
+		break;
+	case PROPERTY_LAYER:
+		m_flags.m_layer = value;
+		break;
+	case PROPERTY_TITLE_CENTERING:
+		m_flags.m_titleCentering = value;
+		break;
+	case 10:
+		m_flags.m_unk7 = value;
+		break;
+	case 11:
+		m_flags.m_unk8 = value;
+		break;
+	case 12:
+		m_flags.m_unk9 = value;
+		break;
+	case 13:
+		m_flags.m_unk10 = value;
+		break;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e4330
+// name: inferred - reads what SetProperty stores
+int Window::GetProperty(int property)
+{
+	int value = 0;
+	switch (property)
+	{
+	case PROPERTY_MOUSE_OVER_TEXT:
+		value = m_flags.m_hasMouseOverText;
+		break;
+	case PROPERTY_TOOL_TIP:
+		value = m_flags.m_hasToolTip;
+		break;
+	case PROPERTY_BORDERS:
+		value = m_flags.m_borders;
+		break;
+	case 3:
+		value = m_flags.m_unk3;
+		break;
+	case PROPERTY_CALL_PARENT_ON_ACTION:
+		value = m_flags.m_callParentOnAction;
+		break;
+	case PROPERTY_DRAW_BACKGROUND_COLOR:
+		value = m_flags.m_drawBackgroundColor;
+		break;
+	case PROPERTY_SOUND:
+		value = m_flags.m_sound;
+		break;
+	case PROPERTY_LAYER:
+		value = m_flags.m_layer;
+		break;
+	case PROPERTY_TITLE_CENTERING:
+		value = m_flags.m_titleCentering;
+		break;
+	case 10:
+		value = m_flags.m_unk7;
+		break;
+	case 11:
+		value = m_flags.m_unk8;
+		break;
+	case 12:
+		value = m_flags.m_unk9;
+		break;
+	case 13:
+		value = m_flags.m_unk10;
+		break;
+	}
+	return value;
+}
+
+// FUNCTION: FLATOUT 0x004e4450
+// name: inferred - gives a cloned window the flags of its original
+void Window::CopyFlags(const WindowFlags &flags)
+{
+	m_flags.m_hasMouseOverText = flags.m_hasMouseOverText;
+	m_flags.m_hasToolTip = flags.m_hasToolTip;
+	m_flags.m_borders = flags.m_borders;
+	m_flags.m_unk3 = flags.m_unk3;
+	m_flags.m_callParentOnAction = flags.m_callParentOnAction;
+	m_flags.m_drawBackgroundColor = flags.m_drawBackgroundColor;
+	m_flags.m_sound = flags.m_sound;
+	m_flags.m_unk10 = flags.m_unk10;
+	m_flags.m_unk7 = flags.m_unk7;
+	m_flags.m_unk8 = flags.m_unk8;
+	m_flags.m_unk9 = flags.m_unk9;
+	m_flags.m_layer = flags.m_layer;
+	m_flags.m_titleCentering = flags.m_titleCentering;
+}
+
+// FUNCTION: FLATOUT 0x004e4570
+// name: inferred - the values that SetProperty starts from
+void Window::ResetFlags()
+{
+	m_flags.m_hasMouseOverText = false;
+	m_flags.m_hasToolTip = false;
+	m_flags.m_unk3 = false;
+	m_flags.m_callParentOnAction = false;
+	m_flags.m_drawBackgroundColor = false;
+	m_flags.m_sound = false;
+	m_flags.m_unk7 = false;
+	m_flags.m_unk8 = false;
+	m_flags.m_unk9 = false;
+	m_flags.m_unk10 = false;
+	m_flags.m_layer = 3;
+	m_flags.m_titleCentering = 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4b60
+// name: inferred - body of the script function Clone, only some controls can be cloned
+int Window::CreateClone(lua_State *L)
+{
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4b70
+// name: script - registered in table 0x65d058
+int Window::Type(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	lua_pushnumber(L, (lua_Number)window->m_type);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e4ba0
+// name: script - registered in table 0x65d058
+int Window::SetDrawBackgroundColor(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		window->SetProperty(PROPERTY_DRAW_BACKGROUND_COLOR, LuaValue(L, 2).ToInt() != 0);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4bf0
+// name: script - registered in table 0x65d058
+int Window::SetColor(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		int r, g, b, a;
+		if (lua_type(L, 2) == LUA_TTABLE)
+		{
+			LuaValue color(L, 2);
+			r = color[1].ToInt();
+			g = color[2].ToInt();
+			b = color[3].ToInt();
+			a = color[4].ToInt();
+		}
+		else
+		{
+			r = LuaValue(L, 2).ToInt();
+			g = LuaValue(L, 3).ToInt();
+			b = LuaValue(L, 4).ToInt();
+			a = LuaValue(L, 5).ToInt();
+		}
+		window->SetColor(Color(r, g, b, a));
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4d60
+// name: script - registered in table 0x65d058
+int Window::GetColor(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		lua_pushlightuserdata(L, &window->m_color);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e4da0
+// name: script - registered in table 0x65d058
+int Window::SetFocus(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		WindowManager::Get()->PostEvent(CreateEvent(EVENT_SET_FOCUS, NULL, 0), window);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4df0
+// name: script - registered in table 0x65d058
+int Window::GetFocus(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		lua_pushboolean(L, window->m_focused != 0);
+	else
+		lua_pushboolean(L, 0);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e4e40
+// name: script - registered in table 0x65d058
+int Window::SetTitle(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		LuaValue title(L, 2);
+		if (lua_type(L, 2) == LUA_TNUMBER)
+		{
+			const wchar_t *text = GetString(title.ToInt());
+			window->SetTitle(text);
+		}
+		else if (lua_isstring(L, 2))
+		{
+			const wchar_t *text = (const wchar_t *)lua_tostring(L, 2);
+			window->SetTitle(text);
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4ef0
+// name: script - registered in table 0x65d058
+int Window::GetTitle(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		const wchar_t *title = window->m_title.c_str();
+		const wchar_t *character = title;
+		int size = 0;
+		while (*character)
+		{
+			character++;
+			size += sizeof(wchar_t);
+		}
+		lua_pushlstring(L, (const char *)title, size + sizeof(wchar_t));
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e4f50
+// name: script - registered in table 0x65d058
+int Window::SetToolTip(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	const char *text = lua_tostring(L, 2);
+	if (window)
+		window->SetToolTip(text);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4f80
+// name: script - registered in table 0x65d058
+int Window::SetMouseOverText(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		window->m_mouseOverText = lua_tostring(L, 2);
+		window->m_flags.m_hasMouseOverText = true;
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4fd0
+// name: script - registered in table 0x65d058
+int Window::SetTitleCentering(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	window->SetProperty(PROPERTY_TITLE_CENTERING, LuaValue(L, 2).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5010
+// name: script - registered in table 0x65d058
+int Window::SetSelected(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	Window *child = GetWindow(L, 2);
+	window->SetSelected(child);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5040
+// name: script - registered in table 0x65d058
+int Window::GetSelected(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	int count = 0;
+	if (window && window->m_selected)
+		count = PushBoundObject(L, window->m_selected);
+	return count;
+}
+
+// FUNCTION: FLATOUT 0x004e5070
+// name: script - registered in table 0x65d058
+int Window::IsSelected(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		lua_pushboolean(L, window->m_isSelected);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e50c0
+// name: script - registered in table 0x65d058
+int Window::CallParentOnAction(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		window->SetProperty(PROPERTY_CALL_PARENT_ON_ACTION, LuaValue(L, 2).ToBool());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5110
+// name: script - registered in table 0x65d058
+int Window::AttachResource(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (lua_isuserdata(L, 2))
+	{
+		void *resource = lua_touserdata(L, 2);
+		WindowManager::Get()->AttachResource(window, resource);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5150
+// name: script - registered in table 0x65d058
+int Window::FreeResource(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (lua_isuserdata(L, 2))
+	{
+		void *resource = lua_touserdata(L, 2);
+		window->FreeResource(resource);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5190
+// name: script - registered in table 0x65d058
+int Window::SetPosition(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		float x = lua_tonumber(L, 2);
+		float y = lua_tonumber(L, 3);
+		window->SetPosition(x, y);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e51e0
+// name: script - registered in table 0x65d058
+int Window::SetSize(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		float width = lua_tonumber(L, 2);
+		window->SetSize(width, lua_tonumber(L, 3));
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5230
+// name: script - registered in table 0x65d058
+int Window::ShowWindow(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		WindowManager::Get()->PostEvent(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5280
+// name: script - registered in table 0x65d058
+int Window::HideWindow(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		WindowManager::Get()->PostEvent(CreateEvent(EVENT_HIDE_WINDOW, NULL, 0), window);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e52d0
+// name: script - registered in table 0x65d058
+int Window::ShowBorders(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+		window->SetProperty(PROPERTY_BORDERS, LuaValue(L, 2).ToInt() != 0);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5320
+// name: script - registered in table 0x65d058
+int Window::SetWindowStyle(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		if (lua_isstring(L, 2))
+			window->m_style = WindowManager::Get()->FindStyle(lua_tostring(L, 2));
+		else
+			window->m_style = NULL;
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5380
+// name: script - registered in table 0x65d058
+int Window::SetMouseOverCallback(lua_State *L)
+{
+	if (GetWindow(L, 1))
+	{
+		Window *window = GetWindow(L, 1);
+		void *callback = lua_touserdata(L, 2);
+		window->SetMouseOverCallback(callback, lua_touserdata(L, 3));
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e53d0
+// name: script - registered in table 0x65d058
+int Window::AddChild(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		Window *child = GetWindow(L, 2);
+		if (child)
+			window->AddChild(child);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5410
+// name: script - registered in table 0x65d058
+int Window::RemoveChild(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		Window *child = GetWindow(L, 2);
+		if (child)
+			window->RemoveChild(child);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5450
+// name: script - registered in table 0x65d058
+int Window::GetParent(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window && window->m_parent)
+	{
+		PushBoundObject(L, window->m_parent);
+		return 1;
+	}
+	lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e5490
+// name: script - registered in table 0x65d058
+int Window::SetDrawCallback(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (window)
+	{
+		void *callback = lua_touserdata(L, 2);
+		window->SetDrawCallback(callback, lua_touserdata(L, 3));
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e54e0
+// name: script - registered in table 0x65d058
+int Window::SetSound(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	window->m_flags.m_sound = LuaValue(L, 2).ToInt() != 0;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5540
+// name: script - registered in table 0x65d058
+int Window::SetLayer(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	window->SetProperty(PROPERTY_LAYER, LuaValue(L, 2).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5580
+// name: script - registered in table 0x65d058
+int Window::Clone(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	if (!window->CreateClone(L))
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+	Window *clone = GetWindow(L, lua_gettop(L));
+	clone->CopyFlags(window->m_flags);
+	if (window->m_parent && !clone->m_parent)
+		clone->m_parent = window->m_parent;
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e5600
+// name: script - registered in table 0x65d058
+int Window::IsVisible(lua_State *L)
+{
+	Window *window = GetWindow(L, 1);
+	lua_pushboolean(L, window->m_visible);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e5630
+// name: script - registered in table 0x65d058
+int Window::GetHandle(lua_State *L)
+{
+	char handle[16];
+	Window *window = GetWindow(L, 1);
+	sprintf(handle, "%u", window->m_handle);
+	lua_pushstring(L, handle);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e5690
+// name: inferred - takes an event from the pool and fills in its three arguments
+Event *CreateEvent(int type, const void *data, int unk8)
+{
+	return NewEvent(type, data, unk8);
+}
+
+// FUNCTION: FLATOUT 0x004e6450
+// name: inferred - registers the class "StaticText" 0x665de4
+void StaticText::Register(lua_State *L)
+{
+	s_className = "StaticText";
+	RegisterLuaClass(L, s_className, CreateObject<StaticText>, DestroyObject<StaticText>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_staticTextFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004e6b10
+// name: script - registered in table 0x65d178
+int StaticText::WordWrap(lua_State *L)
+{
+	StaticText *text = *ToObject<StaticText>(L, 1);
+	if (text)
+		text->WordWrap();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e6b60
+// name: script - registered in table 0x65d178
+int StaticText::GetTitleWidth(lua_State *L)
+{
+	StaticText *text = *ToObject<StaticText>(L, 1);
+	lua_pushnumber(L, text->GetTitleWidth());
+	return 1;
+}
+// FUNCTION: FLATOUT 0x004e7290
+// name: inferred - registers the class "Button" 0x665ed8
+void Button::Register(lua_State *L)
+{
+	s_className = "Button";
+	RegisterLuaClass(L, s_className, CreateObject<Button>, DestroyObject<Button>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_buttonFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004e7340
+// name: inferred - constructor, stores the virtual table 0x665e00
+Button::Button(lua_State *L) : Window(WINDOW_BUTTON)
+{
+	m_unkEC |= 2;
+	m_unk128 = 0;
+	m_unk12C = 0;
+	m_unk130 = 0;
+	m_inactiveColor.Set(0x80, 0x80, 0x80, 0xFF);
+	m_activeColor.m_value = 0xFFFFFFFF;
+	m_flags.m_borders = false;
+	m_flags.m_sound = true;
+	m_flags.m_titleCentering = 3;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004e7780
+// name: script - registered in table 0x65d190
+int Button::SetActiveColor(lua_State *L)
+{
+	int top = lua_gettop(L);
+	Button *button = *ToObject<Button>(L, 1);
+	if (button)
+	{
+		int r = LuaValue(L, 2)[1].ToInt();
+		int g = LuaValue(L, 2)[2].ToInt();
+		int b = LuaValue(L, 2)[3].ToInt();
+		int a = LuaValue(L, 2)[4].ToInt();
+		button->m_activeColor.Set(r, g, b, a);
+	}
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e78a0
+// name: script - registered in table 0x65d190
+int Button::GetActiveColor(lua_State *L)
+{
+	Button *button = *ToObject<Button>(L, 1);
+	if (button)
+		lua_pushlightuserdata(L, &button->m_activeColor);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e7910
+// name: script - registered in table 0x65d190
+int Button::SetInactiveColor(lua_State *L)
+{
+	Button *button = *ToObject<Button>(L, 1);
+	if (button)
+	{
+		int r = LuaValue(L, 2)[1].ToInt();
+		int g = LuaValue(L, 2)[2].ToInt();
+		int b = LuaValue(L, 2)[3].ToInt();
+		int a = LuaValue(L, 2)[4].ToInt();
+		button->m_inactiveColor.Set(r, g, b, a);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e7a20
+// name: script - registered in table 0x65d190
+int Button::GetInactiveColor(lua_State *L)
+{
+	Button *button = *ToObject<Button>(L, 1);
+	if (button)
+		lua_pushlightuserdata(L, &button->m_inactiveColor);
+	else
+		lua_pushnil(L);
+	return 1;
+}
+// FUNCTION: FLATOUT 0x004e7bd0
+// name: inferred - registers the class "ButtonGroup" 0x666040
+void ButtonGroup::Register(lua_State *L)
+{
+	s_className = "ButtonGroup";
+	RegisterLuaClass(L, s_className, CreateObject<ButtonGroup>, DestroyObject<ButtonGroup>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_buttonGroupFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004e7c80
+// name: inferred - constructor, stores the virtual table 0x665f28
+ButtonGroup::ButtonGroup(lua_State *L) : Window(WINDOW_BUTTONGROUP)
+{
+	m_current = m_children.Begin();
+	m_unkEC |= 4;
+	m_unk128 = 0;
+	s_ownedByScripts = 0;
+	m_selected = NULL;
+	m_unk134 = 0;
+	Init(L);
+	m_flags.m_unk8 = false;
+	m_flags.m_unk9 = false;
+	m_unk138 = 0;
+	m_unk140 = 0;
+	m_unk144 = 0;
+	m_unk13C = 0;
+}
+
+// FUNCTION: FLATOUT 0x004e8260
+// name: script - registered in table 0x65d1b8
+int ButtonGroup::SetSelectedChild(lua_State *L)
+{
+	ButtonGroup *group = *ToObject<ButtonGroup>(L, 1);
+	Window *child = GetWindow(L, 2);
+	if (group && child)
+		group->SetSelected(child);
+	return 0;
+}
+// FUNCTION: FLATOUT 0x004e8400
+// name: inferred - registers the class "Frame" 0x666138
+void Frame::Register(lua_State *L)
+{
+	s_className = "Frame";
+	RegisterLuaClass(L, s_className, CreateObject<Frame>, DestroyObject<Frame>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_frameFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004e84b0
+// name: inferred - constructor, stores the virtual table 0x666060
+Frame::Frame(lua_State *L) : Window(WINDOW_FRAME)
+{
+	m_flags.m_titleCentering = 1;
+	m_flags.m_borders = true;
+	m_unk128 = 0;
+	m_unk12C = 0;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004e8610
+// name: script - registered in table 0x65d1c8
+int Frame::AlignChild(lua_State *L)
+{
+	int top = lua_gettop(L);
+	Frame *frame = *ToObject<Frame>(L, 1);
+	Vector2 position;
+	position.x = lua_tonumber(L, 2);
+	position.y = lua_tonumber(L, 3);
+	Vector2 spacing;
+	spacing.x = lua_tonumber(L, 4);
+	spacing.y = lua_tonumber(L, 5);
+	for (Window **child = frame->m_children.Begin(); child != frame->m_children.End(); child++)
+	{
+		Window *window = *child;
+		if (window->m_type == WINDOW_BUTTON)
+		{
+			window->SetPosition(position.x, position.y);
+			position.x += spacing.x * 2.0f;
+			position.y += spacing.y * 2.0f;
+			if (spacing.x != 0.0f)
+				position.x += window->GetSize().x;
+			if (spacing.y != 0.0f)
+				position.y += window->GetSize().y;
+		}
+	}
+	lua_settop(L, top);
+	return 0;
+}
+// FUNCTION: FLATOUT 0x004e88a0
+// name: inferred - registers the class "ListBox" 0x6662a4
+void ListBox::Register(lua_State *L)
+{
+	s_className = "ListBox";
+	RegisterLuaClass(L, s_className, CreateObject<ListBox>, DestroyObject<ListBox>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_listBoxFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004e8950
+// name: inferred - constructor, stores the virtual table 0x666150
+ListBox::ListBox(lua_State *L) : Window(WINDOW_LISTBOX)
+{
+	m_current = m_children.Begin();
+	m_unkEC |= 4;
+	m_unk128 = 0;
+	s_ownedByScripts = 0;
+	m_selected = NULL;
+	m_unk134 = 0;
+	Init(L);
+	m_flags.m_unk8 = false;
+	m_flags.m_unk9 = false;
+	m_unk138 = 0;
+	m_unk140 = 0;
+	m_unk144 = 0;
+	m_unk13C = 0;
+	SetNumRows(0);
+	m_selectedRow = -1;
+	m_scrollUpArrow = false;
+	HideScrollUpArrow();
+	m_scrollDownArrow = false;
+	HideScrollDownArrow();
+}
+
+// FUNCTION: FLATOUT 0x004e8fd0
+// name: inferred - body of the script function SetNumRows
+void ListBox::SetNumRows(int numRows)
+{
+	m_numRows = numRows;
+	if (m_selectedRow >= numRows)
+		m_selectedRow = numRows - 1;
+	if (m_selectedRow == -1 && numRows > 0)
+		m_selectedRow = 0;
+
+	int numVisible = m_children.GetCount();
+	if (numVisible >= numRows)
+		numVisible = numRows;
+	bool selectionHidden = true;
+	int i;
+	for (i = 0; i < numVisible; i++)
+	{
+		if (!m_children[i]->m_visible)
+		{
+			Event *event = NewEvent(EVENT_SHOW_WINDOW, NULL, 0);
+			WindowManager::Get()->PostEvent(event, m_children[i]);
+		}
+		if (m_selected == m_children[i])
+			selectionHidden = false;
+	}
+
+	if (selectionHidden && numRows > 0)
+	{
+		if (!m_selected)
+			m_current = m_children.Begin();
+		else
+			m_current = m_children.Begin() + numVisible - 1;
+		if (m_current != m_children.End())
+			SetSelected(*m_current);
+	}
+	else if (numRows == 0)
+	{
+		m_current = m_children.Begin();
+		if (m_current != m_children.End())
+			SetSelected(*m_current);
+	}
+
+	for (i = numVisible; i < (int)m_children.GetCount(); i++)
+	{
+		if (m_children[i]->m_visible)
+		{
+			Event *event = NewEvent(EVENT_HIDE_WINDOW, NULL, 0);
+			WindowManager::Get()->PostEvent(event, m_children[i]);
+		}
+	}
+	SelectRow(m_selectedRow, GetPosition());
+}
+
+// FUNCTION: FLATOUT 0x004e9220
+// name: inferred - body of the script function SetSelectedRow, position is the child that shows the row
+void ListBox::SelectRow(int row, int position)
+{
+	bool changed = row != m_selectedRow;
+	if (row >= m_numRows)
+		m_selectedRow = m_numRows - 1;
+	else if (row < 0 && m_numRows > 0)
+		m_selectedRow = 0;
+	else
+		m_selectedRow = row;
+
+	int numVisible = m_children.GetCount();
+	if (numVisible >= m_numRows)
+		numVisible = m_numRows;
+	if (numVisible != 0)
+	{
+		if (position >= numVisible)
+			position = numVisible - 1;
+		if (position < 0)
+			position = 0;
+		if (position > m_selectedRow)
+			position = m_selectedRow;
+		int numHidden = m_numRows - (int)m_children.GetCount();
+		if (numHidden < 0)
+			numHidden = 0;
+		if (m_selectedRow - position > numHidden)
+			position = m_selectedRow - numHidden;
+		m_current = m_children.Begin() + position;
+		SetSelected(*m_current);
+
+		int first = m_selectedRow - position;
+		int last = first + numVisible - 1;
+		for (int i = 0; i < numVisible; i++)
+			SendNeedData(first + i);
+
+		if (first > 0)
+		{
+			if (!m_scrollUpArrow && m_visible)
+				ShowScrollUpArrow();
+		}
+		else if (m_scrollUpArrow)
+			HideScrollUpArrow();
+
+		if (last != m_numRows - 1)
+		{
+			if (!m_scrollDownArrow && m_visible)
+				ShowScrollDownArrow();
+		}
+		else if (m_scrollDownArrow)
+			HideScrollDownArrow();
+
+		if (changed)
+			SendSelectedRowChanged(m_selectedRow);
+	}
+	else
+	{
+		m_current = m_children.Begin();
+		if (m_current != m_children.End())
+			SetSelected(*m_current);
+		m_selectedRow = -1;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e9430
+// name: inferred - body of the script function ScrollNext
+void ListBox::ScrollNext()
+{
+	int position = GetPosition();
+	int numVisible = m_children.GetCount();
+	if (numVisible >= m_numRows)
+		numVisible = m_numRows;
+	SelectRow(m_selectedRow - position + numVisible, m_selectedRow);
+}
+
+// FUNCTION: FLATOUT 0x004e9480
+// name: inferred - body of the script function Refresh
+void ListBox::Refresh()
+{
+	if (m_children.End() != m_children.Begin() && m_current != m_children.End())
+	{
+		int first = m_selectedRow - (m_current - m_children.Begin());
+		int numVisible = m_children.GetCount();
+		if (numVisible >= m_numRows)
+			numVisible = m_numRows;
+		for (int i = 0; i < numVisible; i++)
+			SendNeedData(first + i);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e97b0
+// name: inferred - sends the script event "onNeedData" 0x666298
+void ListBox::SendNeedData(int row)
+{
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onNeedData", row);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e9820
+// name: string - "onShowScrollDownArrow" 0x666268
+void ListBox::ShowScrollDownArrow()
+{
+	m_scrollDownArrow = true;
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onShowScrollDownArrow", 0);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e9890
+// name: string - "onShowScrollUpArrow" 0x666254
+void ListBox::ShowScrollUpArrow()
+{
+	m_scrollUpArrow = true;
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onShowScrollUpArrow", 0);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e9900
+// name: string - "onHideScrollDownArrow" 0x66623c
+void ListBox::HideScrollDownArrow()
+{
+	m_scrollDownArrow = false;
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onHideScrollDownArrow", 0);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e9970
+// name: string - "onHideScrollUpArrow" 0x666228
+void ListBox::HideScrollUpArrow()
+{
+	m_scrollUpArrow = false;
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onHideScrollUpArrow", 0);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e99e0
+// name: inferred - sends the script event "onSelectedRowChanged" 0x666280
+void ListBox::SendSelectedRowChanged(int row)
+{
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onSelectedRowChanged", row);
+	WindowManager::Get()->PostEvent(event, this);
+}
+
+// FUNCTION: FLATOUT 0x004e9a50
+// name: script - registered in table 0x65d1d8
+int ListBox::SetSelectedChild(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	Window *child = GetWindow(L, 2);
+	if (listBox && child)
+		listBox->SetSelected(child);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9ab0
+// name: script - registered in table 0x65d1d8
+int ListBox::SetNumRows(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	if (lua_type(L, 2) == LUA_TSTRING)
+		listBox->SetNumRows(atoi(lua_tostring(L, 2)));
+	else
+		listBox->SetNumRows(LuaValue(L, 2).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9b40
+// name: script - registered in table 0x65d1d8
+int ListBox::SetSelectedRow(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	int row;
+	if (lua_type(L, 2) == LUA_TSTRING)
+		row = atoi(lua_tostring(L, 2));
+	else
+		row = LuaValue(L, 2).ToInt();
+	row--;
+	int position = -1;
+	if (lua_type(L, 3) != LUA_TNIL)
+		position = LuaValue(L, 3).ToInt() - 1;
+	listBox->SelectRow(row, position);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9c00
+// name: script - registered in table 0x65d1d8
+int ListBox::GetSelectedRow(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	int row = listBox->m_selectedRow + 1;
+	lua_pushnumber(L, (lua_Number)row);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e9c60
+// name: script - registered in table 0x65d1d8
+int ListBox::GetSelectedRowString(lua_State *L)
+{
+	char row[32];
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	sprintf(row, "%d", listBox->m_selectedRow + 1);
+	lua_pushstring(L, row);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004e9cd0
+// name: script - registered in table 0x65d1d8
+int ListBox::MoveNext(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	listBox->SelectRow(listBox->m_selectedRow + 1, listBox->GetPosition() + 1);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9d50
+// name: script - registered in table 0x65d1d8
+int ListBox::MovePrev(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	listBox->SelectRow(listBox->m_selectedRow - 1, listBox->GetPosition() - 1);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9dd0
+// name: script - registered in table 0x65d1d8
+int ListBox::Refresh(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	listBox->Refresh();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9e10
+// name: script - registered in table 0x65d1d8
+int ListBox::ScrollNext(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	listBox->ScrollNext();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e9e50
+// name: script - registered in table 0x65d1d8
+int ListBox::ScrollPrev(lua_State *L)
+{
+	ListBox *listBox = *ToObject<ListBox>(L, 1);
+	listBox->SelectRow(listBox->m_selectedRow - listBox->GetPosition() - 1, listBox->m_selectedRow);
+	return 0;
+}
+// FUNCTION: FLATOUT 0x004ea800
+// name: inferred - registers the class "ColorButton" 0x66666c
+void ColorButton::Register(lua_State *L)
+{
+	s_className = "ColorButton";
+	RegisterLuaClass(L, s_className, CreateObject<ColorButton>, DestroyObject<ColorButton>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_colorButtonFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ea8b0
+// name: inferred - constructor of the script class "ColorButton", called by its create function
+ColorButton::ColorButton(lua_State *L) : Window(WINDOW_BUTTON)
+{
+	m_unkEC |= 2;
+	m_flags.m_borders = false;
+	m_flags.m_unk3 = false;
+	m_flags.m_sound = true;
+	m_flags.m_titleCentering = 3;
+	m_unk128 = 0;
+	m_inactiveColor.m_value = 0xFF7F7F7F;
+	m_activeColor.m_value = 0xFFFFFFFF;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004eacf0
+// name: inferred - registers the class "List" 0x666760
+void List::Register(lua_State *L)
+{
+	s_className = "List";
+	RegisterLuaClass(L, s_className, CreateObject<List>, DestroyObject<List>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_listFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004eada0
+// name: inferred - constructor, stores the virtual table 0x666678
+List::List(lua_State *L) : Window(WINDOW_LIST)
+{
+	m_unk128 = 0;
+	m_unk12C = 0;
+	m_unk130 = 0;
+	m_unk138 = 0;
+	m_unk13C = 0;
+	m_unk12C = m_unk128;
+	m_padding.x = 10.0f;
+	m_padding.y = 10.0f;
+	m_flags.m_borders = true;
+	m_unkEC |= 6;
+	m_itemsPerPage = 0;
+	m_unk140 = 0;
+	m_page = -1;
+	m_unk148 = 0;
+	m_unk160 = 0;
+	m_unk134 = 0;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004eb670
+// name: script - registered in table 0x65d248
+int List::SetPadding(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	Vector2 padding;
+	padding.x = lua_tonumber(L, 2);
+	padding.y = lua_tonumber(L, 3);
+	list->m_padding = padding;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004eb6d0
+// name: script - registered in table 0x65d248
+int List::ListAddItem(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	List *item = *ToObject<List>(L, 2);
+	list->AddItem(item);
+	lua_pushnil(L);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004eb760
+// name: script - registered in table 0x65d248
+int List::SetItemsPerPage(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	list->m_itemsPerPage = LuaValue(L, 2).ToInt();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004eb7c0
+// name: script - registered in table 0x65d248
+int List::GetPage(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	lua_pushnumber(L, (lua_Number)list->m_page);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004eb810
+// name: script - registered in table 0x65d248
+int List::SetPage(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	int page = LuaValue(L, 2).ToInt();
+	list->SetPage(page);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004eb870
+// name: script - registered in table 0x65d248
+int List::SetLayout(lua_State *L)
+{
+	List *list = *ToObject<List>(L, 1);
+	int unk0 = LuaValue(L, 2).ToInt();
+	int unk1 = LuaValue(L, 3).ToInt();
+	float x = lua_tonumber(L, 4);
+	float y = lua_tonumber(L, 5);
+	list->SetLayout(unk0, unk1, Vector2(x, y));
+	return 0;
+}
+// FUNCTION: FLATOUT 0x004eba60
+// name: inferred - registers the class "Slider" 0x666888
+void Slider::Register(lua_State *L)
+{
+	s_className = "Slider";
+	RegisterLuaClass(L, s_className, CreateObject<Slider>, DestroyObject<Slider>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_sliderFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ebc70
+// name: script - registered in table 0x65d280
+int Slider::SetMinimum(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	LuaValue value(L, 2);
+	if (lua_isnumber(L, 2))
+		slider->m_bar->m_minimum = value.ToInt();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ebce0
+// name: script - registered in table 0x65d280
+int Slider::GetMinimum(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	lua_pushnumber(L, (lua_Number)slider->m_bar->m_minimum);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ebd40
+// name: script - registered in table 0x65d280
+int Slider::SetMaximum(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	LuaValue value(L, 2);
+	if (lua_isnumber(L, 2))
+		slider->m_bar->m_maximum = value.ToInt();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ebdb0
+// name: script - registered in table 0x65d280
+int Slider::GetMaximum(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	lua_pushnumber(L, (lua_Number)slider->m_bar->m_maximum);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ebe10
+// name: script - registered in table 0x65d280
+int Slider::SetValue(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	slider->m_bar->SetValue(LuaValue(L, 2).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ebe70
+// name: script - registered in table 0x65d280
+int Slider::GetValue(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	lua_pushnumber(L, (lua_Number)slider->m_bar->m_value);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ebed0
+// name: script - registered in table 0x65d280
+int Slider::SetIncrement(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	slider->m_bar->m_increment = LuaValue(L, 2).ToInt();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ebf30
+// name: script - registered in table 0x65d280
+int Slider::GetIncrement(lua_State *L)
+{
+	Slider *slider = *ToObject<Slider>(L, 1);
+	lua_pushnumber(L, (lua_Number)slider->m_bar->m_increment);
+	return 1;
+}
+// FUNCTION: FLATOUT 0x004ec0f0
+// name: inferred - registers the class "CheckBox" 0x6669d0
+void CheckBox::Register(lua_State *L)
+{
+	s_className = "CheckBox";
+	RegisterLuaClass(L, s_className, CreateObject<CheckBox>, DestroyObject<CheckBox>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_checkBoxFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ec1a0
+// name: inferred - constructor, stores the virtual table 0x6668f8
+CheckBox::CheckBox(lua_State *L) : Window(WINDOW_CHECKBOX)
+{
+	m_flags.m_borders = false;
+	m_unkEC |= 2;
+	m_flags.m_sound = true;
+	m_checked = 0;
+	m_unk130 = 0;
+	m_unk134 = 0;
+	m_unk12C = 0;
+	m_unk138 = 0;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ec5e0
+// name: script - registered in table 0x65d2c8
+int CheckBox::GetChecked(lua_State *L)
+{
+	CheckBox *checkBox = *ToObject<CheckBox>(L, 1);
+	lua_pushnumber(L, (lua_Number)checkBox->m_checked);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ec630
+// name: script - registered in table 0x65d2c8
+int CheckBox::SetChecked(lua_State *L)
+{
+	CheckBox *checkBox = *ToObject<CheckBox>(L, 1);
+	checkBox->m_checked = LuaValue(L, 2).ToInt() != 0;
+	return 0;
+}
+// FUNCTION: FLATOUT 0x004ec7d0
+// name: inferred - registers the class "EditText" 0x666ae4
+void EditText::Register(lua_State *L)
+{
+	s_className = "EditText";
+	RegisterLuaClass(L, s_className, CreateObject<EditText>, DestroyObject<EditText>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_editTextFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ec880
+// name: inferred - constructor, stores the virtual table 0x6669f8
+EditText::EditText(lua_State *L) : Window(WINDOW_EDITTEXT)
+{
+	m_unk128 = 0;
+	m_unk154 = 0;
+	m_unk194 = 500;
+	m_unk138 = L"";
+	m_unk12C = false;
+	m_unkEC |= 6;
+	m_flags.m_borders = false;
+	m_flags.m_unk3 = true;
+	SetTextBufferSize(20);
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ecec0
+// name: inferred - body of the script function SetTextBufferSize
+void EditText::SetTextBufferSize(int size)
+{
+	if (size != m_textBufferSize)
+	{
+		m_textBuffer.assign(1, L'\0');
+		m_textBufferSize = size;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ecf30
+// name: inferred - body of the script function SetTextBuffer
+void EditText::SetTextBuffer(const wchar_t *text)
+{
+	if (text)
+	{
+		m_textBuffer = text;
+		m_unk138 = m_textBuffer;
+		m_unk154 = m_unk138.size();
+		m_unk130 = 0;
+		m_unk134 = m_unk138.size();
+		m_unk12C = true;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ecf90
+// name: inferred - body of the script function GetTextBuffer
+const char *EditText::GetTextBuffer()
+{
+	char buffer[1024];
+	if (m_unk138.size() > 0)
+		m_textBuffer = m_unk138;
+	const wchar_t *text = m_textBuffer.c_str();
+	if (!text)
+		return NULL;
+	_snprintf(buffer, m_textBufferSize + 1, "%S", text);
+	m_unk178 = buffer;
+	return m_unk178.c_str();
+}
+
+// FUNCTION: FLATOUT 0x004ed040
+// name: inferred - body of the script function ResetTextBuffer
+void EditText::ResetTextBuffer()
+{
+	m_unk154 = 0;
+	m_unk138 = L"";
+	m_textBuffer.assign(1, L'\0');
+}
+
+// FUNCTION: FLATOUT 0x004ed470
+// name: script - registered in table 0x65d2e0
+int EditText::ResetTextBuffer(lua_State *L)
+{
+	EditText *editText = *ToObject<EditText>(L, 1);
+	editText->ResetTextBuffer();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ed4b0
+// name: script - registered in table 0x65d2e0
+int EditText::SetTextBufferSize(lua_State *L)
+{
+	EditText *editText = *ToObject<EditText>(L, 1);
+	editText->SetTextBufferSize(LuaValue(L, 2).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ed510
+// name: script - registered in table 0x65d2e0
+int EditText::GetTextBufferSize(lua_State *L)
+{
+	EditText *editText = *ToObject<EditText>(L, 1);
+	lua_pushnumber(L, (lua_Number)editText->m_textBufferSize);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ed560
+// name: script - registered in table 0x65d2e0
+int EditText::SetTextBuffer(lua_State *L)
+{
+	wchar_t buffer[1024];
+	EditText *editText = *ToObject<EditText>(L, 1);
+	if (lua_isuserdata(L, 2))
+	{
+		editText->SetTextBuffer((const wchar_t *)lua_touserdata(L, 2));
+	}
+	else if (lua_isstring(L, 2))
+	{
+		const char *text = lua_tostring(L, 2);
+		if (text)
+		{
+			swprintf(buffer, L"%S", text);
+			editText->SetTextBuffer(buffer);
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ed610
+// name: script - registered in table 0x65d2e0
+int EditText::GetTextBuffer(lua_State *L)
+{
+	EditText *editText = *ToObject<EditText>(L, 1);
+	lua_pushstring(L, editText->GetTextBuffer());
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ed660
+// name: script - registered in table 0x65d2e0
+int EditText::GetTextBufferUnicode(lua_State *L)
+{
+	EditText *editText = *ToObject<EditText>(L, 1);
+	lua_pushlightuserdata(L, (void *)editText->m_textBuffer.c_str());
+	return 1;
+}
+// FUNCTION: FLATOUT 0x004edbe0
+// name: inferred - registers the class "StatusBar" 0x666c38
+void StatusBar::Register(lua_State *L)
+{
+	s_className = "StatusBar";
+	RegisterLuaClass(L, s_className, CreateObject<StatusBar>, DestroyObject<StatusBar>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_statusBarFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004edc90
+// name: inferred - constructor of the script class "StatusBar", called by its create function
+StatusBar::StatusBar(lua_State *L) : Window(WINDOW_STATUSBAR)
+{
+	WindowArea screen = g_windowManager->m_rootWindow->GetArea();
+	WindowArea area;
+	area.m_position.x = 10.0f;
+	area.m_position.y = 10.0f;
+	area.m_size.y = g_windowManager->m_font->GetHeight();
+	area.m_size.x = screen.m_size.x - 20.0f;
+	SetPosition(area.m_position);
+	SetSize(area.m_size);
+	m_children.Clear();
+	m_flags.m_layer = 6;
+	s_ownedByScripts = 0;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004edf60
+// name: inferred - registers the class "ProgressBar" 0x666d20
+void ProgressBar::Register(lua_State *L)
+{
+	s_className = "ProgressBar";
+	RegisterLuaClass(L, s_className, CreateObject<ProgressBar>, DestroyObject<ProgressBar>);
+	AddClassFunctions(L, s_className, g_windowFunctions);
+	AddClassFunctions(L, s_className, g_progressBarFunctions);
+}
+
+// FUNCTION: FLATOUT 0x004ee010
+// name: inferred - constructor, stores the virtual table 0x666c48
+ProgressBar::ProgressBar(lua_State *L) : Window(WINDOW_PROGRESSBAR)
+{
+	m_unk134 = 1;
+	m_tickEnd = 1;
+	m_value = 0;
+	s_ownedByScripts = 0;
+	m_unk130 = 2.0f;
+	m_flags.m_borders = false;
+	Init(L);
+}
+
+// FUNCTION: FLATOUT 0x004ee3b0
+// name: script - registered in table 0x65d320
+int ProgressBar::SetTickCount(lua_State *L)
+{
+	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	{
+		LuaValue data = LuaValue(L, 1)["data"];
+		if (lua_isuserdata(L, data.m_index))
+		{
+			ProgressBar *bar = (ProgressBar *)data.ToUserData();
+			bar->m_tickEnd = LuaValue(L, 2).ToInt() + 1;
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ee440
+// name: script - registered in table 0x65d320
+int ProgressBar::GetTickCount(lua_State *L)
+{
+	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	{
+		LuaValue data = LuaValue(L, 1)["data"];
+		if (lua_isuserdata(L, data.m_index))
+		{
+			ProgressBar *bar = (ProgressBar *)data.ToUserData();
+			lua_pushnumber(L, (lua_Number)(bar->m_tickEnd - 1));
+		}
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ee4d0
+// name: script - registered in table 0x65d320
+int ProgressBar::SetValue(lua_State *L)
+{
+	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	{
+		LuaValue data = LuaValue(L, 1)["data"];
+		if (lua_isuserdata(L, data.m_index))
+		{
+			ProgressBar *bar = (ProgressBar *)data.ToUserData();
+			bar->m_value = LuaValue(L, 2).ToInt();
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004ee560
+// name: script - registered in table 0x65d320
+int ProgressBar::GetValue(lua_State *L)
+{
+	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	{
+		LuaValue data = LuaValue(L, 1)["data"];
+		if (lua_isuserdata(L, data.m_index))
+		{
+			ProgressBar *bar = (ProgressBar *)data.ToUserData();
+			lua_pushnumber(L, (lua_Number)bar->m_value);
+		}
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004ee5e0
+// name: script - registered in table 0x65d320
+int ProgressBar::SetGradientColor(lua_State *L)
+{
+	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	{
+		LuaValue data = LuaValue(L, 1)["data"];
+		if (lua_isuserdata(L, data.m_index))
+		{
+			ProgressBar *bar = (ProgressBar *)data.ToUserData();
+			int index = LuaValue(L, 2).ToInt();
+			if (lua_type(L, 3) == LUA_TTABLE)
+			{
+				LuaValue color(L, 3);
+				int r = color[1].ToInt();
+				int g = color[2].ToInt();
+				int b = color[3].ToInt();
+				int a = color[4].ToInt();
+				bar->m_gradientColors[index] = Color(r, g, b, a);
+			}
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004eecd0
+// name: string - "onChange" 0x666e40, body of the script function SetValue of sliders
+void SliderBar::SetValue(int value)
+{
+	if (value < m_minimum)
+		value = m_minimum;
+	else if (value > m_maximum)
+		value = m_maximum;
+	m_value = value;
+	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onChange", 0);
+	WindowManager::Get()->PostEvent(event, m_slider);
+}
+
+const luaL_reg g_windowManagerFunctions[] =
+{
+	{ "SetFocus", WindowManager::SetFocus },
+	{ "GetFocus", WindowManager::GetFocus },
+	{ "SetStatusText", WindowManager::SetStatusText },
+	{ "SetToolTip", WindowManager::SetStatusText },
+	{ "ActivateWindow", WindowManager::ActivateWindow },
+	{ "DeactivateWindow", WindowManager::DeactivateWindow },
+	{ "RemoveWindow", WindowManager::RemoveWindow },
+	{ "NewResource", WindowManager::NewResource },
+	{ "GetResource", WindowManager::GetResource },
+	{ "DeleteResource", WindowManager::DeleteResource },
+	{ "GetResourceSize", WindowManager::GetResourceSize },
+	{ "SetResourceColor", WindowManager::SetResourceColor },
+	{ "SetResourceFade", WindowManager::SetResourceFade },
+	{ "SetSubCoordinates", WindowManager::SetSubCoordinates },
+	{ "SetOriginalImageSize", WindowManager::SetOriginalImageSize },
+	{ "GetTextWidth", WindowManager::GetTextWidth },
+	{ "QuitMenu", WindowManager::QuitMenu },
+	{ "RepostEvent", WindowManager::RepostEvent },
+	{ "SetExclusive", WindowManager::SetExclusive },
+	{ "EnterMenu", WindowManager::EnterMenu },
+	{ "GetMenuResult", WindowManager::GetMenuResult },
+	{ "GetWindow", WindowManager::GetWindow },
+	{ "GetWindowByHandle", WindowManager::GetWindowByHandle },
+	{ "SetTextInput", WindowManager::SetTextInput },
+	{ "GetTextInput", WindowManager::GetTextInput },
+	{ "ResetTextInput", WindowManager::ResetTextInput },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_windowFunctions[] =
+{
+	{ "Type", Window::Type },
+	{ "SetColor", Window::SetColor },
+	{ "GetColor", Window::GetColor },
+	{ "SetFocus", Window::SetFocus },
+	{ "GetFocus", Window::GetFocus },
+	{ "SetTitle", Window::SetTitle },
+	{ "SetTitleCentering", Window::SetTitleCentering },
+	{ "SetText", Window::SetTitle },
+	{ "SetTitle", Window::SetTitle },
+	{ "GetTitle", Window::GetTitle },
+	{ "SetPosition", Window::SetPosition },
+	{ "SetSize", Window::SetSize },
+	{ "SetToolTip", Window::SetToolTip },
+	{ "SetMouseOverText", Window::SetMouseOverText },
+	{ "IsSelected", Window::IsSelected },
+	{ "SetSelected", Window::SetSelected },
+	{ "GetSelected", Window::GetSelected },
+	{ "AttachResource", Window::AttachResource },
+	{ "FreeResource", Window::FreeResource },
+	{ "ShowWindow", Window::ShowWindow },
+	{ "HideWindow", Window::HideWindow },
+	{ "IsVisible", Window::IsVisible },
+	{ "ShowBorders", Window::ShowBorders },
+	{ "SetWindowStyle", Window::SetWindowStyle },
+	{ "AddChild", Window::AddChild },
+	{ "RemoveChild", Window::RemoveChild },
+	{ "GetParent", Window::GetParent },
+	{ "CallParentOnAction", Window::CallParentOnAction },
+	{ "SetMouseOverCallback", Window::SetMouseOverCallback },
+	{ "SetDrawBackgroundColor", Window::SetDrawBackgroundColor },
+	{ "SetDrawCallback", Window::SetDrawCallback },
+	{ "SetSound", Window::SetSound },
+	{ "SetLayer", Window::SetLayer },
+	{ "Clone", Window::Clone },
+	{ "GetHandle", Window::GetHandle },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_staticTextFunctions[] =
+{
+	{ "WordWrap", StaticText::WordWrap },
+	{ "GetTitleWidth", StaticText::GetTitleWidth },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_buttonFunctions[] =
+{
+	{ "SetActiveColor", Button::SetActiveColor },
+	{ "GetActiveColor", Button::GetActiveColor },
+	{ "SetInactiveColor", Button::SetInactiveColor },
+	{ "GetInactiveColor", Button::GetInactiveColor },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_buttonGroupFunctions[] =
+{
+	{ "SetSelectedChild", ButtonGroup::SetSelectedChild },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_frameFunctions[] =
+{
+	{ "AlignChild", Frame::AlignChild },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_listBoxFunctions[] =
+{
+	{ "SetSelectedChild", ListBox::SetSelectedChild },
+	{ "SetNumRows", ListBox::SetNumRows },
+	{ "SetSelectedRow", ListBox::SetSelectedRow },
+	{ "GetSelectedRow", ListBox::GetSelectedRow },
+	{ "GetSelectedRowString", ListBox::GetSelectedRowString },
+	{ "MoveNext", ListBox::MoveNext },
+	{ "MovePrev", ListBox::MovePrev },
+	{ "Refresh", ListBox::Refresh },
+	{ "ScrollNext", ListBox::ScrollNext },
+	{ "ScrollPrev", ListBox::ScrollPrev },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_listFunctions[] =
+{
+	{ "SetPadding", List::SetPadding },
+	{ "ListAddItem", List::ListAddItem },
+	{ "SetLayout", List::SetLayout },
+	{ "SetItemsPerPage", List::SetItemsPerPage },
+	{ "SetPage", List::SetPage },
+	{ "GetPage", List::GetPage },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_colorButtonFunctions[] =
+{
+	{ NULL, NULL }
+};
+
+const luaL_reg g_sliderFunctions[] =
+{
+	{ "SetMinimum", Slider::SetMinimum },
+	{ "GetMinimum", Slider::GetMinimum },
+	{ "SetMaximum", Slider::SetMaximum },
+	{ "GetMaximum", Slider::GetMaximum },
+	{ "SetValue", Slider::SetValue },
+	{ "GetValue", Slider::GetValue },
+	{ "SetIncrement", Slider::SetIncrement },
+	{ "GetIncrement", Slider::GetIncrement },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_checkBoxFunctions[] =
+{
+	{ "SetChecked", CheckBox::SetChecked },
+	{ "GetChecked", CheckBox::GetChecked },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_editTextFunctions[] =
+{
+	{ "ResetTextBuffer", EditText::ResetTextBuffer },
+	{ "SetTextBufferSize", EditText::SetTextBufferSize },
+	{ "GetTextBufferSize", EditText::GetTextBufferSize },
+	{ "SetTextBuffer", EditText::SetTextBuffer },
+	{ "GetTextBuffer", EditText::GetTextBuffer },
+	{ "GetTextBufferUnicode", EditText::GetTextBufferUnicode },
+	{ NULL, NULL }
+};
+
+const luaL_reg g_statusBarFunctions[] =
+{
+	{ NULL, NULL }
+};
+
+const luaL_reg g_progressBarFunctions[] =
+{
+	{ "SetTickCount", ProgressBar::SetTickCount },
+	{ "GetTickCount", ProgressBar::GetTickCount },
+	{ "SetValue", ProgressBar::SetValue },
+	{ "GetValue", ProgressBar::GetValue },
+	{ "SetGradientColor", ProgressBar::SetGradientColor },
+	{ NULL, NULL }
+};

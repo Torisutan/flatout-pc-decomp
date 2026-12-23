@@ -11,6 +11,9 @@ int g_ingameSfxVolume;
 int g_sfxMasterVolume;
 bool g_sfxMuted;
 int g_menuSoundChannel;
+int g_numListeners;
+Vector3 g_listenerPositions[MAX_LISTENERS];
+std::string g_menuSampleNames[NUM_MENUSFX];
 unsigned int g_menuSamples[NUM_MENUSFX];
 Sample g_samples[MAX_SAMPLES];
 unsigned int g_numSamples;
@@ -24,7 +27,7 @@ static int StopMusic(lua_State *L);
 // name: inferred - creates the script table AUDIO
 void RegisterSoundScript()
 {
-	lua_State *L = g_scriptHost->m_state->m_L;
+	lua_State *L = g_scriptHost->m_lua->m_state;
 	int top = lua_gettop(L);
 	lua_newtable(L);
 	int table = lua_gettop(L);
@@ -95,6 +98,48 @@ void UpdateSound()
 	FSOUND_Update();
 }
 
+// FUNCTION: FLATOUT 0x00412260
+// name: inferred - places one listener per player for the 3D sound
+void SetListeners(const Vector3 *positions, int count)
+{
+	g_numListeners = count;
+	for (int i = 0; i < count; i++)
+	{
+		FSOUND_3D_Listener_SetCurrent(i, count);
+		FSOUND_3D_Listener_SetAttributes(&positions[i].x, 0, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
+		g_listenerPositions[i] = positions[i];
+	}
+}
+
+// FUNCTION: FLATOUT 0x004122d0
+// name: inferred - true when a sound of this loudness can be heard by one of the listeners
+bool IsNearListener(const Vector3 &position, float loudness, float range)
+{
+	bool found = false;
+	float limit = loudness * range;
+	for (int i = 0; i < g_numListeners; i++)
+	{
+		Vector3 d = position - g_listenerPositions[i];
+		if (d.Dot(d) < limit)
+		{
+			found = true;
+			break;
+		}
+	}
+	return found;
+}
+
+// FUNCTION: FLATOUT 0x00412390
+// name: inferred - enters the four menu sounds in the sample table
+void LoadMenuSamples()
+{
+	g_menuSamples[0] = LoadSample(g_menuSampleNames[0].c_str(), 0);
+	g_menuSamples[1] = LoadSample(g_menuSampleNames[1].c_str(), 0);
+	g_menuSamples[2] = LoadSample(g_menuSampleNames[2].c_str(), 0);
+	g_menuSamples[3] = LoadSample(g_menuSampleNames[3].c_str(), 0);
+	g_menuSoundChannel = 0;
+}
+
 // FUNCTION: FLATOUT 0x00412430
 // name: inferred - plays one of the four menu sounds, the script function PlayMenuSound only passes its argument on
 void StartMenuSound(int sound)
@@ -103,7 +148,7 @@ void StartMenuSound(int sound)
 	int channel = StartSample(g_menuSamples[sound]);
 	if (channel)
 	{
-		FSOUND_SetVolume(channel, volume);
+		FSOUND_SetVolumeAbsolute(channel, volume);
 		FSOUND_SetPaused(channel, false);
 	}
 	g_menuSoundChannel = channel;
@@ -116,11 +161,11 @@ CarSoundEffects::CarSoundEffects()
 	m_bank.m_active = false;
 	m_bank.m_numVoices = 2;
 	m_bank.m_numSounds = 26;
-	m_bank.m_unk24 = 255;
+	m_bank.m_volume = 255;
 	for (int i = 0; i < m_bank.m_numSounds; i++)
 		m_bank.m_sounds[i].m_sample = 0;
 	m_bank.m_minDistance = 5.0f;
-	m_unk0 = 0;
-	m_unk4 = 0;
+	m_numContacts = 0;
+	m_numSurfaces = 0;
 	m_minDistance = 10.0f;
 }

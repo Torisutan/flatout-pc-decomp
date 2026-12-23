@@ -19,7 +19,15 @@ signed char F_API FSOUND_Stream_Close(FSOUND_STREAM *stream);	// 0x005fd983
 signed char F_API FSOUND_StopSound(int channel);	// 0x005ff7ed
 signed char F_API FSOUND_SetPaused(int channel, signed char paused);	// 0x005ffb20
 signed char F_API FSOUND_SetReserved(int channel, signed char reserved);	// 0x005ffc05
-signed char F_API FSOUND_SetVolume(int channel, int vol);	// 0x005fff6f
+signed char F_API FSOUND_SetFrequency(int channel, int freq);	// 0x005ff898
+signed char F_API FSOUND_SetCurrentPosition(int channel, unsigned int offset);	// 0x005ffd22
+signed char F_API FSOUND_SetVolume(int channel, int vol);	// 0x005ffe78
+signed char F_API FSOUND_SetVolumeAbsolute(int channel, int vol);	// 0x005fff6f
+int F_API FSOUND_PlaySound(int channel, FSOUND_SAMPLE *sptr);	// 0x00600756
+signed char F_API FSOUND_Sample_SetDefaults(FSOUND_SAMPLE *sptr, int deffreq, int defvol, int defpan, int defpri);	// 0x00601250
+void F_API FSOUND_3D_Listener_SetAttributes(const float *pos, const float *vel, float fx, float fy, float fz, float tx, float ty, float tz);	// 0x0060321e
+void F_API FSOUND_3D_Listener_SetCurrent(int current, int numlisteners);	// 0x0060335f
+signed char F_API FSOUND_3D_SetAttributes(int channel, const float *pos, const float *vel);	// 0x0060338d
 int F_API FSOUND_PlaySoundEx(int channel, FSOUND_SAMPLE *sptr, FSOUND_DSPUNIT *dsp, signed char startpaused);	// 0x006006cf
 signed char F_API FSOUND_Sample_SetMinMaxDistance(FSOUND_SAMPLE *sptr, float min, float max);	// 0x00600e4f
 void F_API FSOUND_Update();	// 0x00602140

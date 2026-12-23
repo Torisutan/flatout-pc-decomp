@@ -44,10 +44,11 @@ class GUI
 public:
 	static const char *s_className;	// 0x006c525c
 
+	void InitMenuLoop();
 	void ResetMenuTimer();
 	void StartFadeOff();
 	void StartFadeOn();
-	void SetRenderScene(int render)
+	void SetRenderScene(bool render)
 	{
 		m_renderScene = render;
 		m_unk100 = render;
@@ -99,5 +100,19 @@ public:
 
 // name: inferred - passed to luaL_openlib in 0x461690
 extern const luaL_reg g_guiFunctions[];	// 0x00659a80
+
+// name: inferred - functions of the Lua table "Input" that 0x461740 fills one by one
+int GetControllerType(lua_State *L);
+int GetNumControllers(lua_State *L);
+int GetControllerFeedback(lua_State *L);
+int GetButtonName(lua_State *L);
+int RemapBegin(lua_State *L);
+int Remap(lua_State *L);
+int RemapEnd(lua_State *L);
+int GetSensitivity(lua_State *L);
+int SetSensitivity(lua_State *L);
+int GetDeadZone(lua_State *L);
+int SetDeadZone(lua_State *L);
+int ResetActionMap(lua_State *L);
 
 #endif

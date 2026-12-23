@@ -19,7 +19,7 @@ FMARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})'); VMARK 
 IMARK = re.compile(r'^\s*//\s*INSTANCE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # template instance: retail address and decorated name
 LIBS = 'user32 gdi32 advapi32 shell32 ole32 winmm ws2_32 msacm32 d3d9 dinput8'.split()      # DLLs the game imports from, besides kernel32
 ADDRC = re.compile(r'//\s*0x([0-9A-Fa-f]{8})\b')
-OPS = {'operator new': '??2', 'operator delete': '??3', 'operator=': '??4', 'operator==': '??8', 'operator!=': '??9', 'operator[]': '??A', 'operator*': '??D',
+OPS = {'operator new': '??2', 'operator delete': '??3', 'operator new[]': '??_U', 'operator delete[]': '??_V', 'operator=': '??4', 'operator==': '??8', 'operator!=': '??9', 'operator[]': '??A', 'operator*': '??D',
        'operator-': '??G', 'operator+': '??H', 'operator+=': '??Y', 'operator-=': '??Z', 'operator*=': '??X', 'operator<': '??M', 'operator>': '??O', 'operator()': '??R'}
 
 def pattern(q):
@@ -27,7 +27,7 @@ def pattern(q):
     parts = q.split('::'); n, sc = parts[-1], parts[:-1]; tail = ''.join(re.escape(s) + '@' for s in reversed(sc))
     if sc and n == sc[-1]: return r'^\?\?0' + tail + '@'
     if n.startswith('~'): return r'^\?\?1' + tail + '@'
-    n = re.sub(r'\s+', ' ', n)
+    n = re.sub(r'\s+', ' ', n).replace(' [', '[')
     if n in OPS: return '^' + re.escape(OPS[n]) + tail + '@'
     return r'^\?' + re.escape(n) + '@' + tail + '@' + ('' if sc else '|^_' + re.escape(n) + r'(?:@\d+)?$')
 
@@ -43,7 +43,7 @@ def declared(files):
             if t: out.append((t.group(2), int(t.group(1), 16), 'inst', '%s:%d' % (rel, i + 1)))
             if m:
                 head = ' '.join(strip(x) for x in L[i + 1:i + 10]).split('{')[0]
-                g = re.search(r'((?:\w+::)*(?:operator\s*(?:\(\)|\[\]|[^\s\w(]+|new|delete)|~?\w+))\s*\(', head)
+                g = re.search(r'((?:\w+::)*(?:operator\s*(?:\(\)|\[\]|[^\s\w(]+|(?:new|delete)(?:\s*\[\])?)|~?\w+))\s*\(', head)
                 if g: out.append(('::'.join([s for s in scope if s] + [g.group(1)]) if scope else g.group(1), int(m.group(1), 16), 'src', '%s:%d' % (rel, i + 1)))
             elif v: pend = int(v.group(1), 16)
             k = re.match(r'\s*(?:class|struct|namespace)\s+(\w+)[^;]*$', c)
@@ -78,7 +78,11 @@ def build(src, inc, out=None, extra=()):
         if os.path.exists(kept): shutil.copyfile(kept, o); open(o + '.key', 'w').write(key); return o, ''
         rc, t = C.tool('cl.exe', *C.CFLAGS, '/Fo' + o, f)
         if rc: return None, t
-        part = '%s.%d' % (kept, os.getpid()); shutil.copyfile(o, part); os.replace(part, kept)
+        part = '%s.%d' % (kept, os.getpid()); shutil.copyfile(o, part)
+        try: os.replace(part, kept)
+        except PermissionError:         # another process is just writing or reading the same object: its content is the same
+            os.remove(part)
+            if not os.path.exists(kept): return None, 'cannot write ' + kept
         open(o + '.key', 'w').write(key); return o, '\n'.join(x for x in t.split('\n') if 'warning' in x)
     with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src)))      # sorted by path: file names carry address order
     bad = [t for o, t in R if not o]
@@ -128,10 +132,29 @@ class Checker:
         def one(a, table, read):
             b = read(a, 6); return table.get(a) or (table.get(struct.unpack('<I', b[2:])[0]) if b[:2] == b'\xff\x25' else None)
         a, b = one(t, self.i.imports, self.i.read), one(rt, C.IMPORTS, C.retail); return (a, b) if a or b else None
-    def target(self, t, rt, size, src, ret, n):
-        """Does our address t mean retail address rt? None = yes, otherwise the reason. Prefix '?' = unverified."""
+    @staticmethod
+    def code(a, x, rel):
+        """Instructions of the function bytes a at x. The compiler puts switch tables behind the code: stop at the first one, since decoding a table
+        gives instructions that do not exist. When code also follows the table, decode everything."""
+        out = []; stop = len(a); jumps = []; inside = lambda v: x <= v < x + len(a)
+        for i in C.cs.disasm(a, x):
+            o = i.address - x
+            if o >= stop: break
+            out.append(i)
+            if i.disp_offset and i.size - i.disp_offset >= 4 and x + o + i.disp_offset in rel:
+                v = struct.unpack_from('<I', a, o + i.disp_offset)[0]
+                if inside(v) and v > i.address: stop = min(stop, v - x)
+            if i.mnemonic[0] == 'j' and i.op_str.startswith('0x'): jumps.append(int(i.op_str, 16))
+        jumps += [struct.unpack_from('<I', a, p)[0] for p in range(stop, len(a) - 3) if x + p in rel]
+        return list(C.cs.disasm(a, x)) if stop < len(a) and any(inside(v) and v - x >= stop for v in jumps) else out
+    def target(self, t, rt, size, src, ret, n, refs=()):
+        """Does our address t mean retail address rt? None = yes, otherwise the reason. Prefix '?' = unverified.
+        refs: for the constant of a cmp, the addresses the function uses."""
         if src <= t < src + n: return None if rt - ret == t - src else 'jumps to +%x, retail +%x' % (t - src, rt - ret)
         k = bisect.bisect_right(self.i.addrs, t) - 1; b = self.i.addrs[k]; off = t - b; ns = self.i.syms[b]; nm = ns[0]
+        if off == 0 and k and refs:     # loop bound `p < &array[N]`: one past the end is the address of whatever our linker put behind the array
+            q = self.i.addrs[k - 1]
+            if rt - (t - q) in self.known.get(q, ()) and any(q <= r < t for r in refs): return None
         im = self.imported(t, rt)
         if im and im[0]: return None if im[0] == im[1] else 'import %s, retail %s' % tuple('%s!%s' % x if x else 'no import' for x in im)
         if im: return '%s %s, retail import %s!%s' % ('?operand' if any(s in self.stubs for s in ns) else 'operand', nm, *im[1])
@@ -155,8 +178,8 @@ class Checker:
     def compare(self, x, va):
         a = self.ours(x); n = self.end(va) - va; b = C.retail(va, n); why = []; unk = []
         if len(a) != n: why.append('length %d, retail %d' % (len(a), n))
-        fields = {}
-        for i in C.cs.disasm(a, x):
+        fields = {}; bounds = set()
+        for i in self.code(a, x, self.i.rel):
             o = i.address - x; r = bytes(i.bytes)
             if (r[0] in (0xE8, 0xE9) and i.size == 5) or (r[0] == 0x0F and i.size == 6 and 0x80 <= r[1] <= 0x8F):
                 p = o + i.size - 4; t = i.address + i.size + struct.unpack('<i', r[-4:])[0]
@@ -165,15 +188,17 @@ class Checker:
                 if x + p in self.i.rel:
                     s = next((q.size for q in i.operands if q.type == 3), 4) if i.disp_offset and p == o + i.disp_offset else 0
                     fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', s)
+                    if i.mnemonic == 'cmp' and i.imm_offset and p == o + i.imm_offset: bounds.add(p)
         for p in range(len(a) - 3):                                  # jump tables after the code
             if x + p in self.i.rel and p not in fields: fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', 0)
         mask = {q + k for q in fields for k in range(4)}
         bad = [k for k in range(min(len(a), n)) if k not in mask and a[k] != b[k]]
         if bad: why.append('%d bytes differ, first at +%x' % (len(bad), bad[0]))
         if not why:
+            refs = [t for p, (t, kind, _) in fields.items() if kind == 'abs' and p not in bounds]
             for p, (t, kind, s) in sorted(fields.items()):
                 v = struct.unpack_from('<I', b, p)[0]; rt = (va + p + 4 + struct.unpack_from('<i', b, p)[0]) if kind == 'rel' else v
-                e = self.target(t, rt, s, x, va, len(a))
+                e = self.target(t, rt, s, x, va, len(a), refs if p in bounds else ())
                 if e: (unk if e[0] == '?' else why).append('+%x: %s' % (p, e.lstrip('?')))
         same = max(0.0, 1 - (len(bad) + abs(len(a) - n)) / max(n, 1))
         return ('DIFF' if why else 'CANDIDATE' if unk else 'MATCHED'), why or unk, n, same
@@ -295,11 +320,7 @@ def selftest():
         for n, t in files.items(): p = os.path.join(d, n); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(t); fs.append(p)
         img, st = build([f for f in fs if f.endswith('.cpp')], [f for f in fs if f.endswith('.h')], os.path.join(d, 'b'))
         c = Checker(img, declared(fs), st); r = {va: c.check(va)[0] for va in c.marked}; shutil.rmtree(d, ignore_errors=True); return r
-    def expect(tag, files, va, v):
-        nonlocal fail
-        g = run(files).get(va)
-        if g != v: fail += 1; print('FAIL', tag, 'got', g, 'expected', v)
-        else: print('ok  ', tag, v)
+    jobs = []; expect = lambda *x: jobs.append(x)        # each one is its own build in its own folder: run them side by side below
     S = SELF; swap = lambda a, b: {**S, 'src/t.cpp': S['src/t.cpp'].replace(a, b)}
     expect('good constructor', S, 0x4B26B0, 'MATCHED'); expect('good compare', S, 0x420650, 'MATCHED')
     expect('wrong constant', swap('100.0f', '101.0f'), 0x4B26B0, 'DIFF'); expect('wrong member', swap('m_c = 0', 'm_max = 0'), 0x4B26B0, 'DIFF')
@@ -308,16 +329,23 @@ def selftest():
     k = [struct.unpack('<f', C.retail(struct.unpack('<I', C.retail(0x462F70 + o, 4))[0], 4))[0] for o in FADE_OPS]
     expect('float operands', fade('%rf' % k[0], '%rf' % k[1]), 0x462F70, 'MATCHED'); expect('wrong float value', fade('%rf' % k[0], '%rf' % (k[1] * 2)), 0x462F70, 'DIFF')
     expect('undeclared global', fade('g_x', '%rf' % k[1], 'float g_x = 1;\n'), 0x462F70, 'DIFF' if k[0] == 0 else 'CANDIDATE')
+    with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda x: run(x[1]).get(x[2]), jobs))
+    for (tag, _, _, v), g in zip(jobs, got):
+        if g != v: fail += 1; print('FAIL', tag, 'got', g, 'expected', v)
+        else: print('ok  ', tag, v)
     # imports are compared by DLL and name, template instances by address and by their own bytes; both must reject wrong ones
     d = tempfile.mkdtemp(dir=os.environ.get('TEMP')); f = os.path.join(d, 'i.cpp')
     open(f, 'w').write("""#include <windows.h>
+int g_arr[2]; // 0x006a7f18
+int g_next; // 0x006c0090
+void *operator new[](size_t n); // 0x004d86a0
 template <class T> struct Cmp { static bool Same(const T &a, const T &b); static bool Other(const T &a, const T &b); };
 template <class T> bool Cmp<T>::Same(const T &a, const T &b) { return a == b; }
 template <class T> bool Cmp<T>::Other(const T &a, const T &b) { return a != b; }
 template struct Cmp<int>;
 // INSTANCE: FLATOUT 0x00420650 ?Same@?$Cmp@H@@SA_NABH0@Z
 // INSTANCE: FLATOUT 0x00420650 ?Other@?$Cmp@H@@SA_NABH0@Z
-int main(int c, char **v) { Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<int>::Same(c, *(int *)v[0]) + Cmp<int>::Other(c, *(int *)v[0]); }
+int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<int>::Same(c, *(int *)v[0]) + Cmp<int>::Other(c, *(int *)v[0]); }
 """)
     img, st = build([f], [], os.path.join(d, 'b')); c = Checker(img, declared([f]), st); shutil.rmtree(d, ignore_errors=True)
     slot = lambda T, n: next(a for a, (_, x) in T.items() if x == n); at = lambda n: next(a for a, ns in img.syms.items() if n in ns); say = lambda t, rt: (lambda e: 'ok' if e is None else 'unverified' if e[0] == '?' else 'wrong')(c.target(t, rt, 4, 0, 0, 0))
@@ -327,6 +355,17 @@ int main(int c, char **v) { Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<
                            ('instance at another address', say(same, 0x4B26B0), 'wrong'), ('instance with other code', say(other, 0x420650), 'unverified')):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag, want)
+    # one past the end of an array, switch tables, library names
+    q = at('?g_arr@@3PAHA'); t = img.addrs[img.addrs.index(q) + 1]; c.known[t] = {0x6C0090}; end = 0x6A7F18 + t - q; ok = lambda *z: c.target(*z) is None
+    b = C.retail(0x4413D0, 136); rel = {0x4413D0 + 0x14} | {0x441448 + 4 * j for j in range(4)}; last = lambda b: max(i.address for i in Checker.code(b, 0x4413D0, rel))
+    far = b[:0x7C] + struct.pack('<I', 0x441454) + b[0x80:]; D = [(n, a) for n, a, _, _ in declared([os.path.abspath(__file__)]) if n.startswith('operator new')]
+    for tag, got, want in (('end of the array', ok(t, end, 4, 0, 0, 0, [q]), True), ('end without the array in use', ok(t, end, 4, 0, 0, 0, [t]), False), ('end outside a comparison', ok(t, end, 4, 0, 0, 0), False),
+                           ('wrong end', ok(t, end + 4, 4, 0, 0, 0, [q]), False), ('neighbour itself', ok(t, 0x6C0090, 4, 0, 0, 0, [q]), True), ('wrong switch target', ok(0x1008, 0x200C, 0, 0x1000, 0x2000, 64), False),
+                           ('switch table is no code', last(b) < 0x441448, True), ('code behind a table is read', last(far) >= 0x441448, True),
+                           ('operator new[]', bool(re.search(pattern('operator new[]'), '??_U@YAPAXI@Z')) and not re.search(pattern('operator new[]'), '??2@YAPAXI@Z') and ('operator new[]', 0x4D86A0) in D, True),
+                           ('library names', [sorted(c.lib.get(n, ())) for n in ('_memcpy', '_memmove', '?_Xran@_String_base@std@@QBEXXZ', '?_Xlen@_String_base@std@@QBEXXZ')], [[0x5EB890], [0x5E62A0], [0x5219C2], [0x521A02]])):
+        if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
+        else: print('ok  ', tag)
     print('selftest failures:', fail); return 1 if fail else 0
 FADE_OPS = []
 for _i in C.cs.disasm(C.retail(0x462F70, 57), 0x462F70):

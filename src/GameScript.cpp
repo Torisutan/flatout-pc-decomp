@@ -1,0 +1,772 @@
+// Script functions of the table "GameFlow" and the registration of the game's script tables.
+// File name: inferred (0x43d770 registers the functions 0x4412b0..0x4462a0).
+// Not written yet: the two highscore functions.
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include "Game.h"
+#include "Phrases.h"
+#include "SaveScript.h"
+#include "ScriptHost.h"
+
+Game *g_game;
+int g_numCars;
+Heap g_stringHeap = { 0, 0, 0x10000, 0x4000 };
+Heap g_wideStringHeap = { 0, 0, 0x8000, 0x1000 };
+PhraseTable *g_phrases;
+const wchar_t *g_missingPhrase = L"NO_TEXT";
+const char *g_compileDate = "Version 0.28  build 2004.09.20";	// 0x0068bdf0
+
+// name: script - registered in 0x43d770
+int GetPaletteColor(lua_State *L);
+int GetPartUpgradeString(lua_State *L);
+int SetCarController(lua_State *L);	// 0x00618e80
+int SetStuntModePlayerNameToKeyboard(lua_State *L);	// 0x00441be0
+int SetStuntModePlayerNameFromKeyboard(lua_State *L);	// 0x00441b80
+int GetLevelHighscore(lua_State *L);	// 0x00442300
+int GetPlayerLevelHighscore(lua_State *L);	// 0x00442620
+static int GetGameMode(lua_State *L);
+static int SetSubEventType(lua_State *L);
+static int SetEventType(lua_State *L);
+static int SetGameMode(lua_State *L);
+static int GetEventType(lua_State *L);
+static int GetSubEventType(lua_State *L);
+static int IsCareerMode(lua_State *L);
+static int SetCareerMode(lua_State *L);
+static int IsArenaMode(lua_State *L);
+static int SetArenaMode(lua_State *L);
+static int GetCurrentLevel(lua_State *L);
+static int SetCurrentLevel(lua_State *L);
+static int GetPlayerName(lua_State *L);
+static int SetPlayerName(lua_State *L);
+static int LocalPlayerIsAI(lua_State *L);
+static int SetLocalPlayerIsAI(lua_State *L);
+static int RaceLevel(lua_State *L);
+static int LevelCompleted(lua_State *L);
+static int LevelUnlocked(lua_State *L);
+static int LevelName(lua_State *L);
+static int LevelSelected(lua_State *L);
+static int SetPlayerClass(lua_State *L);
+static int GetPlayerCar(lua_State *L);
+static int SetAutoTransmission(lua_State *L);
+static int GetAutoTransmission(lua_State *L);
+static int SetPlayerCar(lua_State *L);
+static int GetPlayerCarSkin(lua_State *L);
+static int SetPlayerCarSkin(lua_State *L);
+static int GetNumCars(lua_State *L);
+static int TimeToString(lua_State *L);
+static int GetDateTime(lua_State *L);
+static int DateTimeToString(lua_State *L);
+static int GetPhrase(lua_State *L);
+static int QuitGame(lua_State *L);
+static int ScriptsLoaded(lua_State *L);
+static int SetNumSplitScreenPlayers(lua_State *L);
+static int GetNumSplitScreenPlayers(lua_State *L);
+static int SetSplitScreenPlayerCar(lua_State *L);
+static int SetSplitScreenPlayerController(lua_State *L);
+static int SetSplitScreenPlayerSkin(lua_State *L);
+static int SetSplitScreenPlayerAutoTransmission(lua_State *L);
+
+// FUNCTION: FLATOUT 0x0043d770
+// name: inferred - creates the script tables GameFlow, Save, EventType and SubEventType
+void Game::RegisterScript()
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	SetFunction(L, LUA_GLOBALSINDEX, "GetPaletteColor", GetPaletteColor);
+	SetFunction(L, LUA_GLOBALSINDEX, "GetPartUpgradeString", GetPartUpgradeString);
+	SetString(L, LUA_GLOBALSINDEX, "CompileDate", g_compileDate);
+
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushstring(L, "GameFlow");
+	lua_pushvalue(L, table);
+	lua_settable(L, LUA_GLOBALSINDEX);
+	SetFunction(L, table, "SetCarController", SetCarController);
+	SetFunction(L, table, "SetGameMode", SetGameMode);
+	SetFunction(L, table, "GetGameMode", GetGameMode);
+	SetFunction(L, table, "GetEventType", GetEventType);
+	SetFunction(L, table, "SetEventType", SetEventType);
+	SetFunction(L, table, "SetSubEventType", SetSubEventType);
+	SetFunction(L, table, "GetSubEventType", GetSubEventType);
+	SetFunction(L, table, "IsCareerMode", IsCareerMode);
+	SetFunction(L, table, "SetCareerMode", SetCareerMode);
+	SetFunction(L, table, "IsArenaMode", IsArenaMode);
+	SetFunction(L, table, "SetArenaMode", SetArenaMode);
+	SetFunction(L, table, "SetAutoTransmission", SetAutoTransmission);
+	SetFunction(L, table, "GetAutoTransmission", GetAutoTransmission);
+	SetFunction(L, table, "SetSplitScreenPlayerCar", SetSplitScreenPlayerCar);
+	SetFunction(L, table, "SetSplitScreenPlayerController", SetSplitScreenPlayerController);
+	SetFunction(L, table, "SetSplitScreenPlayerSkin", SetSplitScreenPlayerSkin);
+	SetFunction(L, table, "SetSplitScreenPlayerAutoTransmission", SetSplitScreenPlayerAutoTransmission);
+	SetFunction(L, table, "QuitGame", QuitGame);
+	SetFunction(L, table, "GetPlayerName", GetPlayerName);
+	SetFunction(L, table, "SetPlayerName", SetPlayerName);
+	SetFunction(L, table, "SetStuntModePlayerNameToKeyboard", SetStuntModePlayerNameToKeyboard);
+	SetFunction(L, table, "SetStuntModePlayerNameFromKeyboard", SetStuntModePlayerNameFromKeyboard);
+	SetFunction(L, table, "LocalPlayerIsAI", LocalPlayerIsAI);
+	SetFunction(L, table, "SetLocalPlayerIsAI", SetLocalPlayerIsAI);
+	SetFunction(L, table, "RaceLevel", RaceLevel);
+	SetFunction(L, table, "GetPhrase", GetPhrase);
+	SetFunction(L, table, "LevelCompleted", LevelCompleted);
+	SetFunction(L, table, "LevelUnlocked", LevelUnlocked);
+	SetFunction(L, table, "LevelName", LevelName);
+	SetFunction(L, table, "LevelSelected", LevelSelected);
+	SetFunction(L, table, "GetLevelHighscore", GetLevelHighscore);
+	SetFunction(L, table, "GetPlayerLevelHighscore", GetPlayerLevelHighscore);
+	SetFunction(L, table, "SetPlayerClass", SetPlayerClass);
+	SetFunction(L, table, "GetPlayerCar", GetPlayerCar);
+	SetFunction(L, table, "SetPlayerCar", SetPlayerCar);
+	SetFunction(L, table, "GetPlayerCarSkin", GetPlayerCarSkin);
+	SetFunction(L, table, "SetPlayerCarSkin", SetPlayerCarSkin);
+	SetFunction(L, table, "GetNumCars", GetNumCars);
+	SetFunction(L, table, "GetDateTime", GetDateTime);
+	SetFunction(L, table, "DateTimeToString", DateTimeToString);
+	SetFunction(L, table, "TimeToString", TimeToString);
+	SetFunction(L, table, "SetNumSplitScreenPlayers", SetNumSplitScreenPlayers);
+	SetFunction(L, table, "GetNumSplitScreenPlayers", GetNumSplitScreenPlayers);
+	SetFunction(L, table, "GetCurrentLevel", GetCurrentLevel);
+	SetFunction(L, table, "SetCurrentLevel", SetCurrentLevel);
+	SetFunction(L, table, "ScriptsLoaded", ScriptsLoaded);
+	SetFunction(L, LUA_GLOBALSINDEX, "GetPhrase", GetPhrase);
+
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "Save");
+	lua_pushvalue(L, table);
+	lua_settable(L, LUA_GLOBALSINDEX);
+	SetFunction(L, table, "GetSaveFlowResult", GetSaveFlowResult);
+	SetFunction(L, table, "GetSaveFlowState", GetSaveFlowState);
+	SetFunction(L, table, "GetSaveFlowDeviceStatus", GetSaveFlowDeviceStatus);
+	SetFunction(L, table, "UpdateSaveFlow", UpdateSaveFlow);
+	SetFunction(L, table, "UpdateSaveGameInfo", UpdateSaveGameInfo);
+	SetFunction(L, table, "LoadPlayerProfile", LoadPlayerProfile);
+	SetFunction(L, table, "SavePlayerProfile", SavePlayerProfile);
+	SetFunction(L, table, "LoadOptions", LoadOptions);
+	SetFunction(L, table, "SaveOptions", SaveOptions);
+	SetFunction(L, table, "GetSaveGameInfoValid", GetSaveGameInfoValid);
+	SetFunction(L, table, "CheckSaveDevice", CheckSaveDevice);
+	SetFunction(L, table, "CheckDeviceState", CheckDeviceState);
+	SetFunction(L, table, "RefreshSaves", RefreshSaves);
+	SetFunction(L, table, "GetLastError", GetLastError);
+	SetFunction(L, table, "GetNumExistingSaves", GetNumExistingSaves);
+	SetFunction(L, table, "FormatMemoryCard", FormatMemoryCard);
+	SetFunction(L, table, "DeleteSave", DeleteSave);
+	SetFunction(L, table, "LoadPlayerData", LoadPlayerData);
+	SetFunction(L, table, "SavePlayerData", SavePlayerData);
+	SetFunction(L, table, "LoadSystemData", LoadSystemData);
+	SetFunction(L, table, "SaveSystemData", SaveSystemData);
+	SetFunction(L, table, "GetNumSlots", GetNumSlots);
+	SetFunction(L, table, "GetNumUsableSlots", GetNumUsableSlots);
+	SetFunction(L, table, "GetNumFreeSlots", GetNumFreeSlots);
+	SetFunction(L, table, "GetSaveGameInfo", GetSaveGameInfo);
+	SetFunction(L, table, "GetSaveDeviceInfo", GetSaveDeviceInfo);
+	SetFunction(L, table, "GetLastSaveSlotUsed", GetLastSaveSlotUsed);
+	SetFunction(L, table, "GetSaveStatus", GetSaveStatus);
+	SetFunction(L, table, "ResetSaveState", ResetSaveState);
+	SetFunction(L, table, "LaunchDashboard", LaunchDashboard);
+	SetNumber(L, table, "SAVEFLOW_NONE", SAVEFLOW_NONE);
+	SetNumber(L, table, "SAVEFLOW_GETSAVEINFO", SAVEFLOW_GETSAVEINFO);
+	SetNumber(L, table, "SAVEFLOW_LOADPLAYERPROFILE", SAVEFLOW_LOADPLAYERPROFILE);
+	SetNumber(L, table, "SAVEFLOW_SAVEPLAYERPROFILE", SAVEFLOW_SAVEPLAYERPROFILE);
+	SetNumber(L, table, "SAVEFLOW_OK", SAVEFLOW_OK);
+	SetNumber(L, table, "SAVEFLOW_ERROR", SAVEFLOW_ERROR);
+	SetNumber(L, table, "SAVEFLOW_USER_BACK", SAVEFLOW_USER_BACK);
+	SetNumber(L, table, "SAVEFLOW_DEVICESTATUS_OK", SAVEFLOW_DEVICESTATUS_OK);
+	SetNumber(L, table, "SAVEFLOW_DEVICESTATUS_UNFORMATTED", SAVEFLOW_DEVICESTATUS_UNFORMATTED);
+	SetNumber(L, table, "SAVEFLOW_DEVICESTATUS_NOTAVAILABLE", SAVEFLOW_DEVICESTATUS_NOTAVAILABLE);
+	SetNumber(L, table, "SAVEFLOW_DEVICESTATUS_NOTENOUGHSPACE", SAVEFLOW_DEVICESTATUS_NOTENOUGHSPACE);
+	SetNumber(L, table, "SAVEFLOW_DEVICESTATUS_CHANGED", SAVEFLOW_DEVICESTATUS_CHANGED);
+	SetNumber(L, table, "SAVE_ERROR_NONE", SAVE_ERROR_NONE);
+	SetNumber(L, table, "SAVE_ERROR_SAVE_NOT_FOUND", SAVE_ERROR_SAVE_NOT_FOUND);
+	SetNumber(L, table, "SAVE_ERROR_NOT_ENOUGH_SPACE", SAVE_ERROR_NOT_ENOUGH_SPACE);
+	SetNumber(L, table, "SAVE_ERROR_TOO_MANY_SAVES", SAVE_ERROR_TOO_MANY_SAVES);
+	SetNumber(L, table, "SAVE_ERROR_DEVICE_UNPLUGGED", SAVE_ERROR_DEVICE_UNPLUGGED);
+	SetNumber(L, table, "SAVE_DEVICE_OK", SAVE_DEVICE_OK);
+	SetNumber(L, table, "SAVE_DEVICE_CHANGED", SAVE_DEVICE_CHANGED);
+	SetNumber(L, table, "SAVE_DEVICE_NOT_ENOUGH_SPACE", SAVE_DEVICE_NOT_ENOUGH_SPACE);
+	SetNumber(L, table, "SAVE_DEVICE_NOT_AVAILABLE", SAVE_DEVICE_NOT_AVAILABLE);
+	SetNumber(L, table, "SAVE_DEVICE_UNFORMATTED", SAVE_DEVICE_UNFORMATTED);
+	SetNumber(L, table, "SAVESTATE_NONE", SAVESTATE_NONE);
+	SetNumber(L, table, "SAVESTATE_LOADPLAYER", SAVESTATE_LOADPLAYER);
+	SetNumber(L, table, "SAVESTATE_SAVEPLAYER", SAVESTATE_SAVEPLAYER);
+	SetNumber(L, table, "SAVESTATE_LOADERROR", SAVESTATE_LOADERROR);
+	SetNumber(L, table, "SAVESTATE_LOADPLAYERERROR", SAVESTATE_LOADPLAYERERROR);
+	SetNumber(L, table, "SAVESTATE_SAVESYSTEMERROR", SAVESTATE_SAVESYSTEMERROR);
+	SetNumber(L, table, "SAVESTATE_SAVEERROR", SAVESTATE_SAVEERROR);
+	SetNumber(L, table, "SAVESTATE_SAVEPLAYERERROR", SAVESTATE_SAVEPLAYERERROR);
+	SetNumber(L, table, "SAVESTATE_SAVESYSTEMERROR", SAVESTATE_SAVESYSTEMERROR);
+	SetNumber(L, table, "SAVESTATE_SAVEFINISHED", SAVESTATE_SAVEFINISHED);
+	SetNumber(L, table, "SAVESTATE_LOADFINISHED", SAVESTATE_LOADFINISHED);
+	SetNumber(L, table, "SAVESTATE_FORMAT", SAVESTATE_FORMAT);
+	SetNumber(L, table, "SAVESTATE_FORMATERROR", SAVESTATE_FORMATERROR);
+	SetNumber(L, table, "SAVESTATE_FORMATFINISHED", SAVESTATE_FORMATFINISHED);
+
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "EventType");
+	lua_pushvalue(L, table);
+	lua_settable(L, LUA_GLOBALSINDEX);
+	SetNumber(L, table, "RACE", EVENTTYPE_RACE);
+	SetNumber(L, table, "DERBY", EVENTTYPE_DERBY);
+	SetNumber(L, table, "STUNT", EVENTTYPE_STUNT);
+
+	lua_newtable(L);
+	table = lua_gettop(L);
+	lua_pushstring(L, "SubEventType");
+	lua_pushvalue(L, table);
+	lua_settable(L, LUA_GLOBALSINDEX);
+	SetNumber(L, table, "NONE", SUBEVENTTYPE_NONE);
+	SetNumber(L, table, "RACE_NORMAL", SUBEVENTTYPE_RACE_NORMAL);
+	SetNumber(L, table, "RACE_CAREER", SUBEVENTTYPE_RACE_CAREER);
+	SetNumber(L, table, "RACE_TIMETRIAL", SUBEVENTTYPE_RACE_TIMETRIAL);
+	SetNumber(L, table, "RACE_SMASHYSMASH", SUBEVENTTYPE_RACE_SMASHYSMASH);
+	SetNumber(L, table, "RACE_DOUBLESMASH", SUBEVENTTYPE_RACE_DOUBLESMASH);
+	SetNumber(L, table, "RACE_TAG", SUBEVENTTYPE_RACE_TAG);
+	SetNumber(L, table, "DERBY_LASTMANSTANDING", SUBEVENTTYPE_DERBY_LASTMANSTANDING);
+	SetNumber(L, table, "STUNT_LONGJUMP", SUBEVENTTYPE_STUNT_LONGJUMP);
+	SetNumber(L, table, "STUNT_HIGHJUMP", SUBEVENTTYPE_STUNT_HIGHJUMP);
+	SetNumber(L, table, "STUNT_DARTS", SUBEVENTTYPE_STUNT_DARTS);
+	SetNumber(L, table, "STUNT_CLOWN", SUBEVENTTYPE_STUNT_CLOWN);
+	SetNumber(L, table, "STUNT_CURLING", SUBEVENTTYPE_STUNT_CURLING);
+	SetNumber(L, table, "STUNT_BOWLING", SUBEVENTTYPE_STUNT_BOWLING);
+	lua_pushstring(L, "PLAYERID");
+	lua_pushnumber(L, 1);
+	lua_settable(L, LUA_GLOBALSINDEX);
+	m_saveState = 0;
+	lua_settop(L, top);
+}
+
+// FUNCTION: FLATOUT 0x00440960
+// name: inferred - called by the script function LevelUnlocked; reads "Locked" of the level
+int Game::IsLevelUnlocked(int level) const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	int unlocked = g_scriptHost->m_lua->GetGlobal("Levels")[level].GetInt("Locked") == 0;
+	lua_settop(L, top);
+	return unlocked;
+}
+
+// FUNCTION: FLATOUT 0x004409f0
+// name: inferred - called by the script function LevelName; reads "Name" of the level
+const char *Game::GetLevelName(int level) const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	const char *name = (*g_scriptHost->m_lua)["Levels"][level].GetString("Name");
+	lua_settop(L, top);
+	return name;
+}
+
+// FUNCTION: FLATOUT 0x004412b0
+// name: script - registered in 0x43d770
+static int SetGameMode(lua_State *L)
+{
+	String name(lua_tostring(L, 1));
+	if (name == "SINGLEPLAYER")
+		g_game->m_gameMode = GAMEMODE_SINGLEPLAYER;
+	else if (name == "JOIN")
+		g_game->m_gameMode = GAMEMODE_JOIN;
+	else if (name == "HOST")
+		g_game->m_gameMode = GAMEMODE_HOST;
+	else if (name == "SPLITSCREEN")
+		g_game->m_gameMode = GAMEMODE_SPLITSCREEN;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004413d0
+// name: script - registered in 0x43d770
+static int GetGameMode(lua_State *L)
+{
+	switch (g_game->m_gameMode)
+	{
+	case GAMEMODE_SINGLEPLAYER:
+		lua_pushstring(L, "SINGLEPLAYER");
+		break;
+	case GAMEMODE_HOST:
+		lua_pushstring(L, "HOST");
+		break;
+	case GAMEMODE_JOIN:
+		lua_pushstring(L, "JOIN");
+		break;
+	case GAMEMODE_SPLITSCREEN:
+		lua_pushstring(L, "SPLITSCREEN");
+		break;
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441460
+// name: script - registered in 0x43d770
+static int SetEventType(lua_State *L)
+{
+	String name(lua_tostring(L, 1));
+	if (name == "RACE")
+		g_game->m_eventType = EVENTTYPE_RACE;
+	else if (name == "DERBY")
+		g_game->m_eventType = EVENTTYPE_DERBY;
+	else if (name == "STUNT")
+		g_game->m_eventType = EVENTTYPE_STUNT;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441540
+// name: script - registered in 0x43d770
+static int GetEventType(lua_State *L)
+{
+	switch (g_game->m_eventType)
+	{
+	case EVENTTYPE_RACE:
+		lua_pushliteral(L, "RACE");
+		break;
+	case EVENTTYPE_DERBY:
+		lua_pushliteral(L, "DERBY");
+		break;
+	case EVENTTYPE_STUNT:
+		lua_pushliteral(L, "STUNT");
+		break;
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004415b0
+// name: script - registered in 0x43d770
+static int GetSubEventType(lua_State *L)
+{
+	switch (g_game->m_subEventType)
+	{
+	case SUBEVENTTYPE_NONE:
+		lua_pushliteral(L, "NONE");
+		break;
+	case SUBEVENTTYPE_RACE_NORMAL:
+		lua_pushliteral(L, "RACE_NORMAL");
+		break;
+	case SUBEVENTTYPE_RACE_CAREER:
+		lua_pushliteral(L, "RACE_CAREER");
+		break;
+	case SUBEVENTTYPE_RACE_TIMETRIAL:
+		lua_pushliteral(L, "RACE_TIMETRIAL");
+		break;
+	case SUBEVENTTYPE_RACE_SMASHYSMASH:
+		lua_pushliteral(L, "RACE_SMASHYSMASH");
+		break;
+	case SUBEVENTTYPE_RACE_DOUBLESMASH:
+		lua_pushliteral(L, "RACE_DOUBLESMASH");
+		break;
+	case SUBEVENTTYPE_RACE_TAG:
+		lua_pushliteral(L, "RACE_TAG");
+		break;
+	case SUBEVENTTYPE_DERBY_LASTMANSTANDING:
+		lua_pushliteral(L, "DERBY_LASTMANSTANDING");
+		break;
+	case SUBEVENTTYPE_STUNT_LONGJUMP:
+		lua_pushliteral(L, "STUNT_LONGJUMP");
+		break;
+	case SUBEVENTTYPE_STUNT_DARTS:
+		lua_pushliteral(L, "STUNT_DARTS");
+		break;
+	case SUBEVENTTYPE_STUNT_CURLING:
+		lua_pushliteral(L, "STUNT_CURLING");
+		break;
+	case SUBEVENTTYPE_STUNT_CLOWN:
+		lua_pushliteral(L, "STUNT_CLOWN");
+		break;
+	case SUBEVENTTYPE_STUNT_HIGHJUMP:
+		lua_pushliteral(L, "STUNT_HIGHJUMP");
+		break;
+	case SUBEVENTTYPE_STUNT_BOWLING:
+		lua_pushliteral(L, "STUNT_BOWLING");
+		break;
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441770
+// name: string - registered in 0x43d770
+static int SetSubEventType(lua_State *L)
+{
+	String name(lua_tostring(L, 1));
+	if (name == "NONE")
+		g_game->m_subEventType = SUBEVENTTYPE_NONE;
+	else if (name == "RACE_NORMAL")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_NORMAL;
+	else if (name == "RACE_CAREER")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_CAREER;
+	else if (name == "RACE_TIMETRIAL")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_TIMETRIAL;
+	else if (name == "RACE_SMASHYSMASH")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_SMASHYSMASH;
+	else if (name == "RACE_DOUBLESMASH")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_DOUBLESMASH;
+	else if (name == "RACE_TAG")
+		g_game->m_subEventType = SUBEVENTTYPE_RACE_TAG;
+	else if (name == "DERBY_LASTMANSTANDING")
+		g_game->m_subEventType = SUBEVENTTYPE_DERBY_LASTMANSTANDING;
+	else if (name == "STUNT_LONGJUMP")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_LONGJUMP;
+	else if (name == "STUNT_DARTS")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_DARTS;
+	else if (name == "STUNT_CURLING")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_CURLING;
+	else if (name == "STUNT_CLOWN")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_CLOWN;
+	else if (name == "STUNT_HIGHJUMP")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_HIGHJUMP;
+	else if (name == "STUNT_BOWLING")
+		g_game->m_subEventType = SUBEVENTTYPE_STUNT_BOWLING;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441a00
+// name: script - registered in 0x43d770
+static int IsCareerMode(lua_State *L)
+{
+	lua_pushboolean(L, g_game->m_careerMode != 0);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441a30
+// name: script - registered in 0x43d770
+static int SetCareerMode(lua_State *L)
+{
+	g_game->m_careerMode = lua_type(L, 1) != LUA_TNIL;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441a60
+// name: script - registered in 0x43d770
+static int IsArenaMode(lua_State *L)
+{
+	lua_pushboolean(L, g_game->m_arenaMode != 0);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441a90
+// name: script - registered in 0x43d770
+static int SetArenaMode(lua_State *L)
+{
+	g_game->m_arenaMode = lua_type(L, 1) != LUA_TNIL;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441ac0
+// name: script - registered in 0x43d770
+static int GetCurrentLevel(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_game->m_currentLevel);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441ae0
+// name: script - registered in 0x43d770
+static int SetCurrentLevel(lua_State *L)
+{
+	g_game->SelectLevel(LuaValue(L, 1).ToInt());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441b10
+// name: script - registered in 0x43d770
+static int GetPlayerName(lua_State *L)
+{
+	const wchar_t *name = g_game->m_localPlayer->m_name.c_str();
+	lua_pushlstring(L, (const char *)name, (wcslen(name) + 1) * sizeof(wchar_t));
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441b60
+// name: string - registered in 0x43d770
+static int SetPlayerName(lua_State *L)
+{
+	int top = lua_gettop(L);
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441c30
+// name: script - registered in 0x43d770
+static int LocalPlayerIsAI(lua_State *L)
+{
+	lua_pushboolean(L, g_game->m_localPlayerIsAI);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441c50
+// name: script - registered in 0x43d770
+static int SetLocalPlayerIsAI(lua_State *L)
+{
+	int top = lua_gettop(L);
+	g_game->m_localPlayerIsAI = LuaValue(L, 2).ToBool() != 0;
+	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441ca0
+// name: script - registered in 0x43d770
+static int RaceLevel(lua_State *L)
+{
+	int top = lua_gettop(L);
+	int level = LuaValue(L, 2).ToInt();
+	Game *game = g_game;
+	game->SelectLevel(level);
+	lua_pushnumber(L, (lua_Number)game->StartLevel(level));
+	lua_settop(L, top);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441d10
+// name: string - registered in 0x43d770
+static int LevelCompleted(lua_State *L)
+{
+	LuaValue(L, 1).ToInt();
+	lua_pushnumber(L, 1);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441d50
+// name: script - registered in 0x43d770
+static int LevelUnlocked(lua_State *L)
+{
+	bool unlocked = GetGame()->IsLevelUnlocked(LuaValue(L, 1).ToInt()) != 0;
+	lua_pushboolean(L, unlocked);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441da0
+// name: script - registered in 0x43d770
+static int LevelName(lua_State *L)
+{
+	lua_pushstring(L, GetGame()->GetLevelName(LuaValue(L, 1).ToInt()));
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441de0
+// name: script - registered in 0x43d770
+static int LevelSelected(lua_State *L)
+{
+	lua_pushboolean(L, g_game->IsLevelSelected());
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441e10
+// name: script - registered in 0x43d770
+static int SetPlayerClass(lua_State *L)
+{
+	Game *game = g_game;
+	game->m_playerClass = LuaValue(L, 1).ToInt();
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441e40
+// name: string - registered in 0x43d770
+static int GetPlayerCar(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_game->m_playerCar);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441e70
+// name: script - registered in 0x43d770
+static int SetAutoTransmission(lua_State *L)
+{
+	int on = (int)luaL_checknumber(L, 1);
+	g_game->m_autoTransmission = on ? 1 : 0;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441ea0
+// name: string - registered in 0x43d770
+static int GetAutoTransmission(lua_State *L)
+{
+	lua_pushboolean(L, g_game->m_autoTransmission);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441ec0
+// name: script - registered in 0x43d770
+static int SetPlayerCar(lua_State *L)
+{
+	int car = LuaValue(L, 1).ToInt();
+	g_game->m_playerCar = car;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441ef0
+// name: script - registered in 0x43d770
+static int GetPlayerCarSkin(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_game->m_playerCarSkin);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441f20
+// name: script - registered in 0x43d770
+static int SetPlayerCarSkin(lua_State *L)
+{
+	int skin = (int)luaL_checknumber(L, 1);
+	g_game->m_playerCarSkin = skin;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441f50
+// name: script - registered in 0x43d770
+static int GetNumCars(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_numCars);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00441f70
+// name: string - registered in 0x43d770
+static int TimeToString(lua_State *L)
+{
+	char text[128];
+	unsigned int time = LuaValue(L, 1).ToInt() / 10;
+	sprintf(text, "%02d:%02d.%02d", time / 6000, time / 100 % 60, time % 100);
+	lua_pushstring(L, text);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442000
+// name: script - registered in 0x43d770
+static int GetDateTime(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)time(NULL));
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442030
+// name: script - registered in 0x43d770
+static int DateTimeToString(lua_State *L)
+{
+	char text[256];
+	time_t date = LuaValue(L, 1).ToInt();
+	strftime(text, sizeof(text), "%x %X", localtime(&date));
+	lua_pushstring(L, text);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004420a0
+// name: script - registered in 0x43d770
+static int GetPhrase(lua_State *L)
+{
+	lua_pushstring(L, (const char *)GetPhrase(LuaValue(L, 1).ToInt()));
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442100
+// name: script - registered in 0x43d770
+static int QuitGame(lua_State *L)
+{
+	g_game->m_quit = 1;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442110
+// name: script - registered in 0x43d770
+static int ScriptsLoaded(lua_State *L)
+{
+	if (lua_gettop(L) == 0)
+	{
+		lua_pushboolean(L, g_game->m_scriptsLoaded);
+		return 1;
+	}
+	else
+	{
+		Game *game = g_game;
+		game->m_scriptsLoaded = lua_toboolean(L, 1);
+		return 0;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00442160
+// name: script - registered in 0x43d770
+static int SetNumSplitScreenPlayers(lua_State *L)
+{
+	int count = (int)lua_tonumber(L, 1);
+	g_game->m_numSplitScreenPlayers = count;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442190
+// name: script - registered in 0x43d770
+static int GetNumSplitScreenPlayers(lua_State *L)
+{
+	lua_pushnumber(L, (lua_Number)g_game->m_numSplitScreenPlayers);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004421c0
+// name: script - registered in 0x43d770
+static int SetSplitScreenPlayerCar(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	int car = (int)luaL_checknumber(L, 2);
+	g_game->m_splitScreenPlayers[player].m_car = car;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442210
+// name: script - registered in 0x43d770
+static int SetSplitScreenPlayerController(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	int controller = (int)luaL_checknumber(L, 2);
+	g_game->m_splitScreenPlayers[player].m_controller = controller;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442260
+// name: script - registered in 0x43d770
+static int SetSplitScreenPlayerSkin(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	int skin = (int)luaL_checknumber(L, 2);
+	g_game->m_splitScreenPlayers[player].m_skin = skin;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004422b0
+// name: script - registered in 0x43d770
+static int SetSplitScreenPlayerAutoTransmission(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	int on = lua_toboolean(L, 2);
+	g_game->m_splitScreenPlayers[player].m_autoTransmission = on ? 1 : 0;
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442b30
+// name: string - RegisterScript 0x43d770 stores it under this name
+int GetPaletteColor(lua_State *L)
+{
+	int index = (int)luaL_checknumber(L, 1);
+	unsigned int color = g_palette[index];
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushnumber(L, (lua_Number)((color >> 16) & 0xFF));
+	lua_rawseti(L, table, 1);
+	lua_pushnumber(L, (lua_Number)((color >> 8) & 0xFF));
+	lua_rawseti(L, table, 2);
+	lua_pushnumber(L, (lua_Number)(color & 0xFF));
+	lua_rawseti(L, table, 3);
+	lua_pushnumber(L, (lua_Number)(color >> 24));
+	lua_rawseti(L, table, 4);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442c30
+// name: script
+int GetPartUpgradeString(lua_State *L)
+{
+	wchar_t text[1024];
+	luaL_checknumber(L, 2);
+	lua_rawgeti(L, 1, 1);
+	int index = lua_gettop(L);
+	size_t length = 0;
+	const char *part = luaL_checklstring(L, index, &length);
+	swprintf(text, L"YOU ARE ABOUT TO UPGRADE YOUR CAR WITH\n%s.\nARE YOU SURE?", part);
+	PushWideString(L, text);
+	return 1;
+}

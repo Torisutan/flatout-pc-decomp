@@ -2,25 +2,6 @@
 #include "ForceFeedback.h"
 #include <string.h>
 
-char *g_unk6943EC;
-
-// FUNCTION: FLATOUT 0x004fb5d0
-// name: inferred - base constructor, stores the vtable 0x667390, called by both derived constructors
-Controller::Controller()
-{
-	m_unk11C = 0;
-	m_unk120 = 0;
-	m_unk12C = 0;
-	m_unk130 = false;
-	m_hasForces = 0;
-	m_type = 0;
-	m_unk128 = 0;
-	m_unk798 = 0;
-	m_unk784 = -1;
-	m_unk788 = 0;
-	memcpy(m_unk78C, g_unk6943EC, sizeof(m_unk78C));
-}
-
 // FUNCTION: FLATOUT 0x004fd480
 // name: inferred - constructor, stores the vtable 0x667578, called twice in 0x4f1360
 JoystickController::JoystickController(ForceFeedback *forceFeedback, int joystick)
@@ -47,11 +28,11 @@ JoystickController::JoystickController(ForceFeedback *forceFeedback, int joystic
 // name: inferred - vtable slot 0xD4, lets go of the shared ForceFeedback object, also expanded in the destructor 0x4fd550
 void JoystickController::Release()
 {
-	if (m_unk12C)
+	if (m_initialized)
 	{
 		m_forceFeedback = NULL;
-		m_unk12C = 0;
-		m_unk130 = false;
+		m_initialized = 0;
+		m_active = false;
 	}
 }
 
