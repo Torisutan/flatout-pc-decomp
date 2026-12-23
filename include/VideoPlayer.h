@@ -44,6 +44,7 @@ struct RiffChunk
 class RiffFile
 {
 public:
+	~RiffFile();	// 0x0047a440
 	RiffHeader *ReadHeader(int position);
 	bool FindChunk(RiffChunk *parent, unsigned int id, bool list, RiffChunk *chunk);
 	bool GetChunk(RiffChunk *parent, RiffChunk *chunk);
@@ -136,5 +137,8 @@ public:
 	bool m_playing;				// +0x230
 	bool m_hasData;				// +0x231
 };
+
+int OpenVideo(VideoPlayer **player, const char *fileName, int unk);	// 0x0047bc00
+int PlayVideo(VideoPlayer *player);										// 0x0047b350
 
 #endif

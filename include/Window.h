@@ -866,6 +866,7 @@ public:
 	void RemoveEvents(Window *window);			// 0x004de2e0
 	void RepostEvent();							// 0x004de570
 	void PostKeyEvent(int character, int key, int flags);	// 0x004ddd60
+	void DispatchEvents();									// 0x004de0d0
 	void RegisterClasses();						// 0x004dd820
 
 	void AddResource(Resource *resource)

@@ -1,5 +1,6 @@
 // File name: inferred (functions 0x5010d0..0x5028e8).
-// Not written: 0x501cd0, 0x502320, 0x5023e0, 0x502470, 0x502510, 0x502580, 0x502600, 0x502680 (matrix products).
+// Not written: 0x501cd0. The matrix products 0x502320, 0x5023e0, 0x502470, 0x502510, 0x502580, 0x502600 and 0x502680 are inline assembly in the
+// original (each stores this to its frame and reads it back, the FPU code is ordered by hand), so they stay open.
 #include <math.h>
 #include "VectorMath.h"
 

@@ -88,6 +88,73 @@ void CloseArchives()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004eef60
+// name: inferred - constructor that opens the file
+File::File(const char *name, int flags, int unused1, int unused2)
+{
+	m_name.clear();
+	m_flags = 0;
+	m_stream = NULL;
+	m_inArchive = false;
+	Open(name, flags);
+}
+
+// FUNCTION: FLATOUT 0x004eeff0
+// name: inferred - a file to read comes from the archives or else from the disk, a file to write from the disk
+bool File::Open(const char *name, int flags)
+{
+	char path[MAX_PATH];
+	int mode = flags & (STREAM_READ | FILE_NOT_IN_ARCHIVE);
+	if (mode == STREAM_READ && g_bfsManager)
+	{
+		m_stream = g_bfsManager->Open(name, flags);
+		if (!m_stream)
+		{
+			FatalError("File '%s' not found from the file system!", name);
+			return false;
+		}
+		m_inArchive = true;
+		m_name = name;
+	}
+	else
+	{
+		m_stream = NULL;
+		NormalizePath(path, name, 0);
+		if (mode == STREAM_READ)
+			m_stream = OpenBzfStream(path, flags);
+		if (!m_stream)
+		{
+			NormalizePath(path, name, 1);
+			if (flags & (STREAM_ENCRYPTED | STREAM_CRC))
+				flags &= ~STREAM_NO_SEEK_READ;
+			else
+				flags |= STREAM_NO_SEEK_READ;
+			m_stream = OpenStream(path, flags);
+			if (!m_stream)
+				FatalError("Cannot open file: %s", path);
+		}
+		m_name = path;
+	}
+	m_flags = flags;
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x004ef110
+// name: inferred - a stream of an archive belongs to the archive manager
+void File::Close()
+{
+	Stream *stream = m_stream;
+	if (stream)
+	{
+		stream->Close();
+		if (!m_inArchive)
+			delete stream;
+	}
+	m_stream = NULL;
+	m_flags = 0;
+	m_name.clear();
+}
+
 // FUNCTION: FLATOUT 0x004ef1a0
 // name: inferred - looks in the archives, then on the disk and in the search paths, and keeps the path it found
 bool FileExists(const char *name, int flags)

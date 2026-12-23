@@ -1,0 +1,32 @@
+// The same model with less detail for greater distances.
+// File name: inferred (0x4f03a0 adds a model, 0x4f03c0 selects one).
+#ifndef LODSET_H
+#define LODSET_H
+
+class Model;
+
+enum
+{
+	MAX_LODS = 3
+};
+
+// name: inferred - a model and the distance from which it is used
+struct Lod
+{
+	Model *m_model;		// +0x00
+	float m_distance;	// +0x04
+};
+
+// name: inferred - up to three models, sorted by distance
+class LodSet
+{
+public:
+	void Add(Model *model, float distance);
+	Model *Select(float distanceSquared) const;
+
+	Lod m_lods[MAX_LODS];	// +0x00
+	int m_numLods;			// +0x18
+	int m_fixedLod;			// +0x1C, -1 to select by distance
+};
+
+#endif

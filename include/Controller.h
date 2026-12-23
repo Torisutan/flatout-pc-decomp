@@ -9,8 +9,20 @@
 
 class ForceFeedback;
 
+// functions of the runtime library's exception that the exe keeps as separate copies, thrown in 0x4fae10
+// INSTANCE: FLATOUT 0x00420b90 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z
+// INSTANCE: FLATOUT 0x00420f00 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z
+// INSTANCE: FLATOUT 0x00420c80 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z
+// INSTANCE: FLATOUT 0x00420d00 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEXII@Z
+// INSTANCE: FLATOUT 0x004faf30 ??0runtime_error@std@@QAE@ABV01@@Z
+// INSTANCE: FLATOUT 0x004fb4b0 ??_Gruntime_error@std@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004fb500 ?what@runtime_error@std@@UBEPBDXZ
+// INSTANCE: FLATOUT 0x004fb510 ??1runtime_error@std@@UAE@XZ
+// INSTANCE: FLATOUT 0x004fb550 ??0runtime_error@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@@Z
+
 enum
 {
+	ACTION_MAP_FILE_SIZE = 0x150,	// name: inferred - version, three settings and the bindings, 0x4f2bf0
 	MAX_ACTIONS = 20,			// name: inferred - entries of the action map cleared in 0x4f2e20
 	MAX_MENU_BUTTONS = 12,		// name: inferred - bytes copied in 0x4f2eb0
 	NUM_KEYS = 256,				// name: inferred - size of the key arrays cleared in 0x4fae10
@@ -89,6 +101,7 @@ extern KeyName g_keyNames[31];							// 0x00694548
 extern const char *g_axisNames[8];						// 0x00694640
 extern int g_bindableKeys[28];							// 0x00694690
 
+// INSTANCE: FLATOUT 0x004fb590 ??_GController@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00667390
 // name: community - nya-common-fo1 "Controller"; the exe has the name of the derived KeyboardController
 // Names of virtual functions come from the script functions that call them, or from what the derived classes do.
@@ -153,6 +166,8 @@ public:
 	virtual ActionBinding *GetActionMap();
 
 	bool HasForces() const { return m_hasForces != 0; }
+	int LoadActionMap();	// 0x004f2bf0
+	int SaveActionMap();	// 0x004f2d20
 	void UpdateBindingName(int action);
 	void RemoveOtherBindings(int action);
 
@@ -178,6 +193,7 @@ public:
 };
 
 // VTABLE: FLATOUT 0x00667470
+// INSTANCE: FLATOUT 0x004fadb0 ??_GKeyboardController@@UAEPAXI@Z
 // name: string - "KeyboardController::Unable to hook keyboard" 0x66754c
 class KeyboardController : public Controller
 {
@@ -209,9 +225,21 @@ public:
 	static unsigned char s_keys[NUM_KEYS];		// 0x006bf050
 	static HHOOK s_hook;						// 0x006c00b0
 	static int s_unk6C00B4;						// 0x006c00b4
+	static HKL s_layout;						// 0x006bee34
+	static unsigned char s_unk6BEE38[NUM_KEYS];	// 0x006bee38
+	static int s_unk6BEF48;						// 0x006bef48
+	static int s_unk6C00AC;						// 0x006c00ac, repeated key messages count as presses when it is set
+	static int s_numKeysDown;					// 0x006c00b8
 };
 
+LRESULT CALLBACK KeyboardHook(int code, WPARAM key, LPARAM flags);	// 0x004fb170
+
 // VTABLE: FLATOUT 0x00667010
+// INSTANCE: FLATOUT 0x004f1330 ??_GControllerManager@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004f1780 ?push_back@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@QAEXABUKeyInput@@@Z
+// INSTANCE: FLATOUT 0x004f17f0 ?_Tidy@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@IAEXXZ
+// INSTANCE: FLATOUT 0x004f1860 ?_Growmap@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@IAEXI@Z
+// INSTANCE: FLATOUT 0x004f1990 ?_Xlen@?$deque@UKeyInput@@V?$allocator@UKeyInput@@@std@@@std@@IBEXXZ
 // name: inferred - owns the input devices, filled in 0x4f1360
 class ControllerManager
 {
@@ -238,6 +266,9 @@ public:
 	int m_collectKeys;							// +0x28, text input: keys go to the queue and actions are off
 	std::deque<KeyInput> m_keys;				// +0x2C
 };
+
+// name: inferred - "am" files that differ in it are not read, 0x4f2bf0
+extern int g_actionMapVersion;	// 0x006943f0
 
 extern ControllerManager *g_controllerManager;	// 0x006c5244
 

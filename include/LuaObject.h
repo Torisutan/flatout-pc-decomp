@@ -20,6 +20,7 @@ void UnregisterLuaClass(lua_State *L, const char *name);	// 0x0044f6b0
 
 // name: inferred - makes the metatable of a class and a global userdata with a pointer to its only object, there is one copy for every class
 // INSTANCE: FLATOUT 0x00464ea0 ??$RegisterObject@VGUI@@@@YAXPAUlua_State@@PBDPAVGUI@@@Z
+// INSTANCE: FLATOUT 0x004e1e90 ??$RegisterObject@VMenu@@@@YAXPAUlua_State@@PBDPAVMenu@@@Z
 // INSTANCE: FLATOUT 0x00467a00 ??$RegisterObject@VMenuScene@@@@YAXPAUlua_State@@PBDPAVMenuScene@@@Z
 template <class T> void RegisterObject(lua_State *L, const char *name, T *object)
 {

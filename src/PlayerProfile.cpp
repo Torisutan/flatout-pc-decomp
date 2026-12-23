@@ -11,7 +11,7 @@
 
 const char *PlayerProfile::s_className;
 
-void (*g_unk6C0064)(int);	// 0x006c0064, the constructor below sets it
+void (*g_unk6C0064)(int);
 
 // FUNCTION: FLATOUT 0x0044d760
 // name: inferred - sets one of the three members that StartCareer looks at
@@ -36,6 +36,22 @@ PlayerProfile::PlayerProfile()
 	Reset();
 	RegisterScript();
 	m_data.m_unkF8 = 0;
+}
+
+// FUNCTION: FLATOUT 0x0044d7f0
+// name: inferred - destructor, takes the class and the global object away from the scripts
+PlayerProfile::~PlayerProfile()
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	if (s_className)
+	{
+		UnregisterLuaClass(L, s_className);
+		lua_pushstring(L, s_className);
+		lua_pushnil(L);
+		lua_rawset(L, LUA_GLOBALSINDEX);
+		s_className = NULL;
+	}
+	g_unk6C0064 = NULL;
 }
 
 // FUNCTION: FLATOUT 0x0044d880

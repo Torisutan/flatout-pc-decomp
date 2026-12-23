@@ -7,7 +7,7 @@
 TrackSection *DriverList::FindSection(const Vector3 &point, TrackSection *start, float distance)
 {
 	if (!start)
-		start = &m_unk10;
+		start = &m_sections[0];
 	int place = start->Locate(point);
 	if (place == SECTION_INSIDE)
 		return start;
@@ -54,6 +54,40 @@ TrackSection *DriverList::FindSection(const Vector3 &point, TrackSection *start,
 			rest -= section->m_length;
 			section = section->m_next;
 		} while (rest > 0.0f);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00402ce0
+// name: inferred - looks at the sections around the start, at all of them when there is no start
+TrackSection *DriverList::FindSectionNear(const Vector3 &point, TrackSection *start)
+{
+	TrackSection *section = start;
+	if (!start)
+	{
+		for (int i = 0; i < m_numSections; i++)
+		{
+			section = GetSection(i);
+			if (section->Locate(point) == SECTION_INSIDE)
+				return section;
+		}
+	}
+	else
+	{
+		int i;
+		for (i = 0; i < 5; i++)
+		{
+			if (section->Locate(point) == SECTION_INSIDE)
+				return section;
+			section = section->m_next;
+		}
+		section = start->m_previous;
+		for (i = 0; i < 4; i++)
+		{
+			if (section->Locate(point) == SECTION_INSIDE)
+				return section;
+			section = section->m_previous;
+		}
 	}
 	return 0;
 }

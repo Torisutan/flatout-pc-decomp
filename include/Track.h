@@ -14,11 +14,36 @@ enum
 	SECTION_BEHIND = 3
 };
 
+// name: inferred - cubic curve through b (t = 0) and c (t = 1), expanded in 0x4042c0, 0x4047c0, 0x404c30 and 0x404f30
+template <class T> inline T Interpolate(const T &a, const T &b, const T &c, const T &d, float t, float t2, float t3)
+{
+	T before = -0.5f * a;
+	T after = 0.5f * d;
+	return (1.5f * b + before - 1.5f * c + after) * t3 + (a - 2.5f * b + 2.0f * c - after) * t2 + (0.5f * c + before) * t + b;
+}
+
 // name: inferred - piece of the track in a list that is linked both ways, 0x4092d0 looks ahead through the pointer at +0x00
 struct TrackSection
 {
 	int Locate(const Vector3 &point) const;			// 0x00409c20
 	Vector3 GetPoint(float t, float side) const;	// 0x00409e10
+
+	// name: inferred - the section that lies the distance ahead and how far into it, inlined in 0x404c30
+	const TrackSection *GetSectionAhead(float distance, float *width, float *t) const
+	{
+		const TrackSection *section = this;
+		float smallest = section->m_unk78;
+		while (distance > section->m_length)
+		{
+			distance -= section->m_length;
+			if (smallest > section->m_unk78)
+				smallest = section->m_unk78;
+			section = section->m_next;
+		}
+		*width = smallest;
+		*t = distance / section->m_length;
+		return section;
+	}
 
 	TrackSection *m_next;		// +0x00
 	TrackSection *m_previous;	// +0x04
@@ -28,15 +53,19 @@ struct TrackSection
 	Vector3 m_left;			// +0x2C
 	Vector3 m_right;		// +0x38
 	Vector3 m_unk44;		// +0x44
-	char m_pad50[0x24];		// +0x50
+	char m_pad50[0x18];		// +0x50
+	float m_unk68;			// +0x68, smallest side a driver should use
+	float m_unk6C;			// +0x6C, the best side
+	float m_unk70;			// +0x70, largest side a driver should use
 	float m_length;			// +0x74, 0x402bc0 subtracts it from the distance
-	int m_unk78;			// +0x78
+	float m_unk78;			// +0x78, width
 	float m_distance;		// +0x7C, from the start of the track
 	float m_unk80;			// +0x80, limit of the speed in km/h when it is above 1
 	float m_unk84;			// +0x84, radius of the curve, see 0x4092d0
 	int m_unk88;			// +0x88
 	int m_unk8C;			// +0x8C
 	float m_unk90;			// +0x90
+	char m_pad94[8];		// +0x94
 };
 
 #endif

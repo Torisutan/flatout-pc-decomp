@@ -1,6 +1,7 @@
 // Script functions of the MenuScene object.
 // File name: string - class name "MenuScene" 0x661eb8.
 #include "MenuScene.h"
+#include "GUI.h"
 #include "LuaObject.h"
 #include "LuaTable.h"
 
@@ -16,6 +17,30 @@ void MenuScene::Register(lua_State *L)
 	lua_setglobal(L, "CAMERARELATIVE");
 	lua_pushnumber(L, 1);
 	lua_setglobal(L, "CAMERAWORLD");
+}
+
+// FUNCTION: FLATOUT 0x00466620
+// name: inferred - body of the script function LoadCar 0x4671d0
+void MenuScene::LoadCar(int car, int skin)
+{
+	if (car == m_carNumber && m_carSkin == skin)
+		return;
+	if (car == m_carNumber && m_carSkin != skin)
+	{
+		if (m_car.m_state == MENUCAR_READY)
+		{
+			m_car.SetSkin(skin);
+			m_carSkin = skin;
+		}
+		return;
+	}
+	GUI *gui = m_gui;
+	gui->m_background.Clear();
+	gui->m_fadeOnRequested = 0;
+	m_car.Load(car, skin);
+	StartFadeOff();
+	m_carNumber = car;
+	m_carSkin = skin;
 }
 
 // FUNCTION: FLATOUT 0x004666f0
@@ -231,6 +256,18 @@ static int MoveCameraFov(lua_State *L)
 	return 0;
 }
 
+// FUNCTION: FLATOUT 0x004671d0
+// name: script - registered in table 0x659b70
+static int LoadCar(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int skin = 1;
+	if (lua_isnumber(L, 3))
+		skin = (int)(unsigned int)luaL_checknumber(L, 3);
+	scene->LoadCar((int)(unsigned int)luaL_checknumber(L, 2), skin);
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x00467260
 // name: script - registered in table 0x659b70
 static int ResetCar(lua_State *L)
@@ -257,6 +294,20 @@ static int ResetCar(lua_State *L)
 	scene->m_newCarMatrix = matrix;
 	scene->m_newCarMatrix.SetPosition(position);
 	lua_settop(L, top);
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00467580
+// name: script - registered in table 0x659b70
+static int SetCarSkin(lua_State *L)
+{
+	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
+	int skin = (int)(unsigned int)luaL_checknumber(L, 2);
+	if (scene->m_carSkin != skin && !scene->m_car.m_state)
+	{
+		scene->m_car.SetSkin(skin);
+		scene->m_carSkin = skin;
+	}
 	return 0;
 }
 
@@ -317,6 +368,16 @@ static int SetCameraSplinePoint(lua_State *L)
 	return 0;
 }
 
+// FUNCTION: FLATOUT 0x00467880
+// name: script - registered in table 0x659b70
+static int GetCameraSplinePoint(lua_State *L)
+{
+	MenuScene **scene = CheckObject<MenuScene>(L, 1);
+	float position = luaL_checknumber(L, 2);
+	PushVector3(L, (*scene)->m_spline.GetPoint(position));
+	return 1;
+}
+
 // FUNCTION: FLATOUT 0x00467940
 // name: script - registered in table 0x659b70
 static int ResetFadeOn(lua_State *L)
@@ -350,6 +411,7 @@ const luaL_reg g_menuSceneFunctions[] =
 	{ "IsLoaded", IsLoaded },
 	{ "IsFading", IsFading },
 	{ "SetCameraSplinePoint", SetCameraSplinePoint },
+	{ "GetCameraSplinePoint", GetCameraSplinePoint },
 	{ "GetCameraPositionOffset", GetCameraPositionOffset },
 	{ "SetCameraPositionOffset", SetCameraPositionOffset },
 	{ "SetCameraTarget", SetCameraTarget },
@@ -359,7 +421,9 @@ const luaL_reg g_menuSceneFunctions[] =
 	{ "GetCameraFov", GetCameraFov },
 	{ "SetCameraFov", SetCameraFov },
 	{ "MoveCameraFov", MoveCameraFov },
+	{ "LoadCar", LoadCar },
 	{ "ResetCar", ResetCar },
+	{ "SetCarSkin", SetCarSkin },
 	{ "SetCameraCoordinateMode", SetCameraCoordinateMode },
 	{ "GetCameraCoordinateMode", GetCameraCoordinateMode },
 	{ "StartSmoke", StartSmoke },

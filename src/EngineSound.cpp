@@ -1,6 +1,52 @@
 // File name: inferred, see EngineSound.h.
 #include "EngineSound.h"
 
+// FUNCTION: FLATOUT 0x0040fbf0
+// name: inferred - starts the bank and the two lasting samples silently
+void EngineSound::Start()
+{
+	Reset();
+	m_bank.Start();
+	if (!m_unk54)
+	{
+		int channel = PlaySample(m_unk9B4, 0, -1);
+		m_unk9FC = channel;
+		ReserveChannel(channel);
+		if (m_unkA3C)
+			m_unkA40 = PlaySample(m_unkA3C, 0, -1);
+		else
+			m_unkA40 = 0;
+	}
+}
+
+// FUNCTION: FLATOUT 0x0040fcd0
+// name: inferred - stops everything that 0x40fbf0 started
+void EngineSound::Stop()
+{
+	if (!m_unk54)
+	{
+		if (m_unkA3C && m_unkA40)
+		{
+			FSOUND_StopSound(m_unkA40);
+			m_unkA40 = 0;
+		}
+		int channel = m_unk9FC;
+		ReleaseChannel(channel);
+		StopChannel(channel);
+		m_unk9FC = 0;
+		m_gearChannel = 0;
+		channel = m_loopChannel;
+		if (channel)
+		{
+			FSOUND_SetReserved(channel, false);
+			FSOUND_StopSound(channel);
+			m_loopChannel = 0;
+		}
+		m_unkA18 = 0;
+	}
+	m_bank.Stop();
+}
+
 // FUNCTION: FLATOUT 0x0040fd60
 // name: inferred - stops the lasting sound and sets the members back
 void EngineSound::Reset()

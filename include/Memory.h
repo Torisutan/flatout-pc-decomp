@@ -107,21 +107,25 @@ private:
 	}
 	HeapBlock *FindFree(unsigned int size)
 	{
-		HeapBlock *block = m_free;
-		while (block && block->m_size < size)
-			block = block->m_next;
-		return block;
+		for (HeapBlock *block = m_free; block; block = block->m_next)
+		{
+			if (block->m_size >= size)
+				return block;
+		}
+		return NULL;
 	}
 	void Split(HeapBlock *block, unsigned int used, unsigned int rest)
 	{
 		HeapBlock *tail = (HeapBlock *)((char *)block + used);
-		tail->m_prev = block->m_prev;
-		tail->m_next = block->m_next;
+		HeapBlock *next = block->m_next;
+		HeapBlock *prev = block->m_prev;
+		tail->m_prev = prev;
+		tail->m_next = next;
 		tail->m_size = rest;
-		if (block->m_next)
-			block->m_next->m_prev = tail;
-		if (block->m_prev)
-			block->m_prev->m_next = tail;
+		if (next)
+			next->m_prev = tail;
+		if (prev)
+			prev->m_next = tail;
 		if (m_free == block)
 			m_free = tail;
 	}
@@ -188,6 +192,24 @@ public:
 			free = *(void **)free;
 		*(void **)item = *(void **)free;
 		*(void **)free = item;
+	}
+	// name: inferred - the item becomes the first free one, expanded with Take in 0x460780
+	void Put(void *item)
+	{
+		*(void **)item = m_free;
+		m_free = item;
+	}
+	void *Take()
+	{
+		if (!m_free)
+		{
+			AddBlock();
+			if (!m_free)
+				return NULL;
+		}
+		void *item = m_free;
+		m_free = *(void **)item;
+		return item;
 	}
 	void *Alloc()
 	{

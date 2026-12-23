@@ -52,6 +52,7 @@ class PlayerProfile
 {
 public:
 	PlayerProfile();
+	~PlayerProfile();					// 0x0044d7f0
 	void Reset();
 	void RegisterScript();
 	void RegisterObject(lua_State *L, const char *name, PlayerProfile *object);
@@ -138,6 +139,7 @@ public:
 // time stamp counter with inline assembly further down, so it is not written.
 int Unk44F330(int a, int b);	// 0x0044f330
 
+extern void (*g_unk6C0064)(int);	// 0x006c0064, the constructor of the profile sets it
 extern const luaL_reg g_playerProfileFunctions[];	// 0x006598c0
 
 #endif

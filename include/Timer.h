@@ -18,17 +18,7 @@ public:
 	}
 
 	void Update();	// 0x004ef390
-	void Reset()
-	{
-		if (s_frequency)
-			QueryPerformanceCounter((LARGE_INTEGER *)&m_lastCount);
-		else
-			m_lastCount = timeGetTime();
-		m_remainder = 0;
-		m_time = 0;
-		m_frameTime = 0;
-		m_frameSeconds = 0.0f;
-	}
+	void Reset();	// 0x004ef470
 
 	static int s_numTimers;					// 0x006c008c
 	static unsigned __int64 s_frequency;	// 0x006c0090, 0 without a performance counter

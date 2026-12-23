@@ -2,9 +2,11 @@
 // File name: inferred - see Controller.h.
 #include "Controller.h"
 #include "ForceFeedback.h"
+#include "File.h"
 #include "Memory.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdexcept>
 
 const unsigned char g_defaultMenuButtons[MAX_MENU_BUTTONS] = { 12, 13, 10, 11, 0, 18, 19, 4, 1, 3, 5, 9 };
 
@@ -112,6 +114,12 @@ unsigned char KeyboardController::s_pressed[NUM_KEYS];
 unsigned char KeyboardController::s_keys[NUM_KEYS];
 HHOOK KeyboardController::s_hook;
 int KeyboardController::s_unk6C00B4;
+HKL KeyboardController::s_layout;
+unsigned char KeyboardController::s_unk6BEE38[NUM_KEYS];
+int KeyboardController::s_unk6BEF48;
+int KeyboardController::s_unk6C00AC;
+int KeyboardController::s_numKeysDown;
+int g_actionMapVersion = 0x10002;
 ControllerManager *g_controllerManager;
 SelectedController g_selectedController;
 HWND g_window;
@@ -323,6 +331,58 @@ void Controller::UpdateBindingName(int action)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004f2bf0
+// name: inferred - from the file of this device in the folder Savegame, the opposite of 0x4f2d20
+int Controller::LoadActionMap()
+{
+	char path[MAX_PATH];
+	int loaded = 0;
+	sprintf(path, "Savegame\\am%s.dat", GuidToString((const unsigned char *)&m_guid));
+	if (FileExists(path, FILE_NOT_IN_ARCHIVE))
+	{
+		{
+			File file(path, FILE_NOT_IN_ARCHIVE | FILE_UNK8 | STREAM_READ);
+			if (file.GetSize() == ACTION_MAP_FILE_SIZE)
+			{
+				int version;
+				file.Read(&version, sizeof(version));
+				if (version == g_actionMapVersion)
+				{
+					file.Read(&m_sensitivity, sizeof(m_sensitivity));
+					file.Read(&m_deadZone, sizeof(m_deadZone));
+					file.Read(&m_unk13C, sizeof(m_unk13C));
+					file.Read(m_actionMap, sizeof(m_actionMap));
+					loaded = 1;
+				}
+			}
+			file.Close();
+		}
+		if (loaded)
+		{
+			for (int i = 0; i < MAX_ACTIONS; i++)
+				UpdateBindingName(i);
+		}
+	}
+	return loaded;
+}
+
+// FUNCTION: FLATOUT 0x004f2d20
+// name: inferred - writes the bindings and three settings to the file of this device in the folder Savegame
+int Controller::SaveActionMap()
+{
+	char path[MAX_PATH];
+	sprintf(path, "Savegame\\am%s.dat", GuidToString((const unsigned char *)&m_guid));
+	File file;
+	file.Open(path, FILE_UNK8 | STREAM_WRITE);
+	file.Write(&g_actionMapVersion, sizeof(g_actionMapVersion));
+	file.Write(&m_sensitivity, sizeof(m_sensitivity));
+	file.Write(&m_deadZone, sizeof(m_deadZone));
+	file.Write(&m_unk13C, sizeof(m_unk13C));
+	file.Write(m_actionMap, sizeof(m_actionMap));
+	file.Close();
+	return 1;
+}
+
 // FUNCTION: FLATOUT 0x004f2e20
 // name: inferred - called by the script function ResetActionMap 0x464a40
 void Controller::ResetActionMap()
@@ -391,6 +451,35 @@ KeyboardController::KeyboardController()
 	m_unk120 = 1;
 	memset(&m_guid, 0, sizeof(m_guid));
 	strcpy(m_name, "Keyboard");
+}
+
+// FUNCTION: FLATOUT 0x004fae10
+// name: string - KeyboardController, "Unable to hook keyboard" 0x66754c; the function name is ours
+int KeyboardController::Init(int index)
+{
+	m_index = index;
+	memset(s_keys, 0, sizeof(s_keys));
+	memset(s_pressed, 0, sizeof(s_pressed));
+	if (!s_hook)
+	{
+		s_hook = SetWindowsHookEx(WH_KEYBOARD, KeyboardHook, NULL, GetCurrentThreadId());
+		if (!s_hook)
+			throw std::runtime_error("KeyboardController::Unable to hook keyboard");
+	}
+	s_layout = GetKeyboardLayout(0);
+	memset(s_unk6BEE38, 0, sizeof(s_unk6BEE38));
+	s_unk6BEF48 = 0;
+	s_numKeysDown = 0;
+	m_initialized = 1;
+	m_active = true;
+	if (!LoadActionMap())
+	{
+		ResetActionMap();
+		SaveActionMap();
+	}
+	for (int i = 0; i < MAX_ACTIONS; i++)
+		UpdateBindingName(i);
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004faf70
@@ -483,6 +572,63 @@ int KeyboardController::IsMenuButtonDown(int button)
 	if (action == 0xFF)
 		return 0;
 	return IsActionDown(action);
+}
+
+// FUNCTION: FLATOUT 0x004fb170
+// name: inferred - installed by 0x4fae10, keeps the state of all keys and passes characters on while text is typed
+LRESULT CALLBACK KeyboardHook(int code, WPARAM key, LPARAM flags)
+{
+	if (code < 0)
+		return CallNextHookEx(KeyboardController::s_hook, code, key, flags);
+	int virtualKey = key & 0xFF;
+	if (flags & 0x80000000)
+	{
+		if (KeyboardController::s_keys[virtualKey] & 0x80)
+			KeyboardController::s_numKeysDown--;
+		KeyboardController::s_keys[virtualKey] &= 0x7F;
+	}
+	else
+	{
+		if (KeyboardController::s_unk6C00AC || !(flags & 0x40000000))
+		{
+			if (!(KeyboardController::s_keys[virtualKey] & 0x80))
+				KeyboardController::s_numKeysDown++;
+			KeyboardController::s_keys[virtualKey] = (KeyboardController::s_keys[virtualKey] ^ 1) | 0x80;
+			KeyboardController::s_pressed[virtualKey]++;
+		}
+		if (g_controllerManager->m_collectKeys)
+		{
+			WORD characters[8];
+			memset(characters, 0, sizeof(characters));
+			int count = ToAscii(virtualKey, flags, KeyboardController::s_keys, characters, 0);
+			KeyInput input;
+			switch (count)
+			{
+			default:
+				for (int i = 0; i < count; i++)
+				{
+					input.m_character = characters[i];
+					input.m_key = 0;
+					input.m_flags = 0;
+					g_controllerManager->AddKey(input);
+				}
+				break;
+			case 0:
+				input.m_character = 0;
+				input.m_key = virtualKey;
+				input.m_flags = flags;
+				g_controllerManager->AddKey(input);
+				break;
+			case -1:
+				input.m_character = characters[0];
+				input.m_key = 0;
+				input.m_flags = 0;
+				g_controllerManager->AddKey(input);
+				break;
+			}
+		}
+	}
+	return CallNextHookEx(KeyboardController::s_hook, code, key, flags);
 }
 
 // FUNCTION: FLATOUT 0x004fb310

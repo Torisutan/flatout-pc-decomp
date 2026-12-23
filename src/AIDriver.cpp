@@ -28,6 +28,14 @@ AIDriver::AIDriver(int index, int a, int b) : Player(index)
 	m_manoeuvre.Init(this);
 }
 
+// FUNCTION: FLATOUT 0x00406c00
+// name: inferred - slot 4 of the vtable, prepares the car for an update
+void AIDriver::Unk10(int a, int timeStep)
+{
+	if (m_car)
+		m_car->Unk418120(a, timeStep);
+}
+
 // FUNCTION: FLATOUT 0x00406c70
 // name: inferred - slot 7 of the vtable, updates the driver unless the car is in the state 2
 void AIDriver::Unk1C(RaceWorld *world, int b)

@@ -1,16 +1,23 @@
 // File name: inferred (functions 0x410c80..0x4113f0 in address order).
+#include <stdio.h>
 #include <stdlib.h>
+#include <windows.h>
 #include "Music.h"
+#include "LuaTable.h"
 #include "Settings.h"
 #include "Sound.h"
 
+int g_loadedPlaylist = -1;
 int g_currentSong = SONG_NONE;
+int g_unk6BFF4C;
 int g_musicType;
 int g_unk6BFF58;
 FSOUND_STREAM *g_musicStream;
 int g_musicChannel;
 int g_musicState;
+int g_unk6BFF68;
 void *g_musicData;
+String g_playlistTitle;
 Array<Song> g_playlist;
 
 // FUNCTION: FLATOUT 0x00410c80
@@ -20,6 +27,36 @@ int GetMusicVolume()
 	if (g_musicType == MUSIC_TITLE)
 		return g_settings.m_interfaceMusicVolume * 255 / 100;
 	return g_settings.m_ingameMusicVolume * 255 / 100;
+}
+
+// FUNCTION: FLATOUT 0x00410ed0
+// name: inferred - reads "Title" and the songs of "Loop" from data/music/playlist_0.bed
+void LoadPlaylist()
+{
+	const int playlist = 0;
+	if (g_unk6BFF4C && g_loadedPlaylist != playlist)
+	{
+		char fileName[MAX_PATH];
+		g_loadedPlaylist = playlist;
+		sprintf(fileName, "data/music/playlist_%i.bed", playlist);
+		LuaState lua("unnamed");
+		lua.RunFile(fileName, 0);
+		g_playlistTitle = lua.GetString("Title");
+		g_playlist.Clear();
+		LuaValue loop = lua.GetGlobal("Loop");
+		int count = loop.GetInt("Count");
+		for (int i = 0; i < count; i++)
+		{
+			Song song;
+			song.m_file = loop[i + 1].GetString("File");
+			song.m_artist = loop[i + 1].GetString("Artist");
+			song.m_song = loop[i + 1].GetString("Song");
+			g_playlist.Add(song);
+		}
+		g_currentSong = SONG_NONE;
+		g_unk6BFF68 = 0;
+		lua.Close();
+	}
 }
 
 // FUNCTION: FLATOUT 0x00411210

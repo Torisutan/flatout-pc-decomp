@@ -89,6 +89,22 @@ struct Matrix
 	}
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
+	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470
+	// name: inferred - inverse of a matrix that only turns and moves, expanded in 0x427900
+	void SetRigidInverse(const Matrix &source)
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			m[0][i] = source.m[i][0];
+			m[1][i] = source.m[i][1];
+			m[2][i] = source.m[i][2];
+			m[3][i] = -(source.m[i][0] * source.m[3][0] + source.m[i][1] * source.m[3][1] + source.m[i][2] * source.m[3][2]);
+		}
+		m[0][3] = 0.0f;
+		m[1][3] = 0.0f;
+		m[2][3] = 0.0f;
+		m[3][3] = 1.0f;
+	}
 	void Orthonormalize();
 	void SetRotationX(float angle);
 	void SetRotationY(float angle);

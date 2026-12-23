@@ -106,6 +106,8 @@ public:
 	int m_top;				// +0x04
 };
 
+int LuaPanic(lua_State *L);	// 0x004d7ca0
+
 // name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
 class LuaState
 {
@@ -115,6 +117,22 @@ public:
 		m_name = "";
 		m_state = state;
 		m_unk8 = 0;
+	}
+	// name: inferred - inlined in 0x410ed0 and 0x4d6860
+	explicit LuaState(const char *name)
+	{
+		m_name = name;
+		m_state = lua_open();
+		lua_atpanic(m_state, LuaPanic);
+		lua_setgcthreshold(m_state, 100);
+		OpenLibraries();
+		m_unk8 = 1;
+	}
+	// name: inferred - expanded in 0x410ed0. Not a destructor: 0x439590 and 0x439620 leave their local object without it
+	void Close()
+	{
+		if (m_unk8 && m_state)
+			lua_close(m_state);
 	}
 	LuaValue operator[](const char *name) const
 	{
@@ -133,6 +151,12 @@ public:
 		return LuaValue(m_state, LUA_GLOBALSINDEX)[name];
 	}
 
+	// name: inferred - inlined in the script functions 0x49bdb0 and 0x4a0440: the number goes through the stack slot of the parameter "L"
+	void PushNumber(int value) const { lua_pushnumber(m_state, (lua_Number)value); }
+	void PushNumber(float value) const { lua_pushnumber(m_state, value); }
+
+	void OpenLibraries();						// 0x004d59c0
+	int LoadFile(const char *name, int flags);	// 0x004d5bd0
 	int RunFile(const char *name, int flags);	// 0x004d5ad0
 	int RunString(const char *text);			// 0x004d5b60
 	int LoadBuffer(const char *text, int length, const char *name);	// 0x004d5e40

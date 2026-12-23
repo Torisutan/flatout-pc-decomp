@@ -24,6 +24,16 @@ RiffHeader *RiffFile::ReadHeader(int position)
 	return &m_header;
 }
 
+// FUNCTION: FLATOUT 0x0047a440
+// name: inferred - destructor, closes the file
+RiffFile::~RiffFile()
+{
+	free(m_buffer);
+	m_buffer = NULL;
+	delete m_file;
+	m_file = NULL;
+}
+
 // FUNCTION: FLATOUT 0x0047a4a0
 // name: inferred - looks for the next chunk with an id, or the next list with that type
 bool RiffFile::FindChunk(RiffChunk *parent, unsigned int id, bool list, RiffChunk *chunk)

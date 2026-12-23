@@ -140,8 +140,8 @@ void AIManoeuvre::UpdateState1()
 			distance += fabsf(driver->m_unk3DC);
 		if (distance > entry.m_unk40)
 			distance = entry.m_unk40;
-		Vector3 point;
-		const TrackSection *section = Unk403b60(distance, &point, &distance);
+		float width;
+		const TrackSection *section = Unk403b60(distance, &width, &distance);
 		m_unk54 = section->GetPoint(distance, m_unk48);
 	}
 	else
@@ -153,6 +153,122 @@ void AIManoeuvre::UpdateState1()
 		changed = 1;
 	if (m_unk20 >= m_unk24 || changed)
 		SetState(2);
+}
+
+// FUNCTION: FLATOUT 0x004042c0
+// name: inferred - takes the best side of the track, may begin state 3, 4 or 5
+void AIManoeuvre::UpdateState2()
+{
+	AIDriver *driver = m_driver;
+	Steering &steering = driver->m_steering;
+	int state = m_state;
+	if (driver->m_trackPosition.m_section)
+	{
+		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		if (steering.m_unk3DC > 0.0f)
+			distance *= 1.0f - steering.m_unk3DC * 0.2f;
+		if (m_unk40)
+			distance += fabsf(driver->m_unk3DC);
+		if (distance > entry.m_unk40)
+			distance = entry.m_unk40;
+		if (distance > steering.m_unk3C8)
+			distance = steering.m_unk3C8;
+		if (distance < entry.m_unk3C)
+			distance = entry.m_unk3C;
+		float width;
+		float t;
+		const TrackSection *section = Unk403b60(distance, &width, &t);
+		const TrackSection *next = section->m_next;
+		const TrackSection *previous = section->m_previous;
+		float t2 = t * t;
+		float t3 = t2 * t;
+		m_unk44 = steering.Unk40aaf0(m_driver, Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3), Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3), driver->m_trackPosition.m_side, Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3), width);
+		m_unk54 = section->GetPoint(t, m_unk48);
+	}
+	if (steering.m_unk3D0 > 0.5f)
+		state = 3;
+	else if (g_race->m_unk1E24C > 15000)
+	{
+		if (steering.m_unk3D8 > 0.5f)
+		{
+			m_unk28 = 5000;
+			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk18)
+				state = 4;
+		}
+		if (m_unk28 == 0 && steering.m_unk3E0 && steering.m_unk3E0 != driver->m_trackPosition.m_section->m_unk88)
+		{
+			m_unk28 = 5000;
+			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk14)
+				state = 5;
+		}
+	}
+	if (!m_unk40)
+		FollowSide();
+	SetState(state);
+}
+
+// FUNCTION: FLATOUT 0x004047c0
+// name: inferred - like state 2, but closer to the border the section prefers, ends when nothing is in the way
+void AIManoeuvre::UpdateState3()
+{
+	AIDriver *driver = m_driver;
+	const TrackPosition &position = driver->m_trackPosition;
+	Steering &steering = driver->m_steering;
+	int state = m_state;
+	float value;
+	if (position.m_section->m_unk90 < 40.0f)
+		value = 0.6f;
+	else
+		value = 1.0f;
+	m_unk38 = value;
+	m_unk3C = value;
+	if (position.m_section)
+	{
+		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float distance = speed * entry.m_unk44 * 0.66f + entry.m_unk3C;
+		if (steering.m_unk3DC > 0.0f)
+			distance *= 1.0f - steering.m_unk3DC * 0.2f;
+		if (m_unk40)
+			distance += fabsf(driver->m_unk3DC);
+		if (distance > entry.m_unk40)
+			distance = entry.m_unk40;
+		if (distance > steering.m_unk3C8)
+			distance = steering.m_unk3C8;
+		if (distance < entry.m_unk3C)
+			distance = entry.m_unk3C;
+		float width;
+		float t;
+		const TrackSection *section = Unk403b60(distance, &width, &t);
+		const TrackSection *next = section->m_next;
+		const TrackSection *previous = section->m_previous;
+		float t2 = t * t;
+		float t3 = t2 * t;
+		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
+		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
+		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		float offset = m_driver->m_car->m_body.m_unkC4.x / section->m_unk78 * 3.0f;
+		if (position.m_section->m_unk8C < 0)
+		{
+			best -= offset;
+			if (best < low)
+				best = low;
+		}
+		else
+		{
+			best += offset;
+			if (best > high)
+				best = high;
+		}
+		m_unk44 = steering.Unk40aaf0(m_driver, low, high, position.m_side, best, width);
+		m_unk54 = section->GetPoint(t, m_unk48);
+	}
+	if (steering.m_unk3D0 < 0.001f)
+		state = 2;
+	FollowSide();
+	SetState(state);
 }
 
 // FUNCTION: FLATOUT 0x00404bb0
@@ -178,6 +294,131 @@ void AIManoeuvre::SteerToSide()
 	m_unk44 = m_unk48;
 	m_unk38 = 1.0f;
 	m_unk3C = 1.0f;
+}
+
+// FUNCTION: FLATOUT 0x00404c30
+// name: inferred - drives 0.25 to one side of the position the state began at, for up to 5 seconds
+void AIManoeuvre::UpdateState5()
+{
+	AIDriver *driver = m_driver;
+	const TrackSection *section = driver->m_trackPosition.m_section;
+	int state = m_state;
+	m_unk28 = 5000;
+	float value;
+	if (section->m_unk90 < 40.0f)
+		value = 0.6f;
+	else
+		value = 1.0f;
+	m_unk38 = value;
+	m_unk3C = value;
+	if (section)
+	{
+		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float distance = (speed * entry.m_unk44 * 0.3f + entry.m_unk3C) * 0.7f;
+		if (m_unk40)
+			distance += fabsf(driver->m_unk3DC);
+		if (distance > entry.m_unk40)
+			distance = entry.m_unk40;
+		float width;
+		float t;
+		section = section->GetSectionAhead(distance + driver->m_unk3CC, &width, &t);
+		const TrackSection *next = section->m_next;
+		const TrackSection *previous = section->m_previous;
+		float t2 = t * t;
+		float t3 = t2 * t;
+		float side = driver->m_trackPosition.m_side;
+		if (driver->m_steering.m_unk3E0 < 0)
+			side = driver->m_unkBB8 - 0.25f;
+		else if (driver->m_steering.m_unk3E0 > 0)
+			side = driver->m_unkBB8 + 0.25f;
+		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
+		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		if (side < low)
+			side = low;
+		else if (side > high)
+			side = high;
+		m_unk44 = side;
+		m_unk54 = section->GetPoint(t, m_unk48);
+	}
+	FollowSide();
+	if (m_unk20 > 5000 || !driver->m_steering.m_unk3E0)
+		state = 2;
+	SetState(state);
+}
+
+// FUNCTION: FLATOUT 0x00404f30
+// name: inferred - like state 3 with other speeds, may begin state 2, 3 or 5
+void AIManoeuvre::UpdateState4()
+{
+	AIDriver *driver = m_driver;
+	const TrackPosition &position = driver->m_trackPosition;
+	Steering &steering = driver->m_steering;
+	int state = m_state;
+	m_unk28 = 5000;
+	if (position.m_section->m_unk90 < 40.0f)
+	{
+		m_unk38 = 0.6f;
+		m_unk3C = 0.6f;
+	}
+	else
+	{
+		m_unk38 = 0.75f;
+		m_unk3C = 0.8f;
+	}
+	if (position.m_section)
+	{
+		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		if (steering.m_unk3DC > 0.0f)
+			distance *= 1.0f - steering.m_unk3DC * 0.2f;
+		if (m_unk40)
+			distance += fabsf(driver->m_unk3DC);
+		if (distance > entry.m_unk40)
+			distance = entry.m_unk40;
+		if (distance > steering.m_unk3C8)
+			distance = steering.m_unk3C8;
+		if (distance < entry.m_unk3C)
+			distance = entry.m_unk3C;
+		float width;
+		float t;
+		const TrackSection *section = Unk403b60(distance, &width, &t);
+		const TrackSection *next = section->m_next;
+		const TrackSection *previous = section->m_previous;
+		float t2 = t * t;
+		float t3 = t2 * t;
+		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
+		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
+		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		float offset = m_driver->m_car->m_body.m_unkC4.x / section->m_unk78 * 2.0f;
+		if (position.m_section->m_unk8C < 0)
+		{
+			best -= offset;
+			if (best < low)
+				best = low;
+		}
+		else
+		{
+			best += offset;
+			if (best > high)
+				best = high;
+		}
+		m_unk44 = steering.Unk40aaf0(m_driver, low, high, position.m_side, best, width);
+		m_unk54 = section->GetPoint(t, m_unk48);
+	}
+	if (steering.m_unk3D8 < 0.001f || steering.m_unk3A0 || steering.m_unk3A4)
+		state = 2;
+	else if (steering.m_unk3D0 >= 1.0f)
+		state = 3;
+	if (m_unk28 == 0 && steering.m_unk3E0 && steering.m_unk3E0 != position.m_section->m_unk88)
+	{
+		m_unk28 = 5000;
+		if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk14)
+			state = 5;
+	}
+	FollowSide();
+	SetState(state);
 }
 
 // FUNCTION: FLATOUT 0x00405930

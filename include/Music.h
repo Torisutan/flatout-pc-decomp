@@ -3,9 +3,9 @@
 #ifndef MUSIC_H
 #define MUSIC_H
 
-#include <string>
 #include "Array.h"
 #include "FMOD.h"
+#include "GameString.h"
 
 // name: inferred - 0x4112b0 (only used for the title music) passes 1, 0x411350 (next song of the playlist) passes 2
 enum
@@ -22,21 +22,30 @@ enum
 // name: inferred - an entry of "Loop" in data/music/playlist_%i.bed, members are named after the fields that 0x410ed0 reads
 struct Song
 {
-	std::string m_file;		// +0x00
-	std::string m_artist;	// +0x1C
-	std::string m_song;		// +0x38
+	String m_file;		// +0x00
+	String m_artist;	// +0x1C
+	String m_song;		// +0x38
 };
 
+// functions the compiler made for the struct
+// INSTANCE: FLATOUT 0x00411470 ??0Song@@QAE@ABU0@@Z
+// INSTANCE: FLATOUT 0x004111a0 ??1Song@@QAE@XZ
+
+extern int g_loadedPlaylist;	// 0x0068b690
 extern int g_currentSong;	// 0x0068b698
+extern int g_unk6BFF4C;	// 0x006bff4c
 extern int g_musicType;	// 0x006bff54
 extern int g_unk6BFF58;	// 0x006bff58
 extern FSOUND_STREAM *g_musicStream;	// 0x006bff5c
 extern int g_musicChannel;	// 0x006bff60
 extern int g_musicState;	// 0x006bff64
+extern int g_unk6BFF68;	// 0x006bff68
 extern void *g_musicData;	// 0x006bff6c
+extern String g_playlistTitle;	// 0x00694ac0
 extern Array<Song> g_playlist;	// 0x006c012c
 
 int GetMusicVolume();
+void LoadPlaylist();
 const char *GetCurrentArtist();
 const char *GetCurrentSong();
 void UpdateMusic();	// 0x00410da0

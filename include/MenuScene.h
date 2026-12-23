@@ -3,9 +3,13 @@
 #ifndef MENUSCENE_H
 #define MENUSCENE_H
 
+#include "MenuCar.h"
 #include "LuaScript.h"
+#include "Spline.h"
 #include "VectorMath.h"
 #include "LuaTable.h"
+
+class GUI;
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
 // Incomplete: only members used by written functions have names. The scripts set a value with a flag beside it, the scene takes it over later.
@@ -15,19 +19,20 @@ public:
 	static const char *s_className;	// 0x006c5264
 
 	void Register(lua_State *L);	// 0x00464f90
+	void LoadCar(int car, int skin);	// 0x00466620
 	void StartFadeOff();
 	void StartFadeOn();
 	void SetSplinePoint(int point, const Vector3 &position)
 	{
-		m_splinePoints[point] = position;
-		m_unk1F88 = -1;
+		m_newSpline.SetPoint(point, position);
 		m_unk1EEC = 1;
 	}
 
 	int m_unk0[5];					// +0x0000
 	float m_fade;					// +0x0014
 	int m_fading;					// +0x0018
-	int m_unk1C[1965];				// +0x001C
+	int m_unk1C;					// +0x001C
+	MenuCar m_car;					// +0x0020
 	float m_fadeSpeed;				// +0x1ED0
 	float m_fadeStart;				// +0x1ED4
 	float m_fadeTarget;				// +0x1ED8
@@ -36,11 +41,10 @@ public:
 	int m_unk1EE4;					// +0x1EE4
 	int m_loaded;					// +0x1EE8
 	int m_unk1EEC;					// +0x1EEC, set together with a spline point
-	int m_unk1EF0[27];				// +0x1EF0
-	Vector3 *m_splinePoints;		// +0x1F5C
-	int m_unk1F60[10];				// +0x1F60
-	int m_unk1F88;					// +0x1F88
-	int m_unk1F8C[17];				// +0x1F8C
+	Spline<Vector3> m_spline;		// +0x1EF0, the camera runs along it
+	Spline<Vector3> m_newSpline;	// +0x1F5C, the points the scripts set
+	int m_carNumber;				// +0x1FC8
+	int m_carSkin;					// +0x1FCC
 	Vector3 m_cameraTargetOffset;	// +0x1FD0
 	Vector3 m_cameraPositionOffset;	// +0x1FDC
 	int m_unk1FE8[22];				// +0x1FE8
@@ -74,6 +78,8 @@ public:
 	int m_newSmoke;					// +0x215C
 	int m_smoke;					// +0x2160
 	Vector3 m_smokePosition;		// +0x2164
+	int m_unk2170[2];				// +0x2170
+	GUI *m_gui;						// +0x2178
 };
 
 // name: inferred - passed to luaL_openlib in 0x464f90

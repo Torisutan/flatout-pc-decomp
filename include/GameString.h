@@ -56,6 +56,7 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // functions of the class that the exe keeps as separate copies
 // INSTANCE: FLATOUT 0x00403130 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z
 // INSTANCE: FLATOUT 0x00403230 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@II@Z
+// INSTANCE: FLATOUT 0x004a61d0 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE?AViterator@12@V312@0@Z
 // INSTANCE: FLATOUT 0x00403350 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z
 // INSTANCE: FLATOUT 0x004034c0 ?allocate@?$HeapAllocator@D@@QAEPADI@Z
 // INSTANCE: FLATOUT 0x004034f0 ?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEX_NI@Z

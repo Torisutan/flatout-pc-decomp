@@ -6,6 +6,11 @@
 #include "Controller.h"
 #include "LuaScript.h"
 
+enum
+{
+	SETTINGS_VERSION = 10	// name: string - entry "Version", 0x4398c0 writes older files again
+};
+
 // name: string - "Settings". Members are named after the entries of the table 0x68b7e8.
 class Settings
 {

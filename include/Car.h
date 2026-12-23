@@ -65,6 +65,8 @@ public:
 			m_brake = brake;
 	}
 
+	void Unk418120(int a, int timeStep);	// 0x00418120
+
 	int m_unk0[10];					// +0x0000, counters, 0x41d6a0 clears them and 0x41b9d0 counts them up
 	char m_pad28[0x128];			// +0x0028
 	CarBody m_body;					// +0x0150
@@ -81,12 +83,28 @@ public:
 	int m_unk12B0;					// +0x12B0
 	float m_unk12B4;				// +0x12B4
 	float m_steering;				// +0x12B8
-	char m_pad12BC[0xC44];			// +0x12BC
+	char m_pad12BC[0x14];			// +0x12BC
+	Vector3 m_previousSpeed;		// +0x12D0, m_body.m_speed before the update
+	char m_pad12DC[0xC24];			// +0x12DC
 	int m_unk1F00;					// +0x1F00
 	char m_pad1F04[0x1824];			// +0x1F04
 	Player *m_player;				// +0x3728
 	char m_pad372C[0x38];			// +0x372C
 	int m_unk3764;					// +0x3764, a computer driver does nothing when it is 2
+	char m_pad3768[0x28];			// +0x3768
+	int m_unk3790;					// +0x3790
+	int m_unk3794;					// +0x3794, time since m_unk3790 was set
+	int m_unk3798;					// +0x3798
+	int m_unk379C;					// +0x379C, time since m_unk3798 was set
+	float m_unk37A0;					// +0x37A0, a copy of the setting at +0x38
+	char m_pad37A4[0x18];			// +0x37A4
+	int m_unk37BC;					// +0x37BC, first argument of 0x418120
+	int m_timeStep;					// +0x37C0, in ms
+	float m_timeStepSeconds;		// +0x37C4
+	int m_unk37C8;					// +0x37C8, first argument of 0x418120
+	char m_pad37CC[0x1808];			// +0x37CC
+	int m_unk4FD4;					// +0x4FD4
+	int m_unk4FD8;					// +0x4FD8, m_unk4FD4 before the update
 };
 
 // name: inferred - the object the physics passes to the callback 0x41b9d0

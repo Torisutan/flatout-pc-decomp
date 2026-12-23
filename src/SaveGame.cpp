@@ -172,7 +172,7 @@ int Game::FinishWritePlayerData()
 // name: inferred - does the next step for the script function UpdateSaveFlow, 0 when nothing is left to do
 int Game::AdvanceSaveFlow()
 {
-	int busy;
+	int busy = 0;
 	switch (m_saveFlowState)
 	{
 	case SAVEFLOW_GETSAVEINFO:
@@ -199,6 +199,7 @@ int Game::AdvanceSaveFlow()
 		busy = AdvanceLoadOptions();
 		break;
 	case SAVEFLOW_NONE:
+		return 0;
 	default:
 		return 0;
 	}

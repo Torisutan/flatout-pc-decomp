@@ -6,12 +6,30 @@
 #include <time.h>
 #include "Game.h"
 #include "Phrases.h"
+#include "Race.h"
 #include "SaveScript.h"
 #include "ScriptHost.h"
 #include "Settings.h"
 #include "Window.h"
 
 Game *g_game;
+int g_unk6C0290;
+
+// FUNCTION: FLATOUT 0x0043d4c0
+// name: inferred - destructor
+Game::~Game()
+{
+	if (m_unk28FC)
+	{
+		free(m_unk28FC);
+		m_unk28FC = NULL;
+	}
+	if (m_race)
+	{
+		delete m_race;
+		m_race = NULL;
+	}
+}
 Heap g_stringHeap = { 0, 0, 0x10000, 0x4000 };
 Heap g_wideStringHeap = { 0, 0, 0x8000, 0x1000 };
 const char *g_compileDate = "Version 0.28  build 2004.09.20";	// 0x0068bdf0
@@ -234,6 +252,125 @@ void Game::RegisterScript()
 	lua_settable(L, LUA_GLOBALSINDEX);
 	m_saveState = 0;
 	lua_settop(L, top);
+}
+
+// FUNCTION: FLATOUT 0x004404a0
+// name: inferred - "Laps" of the current level, without it the value of a global
+int Game::GetNumLaps() const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	int laps;
+	if (m_currentLevel)
+	{
+		LuaValue level = (*g_scriptHost->m_lua)["Levels"][m_currentLevel];
+		if (!level["Laps"].IsNil())
+			laps = level.GetInt("Laps");
+		else
+			laps = g_unk6C0290;
+	}
+	else
+		laps = g_unk6C0290;
+	lua_settop(L, top);
+	return laps;
+}
+
+// FUNCTION: FLATOUT 0x00440560
+// name: inferred - "AIHandicapLevel" of the current level, without it 1, 3 or 5 for the values 1, 2 and 3 of m_unk690
+int Game::GetAIHandicapLevel() const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	LuaValue level = (*g_scriptHost->m_lua)["Levels"][m_currentLevel];
+	if (!level["AIHandicapLevel"].IsNil())
+	{
+		int handicap = level.GetInt("AIHandicapLevel");
+		lua_settop(L, top);
+		return handicap;
+	}
+	int handicap = 1;
+	switch (m_profile.m_data.m_currentClass)
+	{
+	case 1:
+		handicap = 1;
+		break;
+	case 2:
+		handicap = 3;
+		break;
+	case 3:
+		handicap = 5;
+		break;
+	}
+	lua_settop(L, top);
+	return handicap;
+}
+
+// FUNCTION: FLATOUT 0x00440650
+// name: inferred - "AIUpgradeLevel" of the current level, 1 without it
+int Game::GetAIUpgradeLevel() const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	LuaValue level = (*g_scriptHost->m_lua)["Levels"][m_currentLevel];
+	if (!level["AIUpgradeLevel"].IsNil())
+	{
+		int upgrade = level.GetInt("AIUpgradeLevel");
+		lua_settop(L, top);
+		return upgrade;
+	}
+	lua_settop(L, top);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00440720
+// name: inferred - reads "GfxSetPath" of the level
+const char *Game::GetLevelGfxSetPath(int level) const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	LuaValue table = (*g_scriptHost->m_lua)["Levels"][level];
+	if (!table["GfxSetPath"].IsNil())
+	{
+		const char *path = table.GetString("GfxSetPath");
+		lua_settop(L, top);
+		return path;
+	}
+	lua_settop(L, top);
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004407e0
+// name: inferred - reads "TrackPath" of the level
+const char *Game::GetLevelTrackPath(int level) const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	LuaValue table = (*g_scriptHost->m_lua)["Levels"][level];
+	if (!table["TrackPath"].IsNil())
+	{
+		const char *path = table.GetString("TrackPath");
+		lua_settop(L, top);
+		return path;
+	}
+	lua_settop(L, top);
+	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x004408a0
+// name: inferred - reads "StagePath" of the level
+const char *Game::GetLevelStagePath(int level) const
+{
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(L);
+	LuaValue table = (*g_scriptHost->m_lua)["Levels"][level];
+	if (!table["StagePath"].IsNil())
+	{
+		const char *path = table.GetString("StagePath");
+		lua_settop(L, top);
+		return path;
+	}
+	lua_settop(L, top);
+	return NULL;
 }
 
 // FUNCTION: FLATOUT 0x00440960

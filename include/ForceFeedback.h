@@ -17,6 +17,14 @@ extern "C" const GUID GUID_Triangle;	// 0x006572ac
 extern "C" const GUID GUID_Sine;	// 0x006572bc
 extern "C" const GUID GUID_Square;	// 0x006572cc
 extern "C" const GUID GUID_ConstantForce;	// 0x006572dc
+extern "C" const GUID GUID_Button;	// 0x006572fc
+extern "C" const GUID GUID_Slider;	// 0x0065730c
+extern "C" const GUID GUID_RzAxis;	// 0x0065731c
+extern "C" const GUID GUID_RyAxis;	// 0x0065732c
+extern "C" const GUID GUID_RxAxis;	// 0x0065733c
+extern "C" const GUID GUID_ZAxis;	// 0x0065734c
+extern "C" const GUID GUID_YAxis;	// 0x0065735c
+extern "C" const GUID GUID_XAxis;	// 0x0065736c
 extern "C" const GUID IID_IDirectInput8A;	// 0x0065737c
 extern "C" const DIDATAFORMAT c_dfDIJoystick2;	// 0x00657254
 
@@ -181,6 +189,12 @@ public:
 	void EnumObjects(HWND window);
 	void Read();
 	void BuildSineTable();
+	void SetSensitivity(int joystick, int percent)	// no standalone copy in the exe, expanded in 0x4fd700
+	{
+		m_joysticks.SetSensitivity(joystick, percent);
+		memcpy(m_unk220, m_joysticks.m_unk220, sizeof(m_unk220));
+	}
+
 	void PlaySpring(int joystick, int offset, int saturation, int coefficient);
 	void PlayConstant(int joystick, int magnitude);
 	void PlayConstantAt(int joystick, int magnitude, int angle);
@@ -251,6 +265,26 @@ public:
 // name: inferred - counterpart of KeyboardController::IsKeyPressed, expanded in 0x4fd920 and 0x4fed80
 inline int IsKeyDown(int key) { return key ? KeyboardController::s_keys[key] & 0x80 : 0; }
 
+// name: inferred - which way an axis is pushed at least half, expanded in 0x4fea30
+inline int GetAxisDirection(int position)
+{
+	int direction = 0;
+	if (position >= 5000)
+		direction = 1;
+	else if (position <= -5000)
+		direction = -1;
+	return direction;
+}
+
+// name: inferred - actions the devices are asked for in 0x4fe4f0, uAppData is the index
+enum
+{
+	NUM_DEVICE_ACTIONS = 12
+};
+extern DIACTION g_deviceActions[NUM_DEVICE_ACTIONS];	// 0x00694700
+// name: inferred - guidActionMap of the same call
+extern GUID g_actionMapGuid;	// 0x0068b7b0
+
 // name: inferred - limits a value to 0..1 by comparing the bits of the float, expanded twice in 0x4fdd10
 inline void ClampToOne(float &value)
 {
@@ -268,6 +302,8 @@ class JoystickController : public Controller
 public:
 	JoystickController(ForceFeedback *forceFeedback, int joystick);
 	virtual ~JoystickController() { Release(); }
+	virtual void ClearInput();
+	virtual void Unk08();
 	virtual void ClearPressed();
 	virtual int Poll();
 	virtual unsigned char IsActionPressed(int action);
@@ -278,7 +314,9 @@ public:
 	virtual float Unk44();
 	virtual float Unk48();
 	virtual float Unk4C();
+	virtual void ResetActionMap();
 	virtual void RemapBegin(int action);
+	virtual int Remap();
 	virtual int Init(int index);					// 0x004fd5a0
 	virtual void SetGain(DWORD percent);
 	virtual void SetAutoCenter(int enable);

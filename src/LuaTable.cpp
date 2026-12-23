@@ -3,6 +3,23 @@
 #include "LuaTable.h"
 #include "FloatToInt.h"
 #include "Memory.h"
+#include "ScriptError.h"
+
+// FUNCTION: FLATOUT 0x004d5ad0
+// name: inferred - loads a script file and runs it, errors are shown by 0x4d7c00
+int LuaState::RunFile(const char *fileName, int flags)
+{
+	lua_State *L = m_state;
+	int top = lua_gettop(L);
+	lua_pushcfunction(m_state, ReportScriptError);
+	int errorFunction = lua_gettop(m_state);
+	int result = LoadFile(fileName, flags);
+	if (!result)
+		lua_pcall(m_state, 0, LUA_MULTRET, errorFunction);
+	lua_setgcthreshold(m_state, lua_getgccount(m_state) + 20);
+	lua_settop(L, top);
+	return result;
+}
 
 // FUNCTION: FLATOUT 0x004d5b60
 // name: inferred - "(string)" is the name it gives to the script

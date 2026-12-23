@@ -71,7 +71,17 @@ public:
 	void Unk405400();				// 0x00405400
 	void UpdateTarget();			// 0x00405f10
 	void UpdateState6();			// 0x00406030
-	TrackSection *Unk403b60(float distance, Vector3 *result, float *t);	// 0x00403b60
+	// name: inferred - moves the side 0.005 at most, inlined at the end of 0x4042c0, 0x4047c0, 0x404c30 and 0x404f30
+	void FollowSide()
+	{
+		float change = m_unk44 - m_unk48;
+		if (change > 0.005f)
+			change = 0.005f;
+		else if (change < -0.005f)
+			change = -0.005f;
+		m_unk48 += change;
+	}
+	TrackSection *Unk403b60(float distance, float *width, float *t);	// 0x00403b60
 	void UpdateState1();			// 0x004039e0
 	void UpdateState2();			// 0x004042c0
 	void UpdateState3();			// 0x004047c0
@@ -112,7 +122,10 @@ struct AIDriverEntry
 	int m_unk4;				// +0x04
 	int m_unk8;				// +0x08
 	int m_unkC;				// +0x0C
-	int m_unk10[11];		// +0x10
+	int m_unk10;			// +0x10
+	float m_unk14;			// +0x14, how probable it is that state 5 begins, see 0x4042c0
+	float m_unk18;			// +0x18, the same for state 4
+	int m_unk1C[8];			// +0x1C
 	float m_unk3C;			// +0x3C, how far the target is ahead when the car stands
 	float m_unk40;			// +0x40, at most
 	float m_unk44;			// +0x44, added for every metre per second
@@ -166,7 +179,7 @@ public:
 	AIDriver(int index, int a, int b);
 	virtual ~AIDriver() {}
 	virtual void Unk4(float time);		// 0x00406cf0
-	virtual void Unk10(int a, int b);	// 0x00406c00
+	virtual void Unk10(int a, int timeStep);	// 0x00406c00
 	virtual void Unk14(int a, int b);	// 0x00406c20
 	virtual void Unk18(int a, int b);	// 0x00406c40
 	virtual void Unk1C(RaceWorld *world, int b);	// 0x00406c70

@@ -9,11 +9,15 @@ enum
 };
 
 // name: inferred - all arrays have one entry per slot
+class AIDriver;
+
 class Steering
 {
 public:
 	Steering();
 	void Clear();
+	float Unk40aaf0(const AIDriver *driver, float low, float high, float side, float best, float width);	// 0x0040aaf0
+	void Unk40a940(const AIDriver *driver, float side);	// 0x0040a940
 	int IsRangeFree(int first, int last, float distance);
 
 	float m_distance[NUM_STEERING_SLOTS];	// +0x000
@@ -23,24 +27,25 @@ public:
 	float m_unk200[NUM_STEERING_SLOTS];		// +0x200
 	float m_unk280[NUM_STEERING_SLOTS];		// +0x280
 	float m_unk300[NUM_STEERING_SLOTS];		// +0x300
-	int m_unk380;							// +0x380
-	int m_unk384;							// +0x384
-	int m_unk388;							// +0x388
-	int m_unk38C;							// +0x38C
-	int m_unk390;							// +0x390
+	float m_unk380;							// +0x380
+	float m_unk384;							// +0x384
+	float m_unk388;							// +0x388
+	float m_unk38C;							// +0x38C
+	float m_unk390;							// +0x390
 	int m_unk394;							// +0x394
-	int m_unk398;							// +0x398
+	float m_unk398;							// +0x398
 	float m_unk39C;							// +0x39C
 	int m_unk3A0;							// +0x3A0
 	int m_unk3A4;							// +0x3A4
 	int m_unk3A8;							// +0x3A8
 	int m_unk3AC;							// +0x3AC
-	int m_unk3B0[7];						// +0x3B0
+	int m_unk3B0[6];						// +0x3B0
+	float m_unk3C8;							// +0x3C8, a target is not farther away than this
 	int m_unk3CC;							// +0x3CC
-	int m_unk3D0;							// +0x3D0
+	float m_unk3D0;							// +0x3D0
 	int m_unk3D4;							// +0x3D4
-	int m_unk3D8;							// +0x3D8
-	int m_unk3DC;							// +0x3DC
+	float m_unk3D8;							// +0x3D8
+	float m_unk3DC;							// +0x3DC
 	int m_unk3E0;							// +0x3E0
 };
 

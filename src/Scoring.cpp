@@ -5,6 +5,7 @@
 #include <wchar.h>
 #include "Game.h"
 #include "HighScores.h"
+#include "Material.h"
 #include "Race.h"
 #include "Scoring.h"
 
@@ -237,6 +238,25 @@ int ScoringManager::AreLocalPlayersFinished() const
 			finished = finished && (scoring->GetResults()[i]->IsFinished() || scoring->GetResults()[i]->Unk18());
 	}
 	return finished;
+}
+
+// FUNCTION: FLATOUT 0x004546e0
+// name: inferred - deletes the pictures of a stunt event
+void LocalScoring::Unk2C()
+{
+	if (m_takeTurns)
+	{
+		if (m_unk6C)
+		{
+			delete m_unk6C;
+			m_unk6C = NULL;
+		}
+		if (m_unk70)
+		{
+			delete m_unk70;
+			m_unk70 = NULL;
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x00454780

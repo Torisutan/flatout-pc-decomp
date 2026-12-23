@@ -40,9 +40,6 @@ extern "C"
 	int inflateEnd(z_stream *strm);	// 0x00522a0b
 }
 
-// name: inferred - called through a pointer in 0x4fa7e0 and 0x4ff150 with (destination, source, size)
-typedef void *(*CopyMemoryFunction)(void *destination, const void *source, unsigned int size);
-extern CopyMemoryFunction g_copyMemory;	// 0x00694368
 // name: inferred - called when it is set, before every blocking read and when one fails
 typedef void (*ReadCallback)();
 extern ReadCallback g_readCallback;	// 0x006c0084

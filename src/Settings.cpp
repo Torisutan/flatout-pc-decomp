@@ -2,6 +2,7 @@
 // File name: string ("Settings" is the script table that 0x439d20 makes).
 #include <stdio.h>
 #include <string.h>
+#include "File.h"
 #include "FloatToInt.h"
 #include "Memory.h"
 #include "ScriptHost.h"
@@ -54,6 +55,64 @@ SettingEntry g_settingEntries[] =
 	{ "Network", "FirewallCheck", &g_settings.m_firewallCheck, SETTING_BOOL, 0.0f, 0.0f },
 	{ NULL, NULL, NULL, SETTING_INT, 0.0f, 0.0f }
 };
+
+// FUNCTION: FLATOUT 0x004398c0
+// name: inferred - runs the options file as a script, an old one is written again
+void Settings::Load(const char *fileName)
+{
+	if (FileExists(fileName, FILE_NOT_IN_ARCHIVE))
+		g_scriptHost->m_lua->RunFile(fileName, FILE_NOT_IN_ARCHIVE);
+	else
+	{
+		Reset();
+		m_version = SETTINGS_VERSION;
+	}
+	memcpy(&m_controller->m_guid, StringToGuid(m_controller->m_guidText), sizeof(GUID));
+	if (m_version < SETTINGS_VERSION)
+	{
+		m_version = SETTINGS_VERSION;
+		Save("SaveGame/options.cfg");
+	}
+	m_changed = 0;
+}
+
+// FUNCTION: FLATOUT 0x00439940
+// name: inferred - writes the options file, one assignment for each entry of the table
+void Settings::Save(const char *fileName)
+{
+	File file;
+	char text[1024];
+	strcpy(m_controller->m_guidText, GuidToString((const unsigned char *)&m_controller->m_guid));
+	file.Open(fileName, STREAM_WRITE | FILE_UNK8);
+	sprintf(text, "\n\n");
+	file.Write(text, strlen(text));
+	for (int i = 0; g_settingEntries[i].m_category; i++)
+	{
+		const SettingEntry &entry = g_settingEntries[i];
+		if (!entry.m_name || !entry.m_value)
+			break;
+		switch (entry.m_type)
+		{
+		case SETTING_INT:
+			sprintf(text, "Settings.%s.%s = %d \t\t\t#[%d .. %d]\n", entry.m_category, entry.m_name, *(int *)entry.m_value,
+				FloatToInt(entry.m_min), FloatToInt(entry.m_max));
+			break;
+		case SETTING_BOOL:
+			sprintf(text, "Settings.%s.%s = %s\n", entry.m_category, entry.m_name, *(int *)entry.m_value ? "TRUE" : "FALSE");
+			break;
+		case SETTING_FLOAT:
+			sprintf(text, "Settings.%s.%s = %4.4f \t\t\t#[%4.1f .. %4.1f]\n", entry.m_category, entry.m_name, *(float *)entry.m_value,
+				entry.m_min, entry.m_max);
+			break;
+		case SETTING_STRING:
+			sprintf(text, "Settings.%s.%s = \"%s\"\n", entry.m_category, entry.m_name, (char *)entry.m_value);
+			break;
+		}
+		file.Write(text, strlen(text));
+	}
+	file.Close();
+	m_changed = 0;
+}
 
 // FUNCTION: FLATOUT 0x00439ba0
 // name: inferred - sets the default values

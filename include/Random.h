@@ -31,4 +31,10 @@ inline unsigned long GetRandom()
 	return y;
 }
 
+// name: inferred - genrand_real2 of the published generator: 0 to 1 without 1, expanded in 0x4042c0 and 0x404f30
+inline float GetRandomFloat()
+{
+	return GetRandom() * (1.0f / 4294967296.0f);
+}
+
 #endif

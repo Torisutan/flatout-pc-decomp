@@ -9,14 +9,30 @@
 
 extern "C" void *memmove(void *destination, const void *source, size_t size);	// 0x005e62a0
 
+// name: inferred - called through a pointer in 0x4fa7e0 and 0x4ff150 with (destination, source, size)
+typedef void *(*CopyMemoryFunction)(void *destination, const void *source, unsigned int size);
+extern CopyMemoryFunction g_copyMemory;	// 0x00694368
+
 // name: inferred - three pointers. Not std::vector: 0x4114e0 grows the storage with realloc.
 template <class T> class Array
 {
 public:
 	Array() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
+	// name: inferred - expanded in 0x4828f0, 0x480530, 0x480640 and 0x4809b0
+	Array(const Array &array) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) { *this = array; }
 	~Array() { free(m_begin); }
 
+	Array &operator=(const Array &array)
+	{
+		unsigned int count = array.GetCount();
+		Resize(count);
+		if (count)
+			g_copyMemory(m_begin, array.m_begin, count * sizeof(T));
+		return *this;
+	}
+
 	unsigned int GetCount() const { return m_end - m_begin; }
+	unsigned int GetCapacity() const { return m_storageEnd - m_begin; }
 	T &operator[](unsigned int index) { return m_begin[index]; }
 	void Clear() { m_end = m_begin; }
 
@@ -33,6 +49,15 @@ public:
 		}
 	}
 
+	// name: inferred - the new elements keep what the storage holds, expanded in 0x47f4c0, 0x482b80 and 0x482be0
+	void Resize(unsigned int count)
+	{
+		if ((unsigned int)(m_storageEnd - m_begin) < count)
+			Reserve(count);
+		m_end = m_begin + count;
+	}
+
+	// INSTANCE: FLATOUT 0x004114e0 ?Grow@?$Array@USong@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVBfsArchive@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e80 ?Grow@?$Array@UBfsRequest@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004ff610 ?Grow@?$Array@UZlibBlock@@@@QAEXXZ

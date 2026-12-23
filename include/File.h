@@ -4,24 +4,35 @@
 #define FILE_H
 
 #include "Bfs.h"
-#include <string>
+#include "GameString.h"
 
 enum
 {
-	// name: inferred - bit of the open flags that 0x4ef1a0 tests before it looks into an archive
-	FILE_NOT_IN_ARCHIVE = 0x80
+	// name: inferred - open flags beside those of Stream (Bfs.h)
+	FILE_UNK8 = 0x08,			// given together with the read or write flag, no function that tests it is known
+	FILE_NOT_IN_ARCHIVE = 0x80	// 0x4ef1a0 and 0x4eeff0 test it before they look into an archive
 };
 
 // name: inferred - constructor 0x4eef60
 class File
 {
 public:
+	File() : m_flags(0), m_stream(NULL), m_inArchive(false) { m_name.clear(); }
+	File(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eef60, the last two are not read
+	~File() { Close(); }
+
+	bool Open(const char *name, int flags);	// 0x004eeff0
+	void Close();							// 0x004ef110
 	int Read(void *buffer, int size) { return m_stream->Read(buffer, size); }
+	int Write(const void *buffer, int size) { return m_stream->Write(buffer, size); }
+	int GetSize() { return m_stream->GetSize(); }
+	void ReadAll(void *buffer) { m_stream->ReadAll(buffer); }
+	bool IsReadAllDone() { return m_stream->IsReadAllDone(); }
 	void Seek(int position) { m_stream->Seek(position, 1); }
 
-	std::string m_name;		// +0x00
+	String m_name;		// +0x00
 	int m_flags;			// +0x1C
-	Stream *m_stream;	// +0x20
+	Stream *m_stream;		// +0x20
 	bool m_inArchive;		// +0x24
 };
 

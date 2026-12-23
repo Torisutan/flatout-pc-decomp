@@ -50,3 +50,17 @@ void Timer::Update()
 	}
 	m_frameSeconds = m_frameTime * 0.001f;
 }
+
+// FUNCTION: FLATOUT 0x004ef470
+// name: inferred - starts again at zero, also expanded in the constructor
+void Timer::Reset()
+{
+	if (s_frequency)
+		QueryPerformanceCounter((LARGE_INTEGER *)&m_lastCount);
+	else
+		m_lastCount = timeGetTime();
+	m_remainder = 0;
+	m_time = 0;
+	m_frameTime = 0;
+	m_frameSeconds = 0.0f;
+}

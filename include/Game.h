@@ -3,10 +3,13 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "Array.h"
 #include "HighScores.h"
 #include "Player.h"
 #include "PlayerProfile.h"
 #include "SaveDevice.h"
+
+class Race;
 
 // name: string - the names in the script table "EventType" (0x43d770)
 enum EventType
@@ -72,7 +75,14 @@ struct SaveGameInfo
 class Game
 {
 public:
+	~Game();									// 0x0043d4c0
 	void RegisterScript();						// 0x0043d770
+	int GetNumLaps() const;						// 0x004404a0
+	int GetAIHandicapLevel() const;				// 0x00440560
+	int GetAIUpgradeLevel() const;				// 0x00440650
+	const char *GetLevelGfxSetPath(int level) const;	// 0x00440720
+	const char *GetLevelTrackPath(int level) const;	// 0x004407e0
+	const char *GetLevelStagePath(int level) const;	// 0x004408a0
 	int IsLevelUnlocked(int level) const;		// 0x00440960
 	const char *GetLevelName(int level) const;	// 0x004409f0
 	int StartLevel(int level);					// 0x0043ed70
@@ -90,6 +100,13 @@ public:
 	int AdvanceCheckSaveDevice();				// 0x00444c10
 	int AdvanceLoadOptions();					// 0x00444fb0
 	int AdvanceSaveOptions();					// 0x00445260
+
+	int UpdateDeviceStatus();					// 0x00444240
+	void ClearDeviceChanged();					// 0x004442f0
+	void StartSavePlayerProfile(int slot);		// 0x00444310
+	void StartLoadOptions(int afterProfile);	// 0x00444350
+	void StartSaveOptions(int afterProfile);	// 0x00444380
+	void ReadSaveGameInfo();					// 0x004455a0
 
 	void ClearSaveGameInfo(int slot)
 	{
@@ -137,13 +154,20 @@ public:
 	int m_autoTransmission;		// +0x150
 	int m_eventType;			// +0x154
 	int m_subEventType;			// +0x158
-	char m_pad15C[0x49C];		// +0x15C
+	char m_pad15C[0x458];		// +0x15C
+	Array<int> m_unk5B4;		// +0x5B4, type of the elements not known
+	char m_pad5C0[0x38];		// +0x5C0
 	PlayerProfile m_profile;	// +0x5F8
 	HighScores m_highScores;	// +0x780
-	char m_pad2804[0xF0];		// +0x2804
+	char m_pad2804[0xA8];		// +0x2804
+	String m_unk28AC;			// +0x28AC
+	char m_pad28C8[0x2C];		// +0x28C8
 	Player *m_localPlayer;		// +0x28F4
 	bool m_localPlayerIsAI;		// +0x28F8
-	char m_pad28F9[0x1F];		// +0x28F9
+	void *m_unk28FC;			// +0x28FC, only its release in 0x43d4c0 is known
+	Race *m_race;				// +0x2900
+	char m_pad2904[8];			// +0x2904
+	Array<Player *> m_unk290C;	// +0x290C, 0x43efc0 adds the drivers it makes
 	int m_unk2918;				// +0x2918, read by SaveOptions
 	char m_pad291C[0x14];		// +0x291C
 	int m_unk2930;				// +0x2930
@@ -163,9 +187,12 @@ public:
 	int m_unk2C84;				// +0x2C84, copy of the device status
 	int m_saveFlowState;		// +0x2C88, SaveFlowState
 	int m_saveFlowStep;			// +0x2C8C
-	int m_unk2C90;				// +0x2C90
+	int m_unk2C90;				// +0x2C90, not 0 when SaveOptions goes back to the two values below
+	int m_unk2C94;				// +0x2C94, saved m_saveFlowState
+	int m_unk2C98;				// +0x2C98, saved m_saveFlowStep
 };
 
+extern int g_unk6C0290;	// 0x006c0290, laps of a level that does not say it
 extern Game *g_game;	// 0x006a7ce0
 
 // name: inferred - inline access to the global; some script functions load it before they read their arguments

@@ -13,6 +13,7 @@ public:
 	int m_unk4;					// +0x04
 	int m_slot;					// +0x08
 	unsigned char *m_data;		// +0x0C
+	int m_unk10;				// +0x10, loaded and not used in 0x444450 and 0x444620
 };
 
 // name: inferred - numbers that GetSaveDeviceInfo 0x445c40 hands to the scripts, named by its table keys
@@ -24,6 +25,14 @@ struct SaveDeviceInfo
 	int m_unkC;				// +0x0C
 	int m_unk10;			// +0x10
 	int m_minRecommended;	// +0x14
+};
+
+// name: inferred - filled in by slot 9 of the device, 0x4455a0 copies it for the save menu
+struct SaveInfo
+{
+	bool m_used;			// +0x00, false for an empty slot
+	int m_unk4;				// +0x04
+	wchar_t m_name[36];		// +0x08, the length follows from the stack of 0x4455a0
 };
 
 // name: inferred - virtual functions named by the script function that calls them, the first argument is always 1
@@ -38,8 +47,8 @@ public:
 	virtual unsigned int GetNumExistingSaves(int device) = 0;	// slot 5
 	virtual int GetNumFreeSlots(int device) = 0;		// slot 6
 	virtual void Unk1C() = 0;							// slot 7
-	virtual void Unk20() = 0;							// slot 8
-	virtual void Unk24() = 0;							// slot 9
+	virtual bool SaveExists(int device, int slot) = 0;	// slot 8
+	virtual bool GetSaveInfo(int device, int slot, SaveInfo *info) = 0;	// slot 9
 	virtual SaveFile *Load(int device, int slot) = 0;	// slot 10
 	virtual SaveFile *Save(int device, int slot, const wchar_t *name) = 0;	// slot 11
 	virtual SaveFile *SaveNew(int device, const wchar_t *name) = 0;	// slot 12

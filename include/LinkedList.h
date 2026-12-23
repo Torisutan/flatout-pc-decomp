@@ -1,0 +1,79 @@
+// Linked list with nodes from a common pool.
+// File name: inferred (0x4adae0 empties such a list, 0x4efce0 sets up a table of them).
+#ifndef LINKEDLIST_H
+#define LINKEDLIST_H
+
+#include "Memory.h"
+
+extern MemoryPool g_nodePool;	// 0x00695064
+
+// name: inferred - 12 bytes, 0x4d4d30 fills all three members of a new one
+template <class T> struct ListNode
+{
+	ListNode *m_previous;	// +0x0
+	ListNode *m_next;		// +0x4
+	T m_item;				// +0x8
+};
+
+// name: inferred - closed list, starts and ends with itself; the item of the head is not used
+template <class T> class LinkedList : public ListNode<T>
+{
+public:
+	LinkedList()
+	{
+		m_count = 0;
+		m_previous = this;
+		m_next = this;
+	}
+	~LinkedList() { Clear(); }
+
+	// name: inferred - gives all nodes back
+	void Clear()
+	{
+		ListNode<T> *node = m_previous;
+		while (node != this)
+		{
+			ListNode<T> *unused = node;
+			node = node->m_previous;
+			g_nodePool.Put(unused);
+		}
+		m_count = 0;
+		m_previous = this;
+		m_next = this;
+	}
+
+	// name: inferred - new last item, expanded in 0x4d4d30 and 0x4d5290
+	void Add(const T &item)
+	{
+		ListNode<T> *previous = m_previous;
+		ListNode<T> *node = (ListNode<T> *)g_nodePool.Take();
+		node->m_previous = previous;
+		node->m_next = this;
+		node->m_item = item;
+		m_previous->m_next = node;
+		m_previous = node;
+		m_count++;
+	}
+
+	// name: inferred - the head stands for "not found", expanded in 0x4ac3f0
+	ListNode<T> *Find(const T &item)
+	{
+		ListNode<T> *node = m_next;
+		while (node != this && node->m_item != item)
+			node = node->m_next;
+		return node;
+	}
+	void Remove(ListNode<T> *node)
+	{
+		ListNode<T> *previous = node->m_previous;
+		ListNode<T> *next = node->m_next;
+		previous->m_next = next;
+		next->m_previous = previous;
+		g_nodePool.Put(node);
+		m_count--;
+	}
+
+	int m_count;			// +0xC
+};
+
+#endif

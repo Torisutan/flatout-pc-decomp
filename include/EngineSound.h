@@ -10,6 +10,8 @@ class EngineSound
 {
 public:
 	void Reset();
+	void Start();
+	void Stop();
 	void PlayGearSound();
 	void SetLoop(bool on);
 
@@ -24,7 +26,11 @@ public:
 	int m_unk4C;				// +0x04C
 	int m_unk50;				// +0x050
 	bool m_unk54;				// +0x054, no sound is played when it is set
-	int m_unk58[618];			// +0x058
+	int m_unk58[36];			// +0x058
+	SoundBank m_bank;			// +0x0E8
+	unsigned int m_unk9B4;		// +0x9B4, sample
+	int m_unk9B8[17];			// +0x9B8
+	int m_unk9FC;				// +0x9FC, its channel
 	unsigned int m_gearSample;	// +0xA00
 	int m_gearChannel;			// +0xA04
 	int m_timeSinceGear;		// +0xA08
@@ -40,7 +46,8 @@ public:
 	float m_loopVolume;		// +0xA30
 	int m_unkA34;				// +0xA34
 	float m_unkA38;				// +0xA38
-	int m_unkA3C[2];			// +0xA3C
+	unsigned int m_unkA3C;		// +0xA3C, sample
+	int m_unkA40;				// +0xA40, its channel
 	unsigned int m_unkA44;		// +0xA44, sample
 	int m_unkA48;				// +0xA48, its channel
 	float m_unkA4C;				// +0xA4C

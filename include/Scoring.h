@@ -3,6 +3,7 @@
 #ifndef SCORING_H
 #define SCORING_H
 
+class Material;
 class Player;
 struct RaceWorld;
 
@@ -153,8 +154,8 @@ public:
 	int m_currentPlayer;		// +0x24
 	int m_currentRound;			// +0x28
 	char m_pad2C[0x40];			// +0x2C
-	void *m_unk6C;				// +0x6C, picture made by 0x4545d0
-	void *m_unk70;				// +0x70, picture made by 0x4545d0
+	Material *m_unk6C;			// +0x6C, picture made by 0x4545d0
+	Material *m_unk70;			// +0x70, picture made by 0x4545d0
 	LocalDriverResult **m_results;	// +0x74
 };
 

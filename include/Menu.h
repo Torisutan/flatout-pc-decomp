@@ -1,0 +1,97 @@
+// The list of buttons that the menu scripts fill and walk through.
+// File name: inferred ("Menu" is the name of the script class, 0x4df700).
+#ifndef MENU_H
+#define MENU_H
+
+#include "Array.h"
+#include "VectorMath.h"
+#include "Window.h"
+#include "LuaScript.h"
+
+// name: inferred - "orientation" 0x665658 of the menu options, the constants "MENU_VERTICAL" and "MENU_HORIZONTAL" have these values
+enum MenuOrientation
+{
+	MENU_HORIZONTAL = 0,
+	MENU_VERTICAL = 1
+};
+
+// name: inferred - one entry of the script table "items" 0x665664
+struct MenuItem
+{
+	int m_unk0;				// +0x00
+	int m_unk4;				// +0x04
+	int m_unk8;				// +0x08
+	int m_unkC;				// +0x0C
+	int m_unk10;			// +0x10
+	Window *m_window;		// +0x14
+	int m_distance;			// +0x18, from the active item
+	int m_unk1C[4];			// +0x1C
+	Vector2 m_position;		// +0x2C
+	Vector2 m_moveStart;	// +0x34
+	Vector2 m_moveEnd;		// +0x3C
+	Vector2 m_size;			// +0x44
+	Resource *m_resource;	// +0x4C
+	int m_unk50[2];			// +0x50
+	const wchar_t *m_text;	// +0x58
+};
+
+// name: string - "Menu" 0x661528
+class Menu
+{
+public:
+	Menu();		// 0x004df700
+	~Menu();	// 0x004df800
+
+	void Reset();						// 0x004df860
+	void SetActiveItem(int item);		// 0x004df990
+	void PlaceItems();					// 0x004e02e0
+	void OnUp();						// 0x004e0500
+	void OnDown();						// 0x004e0620
+	void CallDeinitFunction();			// 0x004e0c60
+	void CallUpFunction();				// 0x004e0ce0
+	void CallDownFunction();			// 0x004e0d70
+	void CallButtonChangeFunction(int oldItem, int newItem);	// 0x004e0e00
+	void CallInitFunction();			// 0x004e0ec0
+	void CallPreinitFunction();			// 0x004e0f40
+	void CallItemEnter();				// 0x004e1200
+	void CallItemLeave();				// 0x004e12d0
+
+	static const char *s_className;	// 0x006c52c0
+
+	int m_unk0;						// +0x00
+	int m_buttonsEnabled;			// +0x04
+	int m_buttonChangeLocked;		// +0x08
+	int m_time;						// +0x0C, the starts of the movements are copies of it
+	int m_firstItem;				// +0x10
+	int m_activeItem;				// +0x14
+	int m_unk18;					// +0x18
+	const char *m_name;				// +0x1C, global table of the script
+	int m_unk20;					// +0x20
+	int m_unk24;					// +0x24
+	int m_unk28;					// +0x28
+	int m_unk2C;					// +0x2C, time of the last change of the active item
+	const wchar_t *m_title;			// +0x30
+	const wchar_t *m_subTitle;		// +0x34
+	int m_unk38;					// +0x38
+	int m_unk3C;					// +0x3C
+	Vector2 m_unk40;				// +0x40
+	Vector2 m_unk48;				// +0x48
+	Vector2 m_unk50;				// +0x50
+	int m_unk58;					// +0x58
+	int m_unk5C;					// +0x5C
+	int m_unk60;					// +0x60, a time
+	int m_unk64;					// +0x64, a time
+	int m_unk68;					// +0x68
+	Vector2 m_position;				// +0x6C
+	Vector2 m_spacing;				// +0x74, between two items
+	Vector2 m_defaultSpacing;		// +0x7C
+	int m_orientation;				// +0x84
+	Array<MenuItem> m_items;		// +0x88
+	int m_unk94;					// +0x94
+	Resource *m_buttonImage;		// +0x98
+	Resource *m_background;			// +0x9C
+};
+
+extern const luaL_reg g_menuFunctions[];	// 0x0065d000
+
+#endif
