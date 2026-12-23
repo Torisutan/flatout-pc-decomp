@@ -83,8 +83,10 @@ public:
 		int group, const Dummy *dummies, int dummyCount);
 	void Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void *b);
 	void Hide(ActiveNodes *nodes, PhysicsWorld *physics);
+	void Unk4c9510(PhysicsWorld *physics, void *a, void *b);	// 0x004c9510, resets all objects
 
-	int m_unk0[40];					// +0x000
+	int m_unk0[24];					// +0x000
+	Matrix m_unk60;					// +0x060, 0x44ad00 copies it to the start of the RaceWorld
 	PointerList<TrackObject *> m_objects;	// +0x0A0
 	PointerList<JointTrackObject *> m_jointObjects;	// +0x0AC
 	int m_unkB8[25];				// +0x0B8

@@ -286,7 +286,7 @@ void Player::Unk44fef0()
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN)
 	{
-		ScreenArea area;
+		RaceViewport area;
 		GetScreenArea(this, &area);
 		Font *font = g_fontManager->GetFont("Ingame12");
 		float oldScaleX = font->m_scaleX;
@@ -360,7 +360,7 @@ void Player::Unk450260()
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN && g_game->m_eventType != EVENTTYPE_STUNT)
 	{
-		ScreenArea area;
+		RaceViewport area;
 		GetScreenArea(this, &area);
 		Font *font = g_fontManager->GetFont("Ingame12");
 		float oldScaleX = font->m_scaleX;
@@ -469,7 +469,7 @@ void Player::Unk4505b0()
 
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN)
 	{
-		ScreenArea area;
+		RaceViewport area;
 		GetScreenArea(this, &area);
 		Font *font = g_fontManager->GetFont("Ingame12");
 		unsigned int oldColor = font->m_color.m_value;
@@ -641,7 +641,7 @@ void Player::DrawArrow()
 // name: inferred - rev counter, gear, nitro and speed
 void Player::DrawGauges()
 {
-	ScreenArea area;
+	RaceViewport area;
 	if (!GetScreenArea(this, &area))
 		return;
 	if (!g_settings.m_overlayGauges && g_game->m_eventType != EVENTTYPE_STUNT)

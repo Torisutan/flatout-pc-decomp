@@ -7,7 +7,37 @@
 #include "RefCounted.h"
 #include "VectorMath.h"
 
+class IndexBuffer;
 class Material;
+class VertexBuffer;
+
+// name: inferred - "Invalid stream in file" 0x6613f0 is the error for another type
+enum ModelBufferType
+{
+	BUFFER_VERTICES = 1,
+	BUFFER_INDICES = 2,
+	BUFFER_MEMORY = 3,
+	BUFFER_MEMORY2 = 4	// name: inferred - freed like the third one, no function that makes it is known
+};
+
+// INSTANCE: FLATOUT 0x0041d590 ??_EModelBuffer@@QAEPAXI@Z
+// name: inferred - vertices or indices, 0x14 bytes, a switch in the destructor selects what is released
+struct ModelBuffer
+{
+	ModelBuffer() : m_type(0) {}
+	~ModelBuffer();	// 0x004c2c20
+
+	int m_type;			// +0x00
+	int m_count;		// +0x04
+	int m_elementSize;	// +0x08
+	int m_format;		// +0x0C
+	union
+	{
+		VertexBuffer *m_vertices;	// +0x10
+		IndexBuffer *m_indices;		// +0x10
+		char *m_memory;				// +0x10
+	};
+};
 
 // name: inferred - 0x34 bytes, vertices and indices that are drawn with one material
 class ModelPart
@@ -25,13 +55,13 @@ public:
 		m_unk14 = 4;
 		m_unk1A = 0;
 		m_unk1C = 0;
-		m_unk2C = 0;
+		m_memory = NULL;
 		m_unk30 = 0;
 		m_unk1E = 0;
 		m_unk20 = 0;
 		m_unk22 = 0;
-		m_unk24 = 0;
-		m_unk28 = 0;
+		m_vertices = NULL;
+		m_indices = NULL;
 	}
 	void Copy(const ModelPart &part);	// 0x004f29c0
 
@@ -47,9 +77,9 @@ public:
 	short m_unk1E;			// +0x1E
 	short m_unk20;			// +0x20
 	short m_unk22;			// +0x22
-	int m_unk24;			// +0x24
-	int m_unk28;			// +0x28
-	int m_unk2C;			// +0x2C
+	VertexBuffer *m_vertices;	// +0x24
+	IndexBuffer *m_indices;	// +0x28
+	char *m_memory;			// +0x2C, see BUFFER_MEMORY
 	int m_unk30;			// +0x30
 };
 

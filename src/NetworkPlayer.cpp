@@ -1,0 +1,133 @@
+// A driver on another machine.
+// File name: inferred (functions 0x4918c0..0x4920a0).
+// Not written yet: 0x491bd0, 0x491ce0, 0x491f20 and 0x4920a0.
+#include "Car.h"
+#include "FloatToInt.h"
+#include "Game.h"
+#include "Network.h"
+#include "NetworkPlayer.h"
+#include "Scoring.h"
+#include "Session.h"
+
+float g_unk68BDD8 = 2.764f;
+
+// FUNCTION: FLATOUT 0x004918c0
+// name: inferred - slot 19 of the vtable
+bool NetworkPlayer::Unk4C()
+{
+	return m_unk524;
+}
+
+// FUNCTION: FLATOUT 0x004918d0
+// name: inferred - slot 20 of the vtable
+bool NetworkPlayer::Unk50()
+{
+	return m_unk525;
+}
+
+// FUNCTION: FLATOUT 0x004918e0
+// name: inferred - constructor
+// INSTANCE: FLATOUT 0x00491990 ??_GNetworkPlayer@@UAEPAXI@Z
+NetworkPlayer::NetworkPlayer(int index) : Player(index)
+{
+	m_unk4D0 = -999999;
+	m_unk4D4 = -999999;
+	m_inputTime = -999999;
+	m_unk4DC = true;
+	m_unk4E0 = 0;
+	m_messages.Reserve(3);
+	m_message.m_time = -999999;
+	m_unk524 = false;
+	m_unk525 = false;
+	m_unk320 = 0;
+	m_unk328 = 2;
+}
+
+// FUNCTION: FLATOUT 0x004919c0
+// name: inferred - slot 4 of the vtable
+void NetworkPlayer::Unk10(int a, int timeStep)
+{
+	if (m_sessionPlayer->m_unk52)
+		Unk4920a0();
+	if (m_sessionPlayer->IsDisconnected() && !m_unk524)
+	{
+		m_car->Unk42c400(0);
+		m_unk524 = true;
+	}
+	m_unk36C = a;
+	Unk491ce0();
+	m_unk4E0 = timeStep;
+	if (m_car)
+	{
+		m_car->Unk418120(a, timeStep);
+		if (m_car->m_recorderState == 2)
+			return;
+	}
+	if (m_car->m_unk1C70 && m_message.m_time != -999999 && m_message.m_time <= (int)m_unk36C)
+	{
+		m_unk4D4 = m_unk36C;
+		Unk491f20();
+		m_message.m_time = -999999;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00491a80
+// name: inferred - slot 10 of the vtable
+void NetworkPlayer::Unk28()
+{
+	m_unk36C += m_unk4E0;
+	Player::Unk28();
+	if (g_game->m_eventType == EVENTTYPE_DERBY)
+	{
+		if (g_scoringManager->m_scoring->GetResult(m_index)->IsFinished())
+			m_unk338 = 1;
+	}
+	else if (g_scoringManager->m_scoring->GetResult(m_index)->IsFinished())
+		m_car->Unk42c400(0);
+}
+
+// FUNCTION: FLATOUT 0x00491b10
+// name: inferred - slot 1 of the vtable, steers on as before and stops in the middle
+void NetworkPlayer::Unk4(float time)
+{
+	float oldSteering = m_steering;
+	m_steering += time * m_unk4B8;
+	if (HaveDifferentSigns(m_steering, oldSteering))
+	{
+		m_steering = 0.0f;
+		m_unk4B8 = 0.0f;
+	}
+	if (m_unk4B8 > g_unk68BDD8)
+		m_unk4B8 = g_unk68BDD8;
+	if (m_unk4B8 < -g_unk68BDD8)
+		m_unk4B8 = -g_unk68BDD8;
+	if (m_steering > 1.0f)
+		m_steering = 1.0f;
+	if (m_steering < -1.0f)
+		m_steering = -1.0f;
+	UpdateCar(time);
+}
+
+// FUNCTION: FLATOUT 0x00491e80
+// name: inferred - slot 18 of the vtable, older messages than the last one are ignored
+void NetworkPlayer::Unk48(const CarInputMessage *message)
+{
+	if (message->m_time > m_inputTime)
+	{
+		m_inputTime = message->m_time;
+		m_car->m_steering = message->m_steering * (1.0f / 127.0f);
+		m_car->m_throttle = message->m_throttle * (1.0f / 255.0f);
+		if (m_car->m_unk12A4)
+			m_car->m_brake = 1.0f;
+		else
+			m_car->m_brake = message->m_brake * (1.0f / 255.0f);
+		m_car->m_unk12B4 = message->m_unkA * (1.0f / 255.0f);
+	}
+}
+
+// FUNCTION: FLATOUT 0x00492080
+// name: inferred - slot 16 of the vtable
+int NetworkPlayer::Unk40()
+{
+	return g_network->m_transport->GetUnk3908(m_unk4BC);
+}

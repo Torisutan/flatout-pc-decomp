@@ -3,10 +3,41 @@
 #include <math.h>
 #include <string.h>
 #include "Car.h"
+#include "FloatToInt.h"
 #include "Inventory.h"
 #include "Model.h"
 #include "NodeTree.h"
 #include "ScriptHost.h"
+
+// FUNCTION: FLATOUT 0x0042a980
+// name: inferred - for the message to the other machines, 0x490430
+void Car::GetDamage(CarDamageData *data) const
+{
+	for (int i = 0; i < 4; i++)
+	{
+		data->m_brakes[i] = PackUnit(m_wheels[i].m_brakeHealth);
+		data->m_unk8[i] = PackUnit(m_unk376C[i]);
+		data->m_unkC[i] = PackUnit(m_wheels[i].m_unk178);
+	}
+	data->m_engine = PackUnit(m_performance.m_engine.m_health);
+	data->m_unk11 = PackUnit(m_performance.m_engine.m_unk124);
+	data->m_unk12 = PackUnit(m_performance.m_engine.m_unk128);
+}
+
+// FUNCTION: FLATOUT 0x0042ab70
+// name: inferred - see GetDamage
+void Car::SetDamage(const CarDamageData *data)
+{
+	for (int i = 0; i < 4; i++)
+	{
+		m_wheels[i].m_brakeHealth = data->m_brakes[i] * (1.0f / 255.0f);
+		m_unk376C[i] = data->m_unk8[i] * (1.0f / 255.0f);
+		m_wheels[i].m_unk178 = data->m_unkC[i] * (1.0f / 255.0f);
+	}
+	m_performance.m_engine.m_health = data->m_engine * (1.0f / 255.0f);
+	m_performance.m_engine.m_unk124 = data->m_unk11 * (1.0f / 255.0f);
+	m_performance.m_engine.m_unk128 = data->m_unk12 * (1.0f / 255.0f);
+}
 
 // FUNCTION: FLATOUT 0x0042acc0
 // name: inferred - shows the engine and the tires that the player has bought

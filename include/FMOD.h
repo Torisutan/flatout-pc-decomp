@@ -10,10 +10,13 @@
 typedef struct FSOUND_SAMPLE FSOUND_SAMPLE;
 typedef struct FSOUND_STREAM FSOUND_STREAM;
 typedef struct FSOUND_DSPUNIT FSOUND_DSPUNIT;
+typedef struct FMUSIC_MODULE FMUSIC_MODULE;
 
 #define F_CALLBACKAPI __stdcall
 
 #define FSOUND_FREE -1	// name: sdk - picks any free channel
+#define FSOUND_UNMANAGED -2	// name: sdk - a sample that FMOD does not free by itself
+#define FSOUND_ALL -3	// name: sdk - all channels
 
 // name: sdk - bits of the mode, 0x47b0a0 puts them together from the format of the sound
 #define FSOUND_8BITS	0x00000008
@@ -21,6 +24,10 @@ typedef struct FSOUND_DSPUNIT FSOUND_DSPUNIT;
 #define FSOUND_MONO		0x00000020
 #define FSOUND_STEREO	0x00000040
 #define FSOUND_SIGNED	0x00000100
+#define FSOUND_LOOP_NORMAL	0x00000002
+#define FSOUND_2D		0x00002000
+#define FSOUND_LOADMEMORY	0x00008000
+#define FSOUND_NONBLOCKING	0x01000000
 
 typedef signed char (F_CALLBACKAPI *FSOUND_STREAMCALLBACK)(FSOUND_STREAM *stream, void *buff, int len, void *userdata);
 
@@ -32,6 +39,14 @@ signed char F_API FSOUND_Stream_Stop(FSOUND_STREAM *stream);	// 0x005fd06c
 signed char F_API FSOUND_Stream_Close(FSOUND_STREAM *stream);	// 0x005fd983
 signed char F_API FSOUND_StopSound(int channel);	// 0x005ff7ed
 signed char F_API FSOUND_SetPaused(int channel, signed char paused);	// 0x005ffb20
+FSOUND_SAMPLE * F_API FSOUND_Sample_Load(int index, const char *name_or_data, unsigned int mode, int offset, int length);	// 0x00601d63
+unsigned int F_API FSOUND_Sample_GetLength(FSOUND_SAMPLE *sptr);	// 0x0060132f
+signed char F_API FSOUND_Sample_GetDefaults(FSOUND_SAMPLE *sptr, int *deffreq, int *defvol, int *defpan, int *defpri);	// 0x0060130f
+signed char F_API FSOUND_Sample_SetMode(FSOUND_SAMPLE *sptr, unsigned int mode);	// 0x00601760
+FMUSIC_MODULE * F_API FMUSIC_LoadSongEx(const char *name_or_data, int offset, int length, unsigned int mode, const int *samplelist, int samplelistnum);	// 0x006031e6
+int F_API FMUSIC_GetOpenState(FMUSIC_MODULE *mod);	// 0x00602c9e
+signed char F_API FMUSIC_FreeSong(FMUSIC_MODULE *mod);	// 0x00602e0c
+FSOUND_SAMPLE * F_API FMUSIC_GetSample(FMUSIC_MODULE *mod, int sampno);	// 0x00602c0b
 signed char F_API FSOUND_SetReserved(int channel, signed char reserved);	// 0x005ffc05
 signed char F_API FSOUND_SetFrequency(int channel, int freq);	// 0x005ff898
 signed char F_API FSOUND_SetCurrentPosition(int channel, unsigned int offset);	// 0x005ffd22

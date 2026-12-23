@@ -61,13 +61,12 @@ inline Equipment *FindEquipment(EquipmentList *list, const char *category, const
 	return list ? list->Find(GetEquipmentType(category, name)) : 0;
 }
 
-// name: script - "GetPlayerInventory" and "SetPlayerInventory" (0x43c690, 0x43cb80) read and write it.
-// The error texts of 0x43c250 begin with "EquipmentManager::", which is likely the name of this class.
-class PlayerInventory
+// name: string - the error texts of its member 0x43c250 begin with "EquipmentManager::"
+class EquipmentManager
 {
 public:
-	PlayerInventory();
-	~PlayerInventory();
+	EquipmentManager();
+	~EquipmentManager();
 
 	void RegisterScript();
 	void LoadEquipment(Player *player);
@@ -91,6 +90,6 @@ public:
 	int m_unk6C;					// +0x6C
 };
 
-extern PlayerInventory *g_playerInventory;	// 0x006c5228
+extern EquipmentManager *g_playerInventory;	// 0x006c5228
 
 #endif

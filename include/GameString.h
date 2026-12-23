@@ -70,6 +70,12 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // INSTANCE: FLATOUT 0x00477c40 ?erase@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@II@Z
 // INSTANCE: FLATOUT 0x0043b350 ?allocate@?$HeapAllocator@G@@QAEPAGI@Z
 // INSTANCE: FLATOUT 0x0043af30 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBGI@Z
+// INSTANCE: FLATOUT 0x0043acf0 ?assign@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBG@Z
+// INSTANCE: FLATOUT 0x0043ad10 ?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@PBGI@Z
+// INSTANCE: FLATOUT 0x0043ae30 ?append@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAEAAV12@ABV12@II@Z
+// INSTANCE: FLATOUT 0x0043b020 ?_Grow@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAE_NI_N@Z
+// INSTANCE: FLATOUT 0x0043b980 ?_Tidy@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEX_NI@Z
+// INSTANCE: FLATOUT 0x0043b9e0 ??1?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x004036a0 ?c_str@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEPBDXZ
 // INSTANCE: FLATOUT 0x004036b0 ??1?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x0040dbe0 ??0?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@PBD@Z
@@ -79,5 +85,12 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // INSTANCE: FLATOUT 0x0040dc50 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@PBDI@Z
 // INSTANCE: FLATOUT 0x00443c70 ??$?8DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z
 // INSTANCE: FLATOUT 0x00443ca0 ?compare@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEHIIPBDI@Z
+// exception handlers of the two _Copy functions, their tables are the same as in the exe
+// The library class exception of libcmt, base of the errors the containers throw:
+// INSTANCE: FLATOUT 0x005e6849 ??1exception@@UAE@XZ
+// INSTANCE: FLATOUT 0x0064f730 ??_7exception@@6B@
+// INSTANCE: FLATOUT 0x0064f75c ??_7type_info@@6B@
+// INSTANCE: FLATOUT 0x0062ece0 __ehhandler$?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@IAEXII@Z
+// INSTANCE: FLATOUT 0x0062ecf0 __ehhandler$?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z
 
 #endif

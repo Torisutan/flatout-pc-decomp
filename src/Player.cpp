@@ -1,7 +1,18 @@
 // A driver in the race, human or computer.
 // File name: inferred (functions 0x447680..0x44a5f0).
 #include "Car.h"
+#include "Controller.h"
+#include "DriverList.h"
+#include "FloatToInt.h"
+#include "ForceFeedback.h"
+#include "Game.h"
+#include "Camera.h"
+#include "LoadingScreen.h"
+#include "NetworkPlayer.h"
 #include "Player.h"
+#include "Race.h"
+#include "RaceLoop.h"
+#include "Scoring.h"
 
 float g_unk6B0EC8;
 float g_unk6B0ECC;
@@ -13,7 +24,7 @@ float g_unk6B0ED8;
 // name: inferred - constructor, stores the vtable 0x660598
 Player::Player(int index) : m_unk36C(0xFFF0BDC1)
 {
-	m_unk4B0 = 0;
+	m_sessionPlayer = NULL;
 	m_unk4B8 = 0.0f;
 	Unk4478a0();
 	m_index = index;
@@ -44,9 +55,9 @@ void Player::Unk4478a0()
 	m_unk2BC = 0;
 	m_unk320 = 1;
 	m_unk31C = 0;
-	m_unk474.x = 0.0f;
-	m_unk474.y = 0.0f;
-	m_unk474.z = 0.0f;
+	m_digitalSteering = 0;
+	m_digitalThrottle = 0;
+	m_digitalBrake = 0;
 	m_unk470 = 0;
 	m_unk4A0 = 0;
 	Unk449c40();
@@ -74,17 +85,357 @@ void Player::Unk4478a0()
 	m_unk4C0 = 0.0f;
 }
 
+// FUNCTION: FLATOUT 0x004479a0
+// name: inferred - makes the car, its sounds, the pictures of the player and the cameras
+void Player::Load(LoadingScreen *screen, bool a)
+{
+	if (m_car)
+		return;
+	int flags = 0;
+	if (m_unk328 == 1)
+	{
+		flags = 1;
+		if (!m_unk2C8)
+			m_unk2C8 = 1;
+	}
+	if (!a)
+		flags |= 0x40;
+	if (m_unk2BC)
+		flags |= 0x10;
+	Car *car = new Car(this, flags, screen);
+	car->m_player = this;
+	m_car = car;
+	car->m_unk37B1 = m_unk2CD;
+	car->m_unk37B0 = m_unk2CC;
+	car->Load(screen);
+	m_car->LoadSounds();
+	if (screen)
+		screen->AddProgress(0.05f);
+	LoadPictures();
+	if (screen)
+		screen->AddProgress(0.05f);
+	m_unk34C = 0;
+	m_unk470 = 0;
+	m_analogSteering = 0.0f;
+	m_unk484 = 0.0f;
+	m_steerLeft = 0;
+	m_steerRight = 0;
+	m_throttleKey = 0;
+	m_brakeKey = 0;
+	m_unk464 = 0;
+	m_unk468 = 0;
+	g_raceScreens->LoadCameras(this);
+	if (screen)
+		screen->AddProgress(0.1f);
+	if (m_unk320)
+		m_carMessage = new CarMessageBuffer;
+	else
+		m_carMessage = NULL;
+}
+
 // FUNCTION: FLATOUT 0x00447b20
 // name: inferred - gives back the car, the parts and the pictures; the destructor of the race calls it for every driver
 void Player::Free()
 {
 	delete m_car;
 	m_car = NULL;
-	for (int i = 0; i < (int)m_unk10.GetCount(); i++)
-		delete m_unk10[i];
+	for (int i = 0; i < m_cameras.GetCount(); i++)
+		delete m_cameras[i];
 	FreePictures();
 	if (m_unk320)
-		delete m_unk4B4;
+		delete m_carMessage;
+}
+
+// FUNCTION: FLATOUT 0x00447f30
+// name: inferred - counts a checkpoint when the car changes to the other side of its plane, and a lap after all of them
+void Player::Unk447f30()
+{
+	RaceTrack *track = m_car->m_track;
+	int count = track->m_numCheckpoints;
+	const RaceCheckpoint &checkpoint = track->m_checkpoints[m_unk444 % count];
+	const float *place = m_car->m_body.m_matrix.m[3];
+	Vector3 point(place[0], 0.0f, place[2]);
+	if (checkpoint.Contains(point))
+	{
+		float side = checkpoint.GetSide(point);
+		if (fabsf(side) < 3.0f)
+		{
+			if (m_unk44C && side * m_unk450 <= 0.001f)
+			{
+				m_unk444++;
+				m_unk448 = m_unk444 / count;
+			}
+			m_unk450 = side;
+			m_unk44C = 1;
+		}
+	}
+	else
+	{
+		m_unk44C = 0;
+		m_unk450 = 1.0e9f;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00448600
+// name: inferred - slot 4 of the vtable, reads the controller of the player: axes first, buttons when the axis is in the middle
+// Missing: when the protected function 0x44a6d0 returns something else than 0, the cars 9 and 15 only steer to one side after two minutes.
+void Player::Unk10(int a, int b)
+{
+	Car *car = m_car;
+	if (!car->m_unk1C70)
+		return;
+	m_unk36C = a;
+	m_unk370 = b;
+	if (m_unk304)
+		m_unk308 += b;
+	if (m_unk34C)
+		m_unk350 += b;
+	if (!m_unk33C && car->m_unk1F00)
+	{
+		m_unk33C = 1;
+		m_unk340 = 0;
+	}
+	if (car->m_recorderState == RECORDER_PLAY)
+	{
+		car->Unk418120(a, b);
+		return;
+	}
+	m_shift = 0;
+	if (g_race && g_race->m_unk1E254 && !m_unk334 && g_game->m_eventType != EVENTTYPE_STUNT && g_race->m_unk1E24C > 100
+		&& m_unk2B0->IsMenuButtonPressed(10))
+	{
+		if (g_game->m_eventType == EVENTTYPE_DERBY)
+		{
+			if (!m_unk33C && m_unk344 > 5000)
+				Unk34(0);
+		}
+		else if (m_unk34C || m_unk340 > 2000 || car->m_body.m_speed.LengthSquared() < 7.7f && !m_unk33C)
+			Unk34(0);
+	}
+	if (m_unk33C)
+	{
+		m_unk340 += b;
+		m_steerLeft = 0;
+		m_steerRight = 0;
+		m_throttleKey = 0;
+		m_brakeKey = 0;
+		m_unk464 = 0;
+		m_unk468 = 0;
+		m_throttle = 0.0f;
+		m_brake = 0.0f;
+		m_analogSteering = 0.0f;
+		m_car->Unk418120(a, b);
+		return;
+	}
+	if (m_unk334)
+	{
+		Unk449c40();
+		m_car->Unk418120(a, b);
+		return;
+	}
+	car = m_car;
+	if (!car)
+		return;
+
+	Controller *controller = m_unk2B0;
+	float value;
+	float steering = 0.0f;
+	float throttle = 0.0f;
+	float brake = 0.0f;
+	if (controller->GetAxis(0, &value))
+		steering = value;
+	if (controller->GetAxis(1, &value))
+		throttle = value;
+	if (controller->GetAxis(2, &value))
+		brake = value;
+	if (steering != 0.0f)
+	{
+		m_digitalSteering = 0;
+		m_analogSteering = steering;
+	}
+	else if (!m_digitalSteering && !controller->IsMenuButtonDown(0) && !controller->IsMenuButtonDown(1))
+		m_analogSteering = 0.0f;
+	else
+	{
+		m_steerLeft = controller->IsMenuButtonDown(0);
+		m_steerRight = controller->IsMenuButtonDown(1);
+		m_digitalSteering = 1;
+	}
+	if (throttle != 0.0f)
+	{
+		m_digitalThrottle = 0;
+		m_throttle = throttle;
+	}
+	else if (!m_digitalThrottle && !controller->IsMenuButtonDown(2))
+		m_throttle = 0.0f;
+	else
+	{
+		m_throttleKey = controller->IsMenuButtonDown(2);
+		m_digitalThrottle = 1;
+	}
+	if (brake != 0.0f)
+	{
+		m_digitalBrake = 0;
+		m_brake = brake;
+	}
+	else if (!m_digitalBrake && !controller->IsMenuButtonDown(3))
+		m_brake = 0.0f;
+	else
+	{
+		m_brakeKey = controller->IsMenuButtonDown(3);
+		m_digitalBrake = 1;
+	}
+	m_unk464 = controller->IsMenuButtonDown(4);
+	if (a > -100 && controller->IsMenuButtonDown(8) && g_game->m_eventType != EVENTTYPE_STUNT && g_game->m_subEventType != SUBEVENTTYPE_RACE_TIMETRIAL)
+		m_unk470 = 1;
+	else if (m_unk470)
+	{
+		m_unk470 = 0;
+		m_unk304 = 0;
+	}
+	if (controller->Unk1C())
+	{
+		m_unk2B8 = 0;
+		if (controller->IsMenuButtonPressed(5))
+			m_shift--;
+		if (controller->IsMenuButtonPressed(6))
+			m_shift++;
+	}
+	else
+		m_unk2B8 = 1;
+	m_unk468 = m_unk470;
+	if (controller->IsMenuButtonDown(7))
+	{
+		m_unk378 = m_unk374 == 0;
+		m_unk374 = 1;
+	}
+	else
+	{
+		m_unk378 = m_unk374 == 1;
+		m_unk374 = 0;
+	}
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
+	{
+		if (controller->IsMenuButtonDown(8) && g_race->m_unk1E24C > 0)
+		{
+			if (!m_unk384)
+			{
+				m_unk384 = 1;
+				m_unk388 = 0;
+				m_unk380 = 0;
+				m_unk37C = 0.0f;
+			}
+			else
+			{
+				m_unk380 += b;
+				int held = m_unk380;
+				if (held <= 800)
+					m_unk37C = held * (1.0f / 800.0f);
+				else if (held < 1200)
+					m_unk37C = 1.0f - (held - 800) * (1.0f / 400.0f);
+				else
+				{
+					m_unk380 = 0;
+					m_unk37C = 0.0f;
+				}
+			}
+		}
+		else if (m_unk384 && !m_unk388)
+		{
+			m_unk388 = 1;
+			if (g_game->m_subEventType == SUBEVENTTYPE_STUNT_HIGHJUMP)
+				car->Unk4150f0(m_unk37C * 10.0f - 3.0f + 5.0f, 62.831856f);
+			else
+			{
+				float less = m_unk37C > 0.6f ? m_unk37C * 4.0f : 0.0f;
+				car->Unk4150f0(8.0f - less, m_unk37C * 1.5707964f);
+			}
+		}
+		else
+		{
+			m_unk380 = 0;
+			m_unk37C = 0.0f;
+		}
+	}
+	car->Unk418120(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00448c90
+// name: inferred - slot 5 of the vtable
+void Player::Unk14(RaceWorld *world, int b)
+{
+	if (!m_car)
+		return;
+	Unk447ba0();
+	Unk448050();
+	m_unk348 = 0;
+	TrackSection *section = m_trackPosition.m_section;
+	if (section)
+	{
+		TrackSection *previous = (TrackSection *)m_trackPosition.m_unk4;
+		if (previous && (section->m_unk98 == previous->m_unk98 - 1 || previous->m_unk98 == 0 && section->m_unk98 == g_driverList->m_numSections - 1))
+		{
+			if (section->m_unk20.Dot(m_motion.m_unkC) < 0.0f)
+				m_unk348 = 1;
+		}
+	}
+	if (!m_unk34C)
+	{
+		if (!g_race->m_unk1E248->m_map->Contains(*(const Vector3 *)m_car->m_body.m_matrix.m[3]))
+		{
+			TrackSection *last = m_trackPosition.m_unk8;
+			m_unk34C = 1;
+			m_unk350 = 0;
+			if (last)
+			{
+				m_unk360 = last->m_unk44;
+				RaceTrack *track = m_car->m_track;
+				int checkpoint = g_scoringManager->m_scoring->GetResult(m_index)->GetNumLaps() % track->m_numCheckpoints;
+				m_unk354 = last->m_unk98;
+				m_unk358 = track->m_checkpoints[checkpoint].m_unk38;
+				if (m_unk358 == m_unk354)
+					m_unk354--;
+				m_unk358--;
+				if (m_unk354 < 0)
+					m_unk354 = g_driverList->m_numSections - 1;
+				if (m_unk358 < 0)
+					m_unk358 = g_driverList->m_numSections - 1;
+			}
+		}
+	}
+	else if (section)
+	{
+		int number = section->m_unk98;
+		if (m_unk358 > m_unk354)
+		{
+			if (number >= m_unk354 && number <= m_unk358)
+				m_unk34C = 0;
+		}
+		else if (number >= m_unk354 || number <= m_unk358)
+			m_unk34C = 0;
+	}
+	Unk4(world->m_unk1E120);
+	int time = world->m_unk1E128;
+	if (m_unk34C || m_unk348 && g_game->m_eventType == EVENTTYPE_RACE ||
+		m_unk33C && m_unk340 >= 2000 && g_game->m_eventType == EVENTTYPE_RACE || m_unk344 >= 5000)
+	{
+		m_unk35C += time;
+		if (m_unk35C > 1000)
+			m_unk35C = 1000;
+	}
+	else if (m_unk35C > 0)
+	{
+		m_unk35C -= time;
+		if (m_unk35C < 0)
+			m_unk35C = 0;
+	}
+	if (g_game->m_eventType == EVENTTYPE_DERBY && g_race->m_unk1E24C > 0)
+	{
+		if (m_car->m_body.m_speed.LengthSquared() < 4.0f)
+			m_unk344 += time;
+		else
+			m_unk344 = 0;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00448f90
@@ -102,33 +453,420 @@ void Player::AddNitro(float amount)
 		car->m_performance.m_engine.m_nitro = amount;
 }
 
+// FUNCTION: FLATOUT 0x00448f70
+// name: inferred - slot 9 of the vtable
+void Player::Unk24(RaceWorld *world)
+{
+	if (m_car)
+		m_car->Unk419920(world, false);
+}
+
+// FUNCTION: FLATOUT 0x00448ff0
+// name: inferred - slot 10 of the vtable, updates the car and gives the driver the nitro for what the car has hit
+void Player::Unk28()
+{
+	if (!m_car->m_unk1C70)
+		return;
+	if (m_unk33C && m_unk340 > 7000 && g_game->m_eventType != EVENTTYPE_STUNT && g_game->m_eventType != EVENTTYPE_DERBY)
+	{
+		m_unk33C = 0;
+		Unk34(0);
+	}
+	Car *car = m_car;
+	if (car)
+		car->Unk418290();
+	if (g_game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL || g_game->m_eventType == EVENTTYPE_DERBY || g_game->m_eventType == EVENTTYPE_STUNT)
+	{
+		car->m_performance.m_engine.m_nitro = 0.0f;
+		m_unk310 = 0.0f;
+		m_unk314 = 0.0f;
+		return;
+	}
+	Engine &engine = car->m_performance.m_engine;
+	if (!car->m_unk1F00)
+	{
+		float amount = 0.0f;
+		for (int i = 0; i < 10; i++)
+			amount += car->m_unk0[i] * g_smashNitro[i];
+		m_smashNitroChange = amount - m_smashNitro;
+		m_smashNitro = amount;
+		float received = m_smashNitroChange;
+		float hits = 0.0f;
+		for (int j = 0; j < 8; j++)
+		{
+			if (j != m_index - 1)
+			{
+				hits += car->m_hits[j].m_nitro;
+				car->m_hits[j].m_nitro = 0.0f;
+			}
+		}
+		float highest = engine.m_maxNitro;
+		float nitro = (received + hits) * highest + engine.m_nitro;
+		if (nitro > highest)
+			nitro = highest;
+		else if (nitro < 0.0f)
+			nitro = 0.0f;
+		engine.m_nitro = nitro;
+	}
+	m_unk310 = engine.m_nitro / engine.m_maxNitro;
+	float change = m_unk310 - m_unk314;
+	if (fabsf(change) < 0.01f)
+		m_unk314 = m_unk310;
+	else
+		m_unk314 += m_unk370 * 0.01f * change;
+	if (m_unk314 > 0.02f)
+		m_unk304 = 1;
+	else
+		m_unk304 = 0;
+	if (m_unk304 && m_unk308 > 400)
+		m_unk308 = 0;
+	if (m_unk470)
+		m_unk314 = m_unk310;
+}
+
+// FUNCTION: FLATOUT 0x00449920
+// name: inferred - slot 3 of the vtable, the driver starts again
+void Player::UnkC()
+{
+	Car *car = m_car;
+	car->Reset();
+	car->m_throttle = 0.0f;
+	car->SetBrake(1.0f);
+	car->m_unk12B4 = 0.0f;
+	car->m_steering = 0.0f;
+	car->m_unk12B0 = 0.0f;
+	Unk449c40();
+	m_unk35C = 0;
+	m_unk374 = 0;
+	m_unk378 = 0;
+	m_unk348 = 0;
+	m_unk34C = 0;
+	m_unk33C = 0;
+	m_unk340 = 0;
+	m_unk344 = 0;
+	m_unk338 = 0;
+	m_trackPosition.m_section = NULL;
+	m_trackPosition.m_unk4 = 0;
+	m_trackPosition.m_unk8 = NULL;
+	m_unk3D4 = 0;
+	m_unk3D8 = 0;
+	m_unk3E8 = 0.0f;
+	m_unk3D0 = 0.0f;
+	m_motion.m_unk3C.Clear();
+	m_motion.m_unk48.Clear();
+	m_unk44C = 0;
+	m_unk448 = 0;
+	m_unk444 = 0;
+	m_unk450 = 1e9f;
+	m_unk470 = 0;
+	m_unk304 = 0;
+	m_unk384 = 0;
+	m_unk388 = 0;
+	m_unk310 = 0.0f;
+	m_unk314 = 0.0f;
+	m_smashNitro = 0.0f;
+	m_unk37C = 0.0f;
+	m_unk318 = 0;
+	m_unk4C0 = 0.0f;
+	m_unk330 = 0;
+}
+
+// FUNCTION: FLATOUT 0x00449a50
+// name: inferred - slot 2 of the vtable, the same before a race with the parts of the things that can be smashed
+void Player::Unk8()
+{
+	Car *car = m_car;
+	car->Reset();
+	car->m_throttle = 0.0f;
+	car->SetBrake(1.0f);
+	car->m_unk12B4 = 0.0f;
+	car->m_steering = 0.0f;
+	car->m_unk12B0 = 0.0f;
+	Unk449c40();
+	m_unk35C = 0;
+	m_unk374 = 0;
+	m_unk378 = 0;
+	m_unk348 = 0;
+	m_unk34C = 0;
+	m_unk33C = 0;
+	m_unk340 = 0;
+	m_unk338 = 0;
+	m_trackPosition.m_section = NULL;
+	m_trackPosition.m_unk4 = 0;
+	m_trackPosition.m_unk8 = NULL;
+	m_unk3D4 = 0;
+	m_unk3D8 = 0;
+	m_motion.m_unk3C.Clear();
+	m_motion.m_unk48.Clear();
+	m_unk470 = 0;
+	m_unk304 = 0;
+	m_unk384 = 0;
+	m_unk388 = 0;
+	m_unk310 = 0.0f;
+	m_unk314 = 0.0f;
+	m_smashNitro = 0.0f;
+	m_unk318 = 0;
+	m_unk4C0 = 0.0f;
+	m_unk330 = 0;
+	int count = 0;
+	for (int i = 0; i < 10; i++)
+		count += g_smashObjects[i];
+	m_unk2E0 = (int)(count * 0.75f);
+	m_unk2E4 = 5;
+	m_unk2E8 = 0;
+	m_unk2EC[0] = (float)(m_unk2E0 / 10);
+	m_unk2EC[1] = (float)(m_unk2E0 / 5);
+	m_unk2EC[2] = (float)(m_unk2E0 / 2);
+	m_unk2EC[3] = (float)m_unk2E0;
+	m_unk2EC[4] = (float)m_unk2E0;
+	m_unk300 = 1;
+}
+
 // FUNCTION: FLATOUT 0x00449c40
 // name: inferred - called by 0x4478a0
 void Player::Unk449c40()
 {
-	m_unk454.x = 0.0f;
-	m_unk454.y = 0.0f;
-	m_unk454.z = 0.0f;
-	m_unk460.x = 0.0f;
-	m_unk460.y = 0.0f;
-	m_unk460.z = 0.0f;
-	m_unk488.x = 0.0f;
-	m_unk488.y = 0.0f;
-	m_unk488.z = 0.0f;
-	m_unk494.x = 0.0f;
-	m_unk494.y = 0.0f;
-	m_unk494.z = 0.0f;
+	m_steerLeft = 0;
+	m_steerRight = 0;
+	m_throttleKey = 0;
+	m_brakeKey = 0;
+	m_unk464 = 0;
+	m_unk468 = 0;
+	m_steering = 0.0f;
+	m_throttle = 0.0f;
+	m_brake = 0.0f;
+	m_unk494 = 0.0f;
+	m_unk498 = 0.0f;
+	m_digitalAmount = 0.0f;
 	m_unk4AC = 0;
 	m_unk4A4 = 0.0f;
 	m_unk4A8 = 0.0f;
-	m_unk474.x = 0.0f;
-	m_unk474.y = 0.0f;
-	m_unk474.z = 0.0f;
+	m_digitalSteering = 0;
+	m_digitalThrottle = 0;
+	m_digitalBrake = 0;
 	g_unk6B0EC8 = 0.5f;
 	g_unk6B0ECC = 5.528f;
 	g_unk6B0ED0 = 1.0f;
 	g_unk6B0ED4 = 0.1f;
 	g_unk6B0ED8 = 1.0f;
+}
+
+// FUNCTION: FLATOUT 0x00449cf0
+// name: inferred - slot 1 of the vtable, steering, throttle and brake from keys or a controller
+void Player::Unk4(float time)
+{
+	float oldSteering = m_steering;
+	if (m_digitalThrottle)
+	{
+		if (m_throttleKey)
+			m_throttle += time * 4.0f;
+		else
+			m_throttle -= time * 10.0f;
+	}
+	if (m_digitalBrake)
+	{
+		if (m_brakeKey)
+			m_brake += time * 5.0f;
+		else
+			m_brake -= time * 5.0f;
+	}
+	if (m_unk464)
+		m_unk494 += time * 2.0f;
+	else
+		m_unk494 -= time * 5.0f;
+	if (m_unk468)
+		m_unk498 += time * 5.0f;
+	else
+		m_unk498 -= time * 5.0f;
+	if (m_digitalSteering)
+	{
+		int direction = 0;
+		if (m_steerLeft)
+			direction--;
+		if (m_steerRight)
+			direction++;
+		if (direction == 0)
+		{
+			m_digitalAmount = 0.0f;
+			m_steering *= FastPower(1.0f - g_digitalCenteringSpeed, time);
+		}
+		else
+		{
+			float amount = fabsf(m_steering);
+			if (amount > m_digitalAmount)
+				m_digitalAmount = amount;
+			float change = ((1.0f - m_digitalAmount) * g_digitalSteeringMinSpeed + g_digitalSteeringMaxSpeed * m_digitalAmount) * time;
+			if (direction < 0)
+				m_steering -= change;
+			else
+				m_steering += change;
+		}
+	}
+	else if (m_unk2B0->m_type != 3)
+	{
+		float part = fabsf(m_car->m_body.m_speed.z * m_car->m_body.m_matrix.m[2][2] + m_car->m_body.m_speed.y * m_car->m_body.m_matrix.m[2][1]
+			+ m_car->m_body.m_speed.x * m_car->m_body.m_matrix.m[2][0]);
+		if (part > 20.0f)
+			part = 0.0f;
+		else
+			part = 1.0f - part * (1.0f / 20.0f);
+		part = 1.0f - part;
+		float square = m_analogSteering * m_analogSteering;
+		float change = square * m_analogSteering * part + (1.0f - part) * m_analogSteering - m_steering;
+		float highest = g_unk6B0ED0 * time;
+		float lowest = g_unk6B0ECC * time;
+		float limit = (fabsf(change) - g_unk6B0ED4) / (g_unk6B0ED8 - g_unk6B0ED4);
+		if (limit < 0.0f)
+			limit = 0.0f;
+		else if (limit > 1.0f)
+			limit = 1.0f;
+		limit = (lowest - highest) * limit + highest;
+		if (change > limit)
+			change = limit;
+		limit = -limit;
+		if (change < limit)
+			change = limit;
+		m_steering += change;
+	}
+	else
+		m_steering = m_analogSteering;
+	ClampToOne(m_throttle);
+	ClampToOne(m_brake);
+	ClampToOne(m_unk498);
+	ClampToOne(m_unk494);
+	if (m_steering < -1.0f)
+		m_steering = -1.0f;
+	else if (m_steering > 1.0f)
+		m_steering = 1.0f;
+	m_unk4B8 = (m_steering - oldSteering) / time;
+	UpdateCar(time);
+}
+
+// FUNCTION: FLATOUT 0x0044a0b0
+// name: inferred - gives steering, throttle and brake to the car and shifts the gears; brake and throttle change places in reverse gear
+void Player::UpdateCar(float time)
+{
+	if (g_race->m_unk1E25C)
+		return;
+	if (g_game->m_gameMode == GAMEMODE_SINGLEPLAYER && g_game->m_eventType == EVENTTYPE_RACE
+		&& g_scoringManager->m_scoring->GetResult(m_index)->IsFinished())
+	{
+		m_car->m_steering = m_steering;
+		m_car->m_unk12B4 = 0.0f;
+		m_car->m_unk12B0 = 0.0f;
+		m_car->SetBrake(1.0f);
+		m_car->m_throttle = 0.0f;
+		return;
+	}
+	Car *car = m_car;
+	car->m_steering = m_steering;
+	car->m_unk12B4 = m_unk494;
+	car->m_unk12B0 = m_unk498;
+	float brake;
+	if (m_unk4A0 & 1)
+		brake = 1.0f;
+	else
+		brake = m_brake;
+	Gearbox *gearbox = &car->m_performance.m_gearbox;
+	int gear = gearbox->m_gear;
+	if (m_unk4A0 & 2)
+	{
+		if (gear)
+			gearbox->ShiftGear(0);
+		car->m_throttle = m_throttle;
+		m_unk4A4 = 0.0f;
+		m_unk4A8 = 0.0f;
+		car->SetBrake(brake);
+		if (g_game->m_eventType == EVENTTYPE_RACE)
+		{
+			float difference = car->m_performance.m_engine.m_rpm - gearbox->m_unk98[1] * 1.25f;
+			if (difference < 0.0f)
+				difference *= -2.0f;
+			if (difference >= 2000.0f)
+				m_unk330 = 300;
+			else
+				m_unk330 = (int)(difference * 0.15f);
+		}
+		return;
+	}
+	if (g_race->m_unk1E24C < m_unk330)
+	{
+		car->m_throttle = m_brake;
+		car->SetBrake(m_throttle);
+		return;
+	}
+	if (m_unk2B4 == 0 && m_unk2B8 == 0)
+	{
+		car->m_throttle = m_throttle;
+		car->SetBrake(brake);
+		if (m_shift)
+		{
+			int nextGear = gearbox->m_nextGear + m_shift;
+			if (nextGear >= -1 && nextGear <= gearbox->m_numGears)
+			{
+				gearbox->ShiftGear(nextGear);
+				m_shift = 0;
+			}
+		}
+		return;
+	}
+	if (m_unk330 > 0)
+	{
+		m_unk330 = 0;
+		gearbox->ShiftGear(1);
+		m_unk4A8 = 1.2f;
+		car->m_throttle = m_throttle;
+		car->SetBrake(brake);
+		return;
+	}
+	m_unk4A4 -= time;
+	m_unk4A8 -= time;
+	if (m_unk4AC == 0)
+	{
+		if (m_brake > 0.5f && car->m_body.m_speed.z * car->m_body.m_matrix.m[2][2] + car->m_body.m_speed.y * car->m_body.m_matrix.m[2][1]
+			+ car->m_body.m_speed.x * car->m_body.m_matrix.m[2][0] < 1.5f)
+		{
+			m_unk4A4 = 0.0f;
+			m_unk4A8 = 0.0f;
+			m_unk4AC = 1;
+			gearbox->ShiftGear(-1);
+			car->m_throttle = m_brake;
+			car->SetBrake(m_throttle);
+		}
+		else
+		{
+			car->m_throttle = m_throttle;
+			car->SetBrake(brake);
+			int bestGear = gearbox->GetGearForSpeed();
+			if (bestGear != gear)
+			{
+				if (bestGear > gear)
+				{
+					if (m_unk4A4 <= 0.0f)
+					{
+						gearbox->ShiftGear(bestGear);
+						m_unk4A8 = 1.2f;
+					}
+				}
+				else if (m_unk4A8 <= 0.0f)
+				{
+					gearbox->ShiftGear(bestGear);
+					m_unk4A4 = 1.2f;
+				}
+			}
+		}
+	}
+	else
+	{
+		car->m_throttle = m_brake;
+		car->SetBrake(m_throttle);
+		if (m_brake <= 0.1f)
+			m_unk4AC = 0;
+	}
+	if (IsNegative(m_unk4A4))
+		m_unk4A4 = 0.0f;
+	if (IsNegative(m_unk4A8))
+		m_unk4A8 = 0.0f;
 }
 
 // FUNCTION: FLATOUT 0x0044a5f0

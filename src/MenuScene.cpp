@@ -19,6 +19,28 @@ void MenuScene::Register(lua_State *L)
 	lua_setglobal(L, "CAMERAWORLD");
 }
 
+// FUNCTION: FLATOUT 0x00465040
+// name: inferred - constructor, called by 0x461740
+MenuScene::MenuScene()
+{
+	m_scene = NULL;
+	m_particles = NULL;
+	m_smoke = 0;
+	m_loaded = 0;
+	m_unk1EE4 = 0;
+	m_fading = 0;
+	m_fade = 1.0f;
+	m_cameraTargetOffset.Clear();
+	m_cameraPositionOffset = Vector3(1.0f, 1.0f, 1.0f);
+	m_newCarMatrix.SetIdentity();
+	m_targetMatrix.SetIdentity();
+	m_newTargetMatrix.SetPosition(Vector3(0.0f, 0.0f, 0.0f));
+	m_renderer = NULL;
+	m_world = NULL;
+	m_coordinateMode = 0;
+	m_carSkin = 1;
+}
+
 // FUNCTION: FLATOUT 0x00466620
 // name: inferred - body of the script function LoadCar 0x4671d0
 void MenuScene::LoadCar(int car, int skin)

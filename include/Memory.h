@@ -14,6 +14,8 @@ extern "C" void *memmove(void *destination, const void *source, size_t size);	//
 // new[] and delete[] also exist as 0x4d86a0 and 0x4d86b0, new as 0x4d8690.
 inline void *operator new(size_t size) { return malloc(size); }
 inline void *operator new[](size_t size) { return malloc(size); }
+// The library class exception uses the copy that is not expanded:
+// INSTANCE: FLATOUT 0x0062b920 ??3@YAXPAX@Z
 inline void operator delete(void *memory) { free(memory); }
 inline void operator delete[](void *memory) { free(memory); }
 

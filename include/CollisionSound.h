@@ -4,6 +4,7 @@
 #define COLLISIONSOUND_H
 
 #include "GameString.h"
+#include "RefCounted.h"
 #include "Sound.h"
 #include "DynamicObject.h"
 #include "VectorMath.h"
@@ -44,10 +45,11 @@ struct CollisionContact
 };
 
 // name: inferred - a sample several types can share
-class CollisionSample
+// VTABLE: FLATOUT 0x0065d9b8
+class CollisionSample : public RefCounted
 {
 public:
-	virtual ~CollisionSample();
+	explicit CollisionSample(unsigned int sample) : m_sample(sample) {}
 
 	// name: inferred - inlined in 0x40d050
 	void Release()
@@ -56,13 +58,19 @@ public:
 			delete this;
 	}
 
-	int m_references;		// +0x04
 	unsigned int m_sample;	// +0x08
 };
 
 // name: inferred - samples of one type, sorted by force. 0x40d050 releases them.
 struct CollisionSoundType
 {
+	// name: inferred - expanded twice in 0x40c560, which takes the address of each entry once
+	void ClearSamples()
+	{
+		m_numLevels = 0;
+		m_unk40 = 0;
+		m_unk44 = NULL;
+	}
 	// name: inferred - expanded twice in 0x40d050
 	void ReleaseSamples()
 	{
@@ -97,6 +105,7 @@ extern unsigned int g_numCollisionTypes;	// 0x006a7f28
 extern String *g_collisionTypeNames;	// 0x006a7f2c
 
 int FindCollisionSoundType(const char *name);
+void LoadCollisionSounds(const char *fileName);	// 0x0040c560
 void ResetCollisionSounds();
 void FreeCollisionSounds();
 void PlayCollisionSounds(int time);

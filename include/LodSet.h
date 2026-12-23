@@ -27,6 +27,12 @@ public:
 		m_fixedLod = -1;
 		m_numLods = 0;
 	}
+	// name: inferred - expanded in 0x460be0
+	void Clear()
+	{
+		m_numLods = 0;
+		m_fixedLod = -1;
+	}
 	void Add(Model *model, float distance);
 	Model *Select(float distanceSquared) const;
 	void SetFixedLod(int lod) { m_fixedLod = lod < m_numLods ? lod : m_numLods - 1; }	// expanded in 0x4beff0

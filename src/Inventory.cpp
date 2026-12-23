@@ -16,7 +16,7 @@ EquipmentType g_equipmentTypes[6] =
 	{ 5, "Car", "Tires" }
 };
 
-PlayerInventory *g_playerInventory;
+EquipmentManager *g_playerInventory;
 
 static int AddEquipment(lua_State *L);
 // name: script - registered in 0x43bc60
@@ -51,7 +51,7 @@ int GetEquipmentType(const char *category, const char *name)
 
 // FUNCTION: FLATOUT 0x0043bb40
 // name: inferred - constructor of the object behind GetPlayerInventory, room for 128 entries in each of the 9 lists
-PlayerInventory::PlayerInventory()
+EquipmentManager::EquipmentManager()
 {
 	m_unk6C = 0;
 	RegisterScript();
@@ -59,7 +59,7 @@ PlayerInventory::PlayerInventory()
 
 // FUNCTION: FLATOUT 0x0043bb90
 // name: inferred - destructor, list 0 holds all equipment of the scripts
-PlayerInventory::~PlayerInventory()
+EquipmentManager::~EquipmentManager()
 {
 	for (int i = 1; i < 9; i++)
 		m_equipment[i].Clear(0);
@@ -68,7 +68,7 @@ PlayerInventory::~PlayerInventory()
 
 // FUNCTION: FLATOUT 0x0043bc60
 // name: inferred - creates the script table Equipment
-void PlayerInventory::RegisterScript()
+void EquipmentManager::RegisterScript()
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	lua_newtable(L);
@@ -83,7 +83,7 @@ void PlayerInventory::RegisterScript()
 
 // FUNCTION: FLATOUT 0x0043bd20
 // name: inferred - fills the list of a player from the script table Players, or with new equipment in career mode
-void PlayerInventory::LoadEquipment(Player *player)
+void EquipmentManager::LoadEquipment(Player *player)
 {
 	Equipment *equipment;
 	lua_State *L = g_scriptHost->m_lua->m_state;
@@ -194,7 +194,7 @@ void PlayerInventory::LoadEquipment(Player *player)
 
 // FUNCTION: FLATOUT 0x0043c250
 // name: inferred - fills the list of a player from the script table Players and stops the game when a part does not exist
-void PlayerInventory::LoadPlayerEquipment(Player *player)
+void EquipmentManager::LoadPlayerEquipment(Player *player)
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	int top = lua_gettop(L);

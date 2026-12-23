@@ -17,6 +17,31 @@ public:
 	Network();		// 0x00491110
 	~Network();		// 0x00491190
 	void Update();	// 0x00491300
+	static DWORD WINAPI UpdateThread(void *parameter);	// 0x004915c0
+	// name: inferred - expanded in 0x491500 and 0x462150
+	void StartUpdateThread()
+	{
+		if (!m_thread)
+		{
+			m_stopEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+			m_thread = CreateThread(NULL, 0, UpdateThread, this, 0, &m_threadId);
+			SetThreadPriority(m_thread, THREAD_PRIORITY_TIME_CRITICAL);
+		}
+	}
+
+	// name: inferred - expanded in 0x451ba0, and 0x491550 is the same for scripts
+	void StopUpdateThread()
+	{
+		if (m_thread)
+		{
+			SetEvent(m_stopEvent);
+			WaitForSingleObject(m_thread, INFINITE);
+			CloseHandle(m_thread);
+			CloseHandle(m_stopEvent);
+			m_thread = NULL;
+			m_stopEvent = NULL;
+		}
+	}
 
 	// name: script - functions for scripts
 	static int StartNetwork(lua_State *L);	// 0x004913f0
@@ -28,7 +53,7 @@ public:
 	static int DeleteUpdateThread(lua_State *L);	// 0x00491550
 	static int CableDisconnected(lua_State *L);	// 0x004915a0
 
-	int m_unk0;				// +0x00
+	DWORD m_threadId;		// +0x00, name: inferred - last argument of CreateThread in 0x491500
 	HANDLE m_thread;		// +0x04, name: inferred - the result of CreateThread in 0x491500
 	HANDLE m_stopEvent;		// +0x08, name: inferred - ends the thread
 	int m_lastTime;			// +0x0C
@@ -78,6 +103,8 @@ template <class T> int IsEqual(lua_State *L)
 // name: inferred - makes the global table that SetMetaTable looks for
 // INSTANCE: FLATOUT 0x00491670 ??$RegisterMetaTable@UNetId@@@@YAXABVLuaState@@PBD@Z
 // INSTANCE: FLATOUT 0x004916e0 ??$RegisterMetaTable@VNetworkId@@@@YAXABVLuaState@@PBD@Z
+// INSTANCE: FLATOUT 0x00695f0c ?s_name@?$MetaTable@UNetId@@@@2V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@A
+// INSTANCE: FLATOUT 0x00695f28 ?s_name@?$MetaTable@VNetworkId@@@@2V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@A
 template <class T> void RegisterMetaTable(const LuaState &lua, const char *name)
 {
 	MetaTable<T>::s_name = name;

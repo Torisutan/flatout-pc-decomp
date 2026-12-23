@@ -1,4 +1,8 @@
 // File name: inferred (functions 0x411a30..0x4124c0 in address order).
+#include <malloc.h>
+#include <stdio.h>
+#include <string.h>
+#include "File.h"
 #include "LuaScript.h"
 #include "Music.h"
 #include "ScriptHost.h"
@@ -14,6 +18,8 @@ String g_menuSampleNames[NUM_MENUSFX];
 unsigned int g_menuSamples[NUM_MENUSFX];
 Sample g_samples[MAX_SAMPLES];
 unsigned int g_numSamples;
+const unsigned int g_sampleModes[4] = { FSOUND_2D, FSOUND_2D | FSOUND_LOOP_NORMAL, 0, FSOUND_LOOP_NORMAL };
+FMUSIC_MODULE *g_sampleBankFile;
 ScriptHost *g_scriptHost;
 
 static int PlayMenuSound(lua_State *L);
@@ -66,6 +72,74 @@ static int StopMusic(lua_State *L)
 {
 	CloseMusic();
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00411d40
+// name: inferred - ends all sounds and reads the data of every sample in the table, from the bank file or from files of their own
+void LoadMenuSounds()
+{
+	int i;
+	FSOUND_SetReserved(FSOUND_ALL, false);
+	FSOUND_StopSound(FSOUND_ALL);
+	if (g_sampleBankFile)
+	{
+		FMUSIC_FreeSong(g_sampleBankFile);
+		g_sampleBankFile = NULL;
+	}
+	LoadMenuSamples();
+
+	int numSamples = g_numSamples;
+	if (g_useSampleBank)
+	{
+		int *indices = (int *)_alloca(numSamples * sizeof(int));
+		sprintf(g_sampleFile, "%s.fsb", g_currentSoundPath);
+		if (!FileExists(g_sampleFile, FILE_NOT_IN_ARCHIVE))
+			return;
+		strcpy(g_sampleFile, GetFoundPath());
+		if (g_readCallback)
+			g_readCallback();
+		for (i = 0; i < numSamples; i++)
+			indices[i] = g_samples[i + 1].m_bankIndex;
+		g_sampleBankFile = FMUSIC_LoadSongEx(g_sampleFile, 0, 0, FSOUND_NONBLOCKING, indices, numSamples);
+		bool failed = g_sampleBankFile == NULL;
+		if (failed || WaitForSampleBank() != 0)
+		{
+			FatalError("Error while loading sample bank file '%s'", g_sampleFile);
+			return;
+		}
+		for (i = 0; i < numSamples; i++)
+			g_samples[i + 1].m_sample = FMUSIC_GetSample(g_sampleBankFile, g_samples[i + 1].m_bankIndex);
+	}
+	else
+	{
+		for (i = 0; i < numSamples; i++)
+		{
+			Sample &entry = g_samples[i + 1];
+			sprintf(g_sampleFile, "%s%s", g_currentSoundPath, entry.m_name);
+			File file(g_sampleFile, STREAM_READ | FILE_UNK8);
+			int size = file.GetSize();
+			char *data = (char *)malloc(size);
+			file.Read(data, size);
+			file.Close();
+			entry.m_sample = FSOUND_Sample_Load(FSOUND_UNMANAGED, data, g_sampleModes[entry.m_flags] | FSOUND_LOADMEMORY, 0, size);
+			free(data);
+		}
+	}
+
+	for (i = 0; i < numSamples; i++)
+	{
+		Sample &entry = g_samples[i + 1];
+		FSOUND_SAMPLE *sample = entry.m_sample;
+		if (sample)
+		{
+			if (g_useSampleBank)
+				FSOUND_Sample_SetMode(sample, g_sampleModes[entry.m_flags]);
+			entry.m_unk3C = FSOUND_Sample_GetLength(sample);
+			FSOUND_Sample_GetDefaults(sample, &entry.m_frequency, NULL, NULL, NULL);
+			FSOUND_Sample_SetDefaults(sample, -1, entry.m_volume, -1, entry.m_priority);
+			FSOUND_Sample_SetMinMaxDistance(sample, entry.m_minDistance, 1000000000.0f);
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x00412220

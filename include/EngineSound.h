@@ -36,8 +36,8 @@ public:
 
 	float m_position[3];		// +0x000
 	float m_velocity[3];		// +0x00C
-	float m_unk18;				// +0x018
-	int m_unk1C;				// +0x01C
+	float m_targetRpm;			// +0x018, name: inferred - m_rpm follows it, see "RPMSmooth"
+	float m_targetThrottle;		// +0x01C, name: inferred - m_throttle follows it, see "ThrottleSmooth"
 	float m_minDistance;		// +0x020, name: string - "EngineMinDistance", from here to +0x040 read in 0x40de70
 	float m_gearMinDistance;	// +0x024, name: string - "GearShiftMinDistance"
 	float m_minRpm;				// +0x028, name: string - "MinRPM"
@@ -47,19 +47,21 @@ public:
 	float m_steadyState;		// +0x038, name: string - "SteadyState" of "LoadSystem"
 	float m_throttleScale;		// +0x03C, name: string - "ThrottleScale" of "LoadSystem"
 	float m_accelerationScale;	// +0x040, name: string - "AccelerationScale" of "LoadSystem"
-	float m_unk44;				// +0x044
-	int m_unk48;				// +0x048
-	int m_unk4C;				// +0x04C
+	float m_rpm;				// +0x044
+	float m_throttle;			// +0x048
+	float m_load;				// +0x04C, name: inferred - result of the "LoadSystem", 0 to 1, given to m_loadFaders
 	int m_type;					// +0x050, an EngineSoundType
 	bool m_unk54;				// +0x054, no sound is played when it is set
 	SoundFader m_rpmFaders[4];	// +0x058, name: string - "RPMXFader"
 	SoundFader m_loadFaders[2];	// +0x0B8, name: string - "LoadXFader"
 	SoundBank m_bank;			// +0x0E8
 	unsigned int m_unk9B4;		// +0x9B4, sample
-	int m_unk9B8[10];			// +0x9B8
+	int m_unk9B8;				// +0x9B8
+	int m_idleVolume;			// +0x9BC, volume of the channel at +0x9FC
+	int m_unk9C0[8];			// +0x9C0
 	float m_idleRpm;			// +0x9E0, name: string - "RPM" of "IdleSample"
 	float m_sampleRpm[6];		// +0x9E4, revs at which each sound of the bank was recorded
-	int m_unk9FC;				// +0x9FC, its channel
+	int m_unk9FC;				// +0x9FC, channel of the sample at +0x9B4
 	unsigned int m_gearSample;	// +0xA00
 	int m_gearChannel;			// +0xA04
 	int m_timeSinceGear;		// +0xA08

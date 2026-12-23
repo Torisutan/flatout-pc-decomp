@@ -66,6 +66,19 @@ public:
 
 extern PooledList<SkidMarks *> g_skidMarks;	// 0x00694f10, drawn by 0x4c2800
 
+// name: inferred - forgets the marks of the last race, expanded in 0x44abd0
+inline void ClearSkidMarks()
+{
+	if (g_skidMarks.m_count)
+	{
+		g_skidMarks.m_previous->m_next = g_skidMarks.m_free;
+		g_skidMarks.m_free = g_skidMarks.m_next;
+	}
+	g_skidMarks.m_count = 0;
+	g_skidMarks.m_previous = &g_skidMarks;
+	g_skidMarks.m_next = &g_skidMarks;
+}
+
 void DrawSkidMarksLater(SkidMarks *marks);	// 0x004c1d80
 
 #endif

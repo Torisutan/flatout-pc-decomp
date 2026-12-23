@@ -5,6 +5,7 @@
 
 #include "Session.h"
 
+// VTABLE: FLATOUT 0x00663f30
 // name: inferred - made by the script function StartGameSpy 0x4914b0
 class GameSpySession : public Session
 {
@@ -12,10 +13,11 @@ public:
 	virtual Session *Reset();		// 0x004a5c80
 	virtual bool CreateSession();	// 0x004a5ce0
 	virtual bool Update();			// 0x004a5d20
-	virtual void Unk8(int unk);		// 0x004a5d10
+	virtual void Unk8(bool unk);		// 0x004a5d10
 	virtual void SetSessionInfo(const SessionInfo &info);	// 0x004a5d30
 };
 
+// VTABLE: FLATOUT 0x00663f78
 // name: inferred - made by the script function StartGameSpy 0x4914b0. Always empty
 class GameSpySessionList : public SessionList
 {

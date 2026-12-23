@@ -22,4 +22,27 @@ inline float InterpolateCubic(float a, float b, float c, float d, float t)
 	return cubic * (t * t * t) + square * (t * t) + linear * t + b;
 }
 
+// name: inferred - the same curve with its factors worked out once, expanded in 0x40bd30 for x and z
+struct CubicCurve
+{
+	CubicCurve(float a, float b, float c, float d)
+	{
+		m_cubic = -0.5f * a + 1.5f * b - 1.5f * c + 0.5f * d;
+		m_square = a - 2.5f * b + 2.0f * c - 0.5f * d;
+		m_linear = -0.5f * a + 0.5f * c;
+		m_start = b;
+	}
+	float GetValue(float t) const
+	{
+		float t2 = t * t;
+		float t3 = t2 * t;
+		return m_cubic * t3 + m_square * t2 + m_linear * t + m_start;
+	}
+
+	float m_cubic;
+	float m_square;
+	float m_linear;
+	float m_start;
+};
+
 #endif

@@ -11,6 +11,12 @@
 #include "LuaTable.h"
 
 class GUI;
+class LoadingScreen;
+class CameraView;
+class ExhaustParticleSystem;
+class SceneRenderer;
+struct RaceWorld;
+struct Scene;
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
 // Incomplete: only members used by written functions have names. The scripts set a value with a flag beside it, the scene takes it over later.
@@ -19,7 +25,13 @@ class MenuScene : public ScriptObject<MenuScene>
 public:
 	static const char *s_className;	// 0x006c5264
 
+	MenuScene();					// 0x00465040
+	~MenuScene();					// 0x00465290
 	void Register(lua_State *L);	// 0x00464f90
+	void Load(GUI *gui, LoadingScreen *loadingScreen);	// 0x00465320
+	void Unload();					// 0x00465910
+	void Update(float frameTime);	// 0x00465a50
+	void Draw();					// 0x00466430
 	void LoadCar(int car, int skin);	// 0x00466620
 	void StartFadeOff();
 	void StartFadeOn();
@@ -29,7 +41,11 @@ public:
 		m_unk1EEC = 1;
 	}
 
-	int m_unk0[5];					// +0x0000
+	Scene *m_scene;					// +0x0000, also g_scene while it is loaded
+	SceneRenderer *m_renderer;		// +0x0004
+	RaceWorld *m_world;				// +0x0008, the physics of the scene
+	CameraView *m_camera;			// +0x000C
+	int m_unk10;					// +0x0010, a copy of Menu::m_unk24
 	float m_fade;					// +0x0014
 	int m_fading;					// +0x0018
 	int m_unk1C;					// +0x001C
@@ -37,7 +53,7 @@ public:
 	float m_fadeSpeed;				// +0x1ED0
 	float m_fadeStart;				// +0x1ED4
 	float m_fadeTarget;				// +0x1ED8
-	int m_unk1EDC;					// +0x1EDC
+	float m_unk1EDC;				// +0x1EDC, seconds since m_fadeOnRequested was set
 	int m_fadeOnRequested;			// +0x1EE0
 	int m_unk1EE4;					// +0x1EE4
 	int m_loaded;					// +0x1EE8
@@ -48,7 +64,9 @@ public:
 	int m_carSkin;					// +0x1FCC
 	Vector3 m_cameraTargetOffset;	// +0x1FD0
 	Vector3 m_cameraPositionOffset;	// +0x1FDC
-	int m_unk1FE8[22];				// +0x1FE8
+	Vector3 m_targetPosition;		// +0x1FE8
+	int m_unk1FF4[3];				// +0x1FF4
+	Matrix m_targetMatrix;			// +0x2000, what the camera offsets are given in
 	int m_setCameraTarget;			// +0x2040
 	Vector3 m_newTargetPosition;	// +0x2044
 	Matrix m_newTargetMatrix;		// +0x2050
@@ -81,6 +99,7 @@ public:
 	Vector3 m_smokePosition;		// +0x2164
 	int m_unk2170[2];				// +0x2170
 	GUI *m_gui;						// +0x2178
+	ExhaustParticleSystem *m_particles;	// +0x217C, smoke of the exhaust
 };
 
 // name: inferred - passed to luaL_openlib in 0x464f90

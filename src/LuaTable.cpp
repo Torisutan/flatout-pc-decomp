@@ -6,6 +6,7 @@
 #include "FloatToInt.h"
 #include "Memory.h"
 #include "ScriptError.h"
+#include "ScriptHost.h"
 
 // FUNCTION: FLATOUT 0x004d5ad0
 // name: inferred - loads a script file and runs it, errors are shown by 0x4d7c00
@@ -299,4 +300,31 @@ Vector4 LuaValue::GetVector4(const char *key) const
 	v.w = element[4].ToFloat();
 	lua_settop(m_state, top);
 	return v;
+}
+
+// EXPANDED: FLATOUT 0x00411900 0x00439d20 0x0043d770
+// name: inferred - stores one entry of a script table, the exe has no copy of its own
+void SetFunction(lua_State *L, int table, const char *name, lua_CFunction function)
+{
+	lua_pushstring(L, name);
+	lua_pushcfunction(L, function);
+	lua_settable(L, table);
+}
+
+// EXPANDED: FLATOUT 0x00411900 0x00490be0 0x004dd820
+// name: inferred - stores one entry of a script table, the exe has no copy of its own
+void SetNumber(lua_State *L, int table, const char *name, lua_Number value)
+{
+	lua_pushstring(L, name);
+	lua_pushnumber(L, value);
+	lua_settable(L, table);
+}
+
+// EXPANDED: FLATOUT 0x00439d20 0x0043d770
+// name: inferred - stores one entry of a script table, the exe has no copy of its own
+void SetString(lua_State *L, int table, const char *name, const char *value)
+{
+	lua_pushstring(L, name);
+	lua_pushstring(L, value);
+	lua_settable(L, table);
 }

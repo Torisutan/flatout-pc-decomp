@@ -139,7 +139,7 @@ int Game::AdvanceGetSaveInfo()
 		}
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x4443c9
 		break;
 	}
 	return busy;
@@ -221,7 +221,7 @@ int Game::AdvanceLoadPlayerProfile()
 		busy = 0;
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x4445f6
 		break;
 	}
 	return busy;
@@ -421,7 +421,7 @@ int Game::AdvanceSavePlayerProfile()
 		m_saveFlowStep = 12;
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x444a50
 		break;
 	}
 	return busy;
@@ -586,7 +586,7 @@ int Game::AdvanceCheckSaveDevice()
 		busy = 0;
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x444f56
 		break;
 	}
 	return busy;
@@ -706,7 +706,7 @@ int Game::AdvanceLoadOptions()
 		StartSaveOptions(0);
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x445235
 		break;
 	}
 	if (finished)
@@ -837,7 +837,7 @@ int Game::AdvanceSaveOptions()
 		m_saveFlowStep = 39;
 		break;
 	default:
-		__debugbreak();
+		__debugbreak();	// evidence: int 3 at 0x445558
 		break;
 	}
 	if (finished)

@@ -1,4 +1,5 @@
 // File name: inferred, see EngineSound.h.
+#include "Curve.h"
 #include "EngineSound.h"
 #include "GameString.h"
 #include "LuaTable.h"
@@ -215,10 +216,10 @@ void EngineSound::Load(const char *fileName, bool isSimple, int charger, float c
 		m_loadFaders[1].m_fadeInEnd = m_loadFaders[0].m_fadeOutEnd;
 		m_loadFaders[1].m_fadeOutStart = m_loadFaders[1].m_fadeOutEnd;
 	}
-	m_unk44 = m_minRpm;
-	m_unk18 = m_minRpm;
-	m_unk4C = 0;
-	m_unk1C = 0;
+	m_rpm = m_minRpm;
+	m_targetRpm = m_minRpm;
+	m_load = 0;
+	m_targetThrottle = 0;
 	if (!m_unk54)
 	{
 		m_unkA14 = LoadSample(lua["Nitro"].GetString("ShotSample"), 2);
@@ -242,6 +243,100 @@ void EngineSound::Load(const char *fileName, bool isSimple, int charger, float c
 		SetSampleMinDistance(m_gearSample, m_gearMinDistance);
 		SetSampleVolume(m_gearSample, (int)(m_gearVolume * 255.0f));
 	}
+}
+
+// FUNCTION: FLATOUT 0x0040ff60
+// name: inferred - revs and throttle follow the engine, the faders make volumes of revs and load, the pitch comes from the recorded revs
+void EngineSound::Unk40ff60(float time)
+{
+	float rpmChange = (m_targetRpm - m_rpm) * m_rpmSmooth;
+	float throttleChange = (m_targetThrottle - m_throttle) * m_throttleSmooth;
+	float rpm = m_rpm + rpmChange;
+	m_rpm = rpm;
+	m_throttle += throttleChange;
+	m_load = m_throttle * m_throttleScale + rpmChange / time * m_accelerationScale + m_steadyState;
+	if (m_load < 0.0f)
+		m_load = 0.0f;
+	else if (m_load > 1.0f)
+		m_load = 1.0f;
+
+	int numFaders = m_type == ENGINE_SOUND_SIX_RPM ? 4 : 3;
+	float idle = m_rpmFaders[0].m_volume = m_rpmFaders[0].GetVolume(rpm);
+	float low = m_rpmFaders[1].m_volume = m_rpmFaders[1].GetVolume(rpm);
+	m_rpmFaders[2].m_volume = m_rpmFaders[2].GetVolume(rpm);
+	if (m_type == ENGINE_SOUND_SIX_RPM)
+		m_rpmFaders[3].m_volume = m_rpmFaders[3].GetVolume(rpm);
+	float off = m_loadFaders[0].m_volume = m_loadFaders[0].GetVolume(m_load);
+	float on = m_loadFaders[1].m_volume = m_loadFaders[1].GetVolume(m_load);
+
+	m_idleVolume = (int)((off + on) * idle * 255.0f);
+	if (!m_unk54)
+	{
+		m_bank.m_sounds[0].m_targetVolume = on * low;
+		m_bank.m_sounds[1].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[1].m_volume;
+		if (m_type == ENGINE_SOUND_SIX_RPM)
+		{
+			m_bank.m_sounds[2].m_targetVolume = m_rpmFaders[3].m_volume * m_loadFaders[1].m_volume;
+			m_bank.m_sounds[3].m_targetVolume = m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume;
+			m_bank.m_sounds[4].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume;
+			m_bank.m_sounds[5].m_targetVolume = m_rpmFaders[3].m_volume * m_loadFaders[0].m_volume;
+		}
+		else
+		{
+			m_bank.m_sounds[2].m_targetVolume = m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume;
+			m_bank.m_sounds[3].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume;
+		}
+		if (m_unk9FC)
+			FSOUND_SetVolume(m_unk9FC, m_idleVolume);
+		float idleRpm = m_rpm;
+		if (idleRpm > m_rpmFaders[0].m_fadeOutEnd)
+			idleRpm = m_rpmFaders[0].m_fadeOutEnd;
+		int frequency = GetSampleFrequency(m_unk9B4);
+		if (m_unk9FC)
+			FSOUND_SetFrequency(m_unk9FC, (int)(frequency / m_idleRpm * idleRpm));
+
+		if (m_unkA40)
+		{
+			float load = m_load - 0.5f;
+			float speed = (m_rpm - 2000.0f) * 0.0005f;
+			ClampBits(speed, 0.0f, 1.0f);
+			load *= 3.0f;
+			if (load > 0.0f)
+			{
+				float change = time * 0.001f * speed * load;
+				if (change > 0.05f)
+					change = 0.05f;
+				m_unkA4C += change;
+			}
+			else
+				m_unkA4C *= (1.0f - m_load) * 0.96f + m_load * 0.99f;
+			ClampBits(m_unkA4C, 0.0f, 1.0f);
+			float pressure = m_unkA4C * m_unkA4C;
+			float pitch = pressure + 1.0f;
+			int chargerFrequency = GetSampleFrequency(m_unkA3C);
+			int volume = (int)(m_unkA58 * m_unkA38 * pressure * 255.0f);
+			if (m_unkA40)
+				FSOUND_SetFrequency(m_unkA40, (int)(chargerFrequency * pitch));
+			if (m_unkA40)
+				FSOUND_SetVolume(m_unkA40, volume);
+		}
+	}
+	else
+	{
+		m_bank.m_sounds[0].m_targetVolume = on;
+		m_bank.m_sounds[1].m_targetVolume = m_loadFaders[0].m_volume;
+	}
+
+	float bankRpm = m_rpm;
+	if (bankRpm > m_rpmFaders[numFaders - 1].m_fadeOutEnd)
+		bankRpm = m_rpmFaders[numFaders - 1].m_fadeOutEnd;
+	else if (bankRpm < m_rpmFaders[1].m_fadeInStart)
+		bankRpm = m_rpmFaders[1].m_fadeInStart;
+	int numSounds = m_type == ENGINE_SOUND_SIX_RPM ? 6 : 4;
+	if (m_unk54)
+		numSounds = 2;
+	for (int i = 0; i < numSounds; i++)
+		m_bank.m_sounds[i].m_targetPitch = bankRpm / m_sampleRpm[i];
 }
 
 // FUNCTION: FLATOUT 0x0040fa10
@@ -327,10 +422,10 @@ void EngineSound::Stop()
 // name: inferred - stops the lasting sound and sets the members back
 void EngineSound::Reset()
 {
-	m_unk1C = 0;
-	m_unk18 = m_minRpm;
-	m_unk44 = m_minRpm;
-	m_unk4C = 0;
+	m_targetThrottle = 0;
+	m_targetRpm = m_minRpm;
+	m_rpm = m_minRpm;
+	m_load = 0;
 	m_gearChannel = 0;
 	m_timeSinceGear = 1000;
 	if (!m_unk54 && m_loopOn)

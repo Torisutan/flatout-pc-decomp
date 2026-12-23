@@ -1,26 +1,53 @@
 // The running race with its drivers.
 // File name: inferred (functions from 0x44ab10).
+#include <math.h>
+#include "AIDriver.h"
 #include "Camera.h"
 #include "Car.h"
 #include "CollisionSound.h"
 #include "Game.h"
+#include "LoadingScreen.h"
 #include "Music.h"
 #include "ParticleSystem.h"
 #include "Race.h"
 #include "RaceLoop.h"
 #include "Scoring.h"
 #include "Settings.h"
+#include "SkidMarks.h"
 #include "Sound.h"
+#include "TrackObject.h"
 
 Race *g_race;
+float g_unk6C0AA0[4];
 int g_raceSpeed;
+
+// FUNCTION: FLATOUT 0x0044a810
+// name: inferred - constructor
+// Missing: m_unk1E1D4 comes from the function 0x44d360, whose purpose is not known.
+Race::Race()
+{
+	m_unk1E23C = 1;
+	m_unk1E240 = 1;
+	m_unk1E24C = -3000;
+	m_unk1E260 = 1;
+	m_unk1E258 = 0;
+	m_unk1E248 = NULL;
+	m_unk1E254 = 0;
+	m_unk1E25C = 0;
+	m_unk1E238 = 0;
+	m_players.Reserve(8);
+	m_localPlayers.Reserve(8);
+	m_numViewports = -1;
+	SetNumViewports(1);
+	m_loadingScreen = NULL;
+}
 
 // FUNCTION: FLATOUT 0x0044a9b0
 // name: inferred - destructor
 // INSTANCE: FLATOUT 0x0044a990 ??_GRace@@UAEPAXI@Z
 Race::~Race()
 {
-	for (int i = 0; i < (int)m_players.GetCount(); i++)
+	for (int i = 0; i < m_players.GetCount(); i++)
 		m_players[i]->Free();
 	delete m_unk1E248;
 }
@@ -31,7 +58,7 @@ int Race::GetNumLocalPlayers() const
 {
 	if (g_game->IsTakingTurns())
 		return 1;
-	return m_localPlayers.m_end - m_localPlayers.m_begin;
+	return m_localPlayers.GetCount();
 }
 
 // FUNCTION: FLATOUT 0x0044ab40
@@ -39,8 +66,8 @@ int Race::GetNumLocalPlayers() const
 Player *Race::GetLocalPlayer(int index) const
 {
 	if (g_game->IsTakingTurns())
-		return m_localPlayers.m_begin[g_game->m_unk30];
-	return m_localPlayers.m_begin[index];
+		return m_localPlayers.Begin()[g_game->m_unk30];
+	return m_localPlayers.Begin()[index];
 }
 
 // FUNCTION: FLATOUT 0x0044ab70
@@ -48,8 +75,8 @@ Player *Race::GetLocalPlayer(int index) const
 Player *Race::GetPlayer(int index) const
 {
 	if (g_game->IsTakingTurns())
-		return m_players.m_begin[g_game->m_unk30];
-	return m_players.m_begin[index];
+		return m_players.Begin()[g_game->m_unk30];
+	return m_players.Begin()[index];
 }
 
 // FUNCTION: FLATOUT 0x0044aba0
@@ -58,7 +85,65 @@ int Race::GetNumPlayers() const
 {
 	if (g_game->IsTakingTurns())
 		return 1;
-	return m_players.m_end - m_players.m_begin;
+	return m_players.GetCount();
+}
+
+// FUNCTION: FLATOUT 0x0044abd0
+// name: inferred - loads all drivers, the file for the tires is looked up before each
+void Race::LoadPlayers(RaceTrack *track)
+{
+	if (g_bfsManager)
+		g_bfsManager->ReadAhead("data/global/dynamics/tiredynamics.bed", 0);
+	ClearSkidMarks();
+	int count = m_players.GetCount();
+	for (int i = 0; i < count; i++)
+	{
+		LoadingScreen *screen = m_loadingScreen;
+		m_players[i]->Load(screen, false);
+		if (i < count - 1 && g_bfsManager)
+			g_bfsManager->ReadAhead("data/global/dynamics/tiredynamics.bed", 0);
+		m_players[i]->m_car->Unk41e540(track);
+		screen->EndPart();
+	}
+	for (int j = 0; j < 4; j++)
+		g_unk6C0AA0[j] = track->m_unkD70[j];
+}
+
+// FUNCTION: FLATOUT 0x0044ad00
+// name: inferred - handicap of the computer drivers, the track, the lines of the drivers and all cars
+void Race::Load(LoadingScreen *screen, int a)
+{
+	m_loadingScreen = screen;
+	int handicap = g_game->GetAIHandicapLevel();
+	{
+		LuaState lua("unnamed");
+		lua.RunFile("data/scripts/handicap.bed", 0);
+		LuaValue level = lua["Levels"][handicap];
+		m_airborneDelay = level.GetInt("AirborneDelayMs");
+		if (level["HandicapLimitDistance"].IsNil())
+			m_handicapLimitDistance = 1200.0f;
+		else
+			m_handicapLimitDistance = level.GetFloat("HandicapLimitDistance");
+		m_handicapRacing.Load(level["Racing"]);
+		m_handicapAirborne.Load(level["Airborne"]);
+		m_handicapOffTrack.Load(level["OffTrack"]);
+	}
+	screen->AddProgress(0.01f);
+	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
+	m_unk1E248->m_world = &m_world;
+	if (m_unk1E248->m_objects)
+		*(Matrix *)m_world.m_unk0 = m_unk1E248->m_objects->m_unk60;
+	g_driverList->Load(m_unk1E248);
+	screen->AddProgress(0.02f);
+	// open: 0x4696a0, gets the track
+	screen->AddProgress(0.02f);
+	screen->EndPart();
+	LoadPlayers(m_unk1E248);
+	m_world.Unk4ad580(g_scene->m_unk0[8]);
+	m_world.m_unkE118 = &((RaceTrack *)g_scene)->m_unk1B4;
+	RaceTrack *track = m_unk1E248;
+	if (track->m_objects)
+		track->m_objects->Show(&g_scene->m_nodes, (PhysicsWorld *)&m_world, track->m_unk1C, track->m_unk20);
 }
 
 // FUNCTION: FLATOUT 0x0044b4d0
@@ -83,6 +168,42 @@ int Race::Unk20(Player *player)
 		result = 1;
 	}
 	return result;
+}
+
+// FUNCTION: FLATOUT 0x0044b5b0
+// name: inferred - slot 4 of the vtable, everything back to the start of the race
+void Race::Unk10(int a)
+{
+	m_queue1.Clear();
+	m_queue2.Clear();
+	m_unk1E25C = a;
+	m_airborneTime = 0;
+	m_unk1E24C = 0;
+	m_unk1E260 = 0;
+	m_unk1E238 = 0;
+	RaceTrack *track = m_unk1E248;
+	if (track->m_objects)
+		track->m_objects->Unk4c9510((PhysicsWorld *)&m_world, track->m_unk1C, track->m_unk20);
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
+	{
+		Player *player = m_localPlayers.Begin()[g_game->m_unk30];
+		if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN)
+			m_viewports[0].m_player = player;
+		PlacePlayer(player, a);
+		g_game->Unk440e40();
+	}
+	else
+	{
+		for (int i = 0; i < GetNumPlayers(); i++)
+			PlacePlayer(GetPlayer(i), a);
+	}
+	m_unk1E1D0 = 0;
+	m_unk1E254 = 0;
+	g_particleRenderer.m_timeLeft = 0;
+	g_particleRenderer.m_numSteps = 0;
+	g_particleRenderer.m_unk20 = 0.04f;
+	g_particleRenderer.m_unk24 = 1.0f;
+	g_particleRenderer.m_stepTime = 0.04f;
 }
 
 // FUNCTION: FLATOUT 0x0044b910
@@ -117,16 +238,16 @@ void Race::UpdateSounds(int numViews, const CameraView *const *views, int time)
 	{
 		const CameraView *view = views[0];
 		const float *velocity = &view->m_velocity.x;
-		FSOUND_3D_Listener_SetAttributes(&view->m_position.x, g_useSoundVelocity ? velocity : NULL,
-			view->m_direction.x, view->m_direction.y, view->m_direction.z, view->m_up.x, view->m_up.y, view->m_up.z);
+		FSOUND_3D_Listener_SetAttributes(view->m_placeMatrix.m[3], g_useSoundVelocity ? velocity : NULL,
+			view->m_placeMatrix.m[2][0], view->m_placeMatrix.m[2][1], view->m_placeMatrix.m[2][2], view->m_placeMatrix.m[1][0], view->m_placeMatrix.m[1][1], view->m_placeMatrix.m[1][2]);
 		g_numListeners = numViews;
-		g_listenerPositions[0] = view->m_position;
+		g_listenerPositions[0] = *(const Vector3 *)view->m_placeMatrix.m[3];
 	}
 	else
 	{
 		Vector3 positions[MAX_LISTENERS];
 		for (int j = 0; j < numViews; j++)
-			positions[j] = views[j]->m_position;
+			positions[j] = *(const Vector3 *)views[j]->m_placeMatrix.m[3];
 		SetListeners(positions, numViews);
 	}
 	int volume = g_settings.m_ingameSfxVolume * 255 / 100;
@@ -300,4 +421,160 @@ void Race::AddToQueue2(Player *player)
 {
 	m_queue2.AddLast(player);
 	player->m_car->m_unk3788 = 1;
+}
+
+// FUNCTION: FLATOUT 0x0044c570
+// name: inferred - slot 1 of the vtable, one frame of the race. Eight seconds after the end the cars no longer move sideways
+void Race::Update(int timeStep)
+{
+	int i;
+	m_unk1E1D0++;
+	if (m_unk1E1D0 >= m_unk1E1D4 && m_unk1E258)
+		m_unk1E254 = 1;
+	if (!m_unk1E254 && m_unk1E250 > 8000 && g_game->m_gameMode != GAMEMODE_HOST && g_game->m_gameMode != GAMEMODE_JOIN)
+	{
+		if (!m_unk1E238)
+		{
+			m_unk1E238 = 1;
+			int count = GetNumPlayers();
+			for (i = 0; i < count; i++)
+				m_unk1E1D8[i] = *(const Vector3 *)GetPlayer(i)->m_car->m_body.m_matrix.m[3];
+		}
+		else
+		{
+			int count = GetNumPlayers();
+			for (i = 0; i < count; i++)
+			{
+				RigidBody &body = GetPlayer(i)->m_car->m_body;
+				Vector3 position(m_unk1E1D8[i].x, body.m_matrix.m[3][1], m_unk1E1D8[i].z);
+				*(Vector3 *)body.m_matrix.m[3] = position;
+				body.SetFlags(0x10);
+			}
+		}
+	}
+	int time = m_unk1E24C;
+	m_unk1E24C += timeStep;
+	if (m_unk1E24C >= 1000 || !m_unk1E254)
+		m_unk1E260 = 0;
+	int isStarting = m_unk1E254 && time <= 0 && m_unk1E24C > 0;
+	m_world.SetTimeStep(10);
+	for (i = 0; i < GetNumPlayers(); i++)
+		GetPlayer(i)->Unk10(time, timeStep);
+	g_driverList->Unk4010b0();
+	if (g_game->m_eventType != EVENTTYPE_DERBY)
+	{
+		// computer drivers far ahead of the player become slower, those far behind get an extra push
+		int kind = 0;
+		const HandicapSettings *settings = &m_handicapRacing;
+		float playerDistance = GetLocalPlayer(0)->m_unk3E8;
+		if (GetLocalPlayer(0)->m_unk33C)
+		{
+			m_airborneTime = m_airborneDelay;
+			kind = 2;
+		}
+		m_airborneTime -= timeStep;
+		if (m_airborneTime > 0)
+			settings = &m_handicapAirborne;
+		else
+		{
+			m_airborneTime = 0;
+			if (!GetLocalPlayer(0)->m_trackPosition.m_section
+				|| m_unk1E24C > 10000 && GetLocalPlayer(0)->m_car->m_body.m_speed.LengthSquared() < 3.0f)
+			{
+				settings = &m_handicapOffTrack;
+				kind = 1;
+			}
+		}
+		for (i = 0; i < GetNumPlayers(); i++)
+		{
+			if (GetPlayer(i)->m_unk328 != 4)
+				continue;
+			AIDriver *driver = (AIDriver *)GetPlayer(i);
+			const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+			float ahead;
+			float behind;
+			switch (kind)
+			{
+			case 1:
+				ahead = entry.m_unk24[1];
+				behind = entry.m_unk30[1];
+				break;
+			case 2:
+				ahead = entry.m_unk24[2];
+				behind = entry.m_unk30[2];
+				break;
+			default:
+				ahead = entry.m_unk24[0];
+				behind = entry.m_unk30[0];
+				break;
+			}
+			float distance = driver->m_unk3E8 - playerDistance;
+			int isFar = 0;
+			float turbo = 0.0f;
+			if (distance > m_handicapLimitDistance)
+				isFar = 1;
+			if (distance > settings->m_turboRangeAhead.x)
+			{
+				if (distance > settings->m_turboRangeAhead.y)
+					turbo = ahead * settings->m_turboAdjustAhead;
+				else
+					turbo = (distance - settings->m_turboRangeAhead.x) * settings->m_turboAdjustAhead * ahead
+						/ (settings->m_turboRangeAhead.y - settings->m_turboRangeAhead.x);
+			}
+			else if (distance < -settings->m_turboRangeBehind.x)
+			{
+				if (distance < -settings->m_turboRangeBehind.y)
+					turbo = behind * settings->m_turboAdjustBehind;
+				else
+					turbo = (fabsf(distance) - settings->m_turboRangeBehind.x) * settings->m_turboAdjustBehind * behind
+						/ (settings->m_turboRangeBehind.y - settings->m_turboRangeBehind.x);
+			}
+			driver->m_car->m_unk12A0 = turbo;
+			if (distance > settings->m_turnRange.x)
+			{
+				float turn;
+				if (distance > settings->m_turnRange.y)
+					turn = settings->m_turnScale - 1.0f;
+				else
+					turn = (distance - settings->m_turnRange.x) / (settings->m_turnRange.y - settings->m_turnRange.x) * (settings->m_turnScale - 1.0f);
+				turn = turn * ahead + 1.0f;
+				if (isFar)
+				{
+					turn *= 0.5f;
+					if (turn < 1.0f)
+						turn = 1.0f;
+				}
+				driver->m_unk678 = 1.0f / turn;
+			}
+			else
+				driver->m_unk678 = 1.0f;
+			float throttle = 1.0f;
+			if (!isFar && distance > settings->m_throttleRange.x)
+			{
+				if (distance > settings->m_throttleRange.y)
+					throttle = 1.0f - ahead * settings->m_throttleReduction;
+				else
+					throttle = 1.0f - (distance - settings->m_throttleRange.x) / (settings->m_throttleRange.y - settings->m_throttleRange.x)
+						* settings->m_throttleReduction * ahead;
+			}
+			driver->m_unk67C = ((1.0f - entry.m_unk20) * settings->m_throttleMax.x + entry.m_unk20 * settings->m_throttleMax.y) * throttle;
+		}
+	}
+	Simulate(time, timeStep, isStarting);
+	UpdateQueues();
+	for (i = 0; i < GetNumPlayers(); i++)
+		GetPlayer(i)->Unk28();
+	UpdateParticleRandoms();
+	for (i = 0; i < GetNumPlayers(); i++)
+	{
+		Car *car = GetPlayer(i)->m_car;
+		if (car && !car->m_unk37CC)
+			car->Unk42efe0();
+	}
+	for (ParticleSystem **system = g_particleRenderer.m_unk4.m_begin; system != g_particleRenderer.m_unk4.m_end; system++)
+		(*system)->UpdateBounds();
+	m_world.Unk4ad810();
+	g_scene->m_nodes.FreeFlaggedNodes();
+	if (!m_unk1E254)
+		m_unk1E24C = time;
 }

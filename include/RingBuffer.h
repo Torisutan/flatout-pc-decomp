@@ -38,9 +38,9 @@ template <class T, int N> class RingBuffer
 {
 public:
 	RingBuffer()
+		: m_count(0)
 	{
-		m_count = 0;
-		m_elements.m_end = m_elements.m_begin + N + 1;
+		m_elements.Resize(N + 1);
 		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
 		m_last = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
 	}

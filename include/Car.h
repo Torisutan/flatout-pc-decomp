@@ -45,9 +45,13 @@ struct CarWheel
 	float m_unk14C;					// +0x14C
 	float m_inverseRadius;			// +0x150
 	float m_mass;					// +0x154
-	char m_pad158[0x18];			// +0x158
+	char m_pad158[4];				// +0x158
+	float m_brakeTorque;			// +0x15C, set by 0x41aad0
+	char m_pad160[0x10];			// +0x160
 	int m_unk170;					// +0x170, 0x407ff0 and 0x408160 look for an entry where it is set
-	char m_pad174[0x10];			// +0x174
+	float m_brakeHealth;			// +0x174, 1 is new, half of the torque is left at 0
+	float m_unk178;					// +0x178, 1 is new
+	char m_pad17C[8];				// +0x17C
 	WheelSurface *m_surface;		// +0x184
 	char m_pad188[0x28];			// +0x188
 	float m_unk1B0;					// +0x1B0, 1 / (pi * radius)
@@ -127,7 +131,14 @@ struct WheelSuspension
 	float m_bumperConst;			// +0x30
 	int m_unk34;					// +0x34
 	float m_bumperRestitution;		// +0x38
-	int m_unk3C;					// +0x3C
+	float m_health;					// +0x3C, 1 is new, see 0x416a10
+};
+
+// name: inferred - what the car did to one of the other drivers, 0x448ff0 takes the nitro and sets it to 0
+struct CarHit
+{
+	int m_unk0;						// +0x00
+	float m_nitro;					// +0x04
 };
 
 // name: inferred - parts of the object 0x4737d0 constructs, one for the car and one for the driver of a local player
@@ -142,12 +153,27 @@ public:
 	Ragdoll *m_ragdoll;				// +0x28C
 };
 
+// name: inferred - what 0x416b60 repairs, the cases in the order of its table
+enum CarRepair
+{
+	REPAIR_BODY,
+	REPAIR_ENGINE,
+	REPAIR_UNK2,
+	REPAIR_UNK3,
+	REPAIR_WHEELS,
+	REPAIR_SUSPENSION,
+	REPAIR_BRAKES,
+	REPAIR_WINDOWS,
+	REPAIR_LIGHTS
+};
+
 // name: string - 0x41d6a0 looks for the materials "window_front", "window_rear", "window_left" and "window_right"
 struct CarWindow
 {
 	Material *m_material;			// +0x00
 	Texture *m_texture;				// +0x04, first texture of the material
-	int m_unk8[2];					// +0x08
+	Texture *m_brokenTexture;		// +0x08, 0x416990 puts it into the material
+	bool m_isBroken;				// +0x0C
 	ModelPart *m_part;				// +0x10, part with this material
 };
 
@@ -199,6 +225,20 @@ public:
 	int m_state;			// +0x18, a RecorderState
 };
 
+// name: inferred - damage of a car in bytes, 255 is new; 0x42a980 fills it and 0x42ab70 reads it
+struct CarDamageData
+{
+	int m_time;						// +0x00
+	unsigned char m_brakes[4];		// +0x04
+	unsigned char m_unk8[4];		// +0x08, Car::m_unk376C
+	unsigned char m_unkC[4];		// +0x0C, CarWheel::m_unk178
+	unsigned char m_engine;			// +0x10
+	unsigned char m_unk11;			// +0x11, Engine::m_unk124
+	unsigned char m_unk12;			// +0x12, Engine::m_unk128
+};
+
+class LoadingScreen;
+
 // name: community - nya-common-fo1 "Car", re-checked: the constructor 0x41c1d0 builds CarPerformance at +0x350
 class Car
 {
@@ -209,25 +249,39 @@ public:
 		m_throttle = throttle;
 		m_unk12B4 = value;
 	}
-	// name: inferred - inlined twice in 0x406cf0
-	void SetBrake(float brake)
-	{
-		if (m_unk12A4)
-			m_brake = 1.0f;
-		else
-			m_brake = brake;
-	}
+	void SetBrake(float brake);		// 0x0041b990
 
+	Car(Player *player, int flags, LoadingScreen *screen);	// 0x0041c1d0
 	~Car();	// 0x0041cf90
+	void Load(LoadingScreen *screen);	// 0x0041d6a0
+	void Unk41e540(RaceTrack *track);	// 0x0041e540
+	void Reset();			// 0x0041e910, name: inferred - slots 2 and 3 of the vtable of Player call it first
+	void Unk418290();		// 0x00418290
+	void GetDamage(CarDamageData *data) const;	// 0x0042a980
+	void SetDamage(const CarDamageData *data);	// 0x0042ab70
 	void LoadSounds();	// 0x00413f90
 	void StartSounds();	// 0x004141a0
 	void Unk414220(int time);	// 0x00414220
 	void SetRecorderState(int state);	// 0x00428e30
 	void Unk42c400(int a);	// 0x0042c400
+	void LoadLights(const char *directory);	// 0x00422e50
 	void UpdateLights();	// 0x004235b0
 	void Unk418120(int a, int timeStep);	// 0x00418120
+	void Unk4150f0(float speed, float angle);	// 0x004150f0, end of a jump in a stunt event, called by 0x448600
+	void Unk419920(RaceWorld *world, bool a);	// 0x00419920, called by 0x448f70
 	float Unk416e40() const;	// 0x00416e40
+	void UpdateDamping(int wheel);	// 0x00416a10
+	void RepairAll();		// 0x00416a60
+	void Repair(int what);	// 0x00416b60
 	void CollectContacts();	// 0x00415b00
+	void UpdateBrakes();	// 0x0041aad0
+	Material *AddMaterial(const MaterialRecord *record);	// 0x004238a0
+	void Unk41ab90(const Vector3 &position, const Matrix &matrix);	// 0x0041ab90, back to a start place
+	void Unk42efe0();	// 0x0042efe0
+	void LoadTextures(const String &directory);	// 0x0041e400
+	void Unk417bd0(float time);	// 0x00417bd0
+	void Unk4133b0();		// 0x004133b0
+	void Unk414460();		// 0x00414460
 	void Unk418510(RaceWorld *world, bool a);	// 0x00418510
 	void Unk419700();			// 0x00419700
 	void Unk419780();			// 0x00419780
@@ -252,14 +306,17 @@ public:
 	void FindEnginePlaces();		// 0x0042ec60
 
 	int m_unk0[10];					// +0x0000, counters, 0x41d6a0 clears them and 0x41b9d0 counts them up
-	char m_pad28[0x54];				// +0x0028
+	CarHit m_hits[8];				// +0x0028, one for each driver
+	char m_pad68[8];				// +0x0068
+	float m_unk70;					// +0x0070, part of the brakes for the front wheels
+	char m_pad74[8];				// +0x0074
 	String m_name;					// +0x007C, name: inferred - 0x45b670 prints it in the table of results
 	String m_unk98;					// +0x0098, 0x41d6a0 gives it to the loader of the model 0x424490
 	char m_padB4[0x9C];				// +0x00B4
 	RigidBody m_body;				// +0x0150
 	char m_pad330[0x18];			// +0x0330
 	ObjectNode *m_rootNode;			// +0x0348
-	int m_unk34C;					// +0x034C
+	PhysicsWorld *m_world;			// +0x034C, name: inferred - 0x42d760 puts the car into it
 	CarPerformance m_performance;	// +0x0350
 	char m_pad5C4[0xC];				// +0x05C4
 	CarWheel m_wheels[4];			// +0x05D0
@@ -274,30 +331,39 @@ public:
 	NodeSwitch m_unk1074;			// +0x1074, the same number is chosen as in m_engine
 	NodeSwitch m_unk1098;			// +0x1098
 	Array<DynamicObject *> m_parts;	// +0x10BC, 0x41ed90 looks for one by the name of its node
-	char m_pad10C8[0x14];			// +0x10C8
+	char m_pad10C8[0x10];			// +0x10C8
+	ObjectParts *m_unk10D8;			// +0x10D8, 0x422e50 looks for the part behind a light here
 	int m_unk10DC;					// +0x10DC
 	Array<Dummy *> m_dummies;		// +0x10E0, places in the model of the car
 	Array<Material *> m_materials;	// +0x10EC, 0x41d6a0 looks for the windows here
-	char m_pad10F8[0x34];			// +0x10F8
+	PointerList<Material *> m_skinMaterials;	// +0x10F8, name: inferred - the ones with shader 5, 0x4238a0 gives them the damaged skin
+	char m_pad1104[0x28];			// +0x1104
 	float m_mass;					// +0x112C, name: inferred - a quarter of it times 9.81 is the weight on a wheel
 	float m_unk1130;				// +0x1130, 0x42c120 uses it in the same way
 	char m_pad1134[0x14];			// +0x1134
 	float m_unk1148;				// +0x1148, a height
-	char m_pad114C[0x88];			// +0x114C
+	char m_pad114C[0x68];			// +0x114C
+	float m_unk11B4;				// +0x11B4, torque of the brake
+	float m_unk11B8;				// +0x11B8, torque of the hand brake
+	char m_pad11BC[0x18];			// +0x11BC
 	AxleSuspension m_axleSuspension[2];	// +0x11D4, name: string - "Front" and "Rear"
 	AxleTires m_axleTires[2];		// +0x125C, the second one is a copy of the first
 	char m_pad1284[0x18];			// +0x1284
 	float m_unk129C;				// +0x129C
-	char m_pad12A0[4];				// +0x12A0
+	float m_unk12A0;				// +0x12A0, 0x44c570 gives the computer driver his extra push there
 	bool m_unk12A4;					// +0x12A4, full brake
 	float m_throttle;				// +0x12A8
 	float m_brake;					// +0x12AC
 	float m_unk12B0;				// +0x12B0, 0x44a5f0 looks at it together with the nitro
 	float m_unk12B4;				// +0x12B4
 	float m_steering;				// +0x12B8
-	char m_pad12BC[0x14];			// +0x12BC
+	float m_unk12BC;				// +0x12BC, time step
+	float m_unk12C0;				// +0x12C0, 0x419780 multiplies the change of the speed by it
+	char m_pad12C4[0xC];			// +0x12C4
 	Vector3 m_previousSpeed;		// +0x12D0, m_body.m_speed before the update
-	char m_pad12DC[0x34];			// +0x12DC
+	Vector3 m_acceleration;			// +0x12DC, name: inferred - change of the speed for each second, 0x419780; the speed before the update until then
+	char m_pad12E8[0x24];			// +0x12E8
+	RaceTrack *m_track;				// +0x130C, given to DriverResult::Update
 	TireDynamics m_tireDynamics[30];	// +0x1310, name: inferred - one for each kind of ground
 	int m_wheelSurfaces[4];			// +0x1BF8, kind of the ground below each wheel
 	Vector3 m_unk1C08[4];			// +0x1C08
@@ -305,10 +371,11 @@ public:
 	int m_unk1C68;					// +0x1C68, argument of 0x42e680
 	char m_pad1C6C[4];				// +0x1C6C
 	bool m_unk1C70;					// +0x1C70
-	char m_pad1C71[0x17];			// +0x1C71
+	bool m_unk1C71;					// +0x1C71
+	char m_pad1C72[0x16];			// +0x1C72
 	CarNodes *m_nodes;				// +0x1C88
 	CarNodes *m_driverNodes;		// +0x1C8C, only for a local player
-	char m_pad1C90[0xA0];			// +0x1C90
+	Material m_shadowMaterial;		// +0x1C90, 0x41e400 gives it "shadow.tga"
 	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
 	char m_pad1D34[0xFC];			// +0x1D34
 	ObjectNode *m_unk1E30;			// +0x1E30
@@ -330,21 +397,22 @@ public:
 	Vector3 m_smokePosition;		// +0x27C0
 	char m_pad27CC[0x22C];			// +0x27CC
 	SkidMarks m_skidMarks[4];		// +0x29F8, one for each wheel
-	int m_unk3698;					// +0x3698
-	int m_unk369C;					// +0x369C
+	Texture *m_damagedSkin;			// +0x3698, name: string - "skin%i_damaged.tga"
+	Texture *m_damagedLights;		// +0x369C, name: string - "lights_damaged.tga"
 	Texture *m_lightTexture;			// +0x36A0, second texture of a light that is off, as in Material::m_unk8
 	Texture *m_litTexture;			// +0x36A4, the same for a light that is on
 	Array<Material *> m_reflecting;	// +0x36A8, materials that 0x41ed30 changes
-	char m_pad36B4[0xC];			// +0x36B4
+	Array<Material *> m_unk36B4;	// +0x36B4, materials with other shaders, see 0x4238a0
 	Array<ModelPart *> m_windowParts;	// +0x36C0, parts whose material has a name that starts with "window"
 	CarWindow m_windows[4];			// +0x36CC
-	Array<CarLight *> m_lights;		// +0x371C
+	PointerList<CarLight *> m_lights;	// +0x371C
 	Player *m_player;				// +0x3728
 	MotionRecorder m_driverRecorder;	// +0x372C, 0x418510 gives it to 0x433fd0 with the ragdoll
 	MotionRecorder m_recorder;		// +0x3748
 	int m_recorderState;			// +0x3764, a RecorderState, a computer driver does nothing while the car is played back
 	unsigned int m_flags;			// +0x3768, 1: the driver is recorded too, 0x40: the lights are on
-	char m_pad376C[0x14];			// +0x376C
+	float m_unk376C[4];				// +0x376C, 1 is new, one for each wheel, sent with the health of the brakes
+	float m_unk377C;				// +0x377C, damage of the body
 	int m_unk3780;					// +0x3780
 	int m_unk3784;					// +0x3784
 	int m_unk3788;					// +0x3788
@@ -354,7 +422,10 @@ public:
 	int m_unk3798;					// +0x3798
 	int m_unk379C;					// +0x379C, time since m_unk3798 was set
 	float m_unk37A0;					// +0x37A0, a copy of the setting at +0x38
-	char m_pad37A4[0x18];			// +0x37A4
+	char m_pad37A4[0xC];			// +0x37A4
+	bool m_unk37B0;					// +0x37B0, Player::m_unk2CC and m_unk2CD
+	bool m_unk37B1;					// +0x37B1
+	char m_pad37B2[0xA];			// +0x37B2
 	int m_unk37BC;					// +0x37BC, first argument of 0x418120
 	int m_timeStep;					// +0x37C0, in ms
 	float m_timeStepSeconds;		// +0x37C4
@@ -365,7 +436,18 @@ public:
 	CarSoundEffects m_soundEffects;	// +0x4258
 	Array<Contact> m_contacts;		// +0x4FD4, those of this update
 	Array<Contact> m_allContacts;	// +0x4FE0, 0x415b00 collects at most 64 here
+	char m_pad4FEC[0x74];			// +0x4FEC, 0x4479a0 allocates 0x5060 bytes
 };
+
+// FUNCTION: FLATOUT 0x0041b990
+// name: inferred - full brake while the member at +0x12A4 is set, inlined twice in 0x406cf0
+inline void Car::SetBrake(float brake)
+{
+	if (m_unk12A4)
+		m_brake = 1.0f;
+	else
+		m_brake = brake;
+}
 
 // name: inferred - the object the physics passes to the callback 0x41b9d0
 struct CarContactObject

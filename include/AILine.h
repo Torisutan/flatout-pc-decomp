@@ -30,6 +30,8 @@ public:
 	void UpdateLength();						// 0x0040b950
 	Vector3 GetPointAt(float position) const;	// 0x0040b9f0
 
+	float GetClosestPoint(const Vector3 &point, Vector3 &closest, float from, float to) const;	// 0x0040bd30
+
 	// name: inferred - inlined in 0x40b950 and six times in 0x40b9f0
 	const Vector3 &GetPoint(int index) const
 	{

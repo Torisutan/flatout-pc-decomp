@@ -25,7 +25,9 @@ class FullScreenImage
 {
 public:
 	FullScreenImage(const char *fileName, int unk);	// 0x004f1b00, unk not 0 adds 0x20 to the flags of the textures
+	FullScreenImage() : m_numTiles(0), m_tiles(NULL) {}
 	~FullScreenImage();
+	void Load(const void *file);	// 0x004f2160, name: inferred - makes the tiles from a picture file in memory
 	void Draw(float brightness);
 
 	int m_numTiles;			// +0x00

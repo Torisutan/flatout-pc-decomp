@@ -21,7 +21,7 @@ const char *g_borderImages[9] =
 	"window_background"
 };
 const char *WindowManager::s_className;
-int WindowManagerUsers::s_numUsers;
+unsigned int WindowManagerUsers::s_numUsers;
 const char *StaticText::s_className;
 const char *Button::s_className;
 const char *ButtonGroup::s_className;

@@ -88,6 +88,16 @@ void CloseArchives()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004eef10
+// name: inferred - constructor of a file that is not open
+File::File()
+{
+	m_name.clear();
+	m_flags = 0;
+	m_stream = NULL;
+	m_inArchive = false;
+}
+
 // FUNCTION: FLATOUT 0x004eef60
 // name: inferred - constructor that opens the file
 File::File(const char *name, int flags, int unused1, int unused2)

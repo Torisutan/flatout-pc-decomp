@@ -175,6 +175,7 @@ class ScoringManager
 {
 public:
 	ScoringManager() { m_scoring = NULL; }	// expanded in 0x4a7840
+	~ScoringManager() { delete m_scoring; }	// expanded in 0x4a7340
 	void Start(int numResults, int numRounds, int takeTurns);
 	int IsEveryoneFinished() const;
 	int AreLocalPlayersFinished() const;
@@ -183,6 +184,8 @@ public:
 };
 
 extern float g_smashMoney[10];	// 0x006bd968, name: inferred - money for one smash of each kind, see LocalDriverResult::Update
+extern float g_smashNitro[10];	// 0x006bd990, name: inferred - nitro for the same, see Player::Unk28
+extern int g_smashObjects[10];	// 0x006bd9b8, name: inferred - 0x449a50 adds them and takes three quarters
 extern ScoringManager *g_scoringManager;	// 0x006c5238
 
 #endif

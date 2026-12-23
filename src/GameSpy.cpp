@@ -29,7 +29,7 @@ void Session::StartRace()
 
 // FUNCTION: FLATOUT 0x004a5d10
 // name: inferred - unknown purpose, the base class does the work
-void GameSpySession::Unk8(int unk)
+void GameSpySession::Unk8(bool unk)
 {
 	Session::Unk8(unk);
 }

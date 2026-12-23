@@ -33,6 +33,25 @@ template <class T, int N> struct RingPosition
 template <class T, int N> class RingQueue
 {
 public:
+	// name: inferred - expanded two times in 0x44a810
+	RingQueue()
+	{
+		m_count = 0;
+		m_array.Resize(N + 1);
+		m_first.m_element = m_array.m_begin;
+		m_first.m_array = &m_array;
+		m_end.m_element = m_array.m_begin;
+		m_end.m_array = &m_array;
+	}
+	// name: inferred - expanded two times in 0x44b5b0
+	void Clear()
+	{
+		m_first.m_element = m_array.m_begin;
+		m_first.m_array = &m_array;
+		m_end.m_element = m_array.m_begin;
+		m_end.m_array = &m_array;
+		m_count = 0;
+	}
 	bool IsEmpty() const { return m_first == m_end; }
 	const T &GetFirst() const { return *m_first.m_element; }
 

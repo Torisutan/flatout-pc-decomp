@@ -37,12 +37,40 @@ def rows(name):
     p = os.path.join(EV, name)
     return list(csv.DictReader(open(p, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE)) if os.path.exists(p) else []
 
+@functools.lru_cache(None)
+def catch_parts():
+    """[(first, last)] per function with catch blocks: from the first block to the last one, by the exe's own exception tables, and to where the function
+    goes on after them (`mov eax, there; ret`). A listed start in such a range is no function."""
+    out = []; d = lambda a, n: struct.unpack_from('<%dI' % n, RETAIL, a - BASE); ok = lambda a: BASE + 0x1000 <= a < BASE + len(RETAIL) - 64; p = RETAIL.find(b'\x20\x05\x93\x19')
+    while p >= 0:
+        a = p + BASE; p = RETAIL.find(b'\x20\x05\x93\x19', p + 1)
+        if a % 4 or a < TEXT_END: continue
+        _, states, _, tries, blocks, _, _ = d(a, 7)
+        if states > 1000 or tries > 100 or tries and not ok(blocks): continue
+        o = set()
+        for t in range(tries):
+            _, _, _, n, hs = d(blocks + 20 * t, 5)
+            if not 0 < n < 100 or not ok(hs): continue
+            for h in range(n):
+                c = d(hs + 16 * h, 4)[3]
+                if not BASE + 0x1000 <= c < TEXT_END: continue
+                o.add(c)
+                for i in cs.disasm(retail(c, 512), c):
+                    if i.mnemonic == 'ret':
+                        q = retail(i.address - 5, 5)
+                        if q[0] == 0xB8 and BASE + 0x1000 <= struct.unpack('<I', q[1:])[0] < TEXT_END: o.add(struct.unpack('<I', q[1:])[0])
+                        break
+                    if i.mnemonic in ('int3', 'jmp'): break
+        if o: out.append((min(o), max(o)))
+    return out
+
 def functions(extra=True):
     """{addr: size} of every retail function; size runs to the next start, without padding."""
     f = {int(r['addr'], 16) for r in rows('functions.tsv') if re.fullmatch('[0-9a-f]{8}', r['addr']) and int(r['addr'], 16) < TEXT_END}
     p = os.path.join(EV, 'split_starts.txt')
     if extra and os.path.exists(p): f |= {int(x, 16) for x in open(p).read().split()}
-    s = sorted(f); o = {}
+    if extra: f |= {a for a in (int(r['addr'], 16) for r in rows('libsyms.tsv')) if GAME_END <= a < TEXT_END}       # library functions found by content are starts too
+    s = sorted(a for a in f if not any(x <= a <= y for x, y in catch_parts())); o = {}
     for a, e in zip(s, s[1:] + [TEXT_END]):
         while e > a + 1 and RETAIL[e - 1 - BASE] == 0xCC: e -= 1
         o[a] = e - a

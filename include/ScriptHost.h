@@ -70,20 +70,10 @@ extern const char g_hostScript[3468];	// 0x00659fe0
 extern const luaL_reg g_hostFunctions[];	// 0x00659fb8
 extern ScriptHost *g_scriptHost;	// 0x006c5224
 
-// name: inferred - store one entry of a script table, inlined seven times in 0x411900
-inline void SetFunction(lua_State *L, int table, const char *name, lua_CFunction function)
-{
-	lua_pushstring(L, name);
-	lua_pushcfunction(L, function);
-	lua_settable(L, table);
-}
-
-inline void SetNumber(lua_State *L, int table, const char *name, lua_Number value)
-{
-	lua_pushstring(L, name);
-	lua_pushnumber(L, value);
-	lua_settable(L, table);
-}
+// name: inferred - store one entry of a script table, inlined seven times in 0x411900. Three are defined in LuaTable.cpp:
+// inferred, their copies in 0x490be0 and 0x411900 keep the order of a file that is compiled without the aliasing switch.
+void SetFunction(lua_State *L, int table, const char *name, lua_CFunction function);
+void SetNumber(lua_State *L, int table, const char *name, lua_Number value);
 
 inline void SetInteger(lua_State *L, int table, const char *name, int value)
 {
@@ -99,11 +89,6 @@ inline void SetBoolean(lua_State *L, int table, const char *name, bool value)
 	lua_settable(L, table);
 }
 
-inline void SetString(lua_State *L, int table, const char *name, const char *value)
-{
-	lua_pushstring(L, name);
-	lua_pushstring(L, value);
-	lua_settable(L, table);
-}
+void SetString(lua_State *L, int table, const char *name, const char *value);
 
 #endif

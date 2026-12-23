@@ -102,7 +102,7 @@ public:
 	void ChangeToGear(int gear);
 	void ShiftGear(int gear);
 	int GetGearForSpeed() const;		// 0x00433880
-	// name: inferred - 1 when the clutch holds, expanded in 0x450ef0
+	// name: inferred - 1 when the clutch holds, expanded in 0x450ef0 and 0x430ee0
 	float GetClutch() const
 	{
 		if (m_clutchTimer <= m_clutchReleaseTime)
@@ -139,10 +139,14 @@ public:
 	virtual void Reset();
 	virtual void Process(float time);
 	void Load();
+	void CalculateAcceleration(float torque, float inertia);	// 0x004309f0
 
 	float m_unk40;					// +0x40
 	int m_unk44;					// +0x44
 	int m_unk48;					// +0x48
+	float m_acceleration;			// +0x4C, name: inferred - results of CalculateAcceleration: of the shaft and of both wheels
+	float m_leftAcceleration;		// +0x50
+	float m_rightAcceleration;		// +0x54
 };
 
 // name: community - nya-common-fo1 "CarPerformance", re-checked: Car+0x350, holds the three parts above
@@ -152,15 +156,14 @@ public:
 	CarPerformance();
 	void Reset();
 	void UpdateRatios();
+	void CalculateTorque();			// 0x00430ee0
+	void Process(float time);		// 0x004310e0
 
 	Car *m_car;						// +0x00
 	DrivetrainPart *m_root;			// +0x04
 	Engine m_engine;				// +0x08
 	Gearbox m_gearbox;				// +0x138
 	Differential m_differential;	// +0x1F8
-	float m_unk244;					// +0x244
-	int m_unk248;					// +0x248
-	int m_unk24C;					// +0x24C
 	float m_engineInertia;			// +0x250
 	float m_gearboxInertia;			// +0x254
 	float m_inertiaSum;				// +0x258

@@ -35,7 +35,7 @@ IngameMenu::IngameMenu(void *unk50)
 	m_unk50 = unk50;
 	m_state = -10;
 	m_stateChanged = 1;
-	m_unk4C = g_game->m_unk28F0;
+	m_gui = g_game->m_gui;
 	m_unk1F0 = NULL;
 	m_unk1F4 = NULL;
 	m_itemsMaterial = NULL;

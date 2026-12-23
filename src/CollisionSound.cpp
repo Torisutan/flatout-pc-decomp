@@ -1,6 +1,7 @@
 // File name: inferred (functions 0x40d1f0 and 0x40d270, see CollisionSound.h).
 #include <string.h>
 #include "CollisionSound.h"
+#include "LuaTable.h"
 #include "Random.h"
 #include "Settings.h"
 
@@ -11,6 +12,145 @@ CollisionSoundType *g_collisionTypes[NUM_COLLISION_PARTNERS];
 int g_numCollisions;
 unsigned int g_numCollisionTypes;
 String *g_collisionTypeNames;
+
+// FUNCTION: FLATOUT 0x0040c2b0
+// name: inferred - reads one of the six sounds that belong to no pair of materials
+static void LoadSpecialSound(const LuaState &lua, const char *name, int index)
+{
+	LuaValue table = lua[name];
+	if (!table.IsNil())
+	{
+		CollisionSoundType &type = g_specialTypes[index];
+		type.m_numLevels = table.GetInt("Count");
+		type.m_delay = table.GetInt("Delay");
+		for (int level = 0; level < type.m_numLevels; level++)
+		{
+			LuaValue sound = table[level + 1];
+			type.m_minForce[level] = sound.GetFloat("TriggerSpeed");
+			float minDistance = sound.GetFloat("MinDistance");
+			float gain = sound.GetFloat("Gain");
+			int priority = sound.GetInt("Priority");
+			type.m_volumes[level] = gain;
+			unsigned int sample = LoadSample(sound.GetString("Wave"), 2);
+			type.m_samples[level] = new CollisionSample(sample);
+			SetSampleVolume(type.m_samples[level]->m_sample, (int)(gain * 255.0f));
+			SetSampleMinDistance(type.m_samples[level]->m_sample, minDistance);
+			SetSamplePriority(type.m_samples[level]->m_sample, priority);
+			type.m_pitchRange = 0.0f;
+			type.m_volumeRange = 0.0f;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0040c560
+// name: inferred - reads the sounds of all pairs of materials: "HitTo" and the name of a type is a table with an entry for each other type
+void LoadCollisionSounds(const char *fileName)
+{
+	unsigned int i;
+	LuaState lua("unnamed");
+	lua.RunFile(fileName, 0);
+
+	String path("");
+	String sampleName;
+	String tableName;
+
+	int top = lua_gettop(lua.m_state);
+	LuaValue types = lua["CollisionSoundTypes"];
+	g_numCollisionTypes = types.GetCount();
+	g_collisionTypeNames = new String[g_numCollisionTypes];
+	g_collisionTypes[0] = new CollisionSoundType[g_numCollisionTypes];
+	g_collisionTypes[1] = new CollisionSoundType[g_numCollisionTypes];
+	g_collisionStates[0] = new CollisionSoundState[g_numCollisionTypes];
+	g_collisionStates[1] = new CollisionSoundState[g_numCollisionTypes];
+	for (i = 0; i < g_numCollisionTypes; i++)
+		g_collisionTypeNames[i] = types[i + 1].ToString();
+	lua_settop(lua.m_state, top);
+
+	int partner;
+	for (partner = 0; partner < NUM_COLLISION_PARTNERS; partner++)
+	{
+		for (i = 0; i < g_numCollisionTypes; i++)
+		{
+			g_collisionTypes[partner][i].ClearSamples();
+		}
+	}
+	for (int special = 0; special < NUM_SPECIAL_SOUNDS; special++)
+	{
+		g_specialTypes[special].ClearSamples();
+	}
+
+	for (unsigned int other = 0; other < g_numCollisionTypes; other++)
+	{
+		int tableTop = lua_gettop(lua.m_state);
+		tableName = "HitTo";
+		tableName += g_collisionTypeNames[other];
+		LuaValue table = lua[tableName.c_str()];
+		if (!table.IsNil())
+		{
+			for (i = 0; i < g_numCollisionTypes; i++)
+			{
+				LuaValue entry = table[g_collisionTypeNames[i].c_str()];
+				if (!entry.IsNil())
+				{
+					CollisionSoundType &type = g_collisionTypes[other][i];
+					type.m_numLevels = entry.GetInt("Count");
+					type.m_delay = entry.GetInt("Delay");
+					for (int level = 0; level < type.m_numLevels; level++)
+					{
+						LuaValue sound = entry[level + 1];
+						type.m_minForce[level] = sound.GetFloat("TriggerSpeed");
+						float minDistance = sound.GetFloat("MinDistance");
+						float gain = sound.GetFloat("Gain");
+						int priority = sound.GetInt("Priority");
+						sampleName = path + sound.GetString("Wave");
+						type.m_volumes[level] = gain;
+						unsigned int sample = LoadSample(sampleName.c_str(), 2);
+						type.m_samples[level] = new CollisionSample(sample);
+						SetSampleVolume(type.m_samples[level]->m_sample, (int)(gain * 255.0f));
+						SetSampleMinDistance(type.m_samples[level]->m_sample, minDistance);
+						SetSamplePriority(type.m_samples[level]->m_sample, priority);
+						if (!sound["PitchRandom"].IsNil())
+							type.m_pitchRange = sound.GetFloat("PitchRandom");
+						else
+							type.m_pitchRange = 0.15f;
+						if (!sound["GainRandom"].IsNil())
+							type.m_volumeRange = sound.GetFloat("GainRandom");
+						else
+							type.m_volumeRange = 0.1f;
+					}
+
+					LuaValue voices = entry["Voices"];
+					if (!voices.IsNil())
+					{
+						int numVoices = voices.GetCount();
+						type.m_unk40 = numVoices;
+						type.m_unk44 = new unsigned int[numVoices];
+						for (int voice = 0; voice < numVoices; voice++)
+						{
+							unsigned int voiceSample = LoadSample(voices[voice + 1].ToString(), 2);
+							SetSampleMinDistance(voiceSample, 40.0f);
+							SetSamplePriority(voiceSample, 101);
+							SetSampleVolume(voiceSample, 255);
+							type.m_unk44[voice] = voiceSample;
+						}
+						type.m_unk48 = 1.0f;
+					}
+				}
+			}
+		}
+		lua_settop(lua.m_state, tableTop);
+	}
+
+	LoadSpecialSound(lua, "Headlights", 1);
+	LoadSpecialSound(lua, "Windshields", 0);
+	LoadSpecialSound(lua, "WaterCrash", 2);
+	LoadSpecialSound(lua, "SuspensionBottomOut", 3);
+	if (g_settings.m_productVersion != 2)
+	{
+		LoadSpecialSound(lua, "RagdollEjectMale", 4);
+		LoadSpecialSound(lua, "RagdollEjectFemale", 5);
+	}
+}
 
 // FUNCTION: FLATOUT 0x0040d050
 // name: inferred - releases everything 0x40c560 loads

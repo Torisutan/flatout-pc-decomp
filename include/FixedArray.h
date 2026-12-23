@@ -24,6 +24,8 @@ public:
 	unsigned int GetCount() const { return m_end - m_begin; }
 	T &operator[](unsigned int index) const { return m_begin[index]; }
 	T *Find(const T &element) const { return std::find(m_begin, m_end, element); }	// expanded in 0x4a4640
+	bool IsEmpty() const { return m_end == m_begin; }
+	T &GetLast() const { return m_end[-1]; }
 	void RemoveLast() { m_end--; }
 	void Clear() { m_end = m_begin; }
 	void Add(const T &element) { new (m_end++) T(element); }

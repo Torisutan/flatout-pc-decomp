@@ -111,7 +111,7 @@ void RenderDevice::GetViewport(int *x, int *y, int *width, int *height)
 
 // FUNCTION: FLATOUT 0x00504bd0
 // name: inferred - calls IDirect3DDevice9::Clear, the stencil buffer goes with the depth buffer
-void RenderDevice::Clear(DWORD color, float depth, int flags)
+void RenderDevice::Clear(Color color, float depth, int flags)
 {
 	DWORD clearFlags = 0;
 	if (flags & CLEAR_COLOR)
@@ -123,7 +123,7 @@ void RenderDevice::Clear(DWORD color, float depth, int flags)
 			clearFlags |= D3DCLEAR_STENCIL;
 	}
 	if (clearFlags)
-		g_direct3DDevice->Clear(0, NULL, clearFlags, color, depth, 0);
+		g_direct3DDevice->Clear(0, NULL, clearFlags, color.m_value, depth, 0);
 }
 
 // FUNCTION: FLATOUT 0x00504c20

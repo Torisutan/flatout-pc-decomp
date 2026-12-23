@@ -10,10 +10,12 @@
 #include "Memory.h"
 #include "Spline.h"
 #include "VectorMath.h"
+#include "ViewVolume.h"
 
 class Camera;
 
 extern Heap g_cameraHeap;	// 0x00694cc0
+extern int g_unk6C0024;				// 0x006c0024, 0 and 1 in turn, one of the two ways to look at the driver
 extern unsigned int g_cameraMemory;	// 0x006c0020
 
 // name: inferred - base of the camera classes that live in g_cameraHeap, 47f340 and others put its vtable back last
@@ -32,8 +34,11 @@ public:
 	}
 	static void operator delete(void *memory, size_t size)
 	{
-		g_cameraMemory -= size;
-		g_cameraHeap.Free(memory, size);
+		if (memory != NULL)
+		{
+			g_cameraMemory -= size;
+			g_cameraHeap.Free(memory, size);
+		}
 	}
 };
 
@@ -333,7 +338,7 @@ public:
 	virtual CameraPosition *Clone() = 0;
 	virtual void SetUnk14(int value) { m_unk14 = value; }
 	virtual Vector3 GetPosition() = 0;
-	virtual void GetOffset(Vector3 &offset) = 0;
+	virtual Vector3 &GetOffset(Vector3 &offset) = 0;	// name: inferred - 0x488c60 and 0x4883e0 read the result through the returned pointer
 	virtual bool HasMatrix() { return false; }
 	virtual void GetMatrix(Matrix &matrix) {}
 	virtual float Unk1C(float value) { return 1.0f; }
@@ -354,12 +359,12 @@ public:
 class CameraPosition1 : public CameraPosition
 {
 public:
-	CameraPosition1() : m_unk88(-1.0f), m_unk8C(-9999.0f) {}
+	CameraPosition1() : m_length(-1.0f), m_speed(-9999.0f) {}
 	CameraPosition1(const CameraPosition1 &position);
 
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00480bd0
-	virtual void GetOffset(Vector3 &offset);	// 0x00480dc0
+	virtual Vector3 &GetOffset(Vector3 &offset);	// 0x00480dc0
 	virtual int GetType() { return 1; }
 	virtual unsigned int GetNumFrames();
 	virtual void SetNumFrames(int count);
@@ -372,10 +377,10 @@ public:
 	}
 
 	Spline<Vector3> m_spline;	// +0x1C
-	float m_unk88;				// +0x88
-	float m_unk8C;				// +0x8C
-	float m_unk90;				// +0x90
-	float m_unk94;				// +0x94
+	float m_length;			// +0x88, along the curve
+	float m_speed;			// +0x8C, length in a second
+	float m_acceleration;			// +0x90
+	float m_error;			// +0x94, wanted length minus m_length
 };
 
 // name: inferred - offsets from the car
@@ -389,7 +394,7 @@ class CameraPosition2 : public CameraPosition
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00480eb0
-	virtual void GetOffset(Vector3 &offset);	// 0x00481430
+	virtual Vector3 &GetOffset(Vector3 &offset);	// 0x00481430
 	virtual int GetType() { return 2; }
 	virtual unsigned int GetNumFrames() { return m_frames->GetCount(); }
 	virtual void SetNumFrames(int count);
@@ -410,7 +415,7 @@ class CameraPosition3 : public CameraPosition
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00481b40
-	virtual void GetOffset(Vector3 &offset);
+	virtual Vector3 &GetOffset(Vector3 &offset);
 	virtual bool HasMatrix() { return true; }
 	virtual void GetMatrix(Matrix &matrix);	// 0x00481c40
 	virtual int GetType() { return 3; }
@@ -438,11 +443,12 @@ class CameraPosition4 : public CameraPosition
 public:
 	virtual CameraPosition *Clone();
 	virtual Vector3 GetPosition();	// 0x00481750
-	virtual void GetOffset(Vector3 &offset)
+	virtual Vector3 &GetOffset(Vector3 &offset)
 	{
 		PositionFrame4 frame;
 		GetFrame(m_frame, frame);
 		offset = frame.m_offset;
+		return offset;
 	}
 	virtual bool HasMatrix() { return true; }
 	virtual void GetMatrix(Matrix &matrix);	// 0x00481850
@@ -603,6 +609,7 @@ public:
 	int GetNumPoints() const { return m_points.GetCount(); }
 	Vector2 &GetPoint(int index) { return m_points[index]; }
 	void UpdateBounds();
+	bool Contains(const Vector2 &point) const;	// 0x00482a60
 	void AddPoint(const Vector2 &point)
 	{
 		m_points.Add(point);
@@ -614,23 +621,30 @@ public:
 	Vector2 m_max;				// +0x18
 };
 
-// name: inferred - what the race draws with, filled by the active camera (0x47f070). Incomplete: only members used by written functions.
+// name: inferred - the place and the lens from that a part of the screen is drawn. Not finished: the constructor 0x4f2f70
+// stores the vtable 0x667188 and calls the constructor of Dummy, the matrices are those of Dummy
 class CameraView
 {
 public:
-	int m_unk0[20];			// +0x00
-	Vector3 m_up;			// +0x50, 0x44ba20 gives this and the direction to the listener of the sound library
-	int m_unk5C;			// +0x5C
-	Vector3 m_direction;	// +0x60
-	int m_unk6C;			// +0x6C
-	Vector3 m_position;		// +0x70
-	int m_unk7C;			// +0x7C
-	Matrix m_matrix;		// +0x80, axes and position
-	int m_unkC0[19];		// +0xC0
-	float m_nearClipping;	// +0x10C
-	float m_farClipping;	// +0x110
-	int m_unk114[3];		// +0x114
-	Vector3 m_velocity;		// +0x120, change of the position in a second
+	CameraView();				// 0x004f2f70
+	void ResetMatrices();		// 0x004f3030
+	void UpdateMatrices();		// 0x004f30e0
+
+	int m_unk0;					// +0x000
+	int m_unk4;					// +0x004, 3, see Dummy::m_unk4
+	int m_unk8[14];				// +0x008
+	Matrix m_placeMatrix;		// +0x040, axes and position
+	Matrix m_matrix;			// +0x080, the same after the parents
+	int m_unkC0[12];			// +0x0C0
+	ViewVolume m_volume;		// +0x0F0
+	float m_nearClipping;		// +0x10C
+	float m_farClipping;		// +0x110
+	float m_fov;				// +0x114
+	int m_unk118;				// +0x118
+	float m_unk11C;				// +0x11C, 1 in the constructor
+	Vector3 m_velocity;			// +0x120, change of the position in a second
+	int m_unk12C;				// +0x12C
+	Matrix m_viewMatrices[8];	// +0x130, the inverse of the matrix now and in the seven updates before
 };
 
 // name: string - "TrackerType" 0x6630c4; moves the view to what position, target and zoom ask for
@@ -684,6 +698,32 @@ public:
 	float m_unk1C;				// +0x1C
 	float m_unk20;				// +0x20
 	CameraTrackerData m_data;	// +0x24
+};
+
+// VTABLE: FLATOUT 0x00662bd8
+// name: inferred - turns around the driver who has left the car
+// INSTANCE: FLATOUT 0x00486e50 ??_GCameraTracker3@@UAEPAXI@Z
+class CameraTracker3 : public CameraTracker
+{
+public:
+	CameraTracker3(Camera *camera) : CameraTracker(camera) {}
+
+	// INSTANCE: FLATOUT 0x00486df0 ?Clone@CameraTracker3@@UAEPAVCameraTracker@@XZ
+	virtual CameraTracker *Clone() { return new CameraTracker3(m_camera); }
+	virtual void Update(float time, CameraView *view);	// 0x004883e0
+	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488c60
+	// INSTANCE: FLATOUT 0x00486e40 ?GetType@CameraTracker3@@UAEHXZ
+	virtual int GetType() { return 3; }
+
+	Vector3 m_unk8;				// +0x08, offset of the camera with x and z negated, m_unk8.y follows the ground in Update
+	Vector3 m_unk14;			// +0x14, angles, y is the direction of the car
+	float m_startAngle;			// +0x20
+	float m_endAngle;			// +0x24
+	float m_unk28;				// +0x28, highest distance from the ground at which it still counts
+	float m_unk2C;				// +0x2C, smallest distance from the ground
+	int m_unk30;				// +0x30
+	Vector3 m_unk34;			// +0x34, 0.2, 0.6 or 0.1, and 0.1, see 0x4883e0
+	float m_time;				// +0x40, since Reset
 };
 
 // name: inferred - base of Camera: 0x47ee60 and 0x47eef0 store these two members before the vtable of Camera

@@ -3,7 +3,11 @@
 #ifndef CAR_LIGHTS_H
 #define CAR_LIGHTS_H
 
+#include "Array.h"
+#include "DynamicObject.h"
+#include "LineBatch.h"
 #include "Material.h"
+#include "RenderDevice.h"
 
 // name: inferred - when a lamp shines
 enum LampType
@@ -13,19 +17,72 @@ enum LampType
 	LAMP_REVERSE
 };
 
-// name: inferred - the visible shine of a lamp
+extern Material g_lampMaterial;		// 0x00694f30
+extern DrawCall g_lampDrawCall;		// 0x00694fd0
+extern int g_lampsReady;			// 0x006c0054, set when the first lamp is made
+
+// name: inferred - the visible shine of a lamp, members are named after the fields of "Flares" that 0x422e50 reads
 struct Lamp
 {
-	int m_unk0[16];			// +0x00
+	// name: inferred - expanded in 0x422e50, the first one prepares what all lamps are drawn with
+	Lamp()
+	{
+		m_sharpness = 1.0f;
+		m_size.x = 1.0f;
+		m_size.y = 1.0f;
+		m_radius = 1.0f;
+		m_maxAlpha = 1.0f;
+		m_brightness = 1.0f;
+		m_parent = NULL;
+		m_minAlpha = 0.0f;
+		m_mapping.x = 0.0f;
+		m_mapping.y = 0.0f;
+		m_mapping.z = 1.0f;
+		m_mapping.w = 1.0f;
+		PrepareDrawing();
+	}
+	// name: inferred - expanded in 0x422e50, does its work only once
+	static void PrepareDrawing()
+	{
+		if (g_lampsReady)
+			return;
+		g_lampsReady = 1;
+		g_lampDrawCall.m_unk2C = 0;
+		g_lampDrawCall.m_unk30 = 0;
+		g_lampDrawCall.m_vertexSize = 24;
+		g_lampDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+		g_lampDrawCall.m_primitiveType = D3DPT_TRIANGLELIST;
+		g_lampMaterial.m_shader = g_renderDevice->GetShader(15);
+		g_lampMaterial.m_unk14 = 2;
+		g_lampMaterial.m_flags = 2;
+	}
+
+	Matrix m_matrix;		// +0x00
 	ObjectNode *m_parent;	// +0x40, 0x41d6a0 sets it to the root node of the car
-	int m_unk44[18];		// +0x44
+	Vector3 m_corners[4];	// +0x44
+	float m_sharpness;		// +0x74
+	float m_radius;			// +0x78
+	Vector2 m_size;			// +0x7C
+	float m_minAlpha;		// +0x84
+	float m_maxAlpha;		// +0x88
 	float m_brightness;		// +0x8C
+	Vector4 m_mapping;		// +0x90
 };
 
 // name: inferred - up to four lamps behind one glass, ~Car frees the lamps and the light
 struct CarLight
 {
-	int m_unk0[6];			// +0x00
+	// name: inferred - expanded in 0x422e50
+	CarLight()
+	{
+		m_isWorking = 1;
+		m_numLamps = 0;
+		m_part = NULL;
+	}
+
+	ObjectPart *m_part;		// +0x00, the part of the body next to the light
+	Vector3 m_position;		// +0x04
+	Vector2 m_damageSpeed;	// +0x10
 	Material *m_material;	// +0x18
 	Texture *m_texture;		// +0x1C
 	Texture *m_brokenTexture;	// +0x20
@@ -34,5 +91,9 @@ struct CarLight
 	int m_types[4];			// +0x2C, a LampType
 	Lamp *m_lamps[4];		// +0x3C
 };
+
+ObjectPart *FindNearestPart(const ObjectParts *parts, const Vector3 &point);	// 0x0042f8c0
+Dummy *FindRequiredDummy(const Array<Dummy *> &dummies, const char *name);
+Material *FindRequiredMaterial(const Array<Material *> &materials, const char *name);
 
 #endif

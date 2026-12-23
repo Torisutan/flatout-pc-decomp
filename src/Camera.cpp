@@ -1,9 +1,17 @@
 // The parts of a camera: animation, position, target, zoom, area.
 // File name: inferred (functions 0x47ee50..0x487b20 share the classes of Camera.h).
+#include <math.h>
 #include "Camera.h"
+#include "Car.h"
+#include "Player.h"
+#include "Race.h"
+#include "RaceLoop.h"
+#include "Random.h"
+#include "SoundMath.h"
 
 Heap g_cameraHeap;
 unsigned int g_cameraMemory;
+int g_unk6C0024;
 
 // FUNCTION: FLATOUT 0x0047ee50
 // name: inferred - returns the member at +0x24
@@ -181,8 +189,8 @@ void CameraPosition1::SetNumFrames(int count)
 // name: inferred - puts the start values of the constructor back
 void CameraPosition1::UpdateFrames()
 {
-	m_unk88 = -1.0f;
-	m_unk8C = -9999.0f;
+	m_length = -1.0f;
+	m_speed = -9999.0f;
 }
 
 // FUNCTION: FLATOUT 0x0047f770
@@ -379,19 +387,79 @@ void CameraAnimation2::Restart()
 CameraPosition1::CameraPosition1(const CameraPosition1 &position) : CameraPosition(position)
 {
 	m_spline = position.m_spline;
-	m_unk88 = position.m_unk88;
-	m_unk8C = position.m_unk88;
-	m_unk90 = position.m_unk88;
-	m_unk94 = position.m_unk94;
+	m_length = position.m_length;
+	m_speed = position.m_length;
+	m_acceleration = position.m_length;
+	m_error = position.m_error;
+}
+
+// FUNCTION: FLATOUT 0x00480bd0
+// name: inferred - point of the curve; between two cuts the camera follows the wanted length with a limited acceleration instead of jumping
+Vector3 CameraPosition1::GetPosition()
+{
+	float position = m_spline.GetPosition(m_frame, m_fraction);
+	float length = m_spline.GetLength(position, 10);
+	if (m_unk18)
+	{
+		if (fabsf(m_time) > 1e-7f)
+		{
+			float time = m_time;
+			if (fabsf(m_length + 1.0f) > 0.0001f)
+			{
+				if (fabsf(m_speed + 9999.0f) < 0.1f)
+				{
+					m_acceleration = 0.0f;
+					m_error = 0.0f;
+					m_speed = (length - m_length) / time;
+				}
+				else
+				{
+					float change = time * m_acceleration;
+					m_length += (change * 0.5f + m_speed) * time;
+					float error = length - m_length;
+					float errorSpeed = (m_error - error) / time;
+					m_error = error;
+					m_speed += change;
+					if (m_speed > 150.0f)
+					{
+						m_speed = 150.0f;
+						m_acceleration = 0.0f;
+					}
+					if (m_speed < -150.0f)
+					{
+						m_speed = -150.0f;
+						m_acceleration = 0.0f;
+					}
+					else
+						m_acceleration = error * 30.0f - errorSpeed * 30.0f;
+					if (fabsf(error) > 0.05f)
+						position = m_spline.FindLength(m_length, 10);
+				}
+			}
+			else
+				m_length = length;
+		}
+	}
+	else
+	{
+		float rate = 1.0f / m_time;
+		m_error = 0.0f;
+		float speed = (length - m_length) * rate;
+		m_acceleration = (speed - m_speed) * rate;
+		m_speed = speed;
+		m_length = length;
+	}
+	return m_spline.GetPoint(position);
 }
 
 // FUNCTION: FLATOUT 0x00481c10
 // name: inferred - offset of the active frame; the linker folded the copy of the type 4 into this one
-void CameraPosition3::GetOffset(Vector3 &offset)
+Vector3 &CameraPosition3::GetOffset(Vector3 &offset)
 {
 	PositionFrame3 frame;
 	GetFrame(m_frame, frame);
 	offset = frame.m_offset;
+	return offset;
 }
 
 // FUNCTION: FLATOUT 0x004828f0
@@ -417,6 +485,30 @@ void CameraArea::UpdateBounds()
 	}
 }
 
+// FUNCTION: FLATOUT 0x00482a60
+// name: inferred - counts the edges that a line from the point crosses
+bool CameraArea::Contains(const Vector2 &point) const
+{
+	if (!(point.x >= m_min.x && point.x <= m_max.x && point.y >= m_min.y && point.y <= m_max.y))
+		return false;
+	bool inside = false;
+	const Vector2 *previous = m_points.m_begin;
+	bool above = point.y >= previous->y;
+	for (unsigned int i = 0; i < m_points.GetCount(); i++)
+	{
+		const Vector2 *next = i == m_points.GetCount() - 1 ? m_points.m_begin : &m_points.m_begin[i + 1];
+		previous = &m_points.m_begin[i];
+		bool nextAbove = point.y >= next->y;
+		if (above != nextAbove)
+		{
+			if (((next->y - point.y) * (previous->x - next->x) >= (next->x - point.x) * (previous->y - next->y)) == nextAbove)
+				inside = !inside;
+		}
+		above = nextAbove;
+	}
+	return inside;
+}
+
 // FUNCTION: FLATOUT 0x00484c60
 // name: inferred - returns a copy
 CameraTracker *CameraTracker1::Clone()
@@ -436,4 +528,84 @@ CameraTracker *CameraTracker2::Clone()
 CameraTracker2::CameraTracker2(const CameraTracker2 &tracker) : CameraTracker(tracker), m_unk8(tracker.m_unk8), m_unkC(tracker.m_unkC), m_unk10(tracker.m_unk10),
 	m_unk14(tracker.m_unk14), m_unk18(tracker.m_unk18), m_unk1C(tracker.m_unk1C), m_data(tracker.m_data)
 {
+}
+
+// FUNCTION: FLATOUT 0x00488c60
+// name: inferred - chooses the way around the driver
+void CameraTracker3::Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix)
+{
+	if (!g_raceScreens)
+		return;
+	g_unk6C0024 ^= 1;
+	if ((GetRandom() & 15) >= 8)
+	{
+		m_startAngle = (GetRandomFloat() * 0.5f + 0.5f) * HALF_PI + PI;
+		m_endAngle = 2.0f * PI;
+	}
+	else
+	{
+		m_startAngle = PI - (GetRandomFloat() * 0.5f + 0.5f) * HALF_PI;
+		m_endAngle = 0.0f;
+	}
+	m_unk14.x = 0.0f;
+	m_unk14.y = 0.0f;
+	m_unk14.z = 0.0f;
+	if (view)
+	{
+		Player *player = g_raceScreens->m_player;
+		for (int i = 0; i < g_race->GetNumLocalPlayers(); i++)
+		{
+			if (g_race->GetLocalPlayer(i) == player)
+				break;
+		}
+		Matrix matrix = player->m_car->m_body.m_matrix;
+		Vector3 buffer;
+		const Vector3 &offset = m_camera->m_position->GetOffset(buffer);
+		m_unk8 = Vector3(-offset.x, -offset.y, -offset.z);
+		m_unk8.y = -m_unk8.y;
+		m_unk14 = Vector3(0.0f, 0.0f, 0.0f);
+		m_unk14.y = atan2f(matrix.m[2][0], matrix.m[2][2]) + PI;
+	}
+	m_time = 0.0f;
+	m_unk34.x = 0.2f;
+	if (g_unk6C0024 == 1)
+		m_unk34.y = 0.6f;
+	else
+		m_unk34.y = 0.1f;
+	m_unk34.z = 0.1f;
+	m_unk30 = 0;
+	m_unk28 = 1.7f;
+	m_unk2C = 1.4f;
+}
+
+// FUNCTION: FLATOUT 0x004f2f70
+// name: inferred - constructor
+CameraView::CameraView()
+{
+	m_unk4 = 3;
+	m_nearClipping = 1.0f;
+	m_farClipping = 1000.0f;
+	m_fov = HALF_PI;
+	m_unk11C = 1.0f;
+	m_velocity.Clear();
+	ResetMatrices();
+}
+
+// FUNCTION: FLATOUT 0x004f3030
+// name: inferred - forgets the old matrices
+void CameraView::ResetMatrices()
+{
+	Matrix matrix;
+	matrix.SetInverse(m_placeMatrix);
+	for (int i = 0; i < 8; i++)
+		m_viewMatrices[i] = matrix;
+}
+
+// FUNCTION: FLATOUT 0x004f30e0
+// name: inferred - keeps the old matrices and makes the new one
+void CameraView::UpdateMatrices()
+{
+	for (int i = 7; i > 0; i--)
+		m_viewMatrices[i] = m_viewMatrices[i - 1];
+	m_viewMatrices[0].SetInverse(m_placeMatrix);
 }

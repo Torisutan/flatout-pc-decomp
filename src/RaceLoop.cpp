@@ -2,19 +2,34 @@
 // File name: inferred, see RaceLoop.h.
 #include <math.h>
 #include "Car.h"
+#include "CollisionSound.h"
 #include "Controller.h"
+#include "DriverList.h"
 #include "FontManager.h"
 #include "Game.h"
+#include "IngameMenu.h"
+#include "LoadingScreen.h"
 #include "Music.h"
 #include "Network.h"
+#include "NetworkScript.h"
+#include "Phrases.h"
 #include "Player.h"
 #include "Race.h"
 #include "RaceLoop.h"
 #include "Random.h"
 #include "RenderDevice.h"
+#include "Replay.h"
+#include "Scoring.h"
+#include "Settings.h"
+#include "Setup.h"
+#include "SkidMarks.h"
+#include "Sound.h"
 #include "Texture.h"
+#include "TrackObject.h"
 
 int g_unk6C029C;
+int g_unk6BFFF0;
+Texture *g_flareTexture;
 
 // FUNCTION: FLATOUT 0x00451ad0
 // name: inferred - starts with the time of the network clock

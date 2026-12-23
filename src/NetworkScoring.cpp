@@ -4,8 +4,12 @@
 #include <stdlib.h>
 #include "NetworkScoring.h"
 #include "Car.h"
+#include "FontManager.h"
 #include "Game.h"
+#include "IngameMenu.h"
+#include "Phrases.h"
 #include "Race.h"
+#include "RenderDevice.h"
 #include "Session.h"
 
 static int CompareRaceResults(const void *first, const void *second);
@@ -357,6 +361,133 @@ void NetworkScoring::Free()
 	m_results = 0;
 }
 
+// FUNCTION: FLATOUT 0x00492b20
+// name: inferred - as LocalScoring::Unk24, time of the race in the corner of the screen
+void NetworkRaceScoring::Unk24()
+{
+	if (m_unk18)
+		return;
+	RenderDevice *device = g_renderDevice;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_color.m_value = g_palette[2];
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->SetAlignment(0);
+	font->DrawFormatted(4.0f * scaleX, 4.0f * scaleY, GetPhrase(0x309));
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[3];
+	int time = g_race->m_unk1E24C;
+	if (time < 0)
+		time = 0;
+	if (g_game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
+		time = 300000 - time;
+	time /= 10;
+	font->SetAlignment(0);
+	font->DrawFormatted(4.0f * scaleX, 18.0f * scaleY, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x00492cc0
+// name: inferred - as LocalScoring::DrawRace: position, lap and times of a driver
+void NetworkRaceScoring::Draw(Player *player)
+{
+	RaceViewport area;
+	RenderDevice *device = g_renderDevice;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	int driverIndex = player->m_index - 1;
+	NetworkRaceResult *result = NULL;
+	int i;
+	for (i = 0; i < m_numResults; i++)
+	{
+		result = (NetworkRaceResult *)m_results[i];
+		if (result->m_index == driverIndex)
+			break;
+	}
+	int position = i + 1;
+	if (!GetScreenArea(player, &area))
+		return;
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[2];
+	font->SetAlignment(0);
+	font->Draw(area.m_x + 4.0f * scaleX, 48.0f * scaleY + area.m_y, 0, 0.0f, GetPhrase(0x30A));
+	if (!result->IsFinished() && result->m_timeLimit && !result->m_timeLimitSent)
+		font->Draw(4.0f * scaleX, 92.0f * scaleY, 0, 0.0f, GetPhrase(0x18E));
+	float width = font->GetTextWidth(GetPhrase(0x30C));
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - width, 4.0f * scaleY + area.m_y, GetPhrase(0x30C));
+	width = font->GetTextWidth(GetPhrase(0x30E));
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - width, 61.0f * scaleY + area.m_y, GetPhrase(0x30E));
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	float roundsWidth = font->GetTextWidth(L"/%d", m_numRounds);
+	const wchar_t *endings[4] = { L"th", L"st", L"nd", L"rd" };
+	float endingWidth = font->GetTextWidth(L"%s", position <= 3 ? endings[position] : L"th");
+
+	font = g_fontManager->GetFont("Ingame36");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[3];
+	float positionWidth = font->GetTextWidth(L"%d", position);
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - (positionWidth + endingWidth + scaleX), 18.0f * scaleY + area.m_y, L"%d", position);
+	int lap = result->m_numLapTimes + 1;
+	if (lap > m_numRounds)
+		lap = m_numRounds;
+	float lapWidth = font->GetTextWidth(L"%d", lap);
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - (lapWidth + roundsWidth + 3.0f * scaleX), 75.0f * scaleY + area.m_y, L"%d", lap);
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_color.m_value = g_palette[3];
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - roundsWidth, 87.0f * scaleY + area.m_y, L"/%d", m_numRounds);
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - endingWidth, 30.0f * scaleY + area.m_y, L"%s", position <= 3 ? endings[position] : L"th");
+
+	int numTimes = result->m_numLapTimes == m_numRounds ? result->m_numLapTimes : result->m_numLapTimes + 1;
+	int times[10];
+	int best = INT_MAX;
+	for (i = 0; i < numTimes; i++)
+	{
+		times[i] = result->m_lapTimes[i];
+		if (i != 0)
+			times[i] -= result->m_lapTimes[i - 1];
+		if (i != result->m_numLapTimes && times[i] < best)
+			best = times[i];
+	}
+	float timeX = 4.0f * scaleX;
+	float timeY = 65.0f * scaleY;
+	int time = times[numTimes - 1] > 0 ? times[numTimes - 1] / 10 : 0;
+	font->DrawFormatted(area.m_x + timeX, area.m_y + timeY, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	time = (result->m_timeLimit - g_race->m_unk1E24C) / 10;
+	if (!result->IsFinished() && result->m_timeLimit && !result->m_timeLimitSent)
+	{
+		font->m_color.m_value = g_palette[6];
+		font->DrawFormatted(4.0f * scaleX, 109.0f * scaleY, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+		font->m_color.m_value = g_palette[3];
+	}
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	if (result->IsFinished())
+		m_ingameMenu->DrawFinish((float)area.m_x, (float)area.m_y, (float)area.m_width, (float)area.m_height, g_race->m_unk1E24C - result->m_endTime);
+	device->Unk44();
+}
+
 // FUNCTION: FLATOUT 0x00493310
 // name: inferred - for a driver of this machine, tells the others about the value that 0x416e40 gives for the car and the end of the driver
 void NetworkDerbyResult::Update(Player *player, RaceTrack *track, int time)
@@ -588,6 +719,99 @@ void NetworkScoring::Reset()
 	m_lastSortTime = -100;
 }
 
+// FUNCTION: FLATOUT 0x004939c0
+// name: inferred - position of a driver in the derby
+void NetworkDerbyScoring::Draw(Player *player)
+{
+	RaceViewport area;
+	RenderDevice *device = g_renderDevice;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	int driverIndex = player->m_index - 1;
+	NetworkDerbyResult *result = NULL;
+	int i;
+	for (i = 0; i < m_numResults; i++)
+	{
+		result = (NetworkDerbyResult *)m_results[i];
+		if (result->m_index == driverIndex)
+			break;
+	}
+	int position = i + 1;
+	if (!GetScreenArea(player, &area))
+		return;
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[2];
+	font->SetAlignment(0);
+	float width = font->GetTextWidth(GetPhrase(0x30C));
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - width, 4.0f * scaleY + area.m_y, GetPhrase(0x30C));
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	const wchar_t *endings[4] = { L"th", L"st", L"nd", L"rd" };
+	float endingWidth = font->GetTextWidth(L"%s", position <= 3 ? endings[position] : L"th");
+
+	font = g_fontManager->GetFont("Ingame36");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[3];
+	float positionWidth = font->GetTextWidth(L"%d", position);
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - (positionWidth + endingWidth + scaleX), 18.0f * scaleY + area.m_y, L"%d", position);
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_color.m_value = g_palette[3];
+	font->DrawFormatted(area.m_x + area.m_width - 16.0f * scaleX - endingWidth, 30.0f * scaleY + area.m_y, L"%s", position <= 3 ? endings[position] : L"th");
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	if (result->IsFinished() && !result->IsOut() && result->m_position != 1)
+		m_ingameMenu->DrawFinish((float)area.m_x, (float)area.m_y, (float)area.m_width, (float)area.m_height, g_race->m_unk1E24C - result->m_endTime);
+	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x00493cc0
+// name: inferred - as LocalScoring::Unk24, the time that is left in the corner of the screen
+void NetworkDerbyScoring::Unk24()
+{
+	if (m_unk18)
+		return;
+	RenderDevice *device = g_renderDevice;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_color.m_value = g_palette[2];
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->SetAlignment(0);
+	font->DrawFormatted(4.0f * scaleX, 4.0f * scaleY, GetPhrase(0x18E));
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = g_palette[3];
+	font->SetAlignment(0);
+	int time = (m_timeLimit - g_race->m_unk1E24C) / 10;
+	if (time > m_timeLimit / 10)
+		time = m_timeLimit / 10;
+	if (time < 0)
+		time = 0;
+	font->m_color.m_value = g_palette[6];
+	font->DrawFormatted(4.0f * scaleX, 18.0f * scaleY, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	font->m_color.m_value = g_palette[3];
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	device->Unk44();
+}
+
 // FUNCTION: FLATOUT 0x00493ea0
 // name: inferred - for a driver of this machine, tells the others about the value at Player+0x310
 void NetworkDoubleSmashResult::Update(Player *player, RaceTrack *track, int time)
@@ -717,6 +941,97 @@ void NetworkDoubleSmashScoring::Sort()
 		if (i > 0 && CompareDoubleSmashResults(m_results[i], m_results[i - 1]) == 0)
 			m_results[i]->m_position = m_results[i - 1]->m_position;
 	}
+}
+
+// FUNCTION: FLATOUT 0x00494260
+// name: inferred - as LocalScoring::Unk24, time of the event in the corner of the screen
+void NetworkDoubleSmashScoring::Unk24()
+{
+	RenderDevice *device = g_renderDevice;
+	float screenWidth = (float)device->m_width;
+	float scaleX = screenWidth * (1.0f / 640.0f);
+	float screenHeight = (float)device->m_height;
+	float scaleY = screenHeight * (1.0f / 480.0f);
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame14");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	float fontScaleX = screenWidth * (1.0f / 1024.0f);
+	font->m_scaleX = fontScaleX;
+	float fontScaleY = screenHeight * (1.0f / 768.0f);
+	font->m_scaleY = fontScaleY;
+	font->m_color.m_value = 0xFFFFC800;
+	font->SetAlignment(0);
+	font->DrawFormatted(4.0f * scaleX, 4.0f * scaleY, L"TOTAL TIME");
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = fontScaleX;
+	font->m_scaleY = fontScaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	int time = g_race->m_unk1E24C / 10;
+	if (time < 0)
+		time = 0;
+	font->SetAlignment(0);
+	font->DrawFormatted(4.0f * scaleX, 18.0f * scaleY, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x004943e0
+// name: inferred - position of a driver in the event RACE_DOUBLESMASH
+void NetworkDoubleSmashScoring::Draw(Player *player)
+{
+	RaceViewport area;
+	RenderDevice *device = g_renderDevice;
+	float screenWidth = (float)device->m_width;
+	float scaleX = screenWidth * (1.0f / 640.0f);
+	float screenHeight = (float)device->m_height;
+	float scaleY = screenHeight * (1.0f / 480.0f);
+	int driverIndex = player->m_index - 1;
+	int i;
+	for (i = 0; i < m_numResults; i++)
+	{
+		if (m_results[i]->m_index == driverIndex)
+			break;
+	}
+	int position = i + 1;
+	if (!GetScreenArea(player, &area))
+		return;
+	device->Unk40();
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color.m_value = 0xFFFFC800;
+	font->SetAlignment(0);
+	float width = font->GetTextWidth(L"POSITION");
+	float y = (float)area.m_y;
+	float right = (float)(area.m_x + area.m_width);
+	font->DrawFormatted(right - 4.0f * scaleX - width, 4.0f * scaleY + y, L"POSITION");
+
+	font = g_fontManager->GetFont("Ingame36");
+	float fontScaleX = screenWidth * (1.0f / 1024.0f);
+	font->m_scaleX = fontScaleX;
+	float fontScaleY = screenHeight * (1.0f / 768.0f);
+	font->m_scaleY = fontScaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	float x = right - 53.0f * scaleX;
+	font->DrawFormatted(x, 14.0f * scaleY + y, L"%d", position);
+	width = font->GetTextWidth(L"%d", position);
+
+	font = g_fontManager->GetFont("Ingame24");
+	font->m_scaleX = fontScaleX;
+	font->m_scaleY = fontScaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	const wchar_t *endings[4] = { L"th", L"st", L"nd", L"rd" };
+	font->DrawFormatted(x + width, 24.0f * scaleY + y, L"%s", position <= 3 ? endings[position] : L"th");
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	device->Unk44();
 }
 
 // FUNCTION: FLATOUT 0x00494620

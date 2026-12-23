@@ -1,5 +1,6 @@
 // Script functions of the players in a network game.
 // File name: string - class name "SessionPlayer" 0x659ec8.
+#include "Game.h"
 #include "LuaTable.h"
 #include "Random.h"
 #include "ScriptHost.h"
@@ -30,6 +31,36 @@ const luaL_reg SessionPlayer::s_functions[] =
 };
 
 const char SessionPlayer::s_className[] = "SessionPlayer";
+
+MemoryPool g_sessionPlayerPool;
+
+// FUNCTION: FLATOUT 0x0049cc50
+// name: inferred - constructor
+SessionPlayer::SessionPlayer(const NetworkId *user, bool local, int controller, bool unk3D)
+	: m_connection(0), m_disconnected(false), m_name(L"")
+{
+	m_carNum = 255;
+	m_carSkin = 0;
+	m_unk38 = 0;
+	m_local = local;
+	m_unk3D = unk3D;
+	m_ready = false;
+	m_privateSlot = false;
+	m_unk40 = false;
+	m_controller = controller;
+	m_points = -99999;
+	m_unk50 = false;
+	m_autoTransmission = true;
+	m_unk52 = false;
+	m_voiceManagerPlayer = NULL;
+	if (user)
+		m_userId = *user;
+	if (m_local)
+	{
+		m_unk40 = true;
+		m_unk38 = g_game->m_profile.m_data.m_characterType;
+	}
+}
 
 // FUNCTION: FLATOUT 0x0049cd80
 // name: inferred - registers the class "SessionPlayer"
@@ -77,7 +108,7 @@ bool SessionPlayer::IsDisconnected() const
 
 // FUNCTION: FLATOUT 0x0049cf00
 // name: inferred - the opposite of ReadMessage 0x49cfc0
-PlayerMessage SessionPlayer::GetMessage(int action) const
+PlayerMessage SessionPlayer::GetPlayerMessage(int action) const
 {
 	PlayerMessage message;
 	message.m_connection = m_connection;

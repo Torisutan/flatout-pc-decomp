@@ -81,7 +81,7 @@ public:
 	virtual void SetViewport(int x, int y, int width, int height, int unused) = 0;
 	virtual void GetViewport(int *x, int *y, int *width, int *height) = 0;
 	virtual void Unk30() = 0;
-	virtual void Clear(DWORD color, float depth, int flags) = 0;
+	virtual void Clear(Color color, float depth, int flags) = 0;
 	virtual int BeginFrame(float time) = 0;
 	virtual void EndFrame() = 0;
 	virtual void Unk40() = 0;
@@ -119,8 +119,8 @@ public:
 	virtual void AddLine(const Vector3 &from, const DWORD &fromColor, const Vector3 &to, const DWORD &toColor) = 0;	// slot 47
 	virtual void DrawVertices(const SpriteVertex *vertices) = 0;
 	virtual void DrawQuad(const Quad &quad) = 0;
-	virtual void UnkCC() = 0;
-	virtual void UnkD0() = 0;
+	virtual VertexBuffer *CreateVertexBuffer(int format, int vertexSize, int count, int a, int b) = 0;
+	virtual IndexBuffer *CreateIndexBuffer(int count, int a, int b) = 0;
 	virtual VertexBuffer *GetDynamicVertexBuffer(DWORD format, int vertexSize) = 0;
 	virtual IndexBuffer *GetDynamicIndexBuffer() = 0;
 	virtual IndexBuffer *GetQuadIndices() = 0;
@@ -130,7 +130,7 @@ public:
 	virtual int GetUnk2CC(int index) = 0;
 	virtual Texture *LoadTexture(const char *name, int flags) = 0;
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags) = 0;
-	virtual void UnkF8() = 0;
+	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags) = 0;
 	virtual void UnkFC() = 0;
 	virtual void Unk100() = 0;
 	virtual void Unk104() = 0;
@@ -141,7 +141,7 @@ public:
 	virtual void Unk114() = 0;
 	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags) = 0;	// to what the device can do
 	virtual int FindTextureFormat(int format, int type, int a, int flags) = 0;	// the next best one the device has
-	virtual void Unk120(int a, int b) {}	// 0x00448f60
+	virtual void Unk120(int count, const int *values) {}	// 0x00448f60, 0x451ba0 passes four values
 };
 
 // VTABLE: FLATOUT 0x00667918
@@ -164,7 +164,7 @@ public:
 	virtual void SetViewport(int x, int y, int width, int height, int unused);
 	virtual void GetViewport(int *x, int *y, int *width, int *height);
 	virtual void Unk30();	// 0x00506bd0
-	virtual void Clear(DWORD color, float depth, int flags);
+	virtual void Clear(Color color, float depth, int flags);
 	virtual int BeginFrame(float time);
 	virtual void EndFrame();
 	virtual void Unk40();	// 0x00506f90
@@ -202,8 +202,8 @@ public:
 	virtual void AddLine(const Vector3 &from, const DWORD &fromColor, const Vector3 &to, const DWORD &toColor);
 	virtual void DrawVertices(const SpriteVertex *vertices);
 	virtual void DrawQuad(const Quad &quad);
-	virtual void UnkCC();	// 0x00507d90
-	virtual void UnkD0();	// 0x00507e60
+	virtual VertexBuffer *CreateVertexBuffer(int format, int vertexSize, int count, int a, int b);	// 0x00507d90
+	virtual IndexBuffer *CreateIndexBuffer(int count, int a, int b);	// 0x00507e60
 	virtual VertexBuffer *GetDynamicVertexBuffer(DWORD format, int vertexSize);
 	virtual IndexBuffer *GetDynamicIndexBuffer();
 	virtual IndexBuffer *GetQuadIndices();
@@ -213,7 +213,7 @@ public:
 	virtual int GetUnk2CC(int index);
 	virtual Texture *LoadTexture(const char *name, int flags);	// 0x0050af60
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags);	// 0x0050b060
-	virtual void UnkF8();	// 0x0050b410
+	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags);	// 0x0050b410
 	virtual void UnkFC();	// 0x0050b660
 	virtual void Unk100();	// 0x0050b8b0
 	virtual void Unk104();	// 0x0050ba20
@@ -272,8 +272,8 @@ class VertexBuffer
 public:
 	virtual ~VertexBuffer();
 	virtual void Unk4() = 0;
+	virtual void *Lock(int offset, int size, int flags) = 0;
 	virtual void *Lock(int size) = 0;
-	virtual void UnkC() = 0;
 	virtual void Unlock() = 0;
 
 	void Release()
@@ -317,8 +317,8 @@ class IndexBuffer
 public:
 	virtual ~IndexBuffer();
 
+	virtual void *Lock(int offset, int size, int flags) = 0;
 	virtual void *Lock(int size) = 0;
-	virtual void Unk8() = 0;
 	virtual void Unlock() = 0;
 
 	void Release()

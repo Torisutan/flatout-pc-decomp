@@ -8,8 +8,10 @@
 #include "HighScores.h"
 #include "Player.h"
 #include "PlayerProfile.h"
+#include "RaceLoop.h"
 #include "SaveDevice.h"
 
+class GUI;
 class Race;
 
 // name: string - the names in the script table "EventType" (0x43d770)
@@ -76,6 +78,26 @@ struct SaveGameInfo
 // INSTANCE: FLATOUT 0x004565c0 ??0EventInfo@@QAE@ABU0@@Z
 struct EventInfo
 {
+	// name: inferred - both expanded in 0x456da0, the first one when more is better, the second one for times
+	int GetPrize(int result) const
+	{
+		int place = 0;
+		while (result < m_unk464[place] && place < 6)
+			place++;
+		if (m_unk464[place] == 0)
+			return 0;
+		return m_unk480[place];
+	}
+	int GetTimePrize(int time) const
+	{
+		int place = 0;
+		while (time >= m_unk464[place] && place < 6)
+			place++;
+		if (m_unk464[place] == 0)
+			return 0;
+		return m_unk480[place];
+	}
+
 	int m_unk0;						// +0x000
 	Vector3 m_positions[40];		// +0x004, the first one is the target of the curling and the bar of the high jump
 	RigidBody *m_bodies[78];		// +0x1E4, 0x440f60 looks whether the first ten, the pins of the bowling, have fallen
@@ -90,7 +112,11 @@ struct EventInfo
 class Game
 {
 public:
+	Game();										// 0x0043d250
 	~Game();									// 0x0043d4c0
+	void Init();								// 0x0043d550
+	int Run(int level, int playerCar);			// 0x0043e8c0
+	int LoadLevel();							// 0x0043efc0
 	void RegisterScript();						// 0x0043d770
 	int GetNumLaps() const;						// 0x004404a0
 	int GetAIHandicapLevel() const;				// 0x00440560
@@ -135,6 +161,7 @@ public:
 	bool IsTakingTurns() const { return m_gameMode == GAMEMODE_SPLITSCREEN && m_eventType == EVENTTYPE_STUNT; }
 
 	void LoadStuntData();			// 0x00440aa0
+	void Unk440e40();				// 0x00440e40
 	void UpdateStuntHits();			// 0x00440f60
 	void SetStuntModePlayerName(int player, const wchar_t *name);	// 0x00440f20
 	bool IsLevelSelected() const { return m_levelSelected != 0; }
@@ -158,13 +185,15 @@ public:
 	int m_unk30;				// +0x030, the one whose turn it is
 	wchar_t m_stuntModePlayerNames[4][15];		// +0x034
 	SplitScreenPlayer m_splitScreenPlayers[4];	// +0x0AC
-	Player *m_unkEC[16];		// +0x0EC, 0x458130 reads Player::m_unk2B0 of the first m_unk2C when players take turns
+	Player *m_unkEC[4];			// +0x0EC, 0x458130 reads Player::m_unk2B0 of the first m_unk2C when players take turns
+	int m_winnings[8];			// +0x0FC, name: string - "Winnings" of the level
+	int m_unk11C[4];			// +0x11C, -1 at the start of Run
 	int m_numSplitScreenPlayers;	// +0x12C
-	int m_unk130;				// +0x130
+	int m_unk130;				// +0x130, the level that was loaded last
 	int m_playerClass;			// +0x134
 	int m_playerCar;			// +0x138
 	int m_playerCarSkin;		// +0x13C
-	int m_unk140;				// +0x140
+	const char *m_unk140;		// +0x140, 0x43efc0 sets it to an empty text
 	int m_gameMode;				// +0x144
 	int m_careerMode;			// +0x148
 	int m_arenaMode;			// +0x14C
@@ -174,10 +203,9 @@ public:
 	EventInfo m_eventInfo;		// +0x15C
 	PlayerProfile m_profile;	// +0x5F8
 	HighScores m_highScores;	// +0x780
-	char m_pad2804[0xA8];		// +0x2804
-	String m_unk28AC;			// +0x28AC
-	char m_pad28C8[0x28];		// +0x28C8
-	int m_unk28F0;				// +0x28F0, copied to IngameMenu +0x4C
+	char m_pad2804[0xC];		// +0x2804
+	RaceLoop m_raceLoop;		// +0x2810
+	GUI *m_gui;					// +0x28F0, exists while the menu scripts run
 	Player *m_localPlayer;		// +0x28F4
 	bool m_localPlayerIsAI;		// +0x28F8
 	void *m_unk28FC;			// +0x28FC, only its release in 0x43d4c0 is known
@@ -209,6 +237,17 @@ public:
 };
 
 extern Game *g_game;	// 0x006a7ce0
+extern const wchar_t *g_driverNames[7];	// 0x0068bc38
+extern int g_unk6BFFD0;	// 0x006bffd0, last result of a level or of the menu ("MainResult"), a negative one ends Run
+
+// name: string - values of the same names in data/settings/game.ini and data/settings/cars.cfg, see 0x43d550
+extern float g_resetTimeAir;		// 0x0068b7d4
+extern float g_resetTimeJam;		// 0x0068b7d8
+extern float g_resetTimeOutOfTrack;	// 0x0068b7dc
+extern float g_resetTimeIllegal1;	// 0x0068b7e0
+extern float g_resetTimeIllegal2;	// 0x0068b7e4
+extern int g_numPlayers;			// 0x006c0294
+extern int g_numCars;				// 0x006c0298
 
 // name: inferred - inline access to the global; some script functions load it before they read their arguments
 inline Game *GetGame() { return g_game; }

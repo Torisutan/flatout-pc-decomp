@@ -21,6 +21,7 @@ struct DriverList
 
 	void Load(RaceTrack *track);				// 0x004011d0
 	void Free();								// 0x00401260
+	void Unk4010b0();							// 0x004010b0, makes the list of the drivers whose m_unk33C is 0
 	void AddSections(int depth, float middle1, float middle2, float left1, float left2, float right1, float right2);	// 0x004012f0
 	void BuildSections();						// 0x00401b80
 	void LoadLines();							// 0x00402320

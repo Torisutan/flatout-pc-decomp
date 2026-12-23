@@ -3,6 +3,7 @@
 #ifndef LOADING_SCREEN_H
 #define LOADING_SCREEN_H
 
+#include "Bfs.h"
 #include "Font.h"
 #include "FullScreenImage.h"
 #include "Material.h"
@@ -15,10 +16,39 @@ enum
 };
 
 // name: inferred - the file names in 0x4c0490 are "loading_pc.tga" and "loading_bar.tga"
+class LoadingScreen;
+
+extern LoadingScreen *g_loadingScreen;	// 0x006c0050
+
 class LoadingScreen
 {
 public:
 	LoadingScreen();
+	~LoadingScreen()
+	{
+		delete m_image;
+		m_image = NULL;
+		if (m_bar.m_texture)
+		{
+			m_bar.m_texture->Release();
+			m_bar.m_texture = NULL;
+		}
+	}
+	void Start(int numParts, Font *font, const wchar_t *text, void (*drawCallback)());	// 0x004c0490
+	// name: inferred - expanded in 0x462150 and 0x465320
+	void EndPart()
+	{
+		m_lastDraw = 0;
+		AddProgress(1.0f);
+		m_part++;
+		m_progress = 0.0f;
+	}
+	void End()
+	{
+		m_isActive = 0;
+		g_readCallback = NULL;
+		g_loadingScreen = NULL;
+	}
 	void AddProgress(float progress);
 	void Update();
 	void Draw(int time, float progress);
@@ -41,8 +71,6 @@ public:
 	unsigned int m_lastDraw;				// +0x168
 	void (*m_drawCallback)();				// +0x16C, 0x4c06e0 calls it before the picture is shown
 };
-
-extern LoadingScreen *g_loadingScreen;	// 0x006c0050
 
 void UpdateLoadingScreen();
 

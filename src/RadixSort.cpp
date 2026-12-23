@@ -1,0 +1,73 @@
+// Sorting by a key of type float.
+// File name: inferred, see RadixSort.h.
+#include <malloc.h>
+#include <string.h>
+#include "RadixSort.h"
+
+// FUNCTION: FLATOUT 0x004d9100
+// name: inferred - sorts the values by their keys, one pass for each byte of the key
+void RadixSort(const float *keys, void **values, unsigned int count, int descending)
+{
+	RadixSortEntry *entries = (RadixSortEntry *)_alloca(count * sizeof(RadixSortEntry));
+	RadixSortEntry *sorted = (RadixSortEntry *)_alloca(count * sizeof(RadixSortEntry));
+	int positions[4][256];
+	unsigned int i;
+	memset(positions, 0, sizeof(positions));
+	if (descending)
+	{
+		for (i = 0; i < count; i++)
+		{
+			unsigned int bits = *(const unsigned int *)&keys[i];
+			unsigned int key = bits ^ (((bits >> 31) - 1) & 0x7FFFFFFF);
+			entries[i].m_value = values[i];
+			entries[i].m_key = key;
+			positions[0][key & 0xFF]++;
+			positions[1][(key >> 8) & 0xFF]++;
+			positions[2][(key >> 16) & 0xFF]++;
+			positions[3][key >> 24]++;
+		}
+	}
+	else
+	{
+		for (i = 0; i < count; i++)
+		{
+			unsigned int bits = *(const unsigned int *)&keys[i];
+			unsigned int key = bits ^ (((int)bits >> 31) | 0x80000000);
+			entries[i].m_value = values[i];
+			entries[i].m_key = key;
+			positions[0][key & 0xFF]++;
+			positions[1][(key >> 8) & 0xFF]++;
+			positions[2][(key >> 16) & 0xFF]++;
+			positions[3][key >> 24]++;
+		}
+	}
+
+	// the counters become the place before the first entry of each value
+	int sum0 = 0;
+	int sum1 = 0;
+	int sum2 = 0;
+	int sum3 = 0;
+	for (i = 0; i < 256; i++)
+	{
+		int next0 = positions[0][i] + sum0;
+		int next1 = positions[1][i] + sum1;
+		int next2 = positions[2][i] + sum2;
+		int next3 = positions[3][i] + sum3;
+		positions[0][i] = sum0 - 1;
+		positions[1][i] = sum1 - 1;
+		positions[2][i] = sum2 - 1;
+		positions[3][i] = sum3 - 1;
+		sum0 = next0;
+		sum1 = next1;
+		sum2 = next2;
+		sum3 = next3;
+	}
+	for (i = 0; i < count; i++)
+		sorted[++positions[0][entries[i].m_key & 0xFF]] = entries[i];
+	for (i = 0; i < count; i++)
+		entries[++positions[1][(sorted[i].m_key >> 8) & 0xFF]] = sorted[i];
+	for (i = 0; i < count; i++)
+		sorted[++positions[2][(entries[i].m_key >> 16) & 0xFF]] = entries[i];
+	for (i = 0; i < count; i++)
+		values[++positions[3][sorted[i].m_key >> 24]] = sorted[i].m_value;
+}

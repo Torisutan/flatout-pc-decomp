@@ -9,7 +9,7 @@
 #include "LuaTable.h"
 #include "Network.h"
 #include "ScriptHost.h"
-#include <sstream>
+#include "StringStream.h"
 
 // name: string - "SessionInfo" 0x663428. Members are named after the script fields that 0x497220 reads
 struct SessionInfo
@@ -66,6 +66,7 @@ public:
 	virtual bool GetVoiceThroughSpeakers() = 0;
 	virtual void Unk8() = 0;
 	virtual int GetModeNumber(const String &name) = 0;	// name: inferred - its result goes to m_mode
+	void SendState(int connection, bool passOn, bool toAll);	// 0x004a0560
 	bool HasHeadset() { return m_unk13 && !IsVoiceBanned(); }
 
 	// name: script - functions of the class for scripts
@@ -98,7 +99,7 @@ public:
 	virtual ~VoiceManager() {}
 	virtual void Unk1() = 0;
 	virtual void Unk2() = 0;
-	virtual void Unk3() = 0;
+	virtual void AddPlayer(VoiceManagerPlayer *player) = 0;	// name: inferred - 0x499390 and 0x499940 call it for new players
 	virtual void RemovePlayer(VoiceManagerPlayer *player) = 0;
 	virtual void Unk5() = 0;
 	virtual void Unk6() = 0;
@@ -111,6 +112,7 @@ public:
 	virtual bool IsVoiceMailStopped() = 0;
 	virtual VoiceManagerPlayer *GetPlayer(NetworkId user) = 0;
 	virtual VoiceManagerPlayer *GetPlayerByPort(int port) = 0;
+	void OnMessage(const VoiceMessage *message);	// 0x004a01d0
 
 	// name: script - functions of the class for scripts
 	static int GetPlayer(lua_State *L);	// 0x004a0210
@@ -122,6 +124,9 @@ public:
 	static int IsVoiceMailStopped(lua_State *L);	// 0x004a04a0
 };
 
+extern MemoryPool g_sessionPlayerPool;	// 0x00694cd0
+
+// VTABLE: FLATOUT 0x00663c98
 // name: string - "SessionPlayer" 0x659ec8, members named after the script functions that read and set them
 class SessionPlayer
 {
@@ -150,6 +155,11 @@ public:
 	static int SetAutoTransmission(lua_State *L);	// 0x0049d7d0
 	static int SetController(lua_State *L);	// 0x0049d830
 
+	static void *operator new(size_t size) { return g_sessionPlayerPool.Alloc(); }
+	static void operator delete(void *memory) { g_sessionPlayerPool.Free(memory); }
+
+	SessionPlayer(const NetworkId *user, bool local, int controller, bool unk3D);	// 0x0049cc50
+	// INSTANCE: FLATOUT 0x0049cd00 ??_GSessionPlayer@@UAEPAXI@Z
 	virtual ~SessionPlayer() {}
 	virtual void Unk1() {}
 	virtual void OnAdd() {}		// name: inferred - 0x498020 and 0x499940 call it after they put the player into the list
@@ -158,9 +168,47 @@ public:
 	void SetRandomUserId();	// 0x0049d040
 	void Disconnect();	// 0x0049ce40
 	bool IsDisconnected() const;	// 0x0049cea0
-	PlayerMessage GetMessage(int action) const;	// 0x0049cf00
+	PlayerMessage GetPlayerMessage(int action) const;	// 0x0049cf00
 	void ReadMessage(const PlayerMessage &message);	// 0x0049cfc0
 	NetworkId GetUserId() const { return m_userId; }
+	// name: inferred - expanded in 0x4985b0 and twice in 0x49d490
+	void ChangeReady(bool ready)
+	{
+		if (m_ready != ready && m_local)
+			m_changed = true;
+		m_ready = ready;
+	}
+	// name: inferred - expanded in 0x499390
+	void SetName(const WideString &name)
+	{
+		m_name = name;
+		m_changed = true;
+	}
+	void SetPrivateSlot(bool privateSlot)
+	{
+		m_privateSlot = privateSlot;
+		m_changed = true;
+	}
+	// name: inferred - expanded in 0x499390 and 0x4998e0
+	void SetConnection(int connection)
+	{
+		m_connection = connection;
+		if (m_voiceManagerPlayer)
+			m_voiceManagerPlayer->m_connection = connection;
+	}
+	// name: inferred - expanded in 0x4979a0, whether it was changed since the last call
+	bool TakeChanged()
+	{
+		bool changed = m_changed;
+		m_changed = false;
+		return changed;
+	}
+	bool TakeUnk50()
+	{
+		bool unk50 = m_unk50;
+		m_unk50 = false;
+		return unk50;
+	}
 	void SetReady(bool ready);	// name: inferred - inlined in the script function 0x49d490
 
 	NetworkId m_userId;		// +0x08
@@ -200,14 +248,25 @@ class SessionHelper
 {
 public:
 	virtual ~SessionHelper() {}
-	virtual void Unk1() = 0;
-	virtual void Unk2() = 0;
-	virtual void Unk3() = 0;
+	virtual __int64 Unk1() = 0;
+	virtual void Unk2(__int64 unk) = 0;
+	virtual void Unk3(int unk) = 0;
 	virtual void Update(int time) = 0;
+	virtual void Unk5() = 0;
+	virtual void Unk6(bool isHost, NetworkId sessionId) = 0;
+	virtual void Unk7(bool unk) = 0;
+	virtual void Unk8() = 0;
+	virtual void Unk9() = 0;
+	virtual bool Unk10() = 0;
+
+	char m_pad4[0x14];		// +0x04
+	SYSTEMTIME m_time;		// +0x18, that of StartRaceMessage
 };
 
+// VTABLE: FLATOUT 0x00663750
+// INSTANCE: FLATOUT 0x0049bb60 ??_9@$BCE@AE
 // name: string - "SessionClass" 0x659d70. Virtual functions are named after the script functions that call them
-class Session
+class Session : public ScriptObject<Session>
 {
 public:
 	static const char s_className[];	// 0x00659d70
@@ -228,14 +287,45 @@ public:
 	virtual int GetProgress() { return m_progress; }		// 0x004910a0
 	virtual bool Update();			// 0x004979a0
 	virtual void StartRace();		// 0x004a5cf0
-	virtual void Unk8(int unk);		// 0x00498120
-	virtual void Unk9();			// 0x004985b0
+	virtual void Unk8(bool unk);		// 0x00498120
+	virtual void OnMessage(const NetworkMessage *message, const MessageSender &sender);	// 0x004985b0, name: inferred - gets all messages from NetworkManager
 	virtual bool IsLive() { return false; }	// 0x004802a0
 	virtual void SetSessionInfo(const SessionInfo &info);	// 0x00498850, name: inferred - EndUpdateSessionInfo 0x498c90 gives it the table of the script
 	virtual void RefreshPoints() {}	// 0x0044b5a0
 	virtual ~Session();				// 0x00497630
 	virtual SessionPlayer *AddPlayer(const NetworkId *user, bool local, int controller);	// 0x00497920, name: inferred - called by AddLocalPlayer 0x498f20
 	virtual void Unk15();			// 0x00498210
+	virtual void OnStartRace(MessagePointer<StartRaceMessage> message, const MessageSender &sender);	// 0x00499e50
+	virtual void OnSessionInfo(MessagePointer<SessionInfoMessage> message, const MessageSender &sender);	// 0x00499c20
+
+	void OnJoin(MessagePointer<JoinMessage> message, const MessageSender &sender);	// 0x00499390
+	void OnJoined(MessagePointer<ConnectionMessage> message);	// 0x004998e0
+	void OnPlayer(MessagePointer<PlayerMessage> message);	// 0x00499940
+	void OnDisconnect(MessagePointer<NetworkMessage> message, const MessageSender &sender);	// 0x00499c80
+	void OnUnk6A(MessagePointer<NetworkMessage> message, const MessageSender &sender);	// 0x00499f80
+	void SendLocalPlayers();	// 0x0049a0c0
+	void RemoveUnk140(const NetworkId &user);	// 0x00498800
+
+	// name: inferred - expanded in 0x497e40 and 0x497f30
+	bool SendJoin()
+	{
+		JoinMessage message;
+		message.m_netId = GetOwnNetId();
+		message.m_numPlayers = m_localPlayers.GetCount();
+		for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+			message.m_players[i] = m_localPlayers[i]->m_userId;
+		return g_network->Join(message);
+	}
+	// name: inferred - expanded in 0x499c80, index of the first player of this machine
+	int FindConnection(int connection) const
+	{
+		for (unsigned int i = 0; i < m_players.GetCount(); i++)
+		{
+			if (m_players[i]->m_connection == connection)
+				return i;
+		}
+		return -1;
+	}
 
 	bool Unk451ab0() const;			// 0x00451ab0
 	void DeleteLeftPlayers();		// 0x00498240
@@ -253,6 +343,9 @@ public:
 	SessionInfo GetSessionInfo() const { return m_info; }
 	bool HasFreePrivateSlots() const { return m_info.m_maxPrivateSlots - m_info.m_filledPrivateSlots > 0; }
 	bool HasFreePublicSlots() const { return m_info.m_maxPublicSlots - m_info.m_filledPublicSlots > 0; }
+
+	NetworkId GetSessionId() const { return GetSessionInfo().m_sessionId; }	// name: inferred - expanded in 0x4979a0 and 0x499e50
+	SessionInfo GetInfo() const { return m_info; }	// name: inferred - 0x43efc0 copies the whole object for each member that it reads
 
 	// name: script - functions of the class for scripts
 	static int CreateSession(lua_State *L);	// 0x004982b0
@@ -292,7 +385,7 @@ public:
 	bool m_raceStarted;					// +0x90
 	bool m_unk91;						// +0x91
 	SessionInfo m_info;					// +0x98
-	FixedArray<int, 8> m_unk140;		// +0x140
+	FixedArray<NetworkId, 8> m_unk140;	// +0x140, 0x499390 gives these players private slots
 };
 
 extern void *g_sessionMemory;	// 0x006c3dd0, name: inferred - place of the session
@@ -310,9 +403,7 @@ inline void SessionPlayer::SetReady(bool ready)
 	}
 	else
 	{
-		if (m_ready != ready && m_local)
-			m_changed = true;
-		m_ready = ready;
+		ChangeReady(ready);
 	}
 }
 
@@ -398,29 +489,6 @@ template <class T> inline void SetObject(const LuaValue &table, const String &ke
 	*(T *)lua_newuserdata(table.m_state, sizeof(T)) = value;
 	lua_settable(table.m_state, table.m_index);
 	SetMetaTable<T>(g_scriptHost->m_lua->m_state, table[key.c_str()]);
-}
-
-// name: inferred - numbers as text through a stream, inlined in 0x496b60, 0x49d6c0 and 0x49c3d0
-template <class T> inline String ToString(const T &value)
-{
-	std::basic_ostringstream<char, std::char_traits<char>, HeapAllocator<char> > stream;
-	stream << value;
-	return stream.str();
-}
-
-template <class T> inline WideString ToWideString(const T &value)
-{
-	std::basic_ostringstream<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wchar_t> > stream;
-	stream << value;
-	return stream.str();
-}
-
-template <class T> inline T FromString(const String &text)
-{
-	T value;
-	std::basic_istringstream<char, std::char_traits<char>, HeapAllocator<char> > stream(text);
-	stream >> value;
-	return value;
 }
 
 // name: inferred - the pointer in the userdata that CheckObject or ToObject accepted

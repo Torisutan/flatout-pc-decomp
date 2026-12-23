@@ -1,13 +1,17 @@
 // File name: inferred, see Car.h.
 #include <stdio.h>
 #include "Car.h"
+#include "CarLights.h"
 #include "CollisionSound.h"
 #include "Game.h"
 #include "Inventory.h"
 #include "LuaTable.h"
 #include "Race.h"
+#include "RenderDevice.h"
 #include "ScriptHost.h"
 #include "Settings.h"
+#include "Scoring.h"
+#include "Texture.h"
 
 // FUNCTION: FLATOUT 0x00413f90
 // name: inferred - the engine in the inventory of the player tells the file of its sounds. All sounds only for up to two players at this machine.
@@ -116,6 +120,150 @@ void CountCarContact(const CarContactObject *object, Car *car)
 		car->m_unk0[type]++;
 }
 
+// FUNCTION: FLATOUT 0x00416a10
+// name: inferred - a damaged suspension loses up to nine tenths of its damping, 0x416a60 and 0x416b60 call it for all wheels
+void Car::UpdateDamping(int wheel)
+{
+	float factor = 1.0f - (1.0f - m_wheelSuspension[wheel].m_health) * 0.9f;
+	float reboundDamp = m_axleSuspension[wheel >> 1].m_reboundDamp * factor;
+	float bumpDamp = m_axleSuspension[wheel >> 1].m_bumpDamp * factor;
+	m_wheelSuspension[wheel].m_bumpDamp = bumpDamp;
+	m_wheelSuspension[wheel].m_reboundDamp = reboundDamp;
+}
+
+// FUNCTION: FLATOUT 0x00416a60
+// name: inferred - repairs everything and empties the nitro, 0x41d6a0 calls it for a new car and 0x451ba0 for the cars of a race
+void Car::RepairAll()
+{
+	int i;
+	Repair(REPAIR_BODY);
+	m_performance.m_engine.m_health = 1.0f;
+	m_performance.m_engine.m_unk124 = 1.0f;
+	m_performance.m_engine.m_unk128 = 1.0f;
+	for (i = 0; i < 4; i++)
+		m_wheels[i].m_unk178 = 1.0f;
+	for (i = 0; i < 4; i++)
+	{
+		m_wheelSuspension[i].m_health = 1.0f;
+		UpdateDamping(i);
+	}
+	for (i = 0; i < 4; i++)
+		m_wheels[i].m_brakeHealth = 1.0f;
+	for (i = 0; i < 4; i++)
+	{
+		Material *material = m_windows[i].m_material;
+		if (material)
+		{
+			material->m_texture = m_windows[i].m_texture;
+			material->m_shader = g_renderDevice->GetShader(6);
+			m_windows[i].m_isBroken = false;
+		}
+	}
+	for (i = 0; i < m_lights.GetCount(); i++)
+		m_lights[i]->m_isWorking = 1;
+	m_performance.m_engine.m_nitro = 0.0f;
+}
+
+// FUNCTION: FLATOUT 0x00416e40
+// name: inferred - from 0 to 1, made of the engine, the body and the parts that hang loose or are lost; 0x416000 compares it with 0.75
+float Car::Unk416e40() const
+{
+	float damage = (1.0f - m_performance.m_engine.m_health) * 0.5f + m_unk377C * 1.25f;
+	float part = 1.0f / (int)m_parts.GetCount();
+	for (DynamicObject **p = m_parts.m_begin; p != m_parts.m_end; p++)
+	{
+		int state = (*p)->m_unk10;
+		if (state == 2 || state == 3)
+			damage += part * 0.5f;
+		else if (state == 1)
+			damage += part * 0.25f;
+	}
+	return damage > 1.0f ? 1.0f : damage;
+}
+
+// FUNCTION: FLATOUT 0x00419780
+// name: inferred - divides the change of the speed by the time step
+void Car::Unk419780()
+{
+	m_acceleration = m_body.m_speed - m_acceleration;
+	m_acceleration *= m_unk12C0;
+	Unk4133b0();
+	Unk414460();
+}
+
+// FUNCTION: FLATOUT 0x00419810
+// name: inferred - moves the clock of the car on and tells the result of the driver, 0x44bc20 calls it
+void Car::Unk419810(RaceWorld *world)
+{
+	float time = m_unk12BC;
+	m_unk37BC += world->m_unk1E128;
+	if (m_recorderState != RECORDER_PLAY)
+	{
+		if (m_player->m_unk328 == 4 || m_player->m_unk328 == 1 || m_player->m_unk328 == 2)
+		{
+			if (m_track)
+				g_scoringManager->m_scoring->GetResult(m_player->m_index)->Update(m_player, m_track, m_unk37BC);
+		}
+	}
+	Unk417bd0(time);
+}
+
+// FUNCTION: FLATOUT 0x0041aad0
+// name: inferred - shares the torque of the brakes between the wheels, damaged ones brake less
+void Car::UpdateBrakes()
+{
+	float torque = m_brake * m_unk11B4 * 0.5f;
+	float front = torque * m_unk70;
+	m_wheels[0].m_brakeTorque = (1.0f - (1.0f - m_wheels[0].m_brakeHealth) * 0.5f) * front;
+	m_wheels[1].m_brakeTorque = (1.0f - (1.0f - m_wheels[1].m_brakeHealth) * 0.5f) * front;
+	float rear = (1.0f - m_unk70) * torque;
+	float handBrake = m_unk12B4 * m_unk11B8 * 0.5f;
+	m_wheels[2].m_brakeTorque = (1.0f - (1.0f - m_wheels[2].m_brakeHealth) * 0.5f) * rear + handBrake;
+	m_wheels[3].m_brakeTorque = (1.0f - (1.0f - m_wheels[3].m_brakeHealth) * 0.5f) * rear + handBrake;
+}
+
+// FUNCTION: FLATOUT 0x0041e400
+// name: inferred - loads the textures of the damaged car, of the lights and of the shadow; computer drivers have skins of their own
+void Car::LoadTextures(const String &directory)
+{
+	if (m_flags & 2)
+		return;
+
+	char name[32];
+	TextureManager *textures = g_textureManager;
+	TextureManager::SetDirectory("data/cars/shared/");
+	TextureManager::SetSharedDirectory(directory.c_str());
+	if (m_player->m_unk328 == 4)
+		sprintf(name, "skinai%i_damaged.tga", m_player->m_unk2C8);
+	else
+		sprintf(name, "skin%i_damaged.tga", m_player->m_unk2C8);
+	m_damagedSkin = textures->Load(name, 2, 0x41);
+	m_damagedLights = textures->Load("data/cars/shared/lights_damaged.tga", 2, 0);
+	m_lightTexture = textures->Load("lights_glow.tga", 2, 0x100);
+	m_litTexture = textures->Load("lights_glowlit.tga", 2, 0x100);
+	Texture *damagedWindows = textures->Load("windows_damaged.tga", 2, 0x41);
+	CarWindow *window = m_windows;
+	for (int i = 0; i < 4; i++, window++)
+		window->m_brokenTexture = damagedWindows;
+	m_shadowMaterial.m_texture = textures->Load("shadow.tga", 2, 0x46);
+	m_shadowMaterial.m_unk14 = 6;
+	m_shadowMaterial.m_flags = 0x4E;
+	m_shadowMaterial.m_unk18 = 1;
+	m_shadowMaterial.m_shader = g_renderDevice->GetShader(15);
+}
+
+// FUNCTION: FLATOUT 0x0041ed90
+// name: inferred - part whose node has the name, 0 when there is none
+DynamicObject *Car::FindPart(const char *name) const
+{
+	for (int i = 0; i < (int)m_parts.GetCount(); i++)
+	{
+		if (strcmp(m_parts.m_begin[i]->m_node->m_name.c_str(), name) == 0)
+			return m_parts.m_begin[i];
+	}
+	return NULL;
+}
+
 // FUNCTION: FLATOUT 0x0041ed30
 // name: inferred - gives the materials of the list another texture, in the second place when the first one is taken
 void Car::SetReflection(int a, Texture *texture)
@@ -154,4 +302,139 @@ void Car::SetRecorderState(int state)
 		if (m_flags & 1)
 			m_driverRecorder.Start(state);
 	}
+}
+
+// FUNCTION: FLATOUT 0x00423890
+// name: inferred - 0x424490 gives it to the loader of the model file, which calls it for each material
+Material *MakeCarMaterial(const MaterialRecord *record, void *object)
+{
+	return ((Car *)object)->AddMaterial(record);
+}
+
+// FUNCTION: FLATOUT 0x004238a0
+// name: inferred - a material of the car with the values of the file, one for each name. The skin depends on the driver
+Material *Car::AddMaterial(const MaterialRecord *record)
+{
+	Material *material = NULL;
+	for (Material **p = m_materials.m_begin; p != m_materials.m_end; p++)
+	{
+		Material *known = *p;
+		if (!stricmp(known->m_name.c_str(), record->m_name.c_str()))
+		{
+			material = known;
+			break;
+		}
+	}
+	if (material)
+		return material;
+
+	TextureManager *textures = g_textureManager;
+	material = new Material;
+	material->m_name = record->m_name;
+	int type = record->m_type;
+	material->m_unk14 = record->m_unk74;
+	material->m_flags = record->m_flags;
+	switch (type)
+	{
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+	case 9:
+	case 11:
+	case 12:
+	case 13:
+	case 26:
+		break;
+	default:
+		type = 7;
+		break;
+	}
+	int loadFlags = 0;
+	if (strstr(material->m_name.c_str(), "window"))
+	{
+		type = 6;
+		loadFlags = 1;
+	}
+	if (strstr(material->m_name.c_str(), "light_"))
+		type = 14;
+
+	if (record->m_textureName.size() > 0)
+	{
+		if (stricmp(record->m_textureName.c_str(), "skin1.tga") && stricmp(record->m_textureName.c_str(), "body.tga"))
+		{
+			material->m_texture = textures->Load(record->m_textureName.c_str(), 2, loadFlags);
+		}
+		else
+		{
+			char name[16];
+			if (m_player->m_unk328 == 4)
+				sprintf(name, "skinai%d.tga", m_player->m_unk2C8);
+			else
+				sprintf(name, "skin%d.tga", m_player->m_unk2C8);
+			material->m_texture = textures->Load(name, 2, 0);
+		}
+	}
+	if (record->m_unk38.size() > 0)
+		material->m_unk4 = (int)textures->Load(record->m_textureName.c_str(), 2, 0);
+
+	material->m_shader = g_renderDevice->GetShader(type);
+	material->m_unk8C = type;
+	int setting;
+	if (material->m_unk14)
+	{
+		setting = g_renderDevice->GetUnk2CC(type);
+		if (material->m_flags & 0x4000)
+		{
+			material->m_flags &= ~2;
+			material->m_unk14 = 0;
+			material->m_unk18 = 0x7F;
+			setting = g_renderDevice->GetUnk2C8(type);
+		}
+		material->m_flags |= 0x40;
+	}
+	else
+		setting = g_renderDevice->GetUnk2C8(type);
+	material->m_unk90 = setting;
+	material->m_unk20.x = record->m_unkA0[0];
+	material->m_unk20.y = record->m_unkA0[1];
+	material->m_unk20.z = record->m_unkA0[2];
+	material->m_unk20.w = record->m_unkA0[3];
+	material->m_unk40.x = record->m_unkB0[0];
+	material->m_unk40.y = record->m_unkB0[1];
+	material->m_unk40.z = record->m_unkB0[2];
+	material->m_unk40.w = record->m_unkB0[3];
+	material->m_unk50.x = record->m_unk90[0];
+	material->m_unk50.y = record->m_unk90[1];
+	material->m_unk50.z = record->m_unk90[2];
+	material->m_unk50.w = record->m_unk90[3];
+	material->m_unk30.x = record->m_unkC0[0];
+	material->m_unk30.y = record->m_unkC0[1];
+	material->m_unk30.z = record->m_unkC0[2];
+	material->m_unk30.w = record->m_unkC0[3];
+	material->m_unk60 = record->m_unkD0;
+
+	switch (type)
+	{
+	case 5:
+		material->m_unk8 = m_damagedSkin;
+		m_skinMaterials.Add(material);
+		m_reflecting.Add(material);
+		break;
+	case 6:
+		m_reflecting.Add(material);
+		break;
+	case 7:
+	case 8:
+	case 9:
+	case 10:
+	case 11:
+	case 12:
+	case 14:
+	case 26:
+		m_unk36B4.Add(material);
+		break;
+	}
+	m_materials.Add(material);
+	return material;
 }

@@ -17,7 +17,7 @@ enum
 class File
 {
 public:
-	File() : m_flags(0), m_stream(NULL), m_inArchive(false) { m_name.clear(); }
+	File();									// 0x004eef10
 	File(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eef60, the last two are not read
 	~File() { Close(); }
 
@@ -51,6 +51,15 @@ extern int g_numSearchPaths;	// 0x006c0074
 extern int g_fileFound;	// 0x006c0078
 extern const char *g_foundPath;	// 0x006bda80
 extern char g_fullPath[MAX_PATH];	// 0x006bda88
+
+// name: inferred - expanded in 0x411d40: hands out the result of the last FileExists and forgets it
+inline const char *GetFoundPath()
+{
+	const char *path = g_foundPath;
+	g_foundPath = NULL;
+	g_fileFound = 0;
+	return path;
+}
 
 const char *GetFullPath(const char *name, int index);	// 0x004eed50
 void CloseArchives();	// 0x004eeec0

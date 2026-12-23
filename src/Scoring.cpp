@@ -18,6 +18,8 @@
 #include "NetworkScoring.h"
 
 float g_smashMoney[10];
+float g_smashNitro[10];
+int g_smashObjects[10];
 ScoringManager *g_scoringManager;
 
 // FUNCTION: FLATOUT 0x00453c80
@@ -634,7 +636,7 @@ void LocalScoring::DrawRace(Player *player)
 			break;
 	}
 	position++;
-	ScreenArea area;
+	RaceViewport area;
 	if (!GetScreenArea(player, &area))
 		return;
 	int timeTrial = subEventType == SUBEVENTTYPE_RACE_TIMETRIAL;
@@ -1190,4 +1192,157 @@ DriverResult *LocalScoring::GetResult(int number)
 			return result;
 	}
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00456da0
+// name: inferred - slot 7 of the vtable, enters the result of the first player into the profile and the high scores
+int LocalScoring::Unk1C()
+{
+	HighScore score;
+	wchar_t text[128];
+	int i;
+	if (m_takeTurns)
+	{
+		Sort();
+		int index = g_race->GetLocalPlayer(0)->m_index - 1;
+		LocalDriverResult *result = NULL;
+		for (i = 0; i < m_numResults; i++)
+		{
+			if (m_results[i]->m_index == index)
+			{
+				result = m_results[i];
+				break;
+			}
+		}
+		score.m_car = g_race->GetLocalPlayer(0)->m_unk2C4 + 1;
+		LocalDriverResult *best = m_results[0];
+		wcscpy(score.m_name, g_game->m_stuntModePlayerNames[best->m_index]);
+		score.m_unk2C = best->m_unk64;
+		if (g_game->m_subEventType >= SUBEVENTTYPE_STUNT_LONGJUMP && g_game->m_subEventType <= SUBEVENTTYPE_STUNT_HIGHJUMP)
+		{
+			score.m_score = m_results[0]->GetUnk38Sum();
+			score.m_time = 36000;
+		}
+		else
+		{
+			score.m_score = m_results[0]->GetUnk4CSum();
+			score.m_time = 36000;
+		}
+		m_isHighScore = g_game->m_highScores.Add(&score, g_game->m_currentLevel, 0);
+		if (g_game->m_careerMode)
+		{
+			int distance = result->GetUnk38Sum();
+			int points = result->GetUnk4CSum();
+			PlayerProfile *profile = &g_game->m_profile;
+			int money = 0;
+			switch (g_game->m_subEventType)
+			{
+			case SUBEVENTTYPE_STUNT_LONGJUMP:
+			case SUBEVENTTYPE_STUNT_HIGHJUMP:
+				money = g_game->m_eventInfo.GetPrize(distance / 100);
+				swprintf(text, L"%d.%02d %s", distance / 100, distance / 10 % 100, GetPhrase(PHRASE_METERS));
+				break;
+			case SUBEVENTTYPE_STUNT_DARTS:
+			case SUBEVENTTYPE_STUNT_CURLING:
+			case SUBEVENTTYPE_STUNT_BOWLING:
+				money = g_game->m_eventInfo.GetPrize(points);
+				swprintf(text, L"%d %s", points, GetPhrase(PHRASE_POINTS));
+				break;
+			case SUBEVENTTYPE_STUNT_CLOWN:
+				money = points;
+				swprintf(text, L"%d %s", points, GetPhrase(PHRASE_POINTS));
+				break;
+			}
+			profile->AddMoney(money);
+			profile->m_lastRaceWinning = money;
+			profile->m_lastRacePosition = 0;
+			profile->m_lastStuntScore = text;
+			profile->m_lastRaceFinished = 1;
+		}
+		return 1;
+	}
+
+	Sort();
+	int index = g_race->GetLocalPlayer(0)->m_index - 1;
+	LocalDriverResult *result = NULL;
+	for (i = 0; i < m_numResults; i++)
+	{
+		if (m_results[i]->m_index == index)
+		{
+			result = m_results[i];
+			break;
+		}
+	}
+	if (!result->IsFinished())
+		return 0;
+	if (g_game->m_careerMode && g_game->m_eventType != EVENTTYPE_STUNT && g_game->m_eventType != EVENTTYPE_DERBY)
+	{
+		g_game->m_profile.m_data.m_totalKilometers = (unsigned int)(g_game->m_profile.m_data.m_totalKilometers + result->GetDistance() * 0.001f);
+		int position = result->m_position;
+		if (position > 0)
+		{
+			PlayerProfile *profile = &g_game->m_profile;
+			int winning = g_game->m_winnings[position - 1];
+			profile->AddMoney(winning);
+			if (!g_game->m_arenaMode && position < 4)
+				profile->SetLevelCompleted(g_game->m_currentLevel);
+			int level = g_game->m_currentLevel;
+			int oldPosition = 0xFF;
+			if (level > 0)
+				oldPosition = profile->m_data.m_levelPosition[level];
+			if (oldPosition > position || !profile->GetLevelPosition(level))
+				profile->SetLevelPosition(level, position);
+			profile->AddMoney(profile->GetSmashTotalMoney());
+			profile->m_lastRaceWinning = winning;
+			profile->m_lastRacePosition = position;
+			profile->m_lastRaceFinished = 1;
+			profile->m_data.m_finishedClass = 0;
+			if (profile->m_possibleToFinishClass && position < 4)
+			{
+				profile->AddMoney(profile->m_classCompletionPrize);
+				profile->m_data.m_finishedClass = profile->m_possibleToFinishClass;
+			}
+		}
+	}
+	else if (g_game->m_careerMode && g_game->m_eventType == EVENTTYPE_DERBY && result->m_position == 1)
+	{
+		PlayerProfile *profile = &g_game->m_profile;
+		int money = g_game->m_eventInfo.GetTimePrize(result->GetEndTime() / 1000);
+		int time = result->GetEndTime() / 10;
+		swprintf(text, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+		profile->AddMoney(money);
+		profile->m_lastRaceWinning = money;
+		profile->m_lastRacePosition = result->m_position;
+		profile->m_lastStuntScore = text;
+		profile->m_lastRaceFinished = 1;
+	}
+	score.m_car = g_game->m_profile.m_data.m_carType;
+	for (i = 0; i < 16; i++)
+	{
+		score.m_name[i] = g_game->m_profile.m_data.m_name[i];
+		if (score.m_name[i] == 0)
+			break;
+	}
+	score.m_name[15] = 0;
+	score.m_unk2C = result->m_unk64;
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
+	{
+		if (g_game->m_subEventType >= SUBEVENTTYPE_STUNT_LONGJUMP && g_game->m_subEventType <= SUBEVENTTYPE_STUNT_HIGHJUMP)
+		{
+			score.m_score = result->GetUnk38Sum();
+			score.m_time = 36000;
+		}
+		else
+		{
+			score.m_score = result->GetUnk4CSum();
+			score.m_time = 36000;
+		}
+	}
+	else
+	{
+		score.m_time = result->m_endTime;
+		score.m_score = 0;
+	}
+	m_isHighScore = g_game->m_highScores.Add(&score, g_game->m_currentLevel, result->m_position);
+	return 1;
 }

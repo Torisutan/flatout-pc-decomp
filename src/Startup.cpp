@@ -9,12 +9,16 @@
 #include "CommandLine.h"
 #include "Controller.h"
 #include "FontManager.h"
+#include "FullScreenImage.h"
+#include "Game.h"
 #include "Inventory.h"
+#include "NetworkScript.h"
 #include "Phrases.h"
 #include "SaveDevice.h"
 #include "Scoring.h"
 #include "ScriptHost.h"
 #include "Settings.h"
+#include "Setup.h"
 
 HINSTANCE g_instance;
 int g_setupOnly;
@@ -22,12 +26,15 @@ int g_resetSettings;
 int g_unk6BD924;
 int g_unk6BD928;
 bool g_unk6BD92D;
+int g_unk6BD930;
 CommandLine *g_commandLine;
 unsigned int g_numControllerManagerUsers;
 unsigned int g_numScriptHostUsers;
 unsigned int g_numFontManagerUsers;
 unsigned int g_numScoringManagerUsers;
+unsigned int g_numGameUsers;
 unsigned int g_numPlayerInventoryUsers;
+unsigned int g_numRaceScreensUsers;
 
 // FUNCTION: FLATOUT 0x004a6be0
 // name: inferred - compares the version of DirectX in the registry with the wanted one
@@ -153,6 +160,76 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previousInstance, LPSTR command
 	return 0;
 }
 
+// FUNCTION: FLATOUT 0x004a72b0
+// name: inferred - makes the global objects of the game, after the window is open
+bool InitGame()
+{
+	CreateGame();
+	g_game->Init();
+	CreatePlayerInventory();
+	g_scriptHost->RunFile("data/Equipmnt/Equipment.bed");
+	g_scriptHost->RunFile("data/Equipmnt/LoadEquipment.bed");
+	g_scriptHost->RunFile("data/Equipmnt/DefaultEquipment.bed");
+	CreateScoringManager();
+	CreateControllerManager();
+	g_controllerManager->Init();
+	// Missing: the call of 0x4a76e0, which makes the driver list the same way.
+	Network::Register();
+	CreateFontManager();
+	g_fontManager->Init("data/global/Fonts/fonts.bed");
+	Unk501B90();
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x004a7340
+// name: inferred - deletes the global objects and closes the archives
+// Missing: the call of 0x4a7740, which releases the driver list, before Stop, and after CloseArchives the inline assembly that gives the FPU
+// back the control word that 0x501b90 has saved. With it the function stays open.
+void ShutdownGame()
+{
+	if (g_networkScript)
+		g_networkScript->~Network();
+	g_networkScript = NULL;
+	g_controllerManager->Release();
+	ReleaseControllerManager();
+	((GameApplication *)g_application)->Stop();
+	delete g_saveDevice;
+	g_saveDevice = NULL;
+	if (g_phrases)
+	{
+		free(g_phrases);
+		g_phrases = NULL;
+	}
+	CloseArchives();
+	ReleaseScoringManager();
+	ReleaseGame();
+	ReleasePlayerInventory();
+	ReleaseFontManager();
+}
+
+// FUNCTION: FLATOUT 0x004a74c0
+// name: inferred - shows the copyright notice for four seconds, runs the menu and the races, and saves the settings at the end
+void RunMenu(int level, int playerCar)
+{
+	if (!g_application->m_unk2C)
+	{
+		FullScreenImage *image = new FullScreenImage("data/menu/copyright.tga", 0);
+		g_displayAdapter->SetState(2, 0);
+		g_displayAdapter->SetState(3, 8);
+		g_displayAdapter->BeginFrame(0.0f);
+		g_displayAdapter->Unk84(0);
+		image->Draw(1.0f);
+		g_displayAdapter->EndFrame();
+		g_displayAdapter->Present();
+		delete image;
+		g_game->m_gameMode = g_unk6BD930;
+		Sleep(4000);
+	}
+	if (!g_application->m_unk2C)
+		g_game->Run(level, playerCar);
+	g_settings.Save("SaveGame/options.cfg");
+}
+
 // FUNCTION: FLATOUT 0x004a75b0
 // name: inferred - makes the object unless it exists, and counts
 void CreateControllerManager()
@@ -189,8 +266,17 @@ void ReleaseScriptHost()
 void CreatePlayerInventory()
 {
 	if (!g_playerInventory && g_numPlayerInventoryUsers == 0)
-		g_playerInventory = new PlayerInventory;
+		g_playerInventory = new EquipmentManager;
 	g_numPlayerInventoryUsers++;
+}
+
+// FUNCTION: FLATOUT 0x004a77e0
+// name: inferred - see 0x4a75b0
+void CreateGame()
+{
+	if (!g_game && g_numGameUsers == 0)
+		g_game = new Game;
+	g_numGameUsers++;
 }
 
 // FUNCTION: FLATOUT 0x004a7840

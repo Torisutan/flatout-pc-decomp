@@ -18,6 +18,7 @@ class ForceFeedback;
 // INSTANCE: FLATOUT 0x00420ff0 ??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00420c80 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z
 // INSTANCE: FLATOUT 0x00420d00 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEXII@Z
+// INSTANCE: FLATOUT 0x0062ecb0 __ehhandler$?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@IAEXII@Z
 // INSTANCE: FLATOUT 0x004faf30 ??0runtime_error@std@@QAE@ABV01@@Z
 // INSTANCE: FLATOUT 0x004fb4b0 ??_Gruntime_error@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x004fb500 ?what@runtime_error@std@@UBEPBDXZ
@@ -265,6 +266,22 @@ public:
 	void Poll();
 	void ClearPressed();
 	void ClearInput();
+	// name: inferred - expanded in 0x461740
+	void ClearUnk14()
+	{
+		if (m_unk14)
+		{
+			m_unk14 = 0;
+			for (unsigned int i = 0; i < m_numControllers; i++)
+				m_controllers[i]->Unk08();
+		}
+	}
+	// name: inferred - expanded in 0x462010
+	void StopTextInput()
+	{
+		if (m_collectKeys)
+			m_collectKeys = 0;
+	}
 	bool IsConnected(int controller) const { return m_controllers[controller]->IsActive() != 0; }
 	int IsMenuActionPressed(int action);
 	int IsActionPressed(int action);

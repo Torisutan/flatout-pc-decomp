@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include "Bfs.h"
 #include "FMOD.h"
 #include "GameString.h"
 #include "SoundMath.h"
@@ -102,6 +103,21 @@ extern int g_numSampleBankEntries;	// 0x006ab448
 extern int g_useSoundVelocity;	// 0x0068b6a8
 extern Sample g_samples[MAX_SAMPLES];	// 0x006ab450
 extern unsigned int g_numSamples;	// 0x006b0450
+extern const unsigned int g_sampleModes[4];	// 0x006597d8, selected by Sample::m_flags
+extern FMUSIC_MODULE *g_sampleBankFile;	// 0x006bff78, all samples in one file
+
+// name: inferred - expanded in 0x411d40: FMOD answers -2 while it reads the file and 0 when it is done
+inline int WaitForSampleBank()
+{
+	int state;
+	do
+	{
+		if (g_readCallback)
+			g_readCallback();
+		state = FMUSIC_GetOpenState(g_sampleBankFile);
+	} while (state == -2);
+	return state;
+}
 
 // name: inferred - inlined in 0x410680 and 0x4106e0, standalone at 0x412220
 void SetSampleMinDistance(unsigned int sample, float distance);
@@ -114,6 +130,7 @@ void UnkCallback1();	// 0x0044b5a0
 void UnkCallback2();	// 0x0044b5a0
 void LoadSampleBank(const char *fileName);	// 0x00411570
 void LoadMenuSampleNames(const char *fileName);	// 0x004116e0
+void LoadMenuSounds();	// 0x00411d40, name: inferred - ends the music and all sounds, calls LoadMenuSamples and reads the files
 void LoadMenuSamples();
 unsigned int LoadSample(const char *name, int flags);
 void StartMenuSound(int sound);

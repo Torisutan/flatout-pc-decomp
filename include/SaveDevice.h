@@ -115,6 +115,7 @@ struct SaveInfo
 
 // name: inferred - virtual functions named by the script function that calls them. The first argument is one of the
 // two kinds of saved games, scripts always use 1
+// VTABLE: FLATOUT 0x00663fc0
 class SaveDevice
 {
 public:

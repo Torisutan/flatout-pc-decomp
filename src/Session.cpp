@@ -187,6 +187,87 @@ SessionInfo ReadSessionInfo(const LuaValue &table)
 	return info;
 }
 
+// FUNCTION: FLATOUT 0x004974c0
+// name: inferred - constructor
+Session::Session()
+{
+	g_session = this;
+	NetworkManager::Create();
+	g_network->AddHandler(this, &Session::OnMessage);
+	g_network->m_getSessionInfoObject = this;
+	g_network->m_getSessionInfo = GetInfoMessage;
+
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	PushObject(L, this);
+	int object = lua_gettop(L);
+	lua_pushstring(L, "Session");
+	lua_pushvalue(L, object);
+	lua_settable(L, LUA_GLOBALSINDEX);
+
+	m_isHost = false;
+	m_unk9 = false;
+	m_raceStarted = false;
+	m_voiceManager = NULL;
+	m_unkA = false;
+	m_progress = SESSION_IDLE;
+	m_info.m_maxPublicSlots = 0;
+	m_info.m_filledPublicSlots = 0;
+	m_info.m_maxPrivateSlots = 0;
+	m_info.m_filledPrivateSlots = 0;
+}
+
+// FUNCTION: FLATOUT 0x00497630
+// name: inferred - destructor
+Session::~Session()
+{
+	{
+		NetworkLock transport(g_network->m_transport);
+		transport->m_raceMessages.Stop();
+	}
+	if (m_isHost && m_unk9)
+		Session::DeleteSession();
+	delete m_unk10;
+
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	lua_pushstring(L, "Session");
+	lua_pushnil(L);
+	lua_settable(L, LUA_GLOBALSINDEX);
+
+	unsigned int i;
+	unsigned int j;
+	for (i = 0; i < m_players.GetCount(); i++)
+	{
+		bool local = false;
+		for (j = 0; j < m_localPlayers.GetCount(); j++)
+		{
+			if (m_localPlayers[j] == m_players[i])
+			{
+				m_localPlayers[j] = NULL;
+				local = true;
+			}
+		}
+		if (!local && m_voiceManager)
+			m_voiceManager->RemovePlayer(m_players[i]->m_voiceManagerPlayer);
+		delete m_players[i];
+	}
+	for (i = 0; i < m_leftPlayers.GetCount(); i++)
+	{
+		for (j = 0; j < m_localPlayers.GetCount(); j++)
+		{
+			if (m_localPlayers[j] == m_leftPlayers[i])
+				m_localPlayers[j] = NULL;
+		}
+		delete m_leftPlayers[i];
+	}
+	for (i = 0; i < m_localPlayers.GetCount(); i++)
+		delete m_localPlayers[i];
+
+	g_network->RemoveHandler(this, &Session::OnMessage);
+	g_network->m_getSessionInfoObject = NULL;
+	g_network->m_getSessionInfo = NULL;
+	NetworkManager::Release();
+}
+
 // FUNCTION: FLATOUT 0x00497860
 // name: inferred - registers the class "SessionClass"
 void Session::Register()
@@ -205,6 +286,123 @@ void Session::Register()
 	lua_settop(L, -3);
 	AddClassFunctions(L, s_className, s_functions);
 	SessionPlayer::Register();
+}
+
+// FUNCTION: FLATOUT 0x00497920
+// name: inferred - called by AddLocalPlayer 0x498f20
+SessionPlayer *Session::AddPlayer(const NetworkId *user, bool local, int controller)
+{
+	if (local && m_localPlayers.GetCount() == 0)
+		return new SessionPlayer(user, local, controller, true);
+	return new SessionPlayer(user, local, controller, false);
+}
+
+// FUNCTION: FLATOUT 0x004979a0
+// name: inferred - the script function of this name calls this virtual function
+bool Session::Update()
+{
+	unsigned int i;
+	if (m_unk9)
+	{
+		if (!g_network->HostIsConnected() && m_progress == SESSION_JOINING)
+			m_progress = SESSION_FAILED;
+		for (i = 0; i < m_localPlayers.GetCount(); i++)
+		{
+			if (m_localPlayers[i]->TakeChanged())
+			{
+				PlayerMessage message = m_localPlayers[i]->GetPlayerMessage(PLAYERMESSAGE_UPDATE);
+				if (m_isHost)
+				{
+					{
+						NetworkLock transport(g_network->m_transport);
+						transport->SendToAll(g_noConnections, &message, 1);
+					}
+					if (m_localPlayers[i]->TakeUnk50())
+					{
+						SessionInfo info = m_info;
+						info.m_averageSkill = GetAveragePoints();
+						SetSessionInfo(info);
+					}
+				}
+				else
+				{
+					NetworkLock transport(g_network->m_transport);
+					transport->Send(g_network->m_hostConnection, &message, 1);
+				}
+			}
+		}
+		if (m_progress == SESSION_STARTING && g_network->m_unk55)
+		{
+			m_raceStarted = true;
+			m_unk91 = false;
+			{
+				NetworkLock transport(g_network->m_transport);
+				transport->m_raceMessages.Start();
+			}
+			g_numPlayers = m_players.GetCount();
+			g_game->m_currentLevel = m_info.m_stageNr;
+			g_game->m_levelSelected = 1;
+			g_game->m_eventType = m_info.m_eventType;
+			g_game->m_subEventType = m_info.m_subEventType;
+
+			StartRaceMessage message;
+			GetSystemTime(&message.m_time);
+			if (m_unk10 && GetSessionInfo().m_ratedGame)
+			{
+				message.m_unk2 = m_unk10->Unk1();
+				m_unk10->m_time = message.m_time;
+				m_unk10->Unk3(message.m_unkA);
+				m_unk10->Unk6(true, GetSessionId());
+			}
+			g_numPlayers = m_players.GetCount();
+			{
+				NetworkLock transport(g_network->m_transport);
+				transport->SendToAll(g_noConnections, &message, 1);
+			}
+			if (!IsLive())
+				g_network->m_unkF = false;
+			for (i = 0; i < m_players.GetCount(); i++)
+				m_players[i]->m_unk52 = false;
+			m_progress = SESSION_IDLE;
+		}
+	}
+	else if (m_progress == SESSION_JOINING && g_network->m_numJoins > 20)
+		m_progress = SESSION_FAILED;
+
+	for (i = 0; i < m_players.GetCount(); i++)
+		m_players[i]->Unk1();
+	if (m_raceStarted && m_unk91 && (!m_unk10 || m_unk10->Unk10()))
+	{
+		bool running;
+		{
+			NetworkLock transport(g_network->m_transport);
+			running = transport->m_raceMessages.m_unk1A50;
+		}
+		if (!running)
+			Unk15();
+	}
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x00497e40
+// name: inferred - the script function of this name calls this virtual function
+bool Session::JoinSession(const NetId &netId, const NetworkId &sessionId)
+{
+	m_progress = SESSION_JOINING;
+	m_info.m_sessionId = sessionId;
+	m_isHost = false;
+	g_network->Connect(netId);
+	return SendJoin();
+}
+
+// FUNCTION: FLATOUT 0x00497f30
+// name: inferred - the script function of this name calls this virtual function
+void Session::JoinSessionFromCommandLine()
+{
+	m_progress = SESSION_JOINING;
+	m_isHost = false;
+	g_network->Connect(GetCommandLineNetId());
+	SendJoin();
 }
 
 // FUNCTION: FLATOUT 0x00498020
@@ -226,13 +424,32 @@ bool Session::CreateSession()
 	SetSessionInfo(info);
 
 	g_network->m_isHost = true;
-	g_network->m_unk1C = 0;
+	g_network->m_ownConnection = 0;
 	g_network->m_hostConnection = 0;
 	g_network->m_unk18 = true;
 	m_isHost = true;
 	m_unk9 = true;
 	m_progress = SESSION_SUCCESS;
 	return true;
+}
+
+// FUNCTION: FLATOUT 0x00498120
+// name: inferred - the race menu 0x4675b0 calls it at the end of a race
+void Session::Unk8(bool unk)
+{
+	m_unk91 = true;
+	if (unk)
+	{
+		NetworkLock transport(g_network->m_transport);
+		transport->m_raceMessages.Stop();
+	}
+	else
+	{
+		NetworkLock transport(g_network->m_transport);
+		transport->m_raceMessages.SendUnk75();
+	}
+	if (m_unk10 && GetSessionInfo().m_ratedGame)
+		m_unk10->Unk7(unk);
 }
 
 // FUNCTION: FLATOUT 0x00498210
@@ -338,6 +555,85 @@ int Session::GetNumConnectedPlayers() const
 			count++;
 	}
 	return count;
+}
+
+// FUNCTION: FLATOUT 0x004985b0
+// name: inferred - gets all messages from NetworkManager::Update 0x495690
+void Session::OnMessage(const NetworkMessage *message, const MessageSender &sender)
+{
+	if (m_isHost)
+	{
+		if (message->m_type == 3)
+			OnJoin(MessagePointer<JoinMessage>(message), sender);
+	}
+	else if (!m_unk9 && message->m_type == 4)
+		OnJoined(MessagePointer<ConnectionMessage>(message));
+
+	if (!m_unk9 && !m_isHost)
+		return;
+	switch (message->m_type)
+	{
+	case 5:
+		OnDisconnect(MessagePointer<NetworkMessage>(message), sender);
+		break;
+	case 0x65:
+		OnPlayer(MessagePointer<PlayerMessage>(message));
+		break;
+	case 0x66:
+		OnSessionInfo(MessagePointer<SessionInfoMessage>(message), sender);
+		break;
+	case 0x67:
+		OnStartRace(MessagePointer<StartRaceMessage>(message), sender);
+		break;
+	case 0x6A:
+		OnUnk6A(MessagePointer<NetworkMessage>(message), sender);
+		break;
+	case 0x10:
+		if (m_voiceManager)
+		{
+			const VoiceMessage *voice = (const VoiceMessage *)message;
+			if (m_isHost && voice->m_passOn)
+			{
+				if (voice->m_toAll)
+					g_network->SendToAll(voice, 1, g_noConnections);
+				else
+					g_network->Send(voice->m_connection, voice, 1);
+			}
+			m_voiceManager->OnMessage(voice);
+		}
+		break;
+	}
+
+	if (m_isHost)
+	{
+		if (message->m_type == 0x68)
+		{
+			const PlayerReadyMessage *ready = (const PlayerReadyMessage *)message;
+			int index = FindPlayer(ready->m_userId);
+			if (index != -1 && m_progress != SESSION_STARTING)
+			{
+				m_players[index]->ChangeReady(ready->m_ready);
+				PlayerReadyAnswerMessage answer(ready->m_userId, ready->m_ready);
+				g_network->Send(sender.m_connection, &answer, 1);
+			}
+		}
+	}
+	else if (message->m_type == 0x69)
+	{
+		const PlayerReadyAnswerMessage *ready = (const PlayerReadyAnswerMessage *)message;
+		int index = FindLocalPlayer(ready->m_userId);
+		if (index != -1)
+			m_localPlayers[index]->ChangeReady(ready->m_ready);
+	}
+}
+
+// FUNCTION: FLATOUT 0x00498800
+// name: inferred - only called by 0x499390
+void Session::RemoveUnk140(const NetworkId &user)
+{
+	NetworkId *position = m_unk140.Find(user);
+	if (position != m_unk140.m_end)
+		m_unk140.Remove(position);
 }
 
 // FUNCTION: FLATOUT 0x00498850
@@ -607,6 +903,253 @@ int Session::IsGameInvitesEnabled(lua_State *L)
 	return 1;
 }
 
+// FUNCTION: FLATOUT 0x00499390
+// name: inferred - message 3, the host takes the players of another machine in when there are enough free slots
+void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &sender)
+{
+	if (!m_isHost || m_raceStarted)
+		return;
+
+	int numPublic = 0;
+	int numPrivate = 0;
+	FixedArray<SessionPlayer *, 4> players;
+	unsigned int i;
+	for (int j = 0; j < message->m_numPlayers; j++)
+	{
+		int index = FindPlayer(message->m_players[j]);
+		if (index != -1)
+		{
+			int connection = g_network->AddClient(message->m_netId, sender.m_netId);
+			if (m_players[index]->m_connection == connection)
+				return;
+			RemovePlayerAt(index, connection);
+		}
+		NetworkId user = message->m_players[j];
+		SessionPlayer *player = AddPlayer(&user, false, 0);
+		player->SetName(L"Connecting...");
+		if (m_unk140.Find(user) != m_unk140.m_end)
+		{
+			RemoveUnk140(user);
+			if (numPrivate < m_info.m_maxPrivateSlots - m_info.m_filledPrivateSlots)
+			{
+				numPrivate++;
+				player->SetPrivateSlot(true);
+			}
+			else
+			{
+				numPublic++;
+				player->SetPrivateSlot(false);
+			}
+		}
+		else
+		{
+			numPublic++;
+			player->SetPrivateSlot(false);
+		}
+		players.Add(player);
+	}
+
+	if (m_info.m_maxPublicSlots - m_info.m_filledPublicSlots >= numPublic && m_info.m_maxPrivateSlots - m_info.m_filledPrivateSlots >= numPrivate)
+	{
+		int connection = g_network->AddClient(message->m_netId, sender.m_netId);
+		if (connection != -1)
+		{
+			for (i = 0; i < m_players.GetCount(); i++)
+				g_network->Send(connection, &m_players[i]->GetPlayerMessage(PLAYERMESSAGE_ADD), 1);
+			if (m_voiceManager)
+			{
+				for (i = 0; i < m_localPlayers.GetCount(); i++)
+					m_voiceManager->GetPlayer(m_localPlayers[i]->GetUserId())->SendState(connection, false, false);
+			}
+			for (i = 0; i < players.GetCount(); i++)
+			{
+				players[i]->SetConnection(connection);
+				SessionInfo info = m_info;
+				if (players[i]->m_privateSlot)
+					info.m_filledPrivateSlots++;
+				else
+					info.m_filledPublicSlots++;
+				m_players.Add(players[i]);
+				SetSessionInfo(info);
+				m_players.GetLast()->OnAdd();
+				if (m_voiceManager)
+					m_voiceManager->AddPlayer(m_players.GetLast()->m_voiceManagerPlayer);
+				g_network->SendToAll(&m_players.GetLast()->GetPlayerMessage(PLAYERMESSAGE_ADD), 1, g_noConnections);
+			}
+		}
+		else
+		{
+			for (i = 0; i < players.GetCount(); i++)
+				delete players[i];
+		}
+	}
+	else
+	{
+		for (i = 0; i < players.GetCount(); i++)
+			delete players[i];
+	}
+
+	SessionInfoMessage answer = GetInfoMessage();
+	NetworkLock transport(g_network->m_transport);
+	transport->SendToAll(g_noConnections, &answer, 1);
+}
+
+// FUNCTION: FLATOUT 0x004998e0
+// name: inferred - message 4, the host has taken this machine in
+void Session::OnJoined(MessagePointer<ConnectionMessage> message)
+{
+	if (!m_unk9)
+	{
+		m_unk9 = true;
+		for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+			m_localPlayers[i]->SetConnection(message->m_connection);
+		SendLocalPlayers();
+	}
+}
+
+// FUNCTION: FLATOUT 0x00499940
+// name: inferred - message 0x65, a player comes, goes or has changed. The host passes it on
+void Session::OnPlayer(MessagePointer<PlayerMessage> message)
+{
+	int points = (int)GetAveragePoints();
+	switch (message->m_action)
+	{
+	case PLAYERMESSAGE_ADD:
+		{
+			int index = FindLocalPlayer(message->m_userId);
+			if (index != -1)
+			{
+				m_players.Add(m_localPlayers[index]);
+				m_localPlayers[index]->OnAdd();
+			}
+			else
+			{
+				NetworkId user = message->m_userId;
+				SessionPlayer *player = AddPlayer(&user, false, 0);
+				player->ReadMessage(*message);
+				m_players.Add(player);
+				player->OnAdd();
+				if (m_voiceManager)
+					m_voiceManager->AddPlayer(player->m_voiceManagerPlayer);
+				for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+				{
+					if (m_voiceManager)
+						m_voiceManager->GetPlayer(m_localPlayers[i]->GetUserId())->SendState(player->m_connection, true, false);
+				}
+			}
+		}
+		break;
+	case PLAYERMESSAGE_REMOVE:
+		if (FindLocalPlayer(message->m_userId) != -1)
+			g_network->Disconnect();
+		else
+		{
+			int index = FindPlayer(message->m_userId);
+			m_players[index]->OnRemove();
+			if (m_voiceManager && FindLocalPlayer(message->m_userId) == -1)
+				m_voiceManager->RemovePlayer(m_players[index]->m_voiceManagerPlayer);
+			m_players[index]->Disconnect();
+			if (m_raceStarted)
+				m_leftPlayers.Add(m_players[index]);
+			else if (!m_players[index]->m_local)
+				delete m_players[index];
+			m_players.Remove(&m_players[index]);
+		}
+		break;
+	case PLAYERMESSAGE_UPDATE:
+		if (!IsLocalPlayer(message->m_userId))
+			m_players[FindPlayer(message->m_userId)]->ReadMessage(*message);
+		break;
+	}
+
+	if (m_isHost)
+	{
+		{
+			NetworkLock transport(g_network->m_transport);
+			transport->SendToAll(g_noConnections, message.m_message, 1);
+		}
+		if (message->m_action != PLAYERMESSAGE_UPDATE || GetAveragePoints() != points)
+		{
+			SessionInfo info = m_info;
+			info.m_averageSkill = GetAveragePoints();
+			SetSessionInfo(info);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x00499c20
+// name: inferred - message 0x66
+void Session::OnSessionInfo(MessagePointer<SessionInfoMessage> message, const MessageSender &sender)
+{
+	m_progress = SESSION_SUCCESS;
+	m_info = UnpackSessionInfo(message->m_info);
+}
+
+// FUNCTION: FLATOUT 0x00499c80
+// name: inferred - message 5, the machine that sent it leaves. When that is the host, all players without a connection go
+void Session::OnDisconnect(MessagePointer<NetworkMessage> message, const MessageSender &sender)
+{
+	int index = FindConnection(sender.m_connection);
+	if (sender.m_connection == g_network->m_hostConnection)
+	{
+		SessionPlayer *players[32];
+		int count = 0;
+		for (unsigned int i = 0; i < m_players.GetCount(); i++)
+		{
+			if (!m_players[i]->m_local && !g_network->IsConnected(m_players[i]->m_connection))
+			{
+				m_players[i]->Disconnect();
+				players[count++] = m_players[i];
+			}
+		}
+		for (int j = 0; j < count; j++)
+			RemovePlayer(players[j]);
+	}
+	else if (m_isHost || !g_network->HostIsConnected())
+	{
+		while (index != -1)
+		{
+			RemovePlayerAt(index, -1);
+			index = FindConnection(sender.m_connection);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x00499e50
+// name: inferred - message 0x67, the host has started the race
+void Session::OnStartRace(MessagePointer<StartRaceMessage> message, const MessageSender &sender)
+{
+	{
+		NetworkLock transport(g_network->m_transport);
+		transport->m_raceMessages.Start();
+	}
+	m_raceStarted = true;
+	m_unk91 = false;
+	g_numPlayers = m_players.GetCount();
+	g_game->m_currentLevel = m_info.m_stageNr;
+	g_game->m_levelSelected = 1;
+	g_game->m_eventType = m_info.m_eventType;
+	g_game->m_subEventType = m_info.m_subEventType;
+	if (m_info.m_ratedGame && m_unk10)
+	{
+		m_unk10->m_time = message->m_time;
+		m_unk10->Unk2(message->m_unk2);
+		m_unk10->Unk3(message->m_unkA);
+		m_unk10->Unk6(false, GetSessionId());
+	}
+}
+
+// FUNCTION: FLATOUT 0x00499f80
+// name: inferred - message 0x6A
+void Session::OnUnk6A(MessagePointer<NetworkMessage> message, const MessageSender &sender)
+{
+	for (unsigned int i = 0; i < m_players.GetCount(); i++)
+	{
+		if (m_players[i]->m_connection == sender.m_connection)
+			m_players[i]->m_unk52 = true;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00499fd0
 // name: inferred - index of the player with this id, -1 if there is none
 int Session::FindPlayer(const NetworkId &user) const
@@ -641,6 +1184,17 @@ bool Session::IsLocalPlayer(const NetworkId &user) const
 			return true;
 	}
 	return false;
+}
+
+// FUNCTION: FLATOUT 0x0049a0c0
+// name: inferred - tells the host about the players on this machine
+void Session::SendLocalPlayers()
+{
+	for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+	{
+		PlayerMessage message = m_localPlayers[i]->GetPlayerMessage(PLAYERMESSAGE_UPDATE);
+		g_network->Send(g_network->m_hostConnection, &message, 1);
+	}
 }
 
 // FUNCTION: FLATOUT 0x0049a1a0

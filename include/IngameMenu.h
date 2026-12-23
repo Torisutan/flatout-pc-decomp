@@ -60,6 +60,7 @@ enum ButtonSymbol
 	NUM_SYMBOLS = 14
 };
 
+class GUI;
 class Texture;
 
 // name: inferred - the race draws one while it runs, 0x458130 fills it and 0x459970 frees it
@@ -76,7 +77,7 @@ public:
 	int m_numItems;						// +0x010
 	Array<const wchar_t *> m_items;		// +0x014
 	FixedArray<int, MAX_MENU_ITEMS> m_itemStates;	// +0x020, IngameMenuState that an item leads to
-	int m_unk4C;						// +0x04C
+	GUI *m_gui;							// +0x04C
 	void *m_unk50;						// +0x050, first argument of 0x451ba0, type not known
 	int m_unk54;						// +0x054, 1: the winner of a stunt event is shown, see 0x45c710
 	int m_unk58;						// +0x058

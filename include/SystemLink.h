@@ -6,6 +6,7 @@
 #include "Array.h"
 #include "Session.h"
 
+// VTABLE: FLATOUT 0x00663318
 // name: inferred - made by the script function StartSystemLink 0x491430
 class SystemLinkSession : public Session
 {
@@ -28,6 +29,7 @@ struct SystemLinkSessionEntry
 
 #pragma pack(pop)
 
+// VTABLE: FLATOUT 0x00663bd8
 // name: inferred - made by the script function StartSystemLink 0x491430
 class SystemLinkSessionList : public SessionList
 {

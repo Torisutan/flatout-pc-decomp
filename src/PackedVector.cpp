@@ -2,6 +2,46 @@
 #include <math.h>
 #include "PackedVector.h"
 
+// FUNCTION: FLATOUT 0x00416ee0
+// name: inferred - counterpart of Unpack
+void PackedDirection::Pack(const Vector3 &direction)
+{
+	float x = direction.x;
+	float y = direction.y;
+	float z = direction.z;
+	if (x < 0.0f)
+	{
+		SetBits<0, 1>(m_bytes, 1);
+		x = -x;
+	}
+	else
+		SetBits<0, 1>(m_bytes, 0);
+	if (y < 0.0f)
+	{
+		SetBits<1, 1>(m_bytes, 1);
+		y = -y;
+	}
+	else
+		SetBits<1, 1>(m_bytes, 0);
+	if (z < 0.0f)
+	{
+		SetBits<2, 1>(m_bytes, 1);
+		z = -z;
+	}
+	else
+		SetBits<2, 1>(m_bytes, 0);
+	float scale = 2046.0f / (x + y + z);
+	unsigned int packedX = (unsigned int)(x * scale);
+	unsigned int packedY = (unsigned int)(y * scale);
+	if (packedY >= 1024)
+	{
+		packedX = 2047 - packedX;
+		packedY = 2047 - packedY;
+	}
+	SetBits<3, 11>(m_bytes, packedX);
+	SetBits<14, 10>(m_bytes, packedY);
+}
+
 // FUNCTION: FLATOUT 0x00417060
 // name: inferred - unpacks the direction, its length is 1
 void PackedDirection::Unpack(Vector3 &direction) const

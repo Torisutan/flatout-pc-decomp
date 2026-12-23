@@ -1069,7 +1069,7 @@ public:
 class WindowManagerUsers
 {
 public:
-	static int s_numUsers;				// 0x006c5260
+	static unsigned int s_numUsers;				// 0x006c5260
 };
 
 // INSTANCE: FLATOUT 0x004dd2a0 ??_GWindowManager@@UAEPAXI@Z
@@ -1083,6 +1083,16 @@ public:
 	virtual ~WindowManager();					// 0x004dd2c0
 
 	static void Create();						// 0x00464e40
+	static void Destroy()	// name: inferred - expanded in 0x462010
+	{
+		if (s_numUsers > 0)
+			s_numUsers--;
+		if (g_windowManager && s_numUsers == 0)
+		{
+			delete g_windowManager;
+			g_windowManager = NULL;
+		}
+	}
 	void Init(lua_State *L, int unk);			// 0x004dd570
 
 	WindowStyle *FindStyle(const char *name);	// 0x004ddc80
@@ -1248,6 +1258,9 @@ extern MemoryPool g_eventPool;			// 0x0069507c
 // INSTANCE: FLATOUT 0x004ed8d0 ?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IPBGI@Z
 // INSTANCE: FLATOUT 0x004eda50 ?insert@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IABV12@II@Z
 // INSTANCE: FLATOUT 0x00477cc0 ?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@IAEXII@Z
+// INSTANCE: FLATOUT 0x0062ec70 __ehhandler$?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@IAEXII@Z
+// the counter of names in CreateWindowName:
+// INSTANCE: FLATOUT 0x006bda40 ?name@?1??CreateWindowName@WindowManager@@QAEPBDXZ@4PADA
 
 Event *MakeEvent(int type, const void *data, int unk8);	// 0x004e5690
 

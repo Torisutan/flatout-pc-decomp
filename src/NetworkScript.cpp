@@ -264,7 +264,7 @@ int Network::StopSystemLink(lua_State *L)
 
 // FUNCTION: FLATOUT 0x004915c0
 // name: inferred - passed to CreateThread in 0x491500
-static DWORD WINAPI UpdateThread(void *parameter)
+DWORD WINAPI Network::UpdateThread(void *parameter)
 {
 	Network *network = (Network *)parameter;
 	g_networkClock.Update();
@@ -283,13 +283,7 @@ static DWORD WINAPI UpdateThread(void *parameter)
 // name: script
 int Network::CreateUpdateThread(lua_State *L)
 {
-	Network *network = g_networkScript;
-	if (!network->m_thread)
-	{
-		network->m_stopEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
-		network->m_thread = CreateThread(NULL, 0, UpdateThread, network, 0, NULL);
-		SetThreadPriority(network->m_thread, THREAD_PRIORITY_TIME_CRITICAL);
-	}
+	g_networkScript->StartUpdateThread();
 	return 0;
 }
 

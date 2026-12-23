@@ -53,15 +53,6 @@ public:
 	unsigned char *m_unk1C;		// +0x1C, for each stored frame the number of the key of each bone
 };
 
-// name: inferred - vertices or indices, 0x14 bytes, a switch in the destructor selects what is released
-struct ModelBuffer
-{
-	~ModelBuffer();	// 0x004c2c20
-
-	int m_type;		// +0x00
-	int m_unk4[4];	// +0x04
-};
-
 // name: inferred - only the destructor is known
 struct ModelUnk10
 {
@@ -75,7 +66,8 @@ struct MaterialRecord
 {
 	String m_name;			// +0x00
 	String m_textureName;	// +0x1C, given to the texture manager in 0x44fb70
-	int m_unk38[14];		// +0x38
+	String m_unk38;			// +0x38, 0x4238a0 loads a second texture when it is not empty
+	String m_unk54;			// +0x54
 	int m_flags;			// +0x70
 	int m_unk74;			// +0x74
 	int m_type;				// +0x78

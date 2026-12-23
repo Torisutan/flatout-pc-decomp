@@ -6,7 +6,7 @@
 
 // FUNCTION: FLATOUT 0x004519c0
 // name: inferred - looks up the viewport of the player, cut to the size of the screen
-int GetScreenArea(const Player *player, ScreenArea *area)
+int GetScreenArea(const Player *player, RaceViewport *area)
 {
 	float width = (float)g_renderDevice->m_width;
 	float height = (float)g_renderDevice->m_height;
@@ -18,13 +18,19 @@ int GetScreenArea(const Player *player, ScreenArea *area)
 			area->m_x = viewport.m_x;
 			area->m_width = viewport.m_width;
 			if (area->m_x < 0)
+			{
 				area->m_x = 0;
+				area->m_width = viewport.m_width;	// the exe stores it a second time here
+			}
 			if ((float)(area->m_x + area->m_width) > width)
 				area->m_width = (int)(width - (float)area->m_x);
 			area->m_y = viewport.m_y;
 			area->m_height = viewport.m_height;
 			if (area->m_y < 0)
+			{
 				area->m_y = 0;
+				area->m_height = viewport.m_height;
+			}
 			if ((float)(area->m_y + area->m_height) > height)
 				area->m_height = (int)(height - (float)area->m_y);
 			return 1;

@@ -21,6 +21,49 @@ LoadingScreen::LoadingScreen()
 	m_bar.m_flags = 2;
 }
 
+// FUNCTION: FLATOUT 0x004c0490
+// name: inferred - divides the bar into parts, the first and the last take a quarter of it each, and loads the pictures
+void LoadingScreen::Start(int numParts, Font *font, const wchar_t *text, void (*drawCallback)())
+{
+	g_loadingScreen = this;
+	m_timer.Reset();
+	g_readCallback = UpdateLoadingScreen;
+	m_lastDraw = 0;
+	m_font = font;
+	m_text = text;
+	m_drawCallback = drawCallback;
+	m_numParts = numParts;
+	m_part = 0;
+	m_progress = 0.0f;
+	if (numParts == 2)
+	{
+		m_partStarts[0] = 0.0f;
+		m_partStarts[1] = 0.5f;
+		m_partSizes[0] = 0.5f;
+		m_partSizes[1] = 0.5f;
+	}
+	else
+	{
+		float size = 0.5f / (numParts - 2);
+		float start = 0.25f;
+		for (int i = 1; i < numParts - 1; i++)
+		{
+			m_partStarts[i] = start;
+			m_partSizes[i] = size;
+			start += size;
+		}
+		m_partStarts[0] = 0.0f;
+		m_partSizes[0] = 0.25f;
+		m_partStarts[numParts - 1] = 0.75f;
+		m_partSizes[numParts - 1] = 0.25f;
+	}
+	m_image = new FullScreenImage("data/menu/loading_pc.tga", 1);
+	m_bar.m_texture = g_renderDevice->ReloadTexture(NULL, "data/menu/loading_bar.tga", 4);
+	m_timer.Reset();
+	m_lastDraw = 0;
+	m_isActive = 1;
+}
+
 // FUNCTION: FLATOUT 0x004c0610
 // name: inferred - adds to the progress of the part and draws when the last time was long enough ago
 void LoadingScreen::AddProgress(float progress)

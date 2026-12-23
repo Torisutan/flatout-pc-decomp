@@ -125,7 +125,10 @@ struct AIDriverEntry
 	int m_unk10;			// +0x10
 	float m_unk14;			// +0x14, how probable it is that state 5 begins, see 0x4042c0
 	float m_unk18;			// +0x18, the same for state 4
-	int m_unk1C[8];			// +0x1C
+	int m_unk1C;			// +0x1C
+	float m_unk20;			// +0x20, 0 to 1, between the two values of HandicapSettings::m_throttleMax
+	float m_unk24[3];		// +0x24, how much of the handicap is used ahead of the player: racing, off the track, in the air
+	float m_unk30[3];		// +0x30, the same behind the player
 	float m_unk3C;			// +0x3C, how far the target is ahead when the car stands
 	float m_unk40;			// +0x40, at most
 	float m_unk44;			// +0x44, added for every metre per second

@@ -14,4 +14,34 @@ inline int FloatToInt(float value)
 	return ((result ^ sign) - sign) & ~(exponent >> 31);
 }
 
+// name: inferred - approximation of a power on the bits of the float, expanded in 0x449cf0. FastSqrt is the same for the power 0.5
+inline float FastPower(float base, float exponent)
+{
+	int bits = *(int *)&base;
+	bits -= 0x3F800000;
+	bits = (int)(bits * exponent) + 0x3F800000;
+	return *(float *)&bits;
+}
+
+// name: inferred - looks at the sign bit only, expanded in 0x44a0b0 and 0x491b10
+inline unsigned int IsNegative(const float &value)
+{
+	return *(unsigned int *)&value & 0x80000000;
+}
+inline unsigned int HaveDifferentSigns(const float &a, const float &b)
+{
+	return (*(unsigned int *)&a ^ *(unsigned int *)&b) & 0x80000000;
+}
+
+// name: inferred - 0 to 1 as a byte, expanded in 0x42a980 and 0x44a4f0
+inline unsigned char PackUnit(float value)
+{
+	value *= 255.0f;
+	if (value < 0.0f)
+		value = 0.0f;
+	else if (value > 255.0f)
+		value = 255.0f;
+	return (unsigned char)(unsigned int)value;
+}
+
 #endif

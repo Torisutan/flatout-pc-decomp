@@ -488,8 +488,7 @@ void CameraEditor::GetPositionFrame4(int index, PositionFrame4 &frame)
 		position->m_frame = index;
 		position->m_fraction = 0.0f;
 		Vector3 offset;
-		position->GetOffset(offset);
-		frame = PositionFrame4(offset);
+		frame = PositionFrame4(position->GetOffset(offset));
 	}
 	else
 	{
