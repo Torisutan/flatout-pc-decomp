@@ -9,6 +9,7 @@
 #include <algorithm>
 #include "FixedArray.h"
 #include "Memory.h"
+#include "NetworkMessage.h"
 #include "GameString.h"
 #include "LuaScript.h"
 #include "Timer.h"
@@ -29,19 +30,6 @@ public:
 struct NetId
 {
 	bool operator==(const NetId &other) const { return m_address == other.m_address; }
-	// name: inferred - expanded three times in 0x4a39c0
-	bool HasAddress(unsigned long network, unsigned long mask) const
-	{
-		network = htonl(network);
-		mask = htonl(mask);
-		for (int i = 0; i < 4; i++)
-		{
-			if ((m_addresses[i] & mask) == network)
-				return true;
-		}
-		return false;
-	}
-
 	// name: inferred - expanded in 0x496130
 	bool Contains(unsigned long address, unsigned short port) const
 	{
@@ -60,20 +48,6 @@ struct NetId
 
 // Messages between machines lie in the send buffer without gaps: 0x49d490 writes an id at +2, 0x49caf0 steps by 93 bytes
 #pragma pack(push, 1)
-
-// name: inferred - the first two bytes of every message
-struct NetworkMessage
-{
-	NetworkMessage(unsigned char type, unsigned char subType)
-	{
-		m_subType = subType;
-		m_type = type;
-	}
-	int GetSize() const { return m_subType + 2; }	// name: inferred - all messages follow this, 0x4a5160 copies that many bytes
-
-	unsigned char m_type;		// +0x00
-	unsigned char m_subType;	// +0x01
-};
 
 // name: inferred - a client tells the host that its player is ready, 0x49d490
 struct PlayerReadyMessage : public NetworkMessage
@@ -206,14 +180,46 @@ struct RaceMessage : public NetworkMessage
 	int m_time;				// +0x03
 };
 
+// name: inferred - the part of CarMessage that 0x428ee0 gets, incomplete
+struct CarState
+{
+	int m_time;					// +0x00
+	unsigned char m_throttle;	// +0x04, 255 is 1, name: inferred - see 0x491d40
+	unsigned char m_brake;		// +0x05
+	unsigned char m_unk6;		// +0x06, Player::m_unk494
+	signed char m_steering;		// +0x07, 127 is 1
+	char m_unk8[0x25];			// +0x08
+	unsigned char m_unk2D : 4;			// bits 0 to 3 of the byte at +0x2D
+	unsigned char m_isReversing : 1;	// bit 4 of the byte at +0x2D, name: inferred - throttle and brake have changed places
+	unsigned char m_unk2DBit5 : 1;		// bit 5 of the byte at +0x2D
+	unsigned char m_isDriving : 1;		// bit 6 of the byte at +0x2D, name: inferred - the driver is still in the car
+	unsigned char m_unk2DBit7 : 1;		// bit 7 of the byte at +0x2D
+};
+
 // name: inferred - where the car of a player was at a time, 50 bytes. NetworkPlayer keeps up to three of them (0x491bd0), incomplete
 struct CarMessage : public NetworkMessage
 {
 	CarMessage() : NetworkMessage(0x6B, 0x30) {}
 
 	unsigned char m_player;	// +0x02
-	int m_time;				// +0x03
-	char m_unk7[0x2B];		// +0x07
+	CarState m_state;		// +0x03
+	unsigned char m_unk31[1];		// +0x31, Player::m_unk4B8 as a byte
+};
+
+// name: inferred - 0x490430 sends it when the race is loaded
+struct PlayerLoadedMessage : public NetworkMessage
+{
+	explicit PlayerLoadedMessage(unsigned char player) : NetworkMessage(0x6A, 1) { m_player = player; }
+
+	unsigned char m_player;	// +0x02
+};
+
+// name: inferred - the host has started the countdown, 0x490390
+struct CountdownMessage : public NetworkMessage
+{
+	CountdownMessage() : NetworkMessage(0x6F, 4) {}
+
+	int m_time;	// +0x02, of g_networkClock
 };
 
 // name: inferred - how a player uses the car, read by 0x491e80
@@ -621,6 +627,7 @@ public:
 	int m_nextId;		// +0x810
 };
 
+class CarMessageBuffer;
 class NetworkConnection;
 class NetworkTransport;
 class RaceMessages;
@@ -858,7 +865,7 @@ public:
 
 	NetworkPacket *GetNextPacket();				// 0x004a2f50
 	void Send(const NetworkMessage *message, int reliable);	// 0x004a3040
-	void RemoveUnk30(int value);				// 0x004a31c0
+	void RemoveCarMessage(CarMessageBuffer *message);	// 0x004a31c0
 	void Confirm(const PacketReceivedMessage *message);	// 0x004a3850
 	void SortAddresses();						// 0x004a39c0
 	void UseNextAddress();						// 0x004a3bc0
@@ -869,7 +876,7 @@ public:
 	NetworkTransport *m_transport;	// +0x24
 	unsigned long m_address;		// +0x28
 	int m_port;						// +0x2C
-	FixedArray<int, 8> m_unk30;		// +0x30
+	FixedArray<CarMessageBuffer *, 8> m_carMessages;	// +0x30, name: inferred - of the players here, 0x48fe40 adds them
 	int m_nextUnreliableId;			// +0x5C
 	int m_nextReliableId;			// +0x60
 	int m_unk64[3];					// +0x64
@@ -1050,7 +1057,14 @@ public:
 	void SendToAll(const FixedArray<int, 8> &excluded, const NetworkMessage *message, int reliable);	// 0x004a1a00
 	void Disconnect(int connection);	// 0x004a1b40
 	bool IsDisconnected(int connection) const;	// 0x004a1b90
-	void RemoveUnk30(int connection, int value);	// 0x004a1a70
+	void RemoveCarMessage(int connection, CarMessageBuffer *message);	// 0x004a1a70
+	// name: inferred - expanded in 0x48fe40
+	void AddCarMessage(int connection, CarMessageBuffer *message)
+	{
+		int index = FindConnection(connection);
+		if (index >= 0)
+			m_connections[index]->m_carMessages.Add(message);
+	}
 	int AddConnection(const NetId &netId, int id, bool disconnect);	// 0x004a1ac0
 	bool GetUnk38FD(int connection) const;		// 0x004a1be0
 	int FindNetId(const NetId &netId) const;	// 0x004a1c70
@@ -1075,7 +1089,8 @@ public:
 	RingBuffer<ReceivedPacket, 512> m_packets;	// +0x9C
 	char m_pad48E0[0x100C];	// +0x48E0
 	RingBufferIterator<ReceivedPacket, 512> m_nextPacket;	// +0x58EC
-	char m_pad58F4[0x1D8];	// +0x58F4
+	char m_pad58F4[0x1D4];	// +0x58F4
+	HANDLE m_sendEvent;		// +0x5AC8, name: inferred - set in 0x490430 after the messages of a frame
 	SendRateList m_sendRates;	// +0x5ACC
 	RaceMessages m_raceMessages;	// +0x5B1C
 	char m_pad7688[0x300C];	// +0x7688
@@ -1236,6 +1251,37 @@ public:
 		transport->Disconnect(connection);
 		LeaveCriticalSection(&transport->m_lock);
 	}
+	// name: inferred - expanded in 0x48fe40 and 0x490190
+	void AddCarMessage(int connection, CarMessageBuffer *message)
+	{
+		NetworkLock transport(m_transport);
+		transport->AddCarMessage(connection, message);
+	}
+	void RemoveCarMessage(int connection, CarMessageBuffer *message)
+	{
+		NetworkLock transport(m_transport);
+		transport->RemoveCarMessage(connection, message);
+	}
+	void StopRaceMessages()
+	{
+		NetworkLock transport(m_transport);
+		transport->m_raceMessages.Stop();
+	}
+	// name: inferred - these three are expanded in 0x490430
+	void Lock() { m_transport.Lock(); }
+	void UnlockAndSend()
+	{
+		NetworkTransport *transport = m_transport;
+		LeaveCriticalSection(&transport->m_lock);
+		SetEvent(transport->m_sendEvent);
+	}
+	void UpdateRaceMessages(int time)
+	{
+		NetworkTransport *transport = m_transport;
+		EnterCriticalSection(&transport->m_lock);
+		transport->m_raceMessages.Update(time);
+		LeaveCriticalSection(&transport->m_lock);
+	}
 	// name: inferred - expanded in the constructor of Session 0x4974c0
 	template <class T> void AddHandler(T *object, void (T::*function)(const NetworkMessage *message, const MessageSender &sender))
 	{
@@ -1316,6 +1362,19 @@ extern char g_transportMemory[];	// 0x006b3280, name: inferred - the constructor
 extern const char *g_networkVersion;	// 0x0068bdd4, name: inferred - "FO02", in all messages of the local network
 void UnwrapSequence(unsigned int *sequence, unsigned char low);	// 0x004a23e0
 void TakeAddresses(int *count, NetId *source, NetId *destination, unsigned long network, unsigned long mask);	// 0x004a3940
+
+// name: inferred - whether one of the four addresses belongs to a network, expanded three times in 0x4a39c0
+inline bool HasAddress(const NetId &id, unsigned long network, unsigned long mask)
+{
+	network = htonl(network);
+	mask = htonl(mask);
+	for (int i = 0; i < 4; i++)
+	{
+		if ((id.m_addresses[i] & mask) == network)
+			return true;
+	}
+	return false;
+}
 NetId GetOwnNetId();	// 0x004a0d50
 NetId GetCommandLineNetId();	// 0x004a0ee0, name: inferred - the address after "-join"
 

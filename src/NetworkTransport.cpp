@@ -48,11 +48,11 @@ bool NetworkTransport::IsDisconnected(int connection) const
 
 // FUNCTION: FLATOUT 0x004a1a70
 // name: inferred - calls 0x4a31c0 for one machine
-void NetworkTransport::RemoveUnk30(int connection, int value)
+void NetworkTransport::RemoveCarMessage(int connection, CarMessageBuffer *message)
 {
 	int index = FindConnection(connection);
 	if (index >= 0)
-		m_connections[index]->RemoveUnk30(value);
+		m_connections[index]->RemoveCarMessage(message);
 }
 
 // FUNCTION: FLATOUT 0x004a1ac0

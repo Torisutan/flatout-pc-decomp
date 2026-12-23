@@ -9,12 +9,7 @@ SkidMarks::SkidMarks()
 	m_maxVertices = MAX_SKID_VERTICES;
 	m_vertices = new SkidVertex[MAX_SKID_VERTICES];
 	memset(m_vertices, 0, MAX_SKID_VERTICES * sizeof(SkidVertex));
-	m_segments[0].Clear();
-	m_firstSegment = 0;
-	m_lastSegment = 0;
-	m_length = 0.0f;
-	m_isActive = 0;
-	m_unk31C = 0;
+	Clear();
 }
 
 // FUNCTION: FLATOUT 0x004c1cc0

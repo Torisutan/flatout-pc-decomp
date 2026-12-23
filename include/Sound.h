@@ -163,31 +163,33 @@ inline int PlaySample(unsigned int sample, int volume)
 // name: inferred - the same with a start position, inlined in 0x4107c0 with a random one
 inline int PlaySample(unsigned int sample, int volume, int position)
 {
-	if (sample > g_numSamples)
-		return 0;
-	FSOUND_SAMPLE *data = g_samples[sample].m_sample;
-	if (!data)
-		return 0;
-	int channel;
-	if (volume == -1)
+	if (sample <= g_numSamples)
 	{
-		channel = FSOUND_PlaySound(FSOUND_FREE, data);
-		printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
-	}
-	else
-	{
-		channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
-		if (channel != -1)
+		FSOUND_SAMPLE *data = g_samples[sample].m_sample;
+		if (data)
 		{
-			FSOUND_SetVolume(channel, volume);
-			if (position != -1)
-				FSOUND_SetCurrentPosition(channel, position);
-			FSOUND_SetPaused(channel, false);
+			int channel;
+			if (volume == -1)
+			{
+				channel = FSOUND_PlaySound(FSOUND_FREE, data);
+				printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
+			}
+			else
+			{
+				channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+				if (channel != -1)
+				{
+					FSOUND_SetVolume(channel, volume);
+					if (position != -1)
+						FSOUND_SetCurrentPosition(channel, position);
+					FSOUND_SetPaused(channel, false);
+				}
+			}
+			if (channel != -1)
+				return channel;
 		}
 	}
-	if (channel == -1)
-		return 0;
-	return channel;
+	return 0;
 }
 
 // name: inferred - inlined in 0x4106e0 and 0x4107c0
@@ -310,6 +312,26 @@ public:
 		SetSize(numSounds, numVoices);
 		m_minDistance = 5.0f;
 	}
+	// name: inferred - inlined in 0x412dc0
+	void SetPosition(const float *position)
+	{
+		m_position[0] = position[0];
+		m_position[1] = position[1];
+		m_position[2] = position[2];
+	}
+	// name: inferred - inlined in 0x412dc0
+	void SetVelocity(const float *velocity)
+	{
+		m_velocity[0] = velocity[0];
+		m_velocity[1] = velocity[1];
+		m_velocity[2] = velocity[2];
+	}
+	// name: inferred - the same pitch for all sounds, inlined in 0x412dc0
+	void SetPitch(float pitch)
+	{
+		for (int i = 0; i < m_numSounds; i++)
+			m_sounds[i].m_targetPitch = pitch;
+	}
 	void SetSoundName(int sound, const char *name);
 	void SetMinDistance(float distance);
 	void Load();
@@ -392,6 +414,7 @@ public:
 		Reset();
 		m_bank.Start();
 	}
+	void Update();				// 0x00412dc0
 	void UpdateVolumes();
 
 	int m_numContacts;						// +0x000

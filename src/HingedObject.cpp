@@ -14,26 +14,26 @@ HingedObject::HingedObject(Car *car, ObjectNode *node, int a, int b, int c, bool
 	m_limits.Clear();
 	if (turnsBack)
 	{
-		m_joint.m_lowAngle = -1.2566371f;
-		m_joint.m_highAngle = 0.0f;
-		m_joint.m_unkA0 = 0.5f;
-		m_joint.m_unkA4 = 0.01f;
+		m_joint.m_motor.m_low = -1.2566371f;
+		m_joint.m_motor.m_high = 0.0f;
+		m_joint.m_motor.m_unk10 = 0.5f;
+		m_joint.m_motor.m_unk14 = 0.01f;
 	}
 	else
 	{
-		m_joint.m_lowAngle = 0.0f;
-		m_joint.m_highAngle = 1.2566371f;
-		m_joint.m_unkA0 = 0.01f;
-		m_joint.m_unkA4 = 0.5f;
+		m_joint.m_motor.m_low = 0.0f;
+		m_joint.m_motor.m_high = 1.2566371f;
+		m_joint.m_motor.m_unk10 = 0.01f;
+		m_joint.m_motor.m_unk14 = 0.5f;
 	}
 	m_joint.m_limits = &m_limits;
 	m_limits.m_flags = 14;
-	m_joint.m_unk98 = 0.0f;
-	m_joint.m_unk9C = 10.0f;
+	m_joint.m_motor.m_unk8 = 0.0f;
+	m_joint.m_motor.m_unkC = 10.0f;
 	m_limits.m_unk4 = m_body.m_mass * 2452.5f;
 	m_limits.m_unk8 = m_body.m_mass * 1177.2f;
-	m_joint.m_unkB0 = 0.8f;
-	m_joint.m_unkB4 = 0.1f;
+	m_joint.m_motor.m_unk20 = 0.8f;
+	m_joint.m_motor.m_unk24 = 0.1f;
 	m_limits.m_unk10 = 0.0f;
 }
 
@@ -58,11 +58,11 @@ void HingedObject::Reset()
 // name: inferred - sixth virtual function, like that of the base class but also takes the joint out
 void HingedObject::Unk14(ObjectState *state)
 {
-	m_body.m_unkA8 = m_car->m_body.m_unkA8;
+	m_body.m_shape.m_group = m_car->m_body.m_shape.m_group;
 	m_damage = 0.0f;
 	if (m_parts)
 	{
-		for (ObjectPart **p = m_parts->m_parts.m_begin; p != m_parts->m_parts.m_end; p++)
+		for (ObjectPart **p = m_parts->m_parts.Begin(); p != m_parts->m_parts.End(); p++)
 			(*p)->Reset();
 	}
 	m_node->m_matrix = m_startMatrix;
@@ -95,8 +95,8 @@ void HingedObject::Unk20(int a, float time)
 		m_node->m_worldMatrix = m_body.m_matrix;
 		if (m_joint.m_flags & 4)
 		{
-			int atLow = m_joint.m_lowAngle == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
-			int atHigh = m_joint.m_highAngle == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
+			int atLow = m_joint.m_motor.m_low == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
+			int atHigh = m_joint.m_motor.m_high == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
 			if (atHigh || atLow)
 			{
 				m_restTime += time;

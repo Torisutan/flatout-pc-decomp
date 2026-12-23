@@ -193,7 +193,7 @@
 // INSTANCE: FLATOUT 0x00663ca8 ??_7?$numpunct@G@std@@6B@
 // INSTANCE: FLATOUT 0x00663cc0 ??_7?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@6B@
 // INSTANCE: FLATOUT 0x00663ce4 ??_7?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@6B@
-// INSTANCE: FLATOUT 0x006c6098 ?_Stz@?$fpos@H@std@@0HA
+// INSTANCE: FLATOUT 0x006c5434 ?_Stz@?$fpos@H@std@@0HA
 
 // name: inferred - numbers as text through a stream, inlined in 0x496b60, 0x49d6c0 and 0x49c3d0
 template <class T> inline String ToString(const T &value)

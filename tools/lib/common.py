@@ -27,7 +27,7 @@ VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk');
 CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
 # The aliasing switch is the only one that differs between source files. Measured 2026-12-23 over all files, see docs/FACTS.md: /Oa for the game,
 # none for the Lua table, window and menu code, /Ow for the player profile. A file moves only when that is measured over the whole tree.
-ALIAS = {'LuaTable': '', 'GUI': '', 'MenuScene': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
+ALIAS = {'LuaTable': '', 'GameScript': '', 'MenuScene': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
 def cflags(path):
     """Compiler switches for one source file."""
     a = ALIAS.get(os.path.splitext(os.path.basename(path))[0], '/Oa'); return CFLAGS + ([a] if a else [])
@@ -64,17 +64,24 @@ def catch_parts():
         if o: out.append((min(o), max(o)))
     return out
 
-def functions(extra=True):
+def functions(extra=True, inner=False):
     """{addr: size} of every retail function; size runs to the next start, without padding."""
     f = {int(r['addr'], 16) for r in rows('functions.tsv') if re.fullmatch('[0-9a-f]{8}', r['addr']) and int(r['addr'], 16) < TEXT_END}
     p = os.path.join(EV, 'split_starts.txt')
     if extra and os.path.exists(p): f |= {int(x, 16) for x in open(p).read().split()}
     if extra: f |= {a for a in (int(r['addr'], 16) for r in rows('libsyms.tsv')) if GAME_END <= a < TEXT_END}       # library functions found by content are starts too
+    p = os.path.join(EV, 'not_starts.txt')           # tools/notstarts.py; inner=True keeps them
+    if not inner and os.path.exists(p): f -= {int(x, 16) for x in open(p).read().split()}
     s = sorted(a for a in f if not any(x <= a <= y for x, y in catch_parts())); o = {}
     for a, e in zip(s, s[1:] + [TEXT_END]):
         while e > a + 1 and RETAIL[e - 1 - BASE] == 0xCC: e -= 1
         o[a] = e - a
     return o
+
+# Where parts of the Open Dynamics Engine 0.5 were found (tools/odemap.py): joints and box against box; joint motor, step and LCP; matrix and LDLT functions.
+# A place to look, not a proof: Bugbear's own functions lie in between.
+ODE = ((0x4AC860, 0x4B0FF5), (0x4B4CE0, 0x4B8EAF), (0x502830, 0x50339F))
+def ode(a): return any(x <= a <= y for x, y in ODE)
 
 def retail(va, n): return RETAIL[va - BASE:va - BASE + n]          # file offset == RVA in v1.1
 

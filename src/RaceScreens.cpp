@@ -13,15 +13,15 @@
 void CameraSelection::Update(float time)
 {
 	Car *car = m_player->m_car;
-	if (!car->m_unk1F00)
+	if (!car->m_ragdoll.m_isSimulated)
 	{
 		SetCarMatrix(&car->m_body.m_matrix);
 		SetTargetMatrix(&m_player->m_car->m_body.m_matrix);
 		SetCamera(m_current);
 		return;
 	}
-	SetCarMatrix(&car->m_driverBodies->m_matrix);
-	SetTargetMatrix(&car->m_driverBodies->m_matrix);
+	SetCarMatrix(&car->m_ragdoll.m_bodies->m_matrix);
+	SetTargetMatrix(&car->m_ragdoll.m_bodies->m_matrix);
 	if (g_game->m_eventType == EVENTTYPE_STUNT)
 		SetCamera(m_current);
 	else
@@ -159,10 +159,10 @@ void TrackCameraSelection::Update(float time)
 {
 	m_time += time;
 	Car *car = m_player->m_car;
-	if (car->m_unk1F00)
+	if (car->m_ragdoll.m_isSimulated)
 	{
-		SetCarMatrix(&car->m_driverBodies->m_matrix);
-		SetTargetMatrix(&car->m_driverBodies->m_matrix);
+		SetCarMatrix(&car->m_ragdoll.m_bodies->m_matrix);
+		SetTargetMatrix(&car->m_ragdoll.m_bodies->m_matrix);
 		if (g_game->m_eventType != EVENTTYPE_STUNT)
 		{
 			SetCamera(g_raceScreens->m_ragdollCamera);
@@ -211,7 +211,7 @@ void TrackCameraSelection::Choose(bool keep)
 			}
 		}
 	}
-	if (g_game->m_eventType == EVENTTYPE_STUNT && m_player->m_car->m_unk1F00)
+	if (g_game->m_eventType == EVENTTYPE_STUNT && m_player->m_car->m_ragdoll.m_isSimulated)
 		return;
 	int numCameras = m_player->m_cameras.GetCount();
 	int tries = 0;

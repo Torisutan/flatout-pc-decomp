@@ -8,26 +8,118 @@
 #include "BlockList.h"
 #include "Material.h"
 
+// name: inferred - values of Texture::m_unk8, from the Direct3D functions 0x509f10 and 0x50ab60 call
 enum
 {
-	TEXTURE_FLAT = 1,		// name: inferred - values of Texture::m_unk8, 0x50adc0 treats 1 apart from 2 to 4
-	TEXTURE_UNK2 = 2,
-	TEXTURE_UNK3 = 3,
-	TEXTURE_CUBE = 4		// 0x506b10 takes one of the faces
+	TEXTURE_SURFACE = 1,	// a surface alone, 0x509da0 makes it for the depth buffer
+	TEXTURE_2D = 2,
+	TEXTURE_VOLUME = 3,		// no function makes one, 0x50adc0 releases it
+	TEXTURE_CUBE = 4
 };
 
+enum
+{
+	TEXTURE_LOADED = 1,		// name: inferred - bits of Texture::m_flags
+	TEXTURE_LOST = 2,		// 0x50ae70 sets it before the reset, 0x50aee0 takes it away
+	TEXTURE_CREATED = 4,	// 0x50ba50 and 0x50bc60
+	TEXTURE_FILLED = 4		// 0x509f10 has put pixels into it
+};
+
+extern int g_textureMemory;	// 0x006c0120
+
+// name: inferred - index in g_deviceFormats, the names follow the Direct3D formats there
+enum
+{
+	FORMAT_SCREEN = 1,		// the one of the back buffer
+	FORMAT_P8,
+	FORMAT_X1R5G5B5,
+	FORMAT_R5G6B5,
+	FORMAT_R8G8B8,
+	FORMAT_X8R8G8B8,
+	FORMAT_V8U8,
+	FORMAT_L6V5U5,
+	FORMAT_X8L8V8U8,
+	FORMAT_Q8W8V8U8,
+	FORMAT_DXT1,
+	FORMAT_DXT2,
+	FORMAT_DXT3,
+	FORMAT_DXT4,
+	FORMAT_DXT5,
+	FORMAT_A1R5G5B5,
+	FORMAT_A4R4G4B4,
+	FORMAT_A8R8G8B8,
+	FORMAT_A8,
+	NUM_FORMATS
+};
+
+// name: inferred - bits of g_formatUses, 0x50ac50
+enum
+{
+	FORMAT_IS_TEXTURE = 2,
+	FORMAT_IS_VOLUME = 4,
+	FORMAT_IS_CUBE = 8,
+	FORMAT_IS_TARGET = 0x10,
+	FORMAT_IS_TARGET_TEXTURE = 0x20,
+	FORMAT_IS_TARGET_CUBE = 0x80,
+};
+
+// VTABLE: FLATOUT 0x00667b80
+// INSTANCE: FLATOUT 0x0050ca90 ??_GDeviceTexture@@UAEPAXI@Z
 // name: inferred - a texture with its Direct3D object
 class DeviceTexture : public Texture
 {
 public:
-	int m_unk40[3];			// +0x40
-	int m_size;				// +0x4C, bytes, 0x50adc0 takes it off g_textureMemory
-	IDirect3DBaseTexture9 *m_texture;	// +0x50
+	DeviceTexture(const char *name, int flags);
+	virtual ~DeviceTexture();
+	virtual bool Load(int face, int level, const RECT *rect, const void *pixels, int format, int pitch, const RECT *sourceRect);
+	virtual bool Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags);
+	virtual void Unlock(int face, int level);
+	virtual void Update(Texture *source);
+	virtual void Clear();
+
+	HRESULT CreateDepthSurface(int format, unsigned int width, unsigned int height);
+	HRESULT Create(int format, unsigned int width, unsigned int height, int numLevels, DWORD usage, D3DPOOL pool);
+	HRESULT CreateCube(int format, unsigned int edge, int numLevels, DWORD usage, D3DPOOL pool);
+
+	// name: inferred - gives the Direct3D object back, expanded in 0x5099a0, 0x50adc0 and 0x50ae70
+	void Free()
+	{
+		if (m_texture)
+		{
+			switch (m_unk8)
+			{
+			case TEXTURE_SURFACE:
+				((IDirect3DSurface9 *)m_texture)->Release();
+				break;
+			case TEXTURE_2D:
+			case TEXTURE_VOLUME:
+			case TEXTURE_CUBE:
+				m_texture->Release();
+				break;
+			}
+			m_texture = NULL;
+			g_textureMemory -= m_size;
+		}
+	}
+
+	unsigned int m_numLevels;		// +0x40
+	int m_unk44;			// +0x44
+	int m_unk48;			// +0x48
+	int m_size;				// +0x4C, bytes of all levels
+	IDirect3DBaseTexture9 *m_texture;	// +0x50, for TEXTURE_SURFACE an IDirect3DSurface9
+	D3DFORMAT m_deviceFormat;	// +0x54
+	D3DPOOL m_pool;			// +0x58
+	DWORD m_usage;			// +0x5C
 };
 
+int FindFormat(D3DFORMAT format);
 void ReleaseTextures();
+void FreeLostTextures();
+void RestoreTextures();
 
 extern BlockList<DeviceTexture *> g_deviceTextures;	// 0x00695170
-extern int g_textureMemory;							// 0x006c0120
+extern D3DFORMAT g_deviceFormats[NUM_FORMATS];			// 0x00694a70, by Texture::m_format
+extern int g_screenFormat;								// 0x006c0124, index of the back buffer's format
+extern unsigned char g_formatUses[NUM_FORMATS];			// 0x006bff34
 
 #endif

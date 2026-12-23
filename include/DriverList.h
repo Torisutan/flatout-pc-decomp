@@ -4,6 +4,7 @@
 #define DRIVERLIST_H
 
 #include "AILine.h"
+#include "Memory.h"
 #include "Track.h"
 
 class Player;
@@ -17,7 +18,8 @@ enum
 // name: inferred - the global object with the pointers to all drivers
 struct DriverList
 {
-	int GetCount() const { return m_end - m_first; }
+	DriverList();								// 0x00401000
+	int GetCount() const { return m_drivers.GetCount(); }
 
 	void Load(RaceTrack *track);				// 0x004011d0
 	void Free();								// 0x00401260
@@ -47,8 +49,8 @@ struct DriverList
 	float m_length;			// +0x9C10, of the whole track, see 0x4092d0
 	float m_unk9C14;		// +0x9C14
 	RaceTrack *m_track;		// +0x9C18
-	Player **m_first;		// +0x9C1C
-	Player **m_end;			// +0x9C20
+	PointerList<Player *> m_drivers;	// +0x9C1C
+	int m_unk9C28;			// +0x9C28, -1 after the constructor
 };
 
 extern DriverList *g_driverList;	// 0x006c5220

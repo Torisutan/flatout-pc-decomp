@@ -45,6 +45,19 @@ public:
 			Grow();
 		*m_end++ = item;
 	}
+	// name: inferred - moves the later elements up, expanded in 0x475e60
+	void Insert(void **item, void *newItem)
+	{
+		unsigned int index = item - m_begin;
+		unsigned int count = m_end - m_begin;
+		if (m_capacity == m_end)
+			Grow();
+		item = m_begin + index;
+		if (index < count)
+			memmove(item + 1, item, (count - index) * sizeof(void *));
+		*item = newItem;
+		m_end++;
+	}
 	void Erase(void **item)
 	{
 		int count = m_end - item;
@@ -62,6 +75,9 @@ public:
 template <class T> class PointerList : public PointerArray
 {
 public:
+	PointerList() {}
+	explicit PointerList(int capacity) : PointerArray(capacity) {}	// expanded in 0x4ad3a0
+
 	T *Begin() const { return (T *)m_begin; }
 	T *End() const { return (T *)m_end; }
 	T &operator[](int index) { return Begin()[index]; }
@@ -72,6 +88,7 @@ public:
 		*End() = item;
 		m_end++;
 	}
+	void Insert(T *position, const T &item) { PointerArray::Insert((void **)position, (void *)item); }
 	void Erase(T *item) { PointerArray::Erase((void **)item); }
 };
 
@@ -168,6 +185,7 @@ public:
 enum
 {
 	POOL_FATAL = 0,		// reports "Out of poolmememory!"
+	POOL_SAME = 1,		// the next block has the same size, set by 0x4aa7f0
 	POOL_DOUBLE = 2,	// the next block holds twice as many items
 	POOL_FIXED = 3		// keeps its first block only
 };
@@ -192,6 +210,13 @@ struct PoolBlock
 class MemoryPool
 {
 public:
+	MemoryPool() {}
+	// name: inferred - expanded in 0x4aa7f0 and 0x4c0d70
+	MemoryPool(unsigned int itemSize, unsigned int itemsPerBlock, int growMode) : m_free(NULL), m_itemSize(itemSize), m_itemsPerBlock(itemsPerBlock)
+	{
+		m_growMode = growMode;
+	}
+
 	void AddBlock();	// 0x004d8b50
 	void AddBlockSorted();	// 0x004d8be0
 	void FreeBlocks();	// 0x004d8cc0

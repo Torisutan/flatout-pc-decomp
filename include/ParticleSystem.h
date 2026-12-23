@@ -8,10 +8,12 @@
 #include <windows.h>
 #include "Array.h"
 #include "LineBatch.h"
+#include "Memory.h"
 #include "Model.h"
 #include "VectorMath.h"
 
 class CameraView;
+class Car;
 
 class ConfigRegistry;
 
@@ -62,7 +64,7 @@ public:
 		m_unk48 = 0;
 		m_unk50 = 9999999.0f;
 		m_unk54 = 100.0f;
-		m_unk40 = NULL;
+		m_car = NULL;
 	}
 	virtual ~ParticleSystem() {}
 	virtual void Reset();
@@ -81,7 +83,7 @@ public:
 	DWORD m_color;			// +0x34
 	float m_alpha;			// +0x38
 	int m_unk3C;			// +0x3C
-	void *m_unk40;			// +0x40, for the debris an object with its position at +0x180
+	Car *m_car;				// +0x40, the constructor of the car makes the debris
 	int m_unk44;			// +0x44
 	int m_unk48;			// +0x48
 	int m_numDrawn;			// +0x4C, counted by Draw
@@ -104,6 +106,38 @@ struct SmokeParticle
 	float m_grow;			// +0x34
 	float m_fadePeak;		// +0x38, part of the life
 	float m_weight;			// +0x3C
+};
+
+// name: inferred - piece that falls off a car
+struct DebrisParticle
+{
+	Vector3 m_position;		// +0x00
+	int m_unkC;				// +0x0C
+	Vector3 m_velocity;		// +0x10
+	float m_time;			// +0x1C
+	float m_life;			// +0x20
+	float m_angle;			// +0x24
+	float m_size;			// +0x28
+	DWORD m_color;			// +0x2C
+	float m_angleSpeed;		// +0x30
+};
+
+// VTABLE: FLATOUT 0x006622c0
+// name: inferred - from "DebrisBoundSize" in 0x469bf0, like the names of the other systems
+// INSTANCE: FLATOUT 0x00469bb0 ??_GDebrisParticleSystem@@UAEPAXI@Z
+class DebrisParticleSystem : public ParticleSystem
+{
+public:
+	DebrisParticleSystem();
+	void AddGlass(int window, Car *car);	// 0x0046ca80, name: inferred - uses the values "Glass..."
+	virtual void UpdateBounds();
+	virtual void Update(float time);	// 0x00469f80
+	virtual void Draw(int a);
+	virtual void Unk18(int a, const Vector3 &viewX, const Vector3 &viewY);
+
+	ParticlePool<DebrisParticle> m_particles;	// +0x58
+	ParticlePool<DebrisParticle> m_unk64;		// +0x64
+	Vector3 m_position;							// +0x70
 };
 
 // VTABLE: FLATOUT 0x006624a4
@@ -284,6 +318,7 @@ enum
 };
 
 ConfigRegistry *LoadEffectParameters(bool reload);
+void Unk46d3d0(const CameraView *view);	// 0x0046d3d0
 void DrawParticleStrips(const CameraView *view);	// 0x0046c850
 void UpdateParticleRandoms();
 void InitDirtParticles(const char *fileName);
@@ -351,14 +386,19 @@ class ParticleRenderer
 {
 public:
 	ParticleRenderer();
+	void Add(ParticleSystem *system);
+	void Remove(ParticleSystem *system);
 	void Update(int timeStep);
 	void Init();
+	void FindVisible(const CameraView *view, const Car *hiddenCar);
+	void Draw(const CameraView *view, Material *material, float nearDistance, const Car *hiddenCar);
+	void DrawSprites(const CameraView *view);	// 0x004767a0
 	void DrawSpecial();
 	void DrawStrips(const CameraView *view);
 
 	int m_initialized;		// +0x00
-	Array<ParticleSystem *> m_unk4;		// +0x04, Update moves these
-	Array<ParticleSystem *> m_systems;	// +0x10, these are drawn
+	PointerList<ParticleSystem *> m_unk4;		// +0x04, Update moves these
+	PointerList<ParticleSystem *> m_systems;	// +0x10, these are drawn
 	int m_timeLeft;			// +0x1C, milliseconds
 	float m_unk20;			// +0x20, seconds up to the next step
 	float m_unk24;			// +0x24, the same as part of a step
@@ -366,6 +406,9 @@ public:
 	int m_numSteps;			// +0x2C
 };
 
+void DrawParticleSprites(int count, const ParticleSprite *sprites);
+
+extern const float g_particleTexturePlaces[17];	// 0x0068bd58, the texture has 16 x 16 parts
 extern ParticleRenderer g_particleRenderer;	// 0x006c022c
 extern float g_particleRandoms[32];			// 0x006b0ff0, 0 to 1
 extern float g_particleSignedRandoms[32];	// 0x006b1070, -1 to 1

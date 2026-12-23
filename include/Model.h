@@ -4,6 +4,7 @@
 #define MODEL_H
 
 #include "Array.h"
+#include "LineBatch.h"
 #include "RefCounted.h"
 #include "VectorMath.h"
 
@@ -39,50 +40,6 @@ struct ModelBuffer
 	};
 };
 
-// name: inferred - 0x34 bytes, vertices and indices that are drawn with one material
-class ModelPart
-{
-public:
-	// name: inferred - expanded in 0x4beff0
-	ModelPart()
-	{
-		m_material = NULL;
-		m_unk4 = 0;
-		m_unk8 = 0x300;
-		m_unk18 = 0;
-		m_unkC = 0;
-		m_unk10 = 0;
-		m_unk14 = 4;
-		m_unk1A = 0;
-		m_unk1C = 0;
-		m_memory = NULL;
-		m_unk30 = 0;
-		m_unk1E = 0;
-		m_unk20 = 0;
-		m_unk22 = 0;
-		m_vertices = NULL;
-		m_indices = NULL;
-	}
-	void Copy(const ModelPart &part);	// 0x004f29c0
-
-	Material *m_material;	// +0x00
-	int m_unk4;				// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
-	int m_unk10;			// +0x10
-	int m_unk14;			// +0x14
-	short m_unk18;			// +0x18
-	short m_unk1A;			// +0x1A
-	short m_unk1C;			// +0x1C
-	short m_unk1E;			// +0x1E
-	short m_unk20;			// +0x20
-	short m_unk22;			// +0x22
-	VertexBuffer *m_vertices;	// +0x24
-	IndexBuffer *m_indices;	// +0x28
-	char *m_memory;			// +0x2C, see BUFFER_MEMORY
-	int m_unk30;			// +0x30
-};
-
 // name: inferred - box and sphere around something
 struct Bounds
 {
@@ -111,7 +68,7 @@ public:
 	virtual ~Model() { delete m_unk3C; }
 
 	Bounds m_bounds;				// +0x08
-	Array<ModelPart *> m_parts;		// +0x30
+	Array<DrawCall *> m_parts;		// +0x30
 	RefCounted *m_unk3C;			// +0x3C, only its destructor is known
 };
 

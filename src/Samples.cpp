@@ -25,7 +25,7 @@ void LoadSampleBank(const char *fileName)
 	LuaValue map = lua.GetGlobal("SampleMap");
 	for (int i = 0; i < map.GetCount(); i++)
 	{
-		int top = lua_gettop(lua.m_state);
+		LuaStackGuard guard(lua.m_state);
 		LuaValue sample = map[i + 1];
 		const char *name = sample.GetString("Name");
 		int index = sample.GetInt("Index");
@@ -33,7 +33,6 @@ void LoadSampleBank(const char *fileName)
 		strcpy(entry.m_name, name);
 		strlwr(entry.m_name);
 		entry.m_index = index;
-		lua_settop(lua.m_state, top);
 	}
 }
 

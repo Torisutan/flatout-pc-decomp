@@ -167,7 +167,7 @@ void Car::SetUpWheels()
 		float inertia = tires.m_momentOfInertia;
 		wheel.m_inertia = inertia;
 		wheel.m_mass = tires.m_mass;
-		wheel.m_inverseInertia = 1.0f / inertia;
+		wheel.m_invInertia = 1.0f / inertia;
 		wheel.m_radius = radius;
 		wheel.m_inverseRadius = 1.0f / radius;
 		wheel.m_unk1B0 = 1.0f / (radius * 3.14159265f);

@@ -101,7 +101,7 @@ struct PartHeader
 	int m_unk8;	// +0x08
 	int m_unkC;	// +0x0C
 	int m_unk10;	// +0x10
-	int m_unk14;	// +0x14
+	D3DPRIMITIVETYPE m_primitiveType;	// +0x14
 	int m_unk18;	// +0x18
 };
 
@@ -157,7 +157,7 @@ struct MenuModel
 	int m_skinMaterial;		// +0x00C, number of the material that gets the skin
 	int m_unk10[4];			// +0x010
 	Material m_materials[MAX_MENU_MATERIALS];	// +0x020
-	ModelPart m_parts[MAX_MENU_PARTS];			// +0xA20
+	DrawCall m_parts[MAX_MENU_PARTS];			// +0xA20
 	Model m_model;			// +0xD60
 	ObjectNode m_node;		// +0xDA0
 	ModelBuffer *m_buffers;	// +0xEC0

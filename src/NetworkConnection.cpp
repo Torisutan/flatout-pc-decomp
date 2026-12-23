@@ -136,10 +136,10 @@ void NetworkConnection::Send(const NetworkMessage *message, int reliable)
 }
 
 // FUNCTION: FLATOUT 0x004a31c0
-// name: inferred - removes a number from the array at +0x30
-void NetworkConnection::RemoveUnk30(int value)
+// name: inferred - see NetworkManager::RemoveCarMessage
+void NetworkConnection::RemoveCarMessage(CarMessageBuffer *message)
 {
-	m_unk30.Remove(std::find(m_unk30.m_begin, m_unk30.m_end, value));
+	m_carMessages.Remove(std::find(m_carMessages.m_begin, m_carMessages.m_end, message));
 }
 
 // FUNCTION: FLATOUT 0x004a3850
@@ -200,9 +200,9 @@ void NetworkConnection::SortAddresses()
 	m_addressIndex = 0;
 	NetId own = GetOwnNetId();
 	NetId rest = m_netId;
-	bool isClassC = own.HasAddress(0xC0A80000, 0xFFFF0000);
-	bool isClassA = own.HasAddress(0x0A000000, 0xFF000000);
-	bool isClassB = own.HasAddress(0xAC100000, 0xFFF00000);
+	bool isClassC = HasAddress(own, 0xC0A80000, 0xFFFF0000);
+	bool isClassA = HasAddress(own, 0x0A000000, 0xFF000000);
+	bool isClassB = HasAddress(own, 0xAC100000, 0xFFF00000);
 	int count = 0;
 	if (isClassC)
 		TakeAddresses(&count, &rest, &m_netId, 0xC0A80000, 0xFFFF0000);

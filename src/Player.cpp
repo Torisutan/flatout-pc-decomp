@@ -190,7 +190,7 @@ void Player::Unk10(int a, int b)
 		m_unk308 += b;
 	if (m_unk34C)
 		m_unk350 += b;
-	if (!m_unk33C && car->m_unk1F00)
+	if (!m_unk33C && car->m_ragdoll.m_isSimulated)
 	{
 		m_unk33C = 1;
 		m_unk340 = 0;
@@ -362,7 +362,7 @@ void Player::Unk10(int a, int b)
 
 // FUNCTION: FLATOUT 0x00448c90
 // name: inferred - slot 5 of the vtable
-void Player::Unk14(RaceWorld *world, int b)
+void Player::Unk14(PhysicsWorld *world, int b)
 {
 	if (!m_car)
 		return;
@@ -414,8 +414,8 @@ void Player::Unk14(RaceWorld *world, int b)
 		else if (number >= m_unk354 || number <= m_unk358)
 			m_unk34C = 0;
 	}
-	Unk4(world->m_unk1E120);
-	int time = world->m_unk1E128;
+	Unk4(world->m_seconds);
+	int time = world->m_milliseconds;
 	if (m_unk34C || m_unk348 && g_game->m_eventType == EVENTTYPE_RACE ||
 		m_unk33C && m_unk340 >= 2000 && g_game->m_eventType == EVENTTYPE_RACE || m_unk344 >= 5000)
 	{
@@ -455,7 +455,7 @@ void Player::AddNitro(float amount)
 
 // FUNCTION: FLATOUT 0x00448f70
 // name: inferred - slot 9 of the vtable
-void Player::Unk24(RaceWorld *world)
+void Player::Unk24(PhysicsWorld *world)
 {
 	if (m_car)
 		m_car->Unk419920(world, false);
@@ -483,7 +483,7 @@ void Player::Unk28()
 		return;
 	}
 	Engine &engine = car->m_performance.m_engine;
-	if (!car->m_unk1F00)
+	if (!car->m_ragdoll.m_isSimulated)
 	{
 		float amount = 0.0f;
 		for (int i = 0; i < 10; i++)
@@ -867,6 +867,26 @@ void Player::UpdateCar(float time)
 		m_unk4A4 = 0.0f;
 	if (IsNegative(m_unk4A8))
 		m_unk4A8 = 0.0f;
+}
+
+// FUNCTION: FLATOUT 0x0044a4f0
+// name: inferred - fills the message that goes to the machines of the other players
+void Player::WriteCarMessage()
+{
+	CarMessageBuffer *buffer = m_carMessage;
+	if (buffer)
+	{
+		CarMessage *message = buffer->Lock();
+		Car *car = m_car;
+		CarState *state = &message->m_state;
+		car->WriteState(state);
+		SetBits<0, 8>(message->m_unk31, PackUnit((m_unk4B8 + 3.0f) * (1.0f / 6.0f)));
+		state->m_isDriving = !car->m_ragdoll.m_isSimulated;
+		state->m_time = m_unk370 + m_unk36C;
+		message->m_player = m_index - 1;
+		LeaveCriticalSection(&buffer->m_lock);
+		buffer->m_isNew = true;
+	}
 }
 
 // FUNCTION: FLATOUT 0x0044a5f0

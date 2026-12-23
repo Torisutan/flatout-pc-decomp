@@ -3,10 +3,13 @@
 #include "Car.h"
 #include "CarLights.h"
 #include "CollisionSound.h"
+#include "DebrisParticles.h"
 #include "Game.h"
 #include "Inventory.h"
 #include "LuaTable.h"
+#include "NetworkMessage.h"
 #include "Race.h"
+#include "Random.h"
 #include "RenderDevice.h"
 #include "ScriptHost.h"
 #include "Settings.h"
@@ -54,9 +57,117 @@ void Car::StartSounds()
 			sound = FindCollisionSoundType("Female");
 			break;
 		}
-		for (int i = 0; i < m_numDriverBodies; i++)
-			m_driverBodies[i].m_collisionSound = sound;
+		for (int i = 0; i < m_ragdoll.m_numBodies; i++)
+			m_ragdoll.m_bodies[i].m_collisionSound = sound;
 	}
+}
+
+// name: inferred - 0x415580 multiplies the speed of the parts of the driver with these
+static const float s_ragdollSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dbec
+
+// FUNCTION: FLATOUT 0x00414460
+// name: inferred - looks at the strength of the contacts and forgets them; in a stunt event a contact can end the turn
+void Car::Unk414460()
+{
+	if (m_ragdoll.m_isSimulated && m_ragdoll.m_collisionGroup)
+	{
+		if (!m_ragdoll.Touches(&m_body))
+			m_ragdoll.SetCollisionGroup(0);
+	}
+	if (g_game->m_eventType == EVENTTYPE_STUNT && !m_unk1E3C)
+	{
+		for (Contact *contact = m_unk4FEC.m_begin; contact != m_unk4FEC.m_end; contact++)
+		{
+			float strength = contact->m_strength * 0.02f;
+			if (strength > m_unk37E8)
+				m_unk37E8 = strength;
+			if (!contact->m_otherBody)
+			{
+				m_unk1E3C = 1;
+				break;
+			}
+		}
+	}
+	else
+	{
+		for (Contact *contact = m_unk4FEC.m_begin; contact != m_unk4FEC.m_end; contact++)
+		{
+			float strength = contact->m_strength * 0.02f;
+			if (strength > m_unk37E8)
+				m_unk37E8 = strength;
+		}
+	}
+	m_unk4FEC.Clear();
+}
+
+// FUNCTION: FLATOUT 0x00415580
+// name: inferred - the driver leaves the car as on the machine that controls it.
+// Missing: two members of the world at +0x48 and +0x4C get addresses inside the body of the car
+void Car::ReleaseRagdoll(const RagdollMessage *message)
+{
+	float time = (m_unk37BC - message->m_time) * 0.001f;
+	Vector3 position(GetBits<0, 24>(message->m_position) * (1.0f / 16777215.0f) * 20000.0f - 10000.0f,
+		GetBits<24, 16>(message->m_position) * (1.0f / 65535.0f) * 200.0f - 100.0f,
+		GetBits<40, 24>(message->m_position) * (1.0f / 16777215.0f) * 20000.0f - 10000.0f);
+	Vector3 speed(GetBits<0, 14>(message->m_speed) * (1.0f / 16383.0f) * 200.0f - 100.0f,
+		GetBits<14, 12>(message->m_speed) * (1.0f / 4095.0f) * 200.0f - 100.0f,
+		GetBits<26, 14>(message->m_speed) * (1.0f / 16383.0f) * 200.0f - 100.0f);
+	position += speed * time;
+	Vector3 direction;
+	((const PackedDirection *)message->m_rotation)->Unpack(direction);
+	float w = GetBits<24, 16>(message->m_rotation) * (1.0f / 65535.0f) * 2.0f - 1.0f;
+	float scale = sqrtf(1.0f - w * w);
+	Quaternion rotation;
+	rotation.x = direction.x * scale;
+	rotation.y = direction.y * scale;
+	rotation.z = direction.z * scale;
+	rotation.w = w;
+	Matrix matrix;
+	matrix.SetFromQuaternion(rotation);
+	matrix.m[3][0] = position.x;
+	matrix.m[3][1] = position.y;
+	matrix.m[3][2] = position.z;
+	matrix.m[3][3] = 1.0f;
+	m_ragdoll.SetSimulated(0);
+	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
+	m_ragdoll.SetRandomPose(matrix);
+	m_ragdoll.SetSimulated(1);
+	for (int i = 0; i < m_ragdoll.m_numBodies; i++)
+	{
+		RigidBody &body = m_ragdoll.m_bodies[i];
+		Vector3 bodySpeed = speed;
+		bodySpeed.x += (GetRandomFloat() - 0.5f) * 4.0f;
+		bodySpeed.y += (GetRandomFloat() - 0.5f) * 4.0f;
+		bodySpeed.z += (GetRandomFloat() - 0.5f) * 4.0f;
+		float up = (GetRandomFloat() * 3.0f + 1.0f) * s_ragdollSpeeds[i];
+		bodySpeed.x += m_body.m_matrix.m[2][0] * up;
+		bodySpeed.y += m_body.m_matrix.m[2][1] * up;
+		bodySpeed.z += m_body.m_matrix.m[2][2] * up;
+		body.m_speed = bodySpeed;
+	}
+	BreakWindow(0, 1);
+}
+
+// FUNCTION: FLATOUT 0x00416990
+// name: inferred - other texture, sound and splinters, 0 when it was broken already
+int Car::BreakWindow(int index, int playSound)
+{
+	int broken = 0;
+	if (!m_windows[index].m_isBroken)
+	{
+		m_windows[index].m_isBroken = true;
+		Material *material = m_windows[index].m_material;
+		if (material)
+		{
+			material->m_texture = m_windows[index].m_brokenTexture;
+			material->m_shader = g_renderDevice->GetShader(32);
+		}
+		if (playSound)
+			AddSpecialSound(0, &m_body, -1.0f);
+		broken = 1;
+		m_debris->AddGlass(index, this);
+	}
+	return broken;
 }
 
 // FUNCTION: FLATOUT 0x00415b00
@@ -181,6 +292,22 @@ float Car::Unk416e40() const
 	return damage > 1.0f ? 1.0f : damage;
 }
 
+// FUNCTION: FLATOUT 0x00419700
+// name: inferred - takes the matrix of the body over for the model and updates the wheels and the engine
+void Car::Unk419700()
+{
+	float time = m_unk12BC;
+	m_rootNode->m_matrix = m_body.m_matrix;
+	m_rootNode->m_worldMatrix = m_rootNode->m_matrix;
+	Unk41a040();
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		wheel.Process(time);
+	}
+	m_performance.Process(time);
+}
+
 // FUNCTION: FLATOUT 0x00419780
 // name: inferred - divides the change of the speed by the time step
 void Car::Unk419780()
@@ -193,10 +320,10 @@ void Car::Unk419780()
 
 // FUNCTION: FLATOUT 0x00419810
 // name: inferred - moves the clock of the car on and tells the result of the driver, 0x44bc20 calls it
-void Car::Unk419810(RaceWorld *world)
+void Car::Unk419810(PhysicsWorld *world)
 {
 	float time = m_unk12BC;
-	m_unk37BC += world->m_unk1E128;
+	m_unk37BC += world->m_milliseconds;
 	if (m_recorderState != RECORDER_PLAY)
 	{
 		if (m_player->m_unk328 == 4 || m_player->m_unk328 == 1 || m_player->m_unk328 == 2)
@@ -302,6 +429,31 @@ void Car::SetRecorderState(int state)
 		if (m_flags & 1)
 			m_driverRecorder.Start(state);
 	}
+}
+
+// FUNCTION: FLATOUT 0x0042c400
+// name: inferred - puts the car into the world or takes it out
+void Car::Unk42c400(bool active)
+{
+	if (m_unk1C70 == active)
+		return;
+	if (active)
+	{
+		AddToWorld(m_world, &g_scene->m_nodes);
+		m_world->Activate(&m_body);
+		m_ragdoll.SetSimulated(0);
+		m_ragdoll.SetActive(1);
+	}
+	else
+	{
+		RemoveFromWorld(m_world, &g_scene->m_nodes);
+		for (int i = 0; i < 4; i++)
+			m_skidMarks[i].Clear();
+		m_ragdoll.SetSimulated(0);
+		m_ragdoll.SetActive(0);
+	}
+	m_unk1C70 = active;
+	m_unk1C71 = true;
 }
 
 // FUNCTION: FLATOUT 0x00423890

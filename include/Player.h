@@ -14,7 +14,7 @@ class Camera;
 class Car;
 class CarMessageBuffer;
 class LoadingScreen;
-struct RaceWorld;
+class PhysicsWorld;
 struct CollisionContact;
 class SessionPlayer;
 struct CarMessage;
@@ -71,11 +71,11 @@ public:
 	virtual void Unk8();		// 0x00449a50
 	virtual void UnkC();		// 0x00449920
 	virtual void Unk10(int a, int b);	// 0x00448600
-	virtual void Unk14(RaceWorld *world, int b);	// 0x00448c90
-	virtual void Unk18(RaceWorld *world, int b);	// 0x00448f60
-	virtual void Unk1C(RaceWorld *world, int b);	// 0x00448f60
-	virtual void Unk20(RaceWorld *world, int b);	// 0x00448f60
-	virtual void Unk24(RaceWorld *world);	// 0x00448f70
+	virtual void Unk14(PhysicsWorld *world, int b);	// 0x00448c90
+	virtual void Unk18(PhysicsWorld *world, int b);	// 0x00448f60
+	virtual void Unk1C(PhysicsWorld *world, int b);	// 0x00448f60
+	virtual void Unk20(PhysicsWorld *world, int b);	// 0x00448f60
+	virtual void Unk24(PhysicsWorld *world);	// 0x00448f70
 	virtual void Unk28();		// 0x00448ff0
 	virtual TrackSection *GetSection();	// 0x00406410
 	virtual void Unk30();		// 0x0044fe70
@@ -95,6 +95,7 @@ public:
 	void Unk4478a0();			// 0x004478a0
 	void Unk449c40();			// 0x00449c40
 	void AddNitro(float amount);	// 0x00448f90
+	void WriteCarMessage();		// 0x0044a4f0, name: inferred - fills and releases m_carMessage
 	void UpdateNoise();			// 0x0044a5f0
 	void LoadPictures();		// 0x0044f730
 	void FreePictures();		// 0x0044fae0
@@ -178,7 +179,8 @@ public:
 	int m_unk3D4;			// +0x3D4
 	int m_unk3D8;			// +0x3D8
 	float m_unk3DC;			// +0x3DC
-	char m_pad3E0[8];		// +0x3E0
+	float m_unk3E0;			// +0x3E0, 0x40a360 divides a distance by the difference to the one of another driver: a speed along the track
+	char m_pad3E4[4];		// +0x3E4
 	float m_unk3E8;			// +0x3E8, distance from the last checkpoint
 	DriverMotion m_motion;	// +0x3EC
 	int m_unk444;			// +0x444, number of checkpoints, see 0x448050
@@ -226,35 +228,6 @@ inline TrackSection *Player::GetSection()
 void FreeSharedPictures();	// 0x0044fce0
 struct SpriteVertex;
 void PlaceNeedle(SpriteVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail);	// 0x0044fdc0
-
-// name: inferred - what the race passes to every driver in each update, only a few members are known
-struct RaceWorld
-{
-	RaceWorld();			// 0x004ad3a0
-	~RaceWorld();			// 0x004ad4f0
-	void Step(float time);	// 0x004b3e20
-	void Unk4ad580(int a);	// 0x004ad580
-	void Unk4ad810();		// 0x004ad810
-	// name: inferred - expanded in 0x44c570
-	void SetTimeStep(int milliseconds)
-	{
-		m_unk1E128 = milliseconds;
-		m_unk1E120 = milliseconds * 0.001f;
-		m_unk1E124 = 1.0f / m_unk1E120;
-	}
-
-	float m_unk0[4][4];		// +0x00000, a matrix, see TrackObjects::m_unk60
-	char m_pad40[0xE0D4];	// +0x00040
-	int m_unkE114;			// +0x0E114
-	void *m_unkE118;		// +0x0E118
-	char m_padE11C[0x10004];	// +0x0E11C
-	float m_unk1E120;		// +0x1E120, time since the last update, see 0x406cf0
-	float m_unk1E124;		// +0x1E124, 1 / m_unk1E120
-	int m_unk1E128;			// +0x1E128, the same time in milliseconds
-	int m_unk1E12C[6];		// +0x1E12C
-	void (*m_collisionCallback)(const CollisionContact *contact);	// +0x1E144, name: inferred - 0x451ba0 stores 0x40d930 here
-	float m_unk1E148;		// +0x1E148
-};
 
 // name: string - "DigitalCenteringSpeed", "DigitalSteeringMaxSpeed" and "DigitalSteeringMinSpeed" of "Control" in the settings
 extern float g_digitalCenteringSpeed;	// 0x006bee18

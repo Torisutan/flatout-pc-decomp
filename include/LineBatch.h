@@ -24,10 +24,12 @@ class IndexBuffer;
 
 class Material;
 
-// name: inferred - what is drawn: vertex format, kind of primitive and the part of the buffers, filled in 0x506260
+// name: inferred - what is drawn, also the parts of a model, one for each material: vertex format, kind of primitive and the part of the buffers, filled in 0x506260
 struct DrawCall
 {
 	DrawCall();
+	void Copy(const DrawCall &call);
+	~DrawCall() {}	// evidence: 0x4c9100 and 0x4b9000 free arrays 4 bytes in front of them, so there is a destructor
 
 	Material *m_material;	// +0x00, 0x476cd0 gives it to BeginMaterial
 	int m_unk4;			// +0x04
@@ -43,7 +45,7 @@ struct DrawCall
 	short m_firstIndex;	// +0x22
 	VertexBuffer *m_vertexBuffer;	// +0x24
 	IndexBuffer *m_indexBuffer;	// +0x28
-	int m_unk2C;		// +0x2C
+	char *m_memory;		// +0x2C, see BUFFER_MEMORY
 	int m_unk30;		// +0x30
 };
 

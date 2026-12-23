@@ -19,6 +19,14 @@ template <int position, int count> inline void SetBits(unsigned char *bytes, uns
 	p[3] = (unsigned char)((p[3] & mask) | value);
 }
 
+// name: inferred - the opposite of SetBits, expanded in 0x415580
+template <int position, int count> inline unsigned int GetBits(const unsigned char *bytes)
+{
+	const unsigned char *p = bytes + (position >> 3);
+	unsigned int value = (((((p[0] << 8) | p[1]) << 8) | p[2]) << 8) | p[3];
+	return (value >> (32 - count - (position & 7))) & ((1 << count) - 1);
+}
+
 // name: inferred - three signs, 11 bits for x and 10 bits for y; z follows from the sum of the three, which is 2046
 struct PackedDirection
 {

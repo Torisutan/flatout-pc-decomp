@@ -5,6 +5,7 @@
 
 #include <windows.h>
 #include "GameString.h"
+#include "RefCounted.h"
 #include "VectorMath.h"
 
 // name: inferred - pixels of a locked texture, 0x50ab60 fills it
@@ -14,23 +15,17 @@ struct LockedTexture
 	unsigned char *m_bits;	// +0x04
 };
 
+// INSTANCE: FLATOUT 0x0050cab0 ??_GTexture@@UAEPAXI@Z
 // name: inferred - counted object, Material holds references to it
-class Texture
+class Texture : public RefCounted
 {
 public:
-	virtual ~Texture();
-	virtual bool Unk4(int a, int b, int c, int d, int e, int f, int g) = 0;
+	virtual ~Texture() {}
+	virtual bool Load(int face, int level, const RECT *rect, const void *pixels, int format, int pitch, const RECT *sourceRect) = 0;
 	virtual bool Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags) = 0;
 	virtual void Unlock(int face, int level) = 0;
 	virtual void Update(Texture *source) = 0;	// copies the changed parts of a texture in system memory
 
-	void Release()
-	{
-		if (--m_references <= 0)
-			delete this;
-	}
-
-	int m_references;	// +0x04
 	int m_unk8;			// +0x08
 	int m_format;		// +0x0C, a value of FindTextureFormat
 	int m_flags;		// +0x10, 1: loaded
@@ -75,6 +70,7 @@ public:
 	int m_unk9C;			// +0x9C
 };
 
+// INSTANCE: FLATOUT 0x004efaf0 ??0Material@@QAE@ABV0@@Z
 // INSTANCE: FLATOUT 0x0041d650 ??_GMaterial@@QAEPAXI@Z
 
 #endif

@@ -42,6 +42,7 @@ public:
 	virtual bool Unk50();						// 0x004918d0
 
 	void Unk491ce0();							// 0x00491ce0
+	void Unk491d40(const CarMessage *message);	// 0x00491d40
 	void Unk491f20();							// 0x00491f20
 	void Unk4920a0();							// 0x004920a0
 

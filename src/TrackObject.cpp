@@ -1,5 +1,6 @@
 // File name: inferred, see TrackObject.h.
 #include "TrackObject.h"
+#include "Ragdoll.h"
 
 // FUNCTION: FLATOUT 0x004c4e60
 // name: inferred - moments of inertia of a solid box, all sides are twice the half sizes; "Inertia" 1 in the scripts
@@ -54,7 +55,7 @@ TrackObject::TrackObject()
 
 // FUNCTION: FLATOUT 0x004c5970
 // name: inferred - fourth virtual function, called by the body through 0x4c5a50; adds -9.81 * mass to the force
-void TrackObject::ApplyForces(void *world)
+void TrackObject::ApplyForces(float time)
 {
 	m_body.m_force = Vector3(m_body.m_force.x, m_body.m_mass * -9.81f + m_body.m_force.y, m_body.m_force.z);
 }
@@ -77,9 +78,39 @@ void TrackObject::Reset()
 
 // FUNCTION: FLATOUT 0x004c5a50
 // name: inferred - callback of the body, 0x4c5240 stores its address
-void ApplyTrackObjectForces(void *world, void *object)
+void ApplyTrackObjectForces(float time, void *object)
 {
-	((TrackObject *)object)->ApplyForces(world);
+	((TrackObject *)object)->ApplyForces(time);
+}
+
+// FUNCTION: FLATOUT 0x004c9100
+// name: inferred - frees everything that 0x4ca150 has made, the wires are plain memory
+TrackObjects::~TrackObjects()
+{
+	delete[] m_buffers;
+	delete[] m_unk118;
+	delete[] m_unkF4;
+	delete[] m_unkF0;
+	delete[] m_unkE0;
+	delete[] m_parts;
+	delete[] m_unkE4;
+	delete[] m_models;
+	delete[] m_groups;
+	for (int i = 0; i < m_objects.GetCount(); i++)
+		delete m_objects[i];
+	for (int i = 0; i < m_wires.GetCount(); i++)
+		delete m_wires[i];
+	for (int i = 0; i < m_materials.GetCount(); i++)
+		delete m_materials[i];
+}
+
+// FUNCTION: FLATOUT 0x004c93d0
+// name: inferred - see Scene::SetFolders
+void TrackObjects::SetFolders(const char *a, const char *b, const char *c)
+{
+	m_folders[0] = a;
+	m_folders[1] = b;
+	m_folders[2] = c;
 }
 
 // FUNCTION: FLATOUT 0x004c9430
@@ -211,7 +242,7 @@ void JointTrackObject::Reset()
 
 // FUNCTION: FLATOUT 0x004d5920
 // name: inferred - callback of the body, 0x4d5290 stores its address; sets two values in both partners
-void DetachPartners(void *world, void *object)
+void DetachPartners(float time, void *object)
 {
 	JointTrackObject *jointObject = (JointTrackObject *)object;
 	JointPartner *partner = jointObject->m_unk344;

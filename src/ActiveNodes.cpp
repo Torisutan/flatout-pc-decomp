@@ -1,16 +1,105 @@
 // File name: inferred (functions of the class with vtable 0x66464c).
+#include "Camera.h"
 #include "DynamicObject.h"
+#include "File.h"
+
+// FUNCTION: FLATOUT 0x004c0d70
+// name: inferred - constructor
+ActiveNodes::ActiveNodes()
+{
+	m_tree = NULL;
+	m_treeBoxes = NULL;
+	m_unk13C = 0;
+	m_sectors.m_sectors = NULL;
+	m_sectors.m_groups = NULL;
+	m_sectors.m_numSectors = 0;
+	m_sectors.m_numGroups = 0;
+	Vector3 boxMin(-512.0f, -50.0f, -512.0f);
+	Vector3 boxMax(512.0f, 150.0f, 512.0f);
+	m_list.Init(boxMin, boxMax, 8.0f);
+	m_visibility = NULL;
+	m_visibleSectors = NULL;
+	m_cell = NO_CELL;
+}
 
 // FUNCTION: FLATOUT 0x004c0e50
 // name: inferred - destructor
 ActiveNodes::~ActiveNodes()
 {
-	free(m_unk168);
+	free(m_visibility);
 	free(m_visibleSectors);
-	free(m_unk158);
-	free(m_groups);
+	free(m_sectors.m_sectors);
+	free(m_sectors.m_groups);
 	free(m_tree);
 	delete[] m_treeBoxes;
+}
+
+// FUNCTION: FLATOUT 0x004c0ee0
+// name: inferred - without the file every sector counts as visible
+void ActiveNodes::LoadVisibility(const char *name)
+{
+	m_unk16C = 0;
+	if (FileExists(name, 0))
+	{
+		File file(name, STREAM_READ | FILE_UNK8);
+		int size = file.GetSize();
+		char *data = (char *)malloc(size);
+		m_visibility = (VisibilitySet *)data;
+		file.Read(data, size);
+		file.Close();
+		VisibilitySet *set = (VisibilitySet *)data;	// the file holds offsets from its start
+		set->m_rows = (short *)(data + (int)set->m_rows);
+		set->m_columns = (short *)(data + (int)set->m_columns);
+		set->m_nodes = data + (int)set->m_nodes;
+		set->m_unkC = data + (int)set->m_unkC;
+		set->m_unk10 = data + (int)set->m_unk10;
+		set->m_bits = (unsigned char *)data + (int)set->m_bits;
+		m_numSectorBits = (m_visibility->m_numSectors + 7) & ~7;
+	}
+	else
+		m_numSectorBits = 8192;
+	m_visibleSectors = (unsigned int *)malloc((unsigned int)m_numSectorBits / 8);
+	memset(m_visibleSectors, 0xFF, (unsigned int)m_numSectorBits / 8);
+}
+
+// FUNCTION: FLATOUT 0x004c0fe0
+// name: inferred - 0x4ca150 calls it for each sector it has read
+void ActiveNodes::SetSector(int index, Sector *sector)
+{
+	m_sectors.m_sectors[index].m_sector = sector;
+}
+
+// FUNCTION: FLATOUT 0x004c1000
+// name: inferred - new bits when the camera has come into another cell
+void ActiveNodes::UpdateVisibleSectors(const CameraView *view)
+{
+	if (!m_visibility)
+		return;
+	int cell = FindCell(m_visibility, *(const Vector3 *)view->m_placeMatrix.m[3]);
+	if (cell == m_cell)
+		return;
+	m_cell = cell;
+	memset(m_visibleSectors, 0, (unsigned int)m_numSectorBits / 8);
+	GetVisibleSectors(m_visibility, cell, m_visibleSectors);
+}
+
+// FUNCTION: FLATOUT 0x004c1070
+// name: inferred - everything that the camera sees
+void ActiveNodes::FindAllVisible(const CameraView *view, VisibleSector **list, float distanceScale)
+{
+	g_visibleSectors = list;
+	Matrix matrix;
+	matrix.SetInverseColumn(0, view->m_matrix);
+	matrix.SetInverseColumn(1, view->m_matrix);
+	matrix.SetInverseColumn(2, view->m_matrix);
+	matrix.SetLastColumn();
+	Matrix projection;
+	view->m_volume.GetProjection(projection);
+	matrix *= projection;
+	m_frustum.SetPlanes(matrix);
+	UpdateVisibleSectors(view);
+	FindVisibleSectors();
+	FindVisibleNodes(distanceScale);
 }
 
 // FUNCTION: FLATOUT 0x004c11c0
@@ -33,33 +122,16 @@ void ActiveNodes::FindVisibleSectors()
 	Entry *top = stack;
 	Leaf *leaf = leaves;
 	Leaf *end = leaves;
-	top->m_group = m_groups;
-	top->m_planes = 0x3F;
+	top->m_group = m_sectors.m_groups;
+	top->m_planes = ALL_PLANES;
 	top++;
 	do
 	{
 		top--;
 		SectorGroup *group = top->m_group;
 		unsigned int planes = top->m_planes;
-		unsigned int crossed = 0;
-		bool inside = true;
-		int i = 0;
-		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
-		{
-			if (planes & plane)
-			{
-				float radius = m_frustum.m_absolutePlanes[i].m_normal.Dot(group->m_halfSize);
-				float distance = m_frustum.m_planes[i].GetDistance(group->m_center);
-				if (distance < -radius)
-				{
-					inside = false;
-					break;
-				}
-				if (distance <= radius)
-					crossed |= plane;
-			}
-		}
-		if (inside)
+		unsigned int crossed;
+		if (m_frustum.TestBox(group->m_center, group->m_halfSize, planes, crossed))
 		{
 			if (group->m_numSectors)
 			{
@@ -90,25 +162,8 @@ void ActiveNodes::FindVisibleSectors()
 		{
 			if (IsSectorOn(box->m_index))
 			{
-				unsigned int crossed = 0;
-				bool inside = true;
-				int i = 0;
-				for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
-				{
-					if (planes & plane)
-					{
-						float radius = m_frustum.m_absolutePlanes[i].m_normal.Dot(box->m_halfSize);
-						float distance = m_frustum.m_planes[i].GetDistance(box->m_center);
-						if (distance < -radius)
-						{
-							inside = false;
-							break;
-						}
-						if (distance <= radius)
-							crossed |= plane;
-					}
-				}
-				if (inside)
+				unsigned int crossed;
+				if (m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
 				{
 					visible->m_sector = box->m_sector;
 					visible->m_planes = crossed;
@@ -120,9 +175,33 @@ void ActiveNodes::FindVisibleSectors()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004c13e0
+// name: inferred - the sectors in the other tree, seen only up to the given distance
+void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list, float farClipping)
+{
+	if (!m_unk13C)
+		return;
+	UpdateVisibleSectors(view);
+	Matrix matrix;
+	matrix.SetInverseColumn(0, view->m_matrix);
+	matrix.SetInverseColumn(1, view->m_matrix);
+	matrix.SetInverseColumn(2, view->m_matrix);
+	matrix.SetLastColumn();
+	ViewVolume volume = view->m_volume;
+	volume.m_far = farClipping;
+	Matrix projection;
+	volume.GetProjection(projection);
+	matrix *= projection;
+	m_frustum.SetPlanes(matrix);
+	g_visibleSectors = list;
+	Vector3 boxMin = m_treeMin;
+	Vector3 boxMax = m_treeMax;
+	FindVisible(boxMin, boxMax, 1, ALL_PLANES);
+}
+
 // FUNCTION: FLATOUT 0x004c15a0
 // name: inferred - goes down the tree and adds the visible sectors to the list
-void ActiveNodes::FindVisible(const Vector3 &min, const Vector3 &max, int index, unsigned int planes)
+void ActiveNodes::FindVisible(const Vector3 &boxMin, const Vector3 &boxMax, int index, unsigned int planes)
 {
 	const TreeNode *tree = m_tree;
 	unsigned int bits = tree[index - 1].m_bits;
@@ -159,9 +238,9 @@ void ActiveNodes::FindVisible(const Vector3 &min, const Vector3 &max, int index,
 	}
 
 	{
-		Vector3 halfSize = max - min;
+		Vector3 halfSize = boxMax - boxMin;
 		halfSize *= 0.5f;
-		Vector3 center = min + halfSize;
+		Vector3 center = boxMin + halfSize;
 		crossed = 0;
 		int i = 0;
 		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
@@ -186,30 +265,30 @@ void ActiveNodes::FindVisible(const Vector3 &min, const Vector3 &max, int index,
 	case 0:
 		lowMax.x = tree[index - 1].m_cut + 1.0f;
 		highMin.x = tree[index - 1].m_cut - 1.0f;
-		lowMax.y = max.y;
-		highMin.y = min.y;
-		lowMax.z = max.z;
-		highMin.z = min.z;
+		lowMax.y = boxMax.y;
+		highMin.y = boxMin.y;
+		lowMax.z = boxMax.z;
+		highMin.z = boxMin.z;
 		break;
 	case 1:
 		lowMax.y = tree[index - 1].m_cut + 1.0f;
 		highMin.y = tree[index - 1].m_cut;
-		lowMax.x = max.x;
-		highMin.x = min.x;
-		lowMax.z = max.z;
-		highMin.z = min.z;
+		lowMax.x = boxMax.x;
+		highMin.x = boxMin.x;
+		lowMax.z = boxMax.z;
+		highMin.z = boxMin.z;
 		break;
 	default:
 		lowMax.z = tree[index - 1].m_cut + 1.0f;
 		highMin.z = tree[index - 1].m_cut - 1.0f;
-		lowMax.x = max.x;
-		highMin.x = min.x;
-		lowMax.y = max.y;
-		highMin.y = min.y;
+		lowMax.x = boxMax.x;
+		highMin.x = boxMin.x;
+		lowMax.y = boxMax.y;
+		highMin.y = boxMin.y;
 		break;
 	}
-	FindVisible(min, lowMax, index * 2, crossed);
-	FindVisible(highMin, max, index * 2 + 1, crossed);
+	FindVisible(boxMin, lowMax, index * 2, crossed);
+	FindVisible(highMin, boxMax, index * 2 + 1, crossed);
 }
 
 // FUNCTION: FLATOUT 0x004c1880
@@ -229,6 +308,90 @@ void ActiveNodes::FreeFlaggedNodes()
 			m_list.Unk4d1160(node->m_place);
 	}
 	g_flaggedNodes.Clear();
+}
+
+// FUNCTION: FLATOUT 0x004c1980
+// name: inferred - goes through the tree of the node places without recursion, then through the places of the visible leaves
+void ActiveNodes::FindVisibleNodes(float distanceScale)
+{
+	struct VisibleBox
+	{
+		const NodeBox *m_box;
+		unsigned int m_planes;
+	};
+	struct VisibleLeaf
+	{
+		const NodePlace *m_places;
+		unsigned int m_planes;
+	};
+	VisibleLeaf leaves[512];
+	VisibleBox boxes[1024];
+
+	m_list.UpdateBoxes();
+	const VisibleLeaf *leaf = leaves;
+	VisibleLeaf *leavesEnd = leaves;
+	VisibleBox *top = boxes;
+	top->m_box = m_list.m_boxes;
+	top->m_planes = ALL_PLANES;
+	top++;
+	do
+	{
+		top--;
+		const NodeBox *box = top->m_box;
+		unsigned int planes = top->m_planes;
+		unsigned int nodes = box->m_nodes;
+		if (nodes & 2)
+		{
+			nodes &= ~3;
+			if (nodes)
+			{
+				unsigned int crossed;
+				if (m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
+				{
+					leavesEnd->m_places = (const NodePlace *)nodes;
+					leavesEnd->m_planes = crossed;
+					leavesEnd++;
+				}
+			}
+		}
+		else
+		{
+			unsigned int crossed;
+			if (m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
+			{
+				const NodeBox *children = (const NodeBox *)(nodes & ~3);
+				top[0].m_box = &children[3];
+				top[0].m_planes = crossed;
+				top[1].m_box = &children[2];
+				top[1].m_planes = crossed;
+				top[2].m_box = &children[1];
+				top[2].m_planes = crossed;
+				top[3].m_box = &children[0];
+				top[3].m_planes = crossed;
+				top += 4;
+			}
+		}
+	} while (top != boxes);
+
+	while (leaf != leavesEnd)
+	{
+		const NodePlace *place = leaf->m_places;
+		unsigned int planes = leaf->m_planes;
+		leaf++;
+		do
+		{
+			unsigned int crossed;
+			if (m_frustum.TestSphere(place->m_center, place->m_radius, planes, crossed)
+				&& m_frustum.m_planes[0].GetDistance(place->m_center) < distanceScale * place->m_maxDistance)
+			{
+				VisibleSector *&visible = *g_visibleSectors;
+				visible->m_node = place->m_node;
+				visible->m_planes = crossed;
+				visible++;
+			}
+			place = place->m_next;
+		} while (place);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004d10e0
@@ -273,36 +436,36 @@ void NodeList::UpdateBoxes()
 			NodePlace *place;
 			if ((changed & 1) && (place = (NodePlace *)(box->m_nodes & ~3)) != NULL)
 			{
-				Vector3 min(place->m_center.x, place->m_center.y, place->m_center.z);
-				Vector3 max(place->m_center.x, place->m_center.y, place->m_center.z);
-				min.x -= place->m_radius;
-				min.y -= place->m_radius;
-				min.z -= place->m_radius;
-				max.x += place->m_radius;
-				max.y += place->m_radius;
-				max.z += place->m_radius;
+				Vector3 boxMin(place->m_center.x, place->m_center.y, place->m_center.z);
+				Vector3 boxMax(place->m_center.x, place->m_center.y, place->m_center.z);
+				boxMin.x -= place->m_radius;
+				boxMin.y -= place->m_radius;
+				boxMin.z -= place->m_radius;
+				boxMax.x += place->m_radius;
+				boxMax.y += place->m_radius;
+				boxMax.z += place->m_radius;
 				for (place = place->m_next; place; place = place->m_next)
 				{
-					if (place->m_center.x - place->m_radius < min.x)
-						min.x = place->m_center.x - place->m_radius;
-					if (place->m_center.x + place->m_radius > max.x)
-						max.x = place->m_center.x + place->m_radius;
-					if (place->m_center.y - place->m_radius < min.y)
-						min.y = place->m_center.y - place->m_radius;
-					if (place->m_center.y + place->m_radius > max.y)
-						max.y = place->m_center.y + place->m_radius;
-					if (place->m_center.z - place->m_radius < min.z)
-						min.z = place->m_center.z - place->m_radius;
-					if (place->m_center.z + place->m_radius > max.z)
-						max.z = place->m_center.z + place->m_radius;
+					if (place->m_center.x - place->m_radius < boxMin.x)
+						boxMin.x = place->m_center.x - place->m_radius;
+					if (place->m_center.x + place->m_radius > boxMax.x)
+						boxMax.x = place->m_center.x + place->m_radius;
+					if (place->m_center.y - place->m_radius < boxMin.y)
+						boxMin.y = place->m_center.y - place->m_radius;
+					if (place->m_center.y + place->m_radius > boxMax.y)
+						boxMax.y = place->m_center.y + place->m_radius;
+					if (place->m_center.z - place->m_radius < boxMin.z)
+						boxMin.z = place->m_center.z - place->m_radius;
+					if (place->m_center.z + place->m_radius > boxMax.z)
+						boxMax.z = place->m_center.z + place->m_radius;
 				}
-				box->m_halfSize.x = max.x - min.x;
-				box->m_halfSize.y = max.y - min.y;
-				box->m_halfSize.z = max.z - min.z;
+				box->m_halfSize.x = boxMax.x - boxMin.x;
+				box->m_halfSize.y = boxMax.y - boxMin.y;
+				box->m_halfSize.z = boxMax.z - boxMin.z;
 				box->m_halfSize *= 0.5f;
-				box->m_center.x = min.x + box->m_halfSize.x;
-				box->m_center.y = min.y + box->m_halfSize.y;
-				box->m_center.z = min.z + box->m_halfSize.z;
+				box->m_center.x = boxMin.x + box->m_halfSize.x;
+				box->m_center.y = boxMin.y + box->m_halfSize.y;
+				box->m_center.z = boxMin.z + box->m_halfSize.z;
 			}
 			changed >>= 1;
 			box++;

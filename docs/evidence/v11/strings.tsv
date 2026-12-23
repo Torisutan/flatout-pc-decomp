@@ -62,6 +62,10 @@ addr	xrefs	text
 00663494	3	ResetTimer
 0066393c	1	HostIsConnected
 00663dc0	1	GetUserId
+00664838	1	SkyDome_Ambient
+00664848	1	SkyDome_Radius
+00664858	1	SkyDome_Slices
+00664868	1	SkyDome_Sides
 00664c84	1	getplatform
 00664c90	2	loadfile
 00664c9c	2	dofile

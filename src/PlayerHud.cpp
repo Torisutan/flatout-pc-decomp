@@ -191,7 +191,7 @@ Material *MakeArrowMaterial(const MaterialRecord *record, void *object)
 		material->m_shader = g_renderDevice->GetShader(record->m_type);
 		material->m_flags = record->m_flags;
 		material->m_texture = g_textureManager->Load(record->m_textureName.c_str(), 2, 4);
-		material->m_unk4 = g_scene->m_unk0[5];
+		material->m_unk4 = (int)g_scene->m_unk4;
 		g_arrowMaterial = material;
 	}
 	return g_arrowMaterial;

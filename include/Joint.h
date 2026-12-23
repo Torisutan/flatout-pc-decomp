@@ -3,8 +3,13 @@
 #ifndef JOINT_H
 #define JOINT_H
 
+#include "VectorMath.h"
+
 class Joint;
 class RigidBody;
+
+extern float g_infinity;		// 0x006948f4
+extern float g_minusInfinity;	// 0x006948f8
 
 // name: inferred - a joint is in the lists of both bodies, each link holds the body on the other side
 struct JointLink
@@ -49,7 +54,7 @@ public:
 	~Joint() {}
 	virtual void GetSize(JointSize *size) = 0;
 	virtual void Unk4() = 0;
-	virtual void Unk8();	// 0x004acbb0
+	virtual void Unk8();
 
 	// name: inferred - inlined in 0x417200, 0x4d4d30 and 0x4d5290, which call the third function through the vtable
 	void Init() { Unk8(); }
@@ -59,37 +64,13 @@ public:
 	int m_unkC;				// +0x0C
 	JointLink m_links[2];	// +0x10
 	JointLimits *m_limits;	// +0x30
-	int m_unk34[3];			// +0x34
-};
-
-// VTABLE: FLATOUT 0x0065dc7c
-// name: inferred - joint with an angle between two limits
-class HingeJoint : public Joint
-{
-public:
-	virtual void GetSize(JointSize *size);	// 0x004acec0
-	virtual void Unk4();	// 0x004ad150
-	virtual void Unk8();	// 0x004acbe0
-
-	int m_unk40[20];		// +0x40
-	float m_lowAngle;		// +0x90
-	float m_highAngle;		// +0x94
-	float m_unk98;			// +0x98
-	float m_unk9C;			// +0x9C
-	float m_unkA0;			// +0xA0
-	float m_unkA4;			// +0xA4
-	int m_unkA8[2];			// +0xA8
-	float m_unkB0;			// +0xB0
-	float m_unkB4;			// +0xB4
-	int m_unkB8[2];			// +0xB8
-	float m_unkC0;			// +0xC0
-	int m_unkC4[3];			// +0xC4
 };
 
 // name: inferred - limits and drive of one axis, 0x4b4ca0 sets its defaults
 struct JointMotor
 {
-	int TestLimits(float angle);	// 0x004b4ce0
+	void Init();
+	int TestLimits(float angle);
 
 	float m_low;			// +0x00
 	float m_high;			// +0x04
@@ -105,6 +86,24 @@ struct JointMotor
 	float m_limitError;		// +0x2C
 };
 
+// VTABLE: FLATOUT 0x0065dc7c
+// name: inferred - joint with an angle between two limits
+class HingeJoint : public Joint
+{
+public:
+	virtual void GetSize(JointSize *size);	// 0x004acec0
+	virtual void Unk4();	// 0x004ad150
+	virtual void Unk8();
+	void SetStartRotation();
+
+	int m_unk34[3];			// +0x34
+	int m_unk40[16];		// +0x40
+	Quaternion m_startRotation;	// +0x80, between the two bodies
+	JointMotor m_motor;		// +0x90
+	float m_unkC0;			// +0xC0
+	int m_unkC4[3];			// +0xC4
+};
+
 // VTABLE: FLATOUT 0x00664bdc
 // name: inferred - joint with two limited axes, 0x503d20 sets the defaults of both
 class UniversalJoint : public Joint
@@ -114,6 +113,7 @@ public:
 	virtual void Unk4();	// 0x005040e0
 	virtual void Unk8();	// 0x00503d20
 
+	int m_unk34[3];			// +0x34
 	int m_unk40[22];		// +0x40
 	JointMotor m_motors[2];	// +0x98
 	int m_unkF8[2];			// +0xF8

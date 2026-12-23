@@ -296,6 +296,7 @@ extern const unsigned int g_directoryKey[4];	// 0x006948e0
 
 Stream *OpenStream(const char *name, int flags);	// 0x004fa6a0
 void OpenBfsArchive(const char *name);	// 0x004eee50
+extern char g_path[512];	// 0x006bf150, name of the file that 0x4ff890 looks for
 int NormalizePath(char *destination, const char *source, int backslashes);	// 0x004eeda0
 
 #endif

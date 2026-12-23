@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include "AIDriver.h"
 #include "Car.h"
+#include "DriverList.h"
+#include "Game.h"
+#include "Race.h"
 #include "Steering.h"
 
 // FUNCTION: FLATOUT 0x0040a2a0
@@ -58,6 +61,112 @@ int Steering::IsRangeFree(int first, int last, float distance)
 		}
 	}
 	return isFree;
+}
+
+// FUNCTION: FLATOUT 0x0040a360
+// name: inferred - rates the slots by the cars ahead and behind, called by 0x406c40
+void Steering::Unk40a360(const AIDriver *driver)
+{
+	Clear();
+	if (!driver->m_trackPosition.m_section)
+		return;
+	float length = g_driverList->m_length;
+	float halfLength = length * 0.5f;
+	for (int i = 0, count = g_race->GetNumPlayers(); i < count; i++)
+	{
+		const Player *other = g_race->GetPlayer(i);
+		if (other == driver || !other->m_trackPosition.m_section)
+			continue;
+		float distance = other->m_unk3D0 - driver->m_unk3D0;
+		if (distance > halfLength)
+			distance -= length;
+		else if (distance < -halfLength)
+			distance += length;
+		float speed = other->m_unk3E0 - driver->m_unk3E0;
+		float approach = speed - 1.0f;
+		int isClose = 0;
+		if (distance < 60.0f && distance > 3.0f && approach < 0.0f)
+		{
+			float time = (distance - 3.0f) / -approach;
+			if (time < 2.0f)
+			{
+				isClose = 1;
+				int last = (int)(other->m_unk3C0 * NUM_STEERING_SLOTS);
+				int first = (int)(other->m_unk3BC * NUM_STEERING_SLOTS);
+				for (int slot = first; slot < last; slot++)
+				{
+					if (time < m_unk180[slot])
+						m_unk180[slot] = time;
+				}
+			}
+		}
+		if (distance < 40.0f && distance > -20.0f)
+		{
+			int first = (int)(other->m_unk3BC * NUM_STEERING_SLOTS);
+			int last = (int)(other->m_unk3C0 * NUM_STEERING_SLOTS);
+			if (distance > 0.0f)
+			{
+				speed -= 2.0f;
+				if (speed > 0.0f)
+					speed *= 0.125f;
+				else
+					speed *= 0.2f;
+				if (speed > 1.0f)
+					speed = 1.0f;
+				else if (speed < -1.0f)
+					speed = -1.0f;
+				float weight = (40.0f - distance) * 0.025f;
+				for (int slot = first; slot < last; slot++)
+				{
+					if (distance < m_distance[slot])
+						m_distance[slot] = distance;
+					float value;
+					if (isClose)
+						value = speed = -1.0f;
+					else
+						value = weight * speed;
+					float old = m_unk100[slot] * m_unk80[slot];
+					if (old == 0.0f || value < old)
+					{
+						m_unk100[slot] = weight;
+						m_unk80[slot] = speed;
+					}
+				}
+			}
+			else
+			{
+				speed += 1.0f;
+				if (speed > 0.0f)
+				{
+					speed *= 0.2f;
+					float weight = (-20.0f - distance) * -0.05f;
+					for (int slot = first; slot < last; slot++)
+					{
+						if (weight > m_unk280[slot])
+						{
+							m_unk280[slot] = weight;
+							m_unk200[slot] = speed;
+						}
+					}
+				}
+			}
+		}
+	}
+	if (m_unk394)
+	{
+		for (int slot = 0; slot < NUM_STEERING_SLOTS; slot++)
+		{
+			float value = m_unk100[slot] * m_unk80[slot];
+			if (value >= 0.0f)
+				value += m_unk280[slot] * m_unk200[slot];
+			m_unk300[slot] = value;
+		}
+	}
+	else
+	{
+		for (int slot = 0; slot < NUM_STEERING_SLOTS; slot++)
+			m_unk300[slot] = m_unk100[slot] * m_unk80[slot];
+	}
 }
 
 // FUNCTION: FLATOUT 0x0040a940
@@ -129,7 +238,7 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		best = high;
 	else if (best < low)
 		best = low;
-	width = driver->m_car->m_body.m_boxHalfSize.x / width;
+	width = driver->m_car->m_body.m_box.m_halfSize.x / width;
 	int first = (int)((best - width - 1.0f) * 32.0f);
 	int last = (int)((width + best + 1.0f) * 32.0f);
 	if (first < 0)

@@ -42,8 +42,8 @@ public:
 		m_next = this;
 	}
 
-	// name: inferred - new last item, expanded in 0x4d4d30, 0x4d5290 and 0x4ad6b0, which keeps the node
-	ListNode<T> *Add(const T &item)
+	// name: inferred - new last item, expanded in 0x4d4d30, 0x4d4e20, 0x4d5290, 0x4d53f0 and 0x4ad6b0
+	void Add(const T &item)
 	{
 		ListNode<T> *previous = m_previous;
 		ListNode<T> *node = (ListNode<T> *)g_nodePool.Take();
@@ -53,7 +53,6 @@ public:
 		m_previous->m_next = node;
 		m_previous = node;
 		m_count++;
-		return node;
 	}
 
 	// name: inferred - the head stands for "not found", expanded in 0x4ac3f0
@@ -88,24 +87,27 @@ template <class T> struct ListBlock
 template <class T> class PooledList : public ListNode<T>
 {
 public:
+	// name: inferred - memory for more nodes
+	void AddBlock()
+	{
+		int count = m_blockSize;
+		if (!count)
+			FatalError("failed to allocate listnodes!");
+		ListBlock<T> *block = (ListBlock<T> *)malloc(count * sizeof(ListNode<T>) + sizeof(void *));
+		block->m_next = m_blocks;
+		m_blocks = block;
+		ListNode<T> *nodes = block->m_nodes;
+		for (int i = 0; i < count - 1; i++)
+			nodes[i].m_next = &nodes[i + 1];
+		nodes[count - 1].m_next = m_free;
+		m_free = nodes;
+	}
 	// name: inferred - new last item
 	void Add(const T &item)
 	{
 		ListNode<T> *previous = m_previous;
 		if (!m_free)
-		{
-			int count = m_blockSize;
-			if (!count)
-				FatalError("failed to allocate listnodes!");
-			ListBlock<T> *block = (ListBlock<T> *)malloc(count * sizeof(ListNode<T>) + sizeof(void *));
-			block->m_next = m_blocks;
-			m_blocks = block;
-			ListNode<T> *nodes = block->m_nodes;
-			for (int i = 0; i < count - 1; i++)
-				nodes[i].m_next = &nodes[i + 1];
-			nodes[count - 1].m_next = m_free;
-			m_free = nodes;
-		}
+			AddBlock();
 		ListNode<T> *node = m_free;
 		m_free = node->m_next;
 		node->m_next = this;

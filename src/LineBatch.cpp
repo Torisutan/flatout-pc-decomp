@@ -14,19 +14,41 @@ DrawCall::DrawCall()
 	m_material = 0;
 	m_unk4 = 0;
 	m_unk8 = 0x300;
+	m_numVertices = 0;
 	m_format = 0;
 	m_vertexSize = 0;
-	m_numVertices = 0;
 	m_primitiveType = D3DPT_TRIANGLELIST;
 	m_numPrimitives = 0;
 	m_numIndices = 0;
-	m_unk2C = 0;
+	m_memory = NULL;
 	m_unk30 = 0;
 	m_firstVertex = 0;
 	m_unk20 = 0;
 	m_firstIndex = 0;
 	m_vertexBuffer = NULL;
 	m_indexBuffer = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004f29c0
+// name: inferred - takes over everything, called in 0x4beff0
+void DrawCall::Copy(const DrawCall &call)
+{
+	m_material = call.m_material;
+	m_unk4 = call.m_unk4;
+	m_unk8 = call.m_unk8;
+	m_format = call.m_format;
+	m_vertexSize = call.m_vertexSize;
+	m_primitiveType = call.m_primitiveType;
+	m_numVertices = call.m_numVertices;
+	m_numPrimitives = call.m_numPrimitives;
+	m_numIndices = call.m_numIndices;
+	m_firstVertex = call.m_firstVertex;
+	m_unk20 = call.m_unk20;
+	m_firstIndex = call.m_firstIndex;
+	m_vertexBuffer = call.m_vertexBuffer;
+	m_indexBuffer = call.m_indexBuffer;
+	m_memory = call.m_memory;
+	m_unk30 = call.m_unk30;
 }
 
 // FUNCTION: FLATOUT 0x005060b0

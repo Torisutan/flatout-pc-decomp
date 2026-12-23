@@ -11,6 +11,7 @@ def scope():
     """(game functions {addr: size}, callees {addr: set}, callers {addr: set}, library addresses)."""
     # Lua's lapi.c starts at 0x50df30; short library hits inside game code are coincidences (Lua, D3DX) and stay game functions.
     lib = {int(r['addr'], 16): r for r in C.rows('libsyms.tsv') if int(r['addr'], 16) >= LUA or r['lib'] in ('libcmt', 'libcpmt') and int(r['size']) >= 24}
+    lib.update({int(r['addr'], 16): r for r in C.rows('ode.tsv') if r['result'] == 'identical'})          # unchanged ODE code is library code
     F = C.functions(); game = {a: s for a, s in F.items() if a < LUA and a not in lib}; out, inn = {}, {}
     thunk = {int(r['addr'], 16) for r in C.rows('functions.tsv') if r['thunk'] == 'true'}
     for r in C.rows('calls_game.tsv'):

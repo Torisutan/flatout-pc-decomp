@@ -50,7 +50,8 @@ public:
 	}
 
 	// name: inferred - the new elements keep what the storage holds, expanded in 0x47f4c0, 0x482b80 and 0x482be0
-	void Resize(unsigned int count)
+	// evidence: 0x0047f4c0 and 0x0047ff20 expand it, just above the limit for a program of this size, only likely: a plain form that matches replaces it
+	__forceinline void Resize(unsigned int count)
 	{
 		if ((unsigned int)(m_storageEnd - m_begin) < count)
 			Reserve(count);
@@ -58,6 +59,7 @@ public:
 	}
 
 	// INSTANCE: FLATOUT 0x004114e0 ?Grow@?$Array@USong@@@@QAEXXZ
+	// INSTANCE: FLATOUT 0x00428dd0 ?Grow@?$Array@UContact@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVBfsArchive@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PBG@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e80 ?Grow@?$Array@UBfsRequest@@@@QAEXXZ
@@ -87,9 +89,27 @@ public:
 		m_end = end - 1;
 	}
 
+	// name: inferred - moves the elements behind the place, expanded in 0x491bd0
+	void Insert(T *position, const T &element)
+	{
+		unsigned int offset = (char *)position - (char *)m_begin;
+		unsigned int used = (char *)m_end - (char *)m_begin;
+		if (m_storageEnd == m_end)
+			Grow();
+		position = (T *)((char *)m_begin + offset);
+		if (offset < used)
+			memmove(position + 1, position, used - offset);
+		new (position) T(element);
+		m_end++;
+	}
+
 	T *m_begin;			// +0x00
 	T *m_end;			// +0x04
 	T *m_storageEnd;	// +0x08
 };
+
+// The loops of the compiler that construct and destroy the elements of a plain array
+// INSTANCE: FLATOUT 0x00403720 ??_H@YGXPAXIHP6EPAX0@Z@Z
+// INSTANCE: FLATOUT 0x004036e0 ??_I@YGXPAXIHP6EX0@Z@Z
 
 #endif

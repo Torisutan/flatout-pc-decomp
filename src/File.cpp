@@ -79,7 +79,8 @@ void OpenBfsArchive(const char *name)
 // name: inferred - closes the archives of both kinds and frees the search paths
 void CloseArchives()
 {
-	delete g_bfsManager;
+	if (g_bfsManager)
+		delete g_bfsManager;
 	CloseBzfArchives();
 	if (g_numSearchPaths > 0)
 	{

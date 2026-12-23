@@ -886,9 +886,9 @@ void LocalScoring::DrawLongJump(LocalDriverResult *result, Player *player)
 		{
 			const RaceCheckpoint &start = g_race->m_unk1E248->m_checkpoints[g_race->m_unk1E248->m_numCheckpoints - 1];
 			Car *car = player->m_car;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
-				const float *place = car->m_driverBodies->m_matrix.m[3];
+				const float *place = car->m_ragdoll.m_bodies->m_matrix.m[3];
 				int length = (int)((Vector3(place[0], place[1], place[2]) - start.m_position).Dot(start.m_normal) * 100.0f);
 				if (length < 0)
 					length = 0;
@@ -934,7 +934,7 @@ void LocalScoring::DrawDarts(LocalDriverResult *result, Player *player)
 		if (result->m_index == m_currentPlayer && i == g_scoringManager->m_scoring->GetCurrentRound())
 		{
 			Car *car = player->m_car;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
 				int best = 0;
 				for (int type = 10; type <= 70; type++)
@@ -996,7 +996,7 @@ void LocalScoring::DrawBowling(LocalDriverResult *result, Player *player)
 		if (result->m_index == m_currentPlayer && i == g_scoringManager->m_scoring->GetCurrentRound())
 		{
 			Car *car = player->m_car;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out)
 			{
 				int pins = 0;
 				for (int pin = 0; pin < 10; pin++)
@@ -1046,13 +1046,13 @@ void LocalScoring::DrawHighJump(LocalDriverResult *result, Player *player)
 		{
 			Car *car = player->m_car;
 			EventInfo info = g_game->m_eventInfo;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
 				float x = info.m_positions[0].x - car->m_unk1E48.x;
 				float z = info.m_positions[0].z - car->m_unk1E48.z;
 				if (sqrtf(x * x + z * z) < 130.0f)
 				{
-					int height = (int)((car->m_driverBodies->m_matrix.m[3][1] - info.m_positions[0].y) * 100.0f);
+					int height = (int)((car->m_ragdoll.m_bodies->m_matrix.m[3][1] - info.m_positions[0].y) * 100.0f);
 					if (height > result->m_unk38[i])
 						result->m_unk38[i] = height;
 				}
@@ -1097,9 +1097,9 @@ void LocalScoring::DrawCurling(LocalDriverResult *result, Player *player)
 		{
 			Car *car = player->m_car;
 			EventInfo info = g_game->m_eventInfo;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out)
 			{
-				const float *place = car->m_driverBodies->m_matrix.m[3];
+				const float *place = car->m_ragdoll.m_bodies->m_matrix.m[3];
 				float x = info.m_positions[0].x - place[0];
 				float z = info.m_positions[0].z - place[2];
 				int distance = (int)(sqrtf(x * x + z * z) * 100.0f);
@@ -1147,7 +1147,7 @@ void LocalScoring::DrawClown(LocalDriverResult *result, Player *player)
 		if (result->m_index == m_currentPlayer && i == g_scoringManager->m_scoring->GetCurrentRound())
 		{
 			EventInfo info = g_game->m_eventInfo;
-			if (car->m_unk1F00 && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
+			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
 				for (int part = 0; part < 7; part++)
 				{

@@ -5,6 +5,7 @@
 #include "Random.h"
 #include "ScriptHost.h"
 #include "Session.h"
+#include "StringStream.h"
 
 // name: inferred - see Session.h
 const luaL_reg SessionPlayer::s_functions[] =

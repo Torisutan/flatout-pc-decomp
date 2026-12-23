@@ -18,7 +18,7 @@ BUILD = os.environ.get('FO_BUILD', C.P('build')); LEDGER = C.P('docs', 'ledger.j
 FMARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})'); VMARK = re.compile(r'^\s*//\s*VTABLE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})')
 XMARK = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8})+)\s*$')              # helper without a copy of its own: retail functions that contain it
 IMARK = re.compile(r'^\s*//\s*INSTANCE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # template instance: retail address and decorated name
-LIBS = 'user32 gdi32 advapi32 shell32 ole32 winmm ws2_32 msacm32 d3d9 dinput8'.split()      # DLLs the game imports from, besides kernel32
+LIBS = 'user32 gdi32 advapi32 shell32 ole32 winmm ws2_32 msacm32 d3d9 dinput8 d3dx9'.split()      # DLLs the game imports from, besides kernel32, and the static D3DX: its native objects call ??_H and ??_I, so these keep __stdcall as in retail
 ADDRC = re.compile(r'//\s*0x([0-9A-Fa-f]{8})\b')
 OPS = {'operator new': '??2', 'operator delete': '??3', 'operator new[]': '??_U', 'operator delete[]': '??_V', 'operator=': '??4', 'operator==': '??8', 'operator!=': '??9', 'operator[]': '??A', 'operator*': '??D',
        'operator-': '??G', 'operator+': '??H', 'operator+=': '??Y', 'operator-=': '??Z', 'operator*=': '??X', 'operator<': '??M', 'operator>': '??O', 'operator()': '??R'}

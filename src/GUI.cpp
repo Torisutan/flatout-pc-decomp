@@ -277,6 +277,50 @@ void GUI::ResetMenuTimer()
 	m_timer.Reset();
 }
 
+// FUNCTION: FLATOUT 0x00462150
+// name: inferred - only called by the script function of this name
+void GUI::LoadResources()
+{
+	if (g_networkScript)
+		g_networkScript->StartUpdateThread();
+	LoadingScreen *loadingScreen = g_loadingScreen;
+	if (!loadingScreen)
+	{
+		loadingScreen = new LoadingScreen;
+		loadingScreen->Start(2, g_fontManager->GetFont("Ingame12"), GetPhrase(776), UpdateSound);
+		loadingScreen->AddProgress(0.0f);
+	}
+	m_musicBar.m_texture = g_textureManager->Load("data/global/overlay/musicbar.tga", 1, 4);
+	m_musicBar.m_unk14 = 1;
+	m_musicBar.m_unk18 = 0;
+	m_musicBar.m_flags = 14;
+	g_windowManager->LoadResources(0);
+	m_menuScene->Load(this, loadingScreen);
+
+	TextureManager *textures = g_textureManager;
+	int numTextures = textures->m_groups[0].m_textures.m_count + textures->m_groups[1].m_textures.m_count + textures->m_groups[2].m_textures.m_count;
+	for (int group = 0; group < NUM_TEXTURE_GROUPS; group++)
+	{
+		for (int i = 0; i < textures->m_groups[group].m_textures.m_count; i++)
+		{
+			textures->UploadNext(group);
+			loadingScreen->AddProgress(1.0f / numTextures);
+		}
+	}
+	m_menu->Reset();
+	m_timer.Reset();
+	m_fade = 1.0f;
+	m_background.Init();
+	ResetAllowedControllers();
+	LoadMenuSounds();
+	FSOUND_SetSFXMasterVolume(0);
+	g_sfxMuted = true;
+	loadingScreen->EndPart();
+	loadingScreen->End();
+	delete loadingScreen;
+	LoadCredits();
+}
+
 // FUNCTION: FLATOUT 0x00462500
 // name: inferred - script function "CheckControllerDisconnect" sets the first condition
 void GUI::CheckDisconnect()
@@ -558,6 +602,48 @@ void GUI::StartFadeOn()
 	m_fading = 1;
 }
 
+// FUNCTION: FLATOUT 0x00462fb0
+// name: inferred - message in the middle of the screen, 0x462930 calls it when the controller of the menu is gone
+void GUI::DrawDisconnected(int controller)
+{
+	RenderDevice *device = g_renderDevice;
+	Font *font = g_fontManager->GetFont("Ingame12");
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	device->Unk40();
+
+	Quad quad;
+	quad.m_left = scaleX * 0.0f;
+	quad.m_top = scaleY * 120.0f;
+	quad.m_right = scaleX * 640.0f;
+	quad.m_bottom = scaleY * 360.0f;
+	quad.m_color.m_value = 0x7F000000;
+	quad.m_sourceLeft = 0.0f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 1.0f;
+	quad.m_sourceBottom = 1.0f;
+	device->SetMaterial(m_emptyMaterial);
+	device->DrawQuad(quad);
+
+	wchar_t text[256];
+	if (controller)
+		swprintf(text, GetPhrase(254), controller);
+	else
+		swprintf(text, GetPhrase(256));
+	unsigned int alignment = font->GetAlignment();
+	font->SetAlignment(1);
+	font->DrawWrapped(scaleX * 320.0f, scaleY * 160.0f, scaleX * 404.0f, text);
+	font->SetAlignment(alignment);
+	device->Unk44();
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+}
+
 // FUNCTION: FLATOUT 0x00463180
 // name: inferred - only called by the script function of this name, the menu over a running race
 int GUI::MenuLoopIngame()
@@ -577,6 +663,118 @@ int GUI::MenuLoopIngame()
 		device->Unk44();
 	}
 	return g_windowManager->m_menuActive != 0;
+}
+
+// FUNCTION: FLATOUT 0x00463250
+// name: inferred - only called by the script function of this name, waits for an answer and returns 1 for yes
+int GUI::ConfirmationDialog(const wchar_t *text)
+{
+	RenderDevice *device = g_renderDevice;
+	Controller *controller = g_controllerManager->m_controllers[m_menuController];
+	int result = 0;
+	int answered = 0;
+	Font *font = g_fontManager->GetFont("Ingame12");
+	int width = device->m_width;
+	int height = device->m_height;
+	float scaleX = width * (1.0f / 640.0f);
+	float scaleY = height * (1.0f / 480.0f);
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	while (!g_application->m_unk2C && !answered)
+	{
+		g_application->PumpMessages(0);
+		if (!device->m_unk10[3])
+			continue;
+		do
+		{
+			m_timer.Update();
+			s_restTime += m_timer.m_frameTime;
+		} while (s_restTime < 10);
+		unsigned int time = s_restTime - s_restTime % 10;
+		s_restTime %= 10;
+		float frameTime = time * 0.001f;
+		m_unk18 += frameTime;
+		Fsm::UpdateAll(frameTime);
+		UpdateWindows();
+		g_controllerManager->Poll();
+		if (controller->IsActionPressed(8))
+		{
+			result = 1;
+			answered = 1;
+		}
+		if (controller->IsActionPressed(9))
+		{
+			result = 0;
+			answered = 1;
+		}
+		g_controllerManager->ClearPressed();
+		if (device->BeginFrame(0.0f))
+		{
+			if (m_backgroundImage && !m_renderScene)
+				m_backgroundImage->Draw(1.0f - m_fade);
+			else
+				device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
+			if (m_renderScene)
+				m_menuScene->Update(frameTime);
+			device->Unk40();
+			device->Unk84(0);
+			m_menu->DrawItems();
+			g_windowManager->DrawLayer(0);
+			g_windowManager->DrawLayer(1);
+			g_windowManager->DrawLayer(2);
+			g_windowManager->DrawLayer(3);
+			g_windowManager->DrawLayer(4);
+			m_menu->DrawTitle();
+			g_windowManager->DrawLayer(5);
+			g_windowManager->DrawLayer(6);
+
+			Quad quad;
+			quad.m_left = scaleX * 0.0f;
+			quad.m_top = scaleY * 120.0f;
+			quad.m_right = scaleX * 640.0f;
+			quad.m_bottom = scaleY * 360.0f;
+			quad.m_color.m_value = 0x7F000000;
+			quad.m_sourceLeft = 0.0f;
+			quad.m_sourceTop = 0.0f;
+			quad.m_sourceRight = 1.0f;
+			quad.m_sourceBottom = 1.0f;
+			device->SetMaterial(m_emptyMaterial);
+			device->DrawQuad(quad);
+
+			int lines = CountLines(text);
+			float y = (scaleY * 200.0f - lines * font->m_scaleY * font->m_lineHeight) * 0.5f + scaleY * 120.0f;
+			float x = scaleX * 320.0f;
+			const wchar_t *rest = text;
+			while (*rest)
+			{
+				wchar_t line[128];
+				int length = 0;
+				while (rest[length] != L'\n' && rest[length])
+				{
+					line[length] = rest[length];
+					length++;
+				}
+				line[length] = 0;
+				float lineWidth = font->GetTextWidth(line);
+				font->Draw(x - lineWidth * 0.5f, y, 0, 0.0f, line);
+				y += font->m_scaleY * font->m_lineHeight;
+				if (!rest[length])
+					break;
+				rest += length + 1;
+			}
+			device->Unk44();
+			device->EndFrame();
+			device->Present();
+		}
+	}
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
+	g_controllerManager->Poll();
+	g_controllerManager->ClearPressed();
+	return result;
 }
 
 // FUNCTION: FLATOUT 0x004637e0
@@ -601,6 +799,31 @@ void GUI::DrawDarkScreen()
 	device->SetMaterial(m_emptyMaterial);
 	device->DrawQuad(quad);
 	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x004638a0
+// name: inferred - the text of the script function MessageDialog 0x464040, until its time is over
+void GUI::DrawMessage()
+{
+	RenderDevice *device = g_renderDevice;
+	Font *font = g_fontManager->GetFont("Ingame12");
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	device->Unk40();
+	DrawDarkScreen();
+	font->SetAlignment(1);
+	font->DrawWrapped(scaleX * 320.0f, scaleY * 120.0f, scaleX * 640.0f, m_message.c_str());
+	font->SetAlignment(0);
+	device->Unk44();
+	if (m_unk18 >= m_messageEndTime)
+	{
+		m_inMessageDialog = 0;
+		if (g_game->m_saveState == 0)
+			m_unk114 = 0;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00463990
@@ -1084,6 +1307,50 @@ static int CheckControllerDisconnect(lua_State *L)
 	GUI **gui = CheckObject<GUI>(L, 1);
 	(*gui)->m_checkDisconnect = (unsigned int)luaL_checknumber(L, 2) != 0;
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00464bf0
+// name: inferred - artist and title of the menu music, the bar slides in from the right and out again
+void GUI::DrawMusicInfo(int time, int duration)
+{
+	RenderDevice *device = g_renderDevice;
+	Quad quad;
+	float scaleX = device->m_width * (1.0f / 640.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
+	float amount = 1.0f;
+	if ((float)time < 1000.0f)
+		amount = cosf(time * (3.1415927f / 2000.0f) - 1.5707964f);
+	else if (time > duration - 1000)
+		amount = cosf((duration - time) * (3.1415927f / 2000.0f) - 1.5707964f);
+	float x = 640.0f - amount * 308.0f;
+	float y = scaleY * 2.0f;
+	quad.m_color.m_value = 0xFFFFFFFF;
+	quad.m_left = x * scaleX;
+	quad.m_top = y * scaleY;
+	quad.m_right = (x + 256.0f) * scaleX;
+	quad.m_bottom = (y + 64.0f) * scaleY;
+	quad.m_sourceLeft = 0.0f;
+	quad.m_sourceTop = 0.0f;
+	quad.m_sourceRight = 1.0f;
+	quad.m_sourceBottom = 1.0f;
+	device->SetMaterial(&m_musicBar);
+	device->DrawQuad(quad);
+
+	Font *font = g_fontManager->GetFont("Ingame10");
+	float oldScaleX = font->m_scaleX;
+	float oldScaleY = font->m_scaleY;
+	Color oldColor = font->m_color;
+	font->m_color.m_value = 0xFFFFFFFF;
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	float textX = (x + 12.0f) * scaleX;
+	float textY = (y + 12.0f) * scaleY;
+	font->Draw(textX, textY, 0, 0.0f, L"Central Supply Chain");
+	font->m_color.m_value = g_palette[2];
+	font->DrawFormatted(textX, textY + scaleY * 17.0f, L"Flatout");
+	font->m_color = oldColor;
+	font->m_scaleX = oldScaleX;
+	font->m_scaleY = oldScaleY;
 }
 
 // FUNCTION: FLATOUT 0x00464dc0

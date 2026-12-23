@@ -157,13 +157,18 @@ void LoadCollisionSounds(const char *fileName)
 void FreeCollisionSounds()
 {
 	for (int i = 0; i < NUM_SPECIAL_SOUNDS; i++)
-		g_specialTypes[i].ReleaseSamples();
+	{
+		CollisionSoundType &type = g_specialTypes[i];
+		for (int level = 0; level < type.m_numLevels; level++)
+			type.ReleaseSample(level);
+	}
 	for (int partner = 0; partner < NUM_COLLISION_PARTNERS; partner++)
 	{
 		for (unsigned int i = 0; i < g_numCollisionTypes; i++)
 		{
 			CollisionSoundType &type = g_collisionTypes[partner][i];
-			type.ReleaseSamples();
+			for (int level = 0; level < type.m_numLevels; level++)
+				type.ReleaseSample(level);
 			if (type.m_unk44)
 			{
 				free(type.m_unk44);

@@ -127,7 +127,15 @@ static int IsFading(lua_State *L)
 static int GetCameraPositionOffset(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	PushVector3(L, scene->m_cameraPositionOffset);
+	const Vector3 &offset = scene->m_cameraPositionOffset;
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushnumber(L, offset.x);
+	lua_rawseti(L, table, 1);
+	lua_pushnumber(L, offset.y);
+	lua_rawseti(L, table, 2);
+	lua_pushnumber(L, offset.z);
+	lua_rawseti(L, table, 3);
 	return 1;
 }
 
@@ -136,7 +144,7 @@ static int GetCameraPositionOffset(lua_State *L)
 static int SetCameraPositionOffset(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Vector3 offset;
 	if (lua_gettop(L) == 4)
 	{
@@ -148,7 +156,6 @@ static int SetCameraPositionOffset(lua_State *L)
 		offset = LuaValue(L, 2).ToVector3();
 	scene->m_newPositionOffset = offset;
 	scene->m_setPositionOffset = 1;
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -157,7 +164,15 @@ static int SetCameraPositionOffset(lua_State *L)
 static int GetCameraTargetOffset(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	PushVector3(L, scene->m_cameraTargetOffset);
+	const Vector3 &offset = scene->m_cameraTargetOffset;
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushnumber(L, offset.x);
+	lua_rawseti(L, table, 1);
+	lua_pushnumber(L, offset.y);
+	lua_rawseti(L, table, 2);
+	lua_pushnumber(L, offset.z);
+	lua_rawseti(L, table, 3);
 	return 1;
 }
 
@@ -166,7 +181,7 @@ static int GetCameraTargetOffset(lua_State *L)
 static int SetCameraTargetOffset(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Vector3 offset;
 	if (lua_gettop(L) == 4)
 	{
@@ -178,7 +193,6 @@ static int SetCameraTargetOffset(lua_State *L)
 		offset = LuaValue(L, 2).ToVector3();
 	scene->m_newTargetOffset = offset;
 	scene->m_setTargetOffset = 1;
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -187,7 +201,7 @@ static int SetCameraTargetOffset(lua_State *L)
 static int MoveCameraTargetOffset(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Vector3 offset;
 	if (lua_gettop(L) == 4)
 	{
@@ -207,7 +221,6 @@ static int MoveCameraTargetOffset(lua_State *L)
 	scene->m_moveOffsetStart = scene->m_cameraTargetOffset;
 	scene->m_moveOffsetEnd = offset;
 	scene->m_moveOffsetTime = 0.0f;
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -396,7 +409,15 @@ static int GetCameraSplinePoint(lua_State *L)
 {
 	MenuScene **scene = CheckObject<MenuScene>(L, 1);
 	float position = luaL_checknumber(L, 2);
-	PushVector3(L, (*scene)->m_spline.GetPoint(position));
+	Vector3 point = (*scene)->m_spline.GetPoint(position);
+	lua_newtable(L);
+	int table = lua_gettop(L);
+	lua_pushnumber(L, point.x);
+	lua_rawseti(L, table, 1);
+	lua_pushnumber(L, point.y);
+	lua_rawseti(L, table, 2);
+	lua_pushnumber(L, point.z);
+	lua_rawseti(L, table, 3);
 	return 1;
 }
 

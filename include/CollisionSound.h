@@ -72,15 +72,12 @@ struct CollisionSoundType
 		m_unk44 = NULL;
 	}
 	// name: inferred - expanded twice in 0x40d050
-	void ReleaseSamples()
+	void ReleaseSample(int level)
 	{
-		for (int i = 0; i < m_numLevels; i++)
+		if (m_samples[level])
 		{
-			if (m_samples[i])
-			{
-				m_samples[i]->Release();
-				m_samples[i] = NULL;
-			}
+			m_samples[level]->Release();
+			m_samples[level] = NULL;
 		}
 	}
 

@@ -12,6 +12,11 @@ public:
 	RefCounted() : m_references(1) {}
 	virtual ~RefCounted() {}
 
+	void Release()
+	{
+		if (--m_references <= 0)
+			delete this;
+	}
 	int AddReference() { return ++m_references; }	// expanded in 0x4c0220 and 0x4ce780
 
 	int m_references;	// +0x04

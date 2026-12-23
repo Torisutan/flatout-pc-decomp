@@ -380,9 +380,8 @@ void EngineSound::Start()
 	m_bank.Start();
 	if (!m_unk54)
 	{
-		int channel = PlaySample(m_unk9B4, 0, -1);
-		m_unk9FC = channel;
-		ReserveChannel(channel);
+		m_unk9FC = PlaySample(m_unk9B4, 0, -1);
+		ReserveChannel(m_unk9FC);
 		if (m_unkA3C)
 			m_unkA40 = PlaySample(m_unkA3C, 0, -1);
 		else
@@ -398,19 +397,17 @@ void EngineSound::Stop()
 	{
 		if (m_unkA3C && m_unkA40)
 		{
-			FSOUND_StopSound(m_unkA40);
+			StopChannel(m_unkA40);
 			m_unkA40 = 0;
 		}
-		int channel = m_unk9FC;
-		ReleaseChannel(channel);
-		StopChannel(channel);
+		ReleaseChannel(m_unk9FC);
+		StopChannel(m_unk9FC);
 		m_unk9FC = 0;
 		m_gearChannel = 0;
-		channel = m_loopChannel;
-		if (channel)
+		if (m_loopChannel)
 		{
-			FSOUND_SetReserved(channel, false);
-			FSOUND_StopSound(channel);
+			ReleaseChannel(m_loopChannel);
+			StopChannel(m_loopChannel);
 			m_loopChannel = 0;
 		}
 		m_unkA18 = 0;
@@ -430,9 +427,8 @@ void EngineSound::Reset()
 	m_timeSinceGear = 1000;
 	if (!m_unk54 && m_loopOn)
 	{
-		int channel = m_loopChannel;
-		ReleaseChannel(channel);
-		StopChannel(channel);
+		ReleaseChannel(m_loopChannel);
+		StopChannel(m_loopChannel);
 		m_loopChannel = 0;
 		m_loopOn = false;
 	}
@@ -480,9 +476,8 @@ void EngineSound::SetLoop(bool on)
 		}
 		else if (m_loopOn)
 		{
-			int channel = m_loopChannel;
-			ReleaseChannel(channel);
-			StopChannel(channel);
+			ReleaseChannel(m_loopChannel);
+			StopChannel(m_loopChannel);
 			m_loopChannel = 0;
 			m_loopOn = false;
 		}

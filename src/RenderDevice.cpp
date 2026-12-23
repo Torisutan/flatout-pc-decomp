@@ -11,7 +11,12 @@ RenderDevice *g_openDevice;
 HINSTANCE g_renderInstance;
 float g_counters[NUM_COUNTERS];
 int g_unk6C00F4;
-int g_unk6C00F8;
+D3DCAPS9 g_deviceCaps;
+D3DPRESENT_PARAMETERS g_presentParameters;
+UINT g_adapter;
+int g_unk6C0104;
+IDirect3DVertexDeclaration9 *g_vertexDeclaration;
+int g_unk6C010C;
 DWORD g_viewportX;
 DWORD g_viewportY;
 DWORD g_viewportWidth;
@@ -192,6 +197,72 @@ void RenderDevice::Close()
 	g_direct3DDevice = NULL;
 	g_direct3D = NULL;
 	g_renderDevice = NULL;
+}
+
+// FUNCTION: FLATOUT 0x00505500
+// name: inferred - shows the picture, a lost device is reset
+int RenderDevice::Present()
+{
+	HRESULT result = g_direct3DDevice->Present(NULL, NULL, NULL, NULL);
+	if (FAILED(result))
+	{
+		if (g_direct3DDevice->TestCooperativeLevel() == D3DERR_DEVICENOTRESET)
+			result = ResetDevice();
+		if (FAILED(result))
+			return 0;
+	}
+	if (g_dynamicIndices)
+		g_dynamicIndices->Reset();
+	for (unsigned int i = 0; i < g_dynamicVertexBuffers.GetCount(); i++)
+		g_dynamicVertexBuffers[i]->Reset();
+	m_unk10[2]++;
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x005055a0
+// name: inferred - IDirect3DDevice9::Reset with all that has to be freed before and made again after it
+HRESULT RenderDevice::ResetDevice()
+{
+	FreeLostObjects();
+	LoseShaders();
+	FreeLostTextures();
+	if (SUCCEEDED(g_direct3DDevice->Reset(&g_presentParameters)))
+	{
+		g_direct3DDevice->EvictManagedResources();
+		RestoreBuffers();
+		InitStates();
+		ResetShaders();
+		RestoreTextures();
+		return D3D_OK;
+	}
+	return D3DERR_DEVICENOTRESET;
+}
+
+// FUNCTION: FLATOUT 0x00505610
+// name: inferred - frees the buffers and takes everything off the device
+void RenderDevice::FreeLostObjects()
+{
+	FreeLostBuffers();
+	if (g_direct3DDevice)
+	{
+		if (g_streamSource || g_streamStride)
+			g_direct3DDevice->SetStreamSource(0, NULL, 0, 0);
+		g_streamSource = NULL;
+		g_streamStride = 0;
+		if (g_indices)
+			g_direct3DDevice->SetIndices(NULL);
+		g_indices = NULL;
+		if (g_vertexDeclaration)
+		{
+			g_direct3DDevice->SetVertexDeclaration(NULL);
+			g_vertexDeclaration = NULL;
+			g_unk6C010C = 0;
+		}
+		g_streamSource = NULL;
+		g_streamStride = 0;
+		g_unk6C0104 = 0;
+		g_indices = NULL;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00506410
@@ -461,10 +532,10 @@ int RenderDevice::GetUnk6C00F4()
 }
 
 // FUNCTION: FLATOUT 0x00506bc0
-// name: inferred - returns the variable
-int RenderDevice::GetUnk6C00F8()
+// name: inferred - bytes in all vertex and index buffers
+int RenderDevice::GetBufferMemory()
 {
-	return g_unk6C00F8;
+	return g_bufferMemory;
 }
 
 // FUNCTION: FLATOUT 0x00506f50
@@ -740,6 +811,103 @@ IndexBuffer *RenderDevice::GetQuadIndices()
 	return g_quadIndices;
 }
 
+// FUNCTION: FLATOUT 0x00507d90
+// name: inferred - the buffer goes into the list of the device
+VertexBuffer *RenderDevice::CreateVertexBuffer(DWORD format, int vertexSize, int numVertices, DWORD usage, D3DPOOL pool)
+{
+	VertexBuffer *buffer = new VertexBuffer(format, vertexSize, numVertices, usage, pool);
+	m_vertexBuffers.Add(buffer);
+	return buffer;
+}
+
+// FUNCTION: FLATOUT 0x00507e60
+// name: inferred - the buffer goes into the list of the device
+IndexBuffer *RenderDevice::CreateIndexBuffer(int numIndices, DWORD usage, D3DPOOL pool)
+{
+	IndexBuffer *buffer = new IndexBuffer(numIndices, usage, pool);
+	m_indexBuffers.Add(buffer);
+	return buffer;
+}
+
+// FUNCTION: FLATOUT 0x00507f20
+// name: inferred - before IDirect3DDevice9::Reset
+void RenderDevice::FreeLostBuffers()
+{
+	for (ListNode<VertexBuffer *> *vertexNode = m_vertexBuffers.m_next; vertexNode != &m_vertexBuffers; vertexNode = vertexNode->m_next)
+	{
+		VertexBuffer *vertexBuffer = vertexNode->m_item;
+		if (vertexBuffer->m_pool == D3DPOOL_DEFAULT)
+			vertexBuffer->Free();
+	}
+	for (ListNode<IndexBuffer *> *indexNode = m_indexBuffers.m_next; indexNode != &m_indexBuffers; indexNode = indexNode->m_next)
+	{
+		IndexBuffer *indexBuffer = indexNode->m_item;
+		if (indexBuffer->m_pool == D3DPOOL_DEFAULT)
+			indexBuffer->Free();
+	}
+	for (VertexBuffer **buffer = g_dynamicVertexBuffers.m_begin; buffer != g_dynamicVertexBuffers.m_end; buffer++)
+	{
+		if ((*buffer)->m_pool == D3DPOOL_DEFAULT)
+			(*buffer)->Free();
+	}
+	if (g_dynamicIndices && g_dynamicIndices->m_pool == D3DPOOL_DEFAULT)
+		g_dynamicIndices->Free();
+}
+
+// FUNCTION: FLATOUT 0x00508050
+// name: inferred - after IDirect3DDevice9::Reset, without the contents
+void RenderDevice::RestoreBuffers()
+{
+	for (ListNode<VertexBuffer *> *vertexNode = m_vertexBuffers.m_next; vertexNode != &m_vertexBuffers; vertexNode = vertexNode->m_next)
+	{
+		VertexBuffer *vertexBuffer = vertexNode->m_item;
+		if (vertexBuffer->m_pool == D3DPOOL_DEFAULT)
+			vertexBuffer->Create();
+	}
+	for (ListNode<IndexBuffer *> *indexNode = m_indexBuffers.m_next; indexNode != &m_indexBuffers; indexNode = indexNode->m_next)
+	{
+		IndexBuffer *indexBuffer = indexNode->m_item;
+		if (indexBuffer->m_pool == D3DPOOL_DEFAULT)
+			indexBuffer->Create();
+	}
+	if (g_dynamicVertexBuffers.GetCount())
+	{
+		for (unsigned int i = 0; i < g_dynamicVertexBuffers.GetCount(); i++)
+			g_dynamicVertexBuffers[i]->Create();
+	}
+	if (g_dynamicIndices && g_dynamicIndices->m_pool == D3DPOOL_DEFAULT)
+		g_dynamicIndices->Create();
+}
+
+// FUNCTION: FLATOUT 0x00508210
+// name: inferred - the dynamic buffers and the indices of 4096 rectangles, two triangles each
+void RenderDevice::CreateDynamicBuffers()
+{
+	if (!g_dynamicIndices)
+		g_dynamicIndices = new IndexBuffer(0x10000, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, D3DPOOL_DEFAULT);
+	if (!g_dynamicVertexBuffers.GetCount())
+		g_dynamicVertexBuffers.Add(new VertexBuffer(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1, 32, 0x8000, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, D3DPOOL_DEFAULT));
+	if (!g_quadIndices)
+	{
+		IndexBuffer *buffer = new IndexBuffer(4096 * 6, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+		unsigned short *indices = (unsigned short *)buffer->Lock(0, 0, 0);
+		int vertex = 0;
+		for (int i = 0; i < 4096; i++)
+		{
+			indices[0] = (unsigned short)vertex;
+			indices[1] = (unsigned short)(vertex + 1);
+			indices[2] = (unsigned short)(vertex + 2);
+			indices[3] = (unsigned short)vertex;
+			indices[4] = (unsigned short)(vertex + 2);
+			indices[5] = (unsigned short)(vertex + 3);
+			indices += 6;
+			vertex += 4;
+		}
+		buffer->Unlock();
+		g_quadIndices = buffer;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00508340
 // name: inferred - releases all vertex and index buffers
 void RenderDevice::FreeBuffers()
@@ -783,6 +951,22 @@ int RenderDevice::GetUnk2C8(int index)
 int RenderDevice::GetUnk2CC(int index)
 {
 	return m_unk2C8[index][1];
+}
+
+// FUNCTION: FLATOUT 0x00508d80
+// name: inferred - ID3DXEffect::OnLostDevice for all shaders
+void RenderDevice::LoseShaders()
+{
+	for (int i = 0; i < (int)m_shaders.GetCount(); i++)
+		m_shaders[i]->OnLostDevice();
+}
+
+// FUNCTION: FLATOUT 0x00508dd0
+// name: inferred - ID3DXEffect::OnResetDevice for all shaders
+void RenderDevice::ResetShaders()
+{
+	for (int i = 0; i < (int)m_shaders.GetCount(); i++)
+		m_shaders[i]->OnResetDevice();
 }
 
 // FUNCTION: FLATOUT 0x00508e20

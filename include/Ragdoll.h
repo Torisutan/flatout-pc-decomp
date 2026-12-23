@@ -64,6 +64,9 @@ struct ModelUnk10
 // name: inferred - a material as the loader of the models describes it
 struct MaterialRecord
 {
+	MaterialRecord();
+	~MaterialRecord();
+
 	String m_name;			// +0x00
 	String m_textureName;	// +0x1C, given to the texture manager in 0x44fb70
 	String m_unk38;			// +0x38, 0x4238a0 loads a second texture when it is not empty
@@ -157,6 +160,12 @@ public:
 
 extern SkinModelCache g_skinModelCache;	// 0x00694ec0
 
+enum
+{
+	NUM_RAGDOLL_POSES = 8,		// name: inferred - 0x4bfb90 uses three bits of the random number
+	MAX_RAGDOLL_BODIES = 11		// name: inferred - a pose has 0x2C0 bytes
+};
+
 // VTABLE: FLATOUT 0x006649e0
 // INSTANCE: FLATOUT 0x004ce6c0 ??_GRagdollTemplate@@UAEPAXI@Z
 // name: inferred - what the drivers with the same script share, 0x4ce800 reads "Bones", "Segments" and "EjectPoseSegments"
@@ -168,7 +177,10 @@ public:
 	void Load(const char *name);	// 0x004ce800
 
 	String m_name;			// +0x0008
-	int m_unk24[2183];		// +0x0024
+	int m_numBodies;		// +0x0024
+	int m_unk28[529];		// +0x0028
+	Matrix m_poses[NUM_RAGDOLL_POSES][MAX_RAGDOLL_BODIES];	// +0x086C, 0x4bfb90 takes one of them by chance
+	int m_unk1E6C[245];		// +0x1E6C
 	Skeleton *m_skeleton;	// +0x2240
 };
 
@@ -183,27 +195,55 @@ struct ReflectionMap
 	int m_texture;		// +0x14, as in Material::m_unk4
 };
 
-// name: inferred - the driver of a car, 0x850 bytes at least
+// name: inferred - the driver of a car, 0x860 bytes
 class Ragdoll
 {
 public:
+	Ragdoll();
+	~Ragdoll();
+	void SetContacts(Array<Contact> *contacts);
+	void SetRandomPose(const Matrix &matrix);
+	void SetSimulated(int isSimulated);
+	void SetCollisionGroup(int group);
+	int Touches(RigidBody *body);
 	void SetReflection(const ReflectionMap *map);
 	void SetSkin(const char *name, const char *textureDirectory, const char *texture);
 	void SetPose(const Matrix &matrix, float position);
+	// name: inferred - expanded in 0x42c400
+	void SetActive(int active)
+	{
+		if (active)
+		{
+			if (!m_isActive)
+			{
+				m_isActive = 1;
+				g_scene->m_nodes.m_list.Add(m_node, -1.0f);
+			}
+		}
+		else if (m_isActive)
+		{
+			m_isActive = 0;
+			g_scene->m_nodes.Remove(m_node);
+		}
+	}
 
 	RigidBody *m_bodies;	// +0x000, an array
 	int m_numBodies;		// +0x004
-	int m_unk8[3];			// +0x008
+	Array<Joint *> m_joints;	// +0x008
 	RagdollTemplate *m_template;	// +0x014
-	int m_unk18[4];			// +0x018
+	int m_unk18;			// +0x018
+	int m_collisionGroup;	// +0x01C, see CollisionShape::m_group
+	int m_isSimulated;		// +0x020, the bodies are in the world, the driver has left the car, see 0x455a40
+	int m_unk24;			// +0x024
 	SkinModel *m_skin;		// +0x028
 	ObjectNode *m_node;		// +0x02C
 	ObjectState m_state;	// +0x030
-	int m_unk44[3];			// +0x044
 	Matrix m_boneMatrices[32];	// +0x050
 	int m_isActive;			// +0x850
 };
 
-void ApplyRagdollForces(void *world, void *object);	// 0x004bfe60
+extern PooledList<Ragdoll *> g_ragdolls;	// 0x00694e00
+
+void ApplyRagdollForces(float time, void *object);	// 0x004bfe60
 
 #endif

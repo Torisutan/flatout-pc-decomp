@@ -61,7 +61,7 @@ bool InputHandler::OnKeyPressed(int character, int key, int flags)
 	input.m_character = character;
 	input.m_key = key;
 	input.m_flags = flags;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onKeyPressed", m_nextKey);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onKeyPressed", m_nextKey);
 	WindowManager::Get()->PostEvent(event, this);
 	if (++m_nextKey == MAX_QUEUED_KEYS)
 		m_nextKey = 0;
@@ -76,7 +76,7 @@ bool InputHandler::OnKeyReleased(int character, int key, int flags)
 	input.m_character = character;
 	input.m_key = key;
 	input.m_flags = flags;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onKeyReleased", m_nextKey);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onKeyReleased", m_nextKey);
 	WindowManager::Get()->PostEvent(event, this);
 	if (++m_nextKey == MAX_QUEUED_KEYS)
 		m_nextKey = 0;

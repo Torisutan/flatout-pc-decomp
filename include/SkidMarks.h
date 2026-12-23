@@ -50,6 +50,16 @@ class SkidMarks
 public:
 	SkidMarks();
 	void End();
+	// name: inferred - expanded in the constructor and in 0x42c400
+	void Clear()
+	{
+		m_segments[0].Clear();
+		m_firstSegment = 0;
+		m_lastSegment = 0;
+		m_length = 0.0f;
+		m_isActive = 0;
+		m_unk31C = 0;
+	}
 
 	SkidSegment m_segments[MAX_SKID_SEGMENTS];	// +0x000
 	int m_firstSegment;			// +0x300

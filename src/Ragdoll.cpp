@@ -1,12 +1,14 @@
 // File name: inferred, see Ragdoll.h.
 #include "Application.h"
 #include "Material.h"
+#include "Random.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
 #include "Texture.h"
 
 SkinModelCache g_skinModelCache;
 PooledList<RagdollTemplate *> g_ragdollTemplates;
+PooledList<Ragdoll *> g_ragdolls;
 
 // FUNCTION: FLATOUT 0x004be850
 // name: inferred - frees the animation
@@ -192,7 +194,7 @@ ObjectNode *SkinModel::CreateNode(const char *texture, const char *textureDirect
 	g_sharedTextureDirectory[0] = '\0';
 	Material *material = new Material(*m_materials[0]);
 	material->m_texture = textures->Load(texture, 2, 0);
-	ModelPart *part = new ModelPart;
+	DrawCall *part = new DrawCall;
 	part->Copy(*m_model->m_parts[0]);
 	part->m_material = material;
 	Model *model = new Model;
@@ -205,9 +207,148 @@ ObjectNode *SkinModel::CreateNode(const char *texture, const char *textureDirect
 	return node;
 }
 
+// FUNCTION: FLATOUT 0x004bf200
+// name: inferred - empty, but already in the list
+Ragdoll::Ragdoll()
+{
+	m_bodies = NULL;
+	m_template = NULL;
+	m_skin = NULL;
+	m_isSimulated = 0;
+	m_isActive = 0;
+	m_unk24 = 0;
+	m_collisionGroup = 0;
+	m_node = NULL;
+	g_ragdolls.Add(this);
+}
+
+// FUNCTION: FLATOUT 0x004bf2f0
+// name: inferred - the node, its model and the material of the first part were made for this driver alone
+Ragdoll::~Ragdoll()
+{
+	g_ragdolls.Remove(this);
+	delete[] m_bodies;
+	for (Joint **joint = m_joints.m_begin; joint != m_joints.m_end; joint++)
+		delete *joint;
+	if (m_template)
+		m_template->Release();
+	if (m_skin)
+		m_skin->Release();
+	if (m_node)
+	{
+		Model *model = m_node->m_lods.m_lods[0].m_model;
+		DrawCall *part = model->m_parts[0];
+		delete part->m_material;
+		delete part;
+		delete model;
+		delete m_node;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bfb40
+// name: inferred - the bodies report what they touch to the list of the car and count as bonus 1000
+void Ragdoll::SetContacts(Array<Contact> *contacts)
+{
+	for (int i = 0; i < m_template->m_numBodies; i++)
+	{
+		RigidBody &body = m_bodies[i];
+		body.m_flags |= 0x2000;
+		body.m_contacts = contacts;
+		body.m_bonusType = 1000;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bfb90
+// name: inferred - places the bodies as one of the poses of the script "EjectPoseSegments" has them
+void Ragdoll::SetRandomPose(const Matrix &matrix)
+{
+	int count = m_template->m_numBodies;
+	m_state.m_unk0 = true;
+	m_state.m_unk4 = 0;
+	const Matrix *pose = m_template->m_poses[GetRandom() & (NUM_RAGDOLL_POSES - 1)];
+	RigidBody *body = m_bodies;
+	for (int i = 0; i < count; i++, body++)
+	{
+		Matrix place;
+		place.SetProduct(pose[i], matrix);
+		body->SetMatrix(place);
+		body->ClearMotion();
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bfc90
+// name: inferred - puts the bodies into the world and the node into the scene or takes them out
+void Ragdoll::SetSimulated(int isSimulated)
+{
+	if (m_isSimulated == isSimulated)
+		return;
+	m_isSimulated = isSimulated;
+	ActiveNodes &nodes = g_scene->m_nodes;
+	PhysicsWorld *physics = g_scene->m_physics;
+	if (isSimulated)
+	{
+		int count = m_template->m_numBodies;
+		for (int i = 0; i < count; i++)
+		{
+			physics->Add(&m_bodies[i]);
+			physics->Activate(&m_bodies[i]);
+		}
+		if (!m_isActive)
+			nodes.m_list.Add(m_node, -1.0f);
+	}
+	else
+	{
+		int count = m_template->m_numBodies;
+		for (int i = 0; i < count; i++)
+		{
+			physics->Deactivate(&m_bodies[i]);
+			physics->Remove(&m_bodies[i]);
+		}
+		nodes.Remove(m_node);
+		m_isActive = 0;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bfd60
+// name: inferred - the bodies pass through the shapes of this group
+void Ragdoll::SetCollisionGroup(int group)
+{
+	if (group == m_collisionGroup)
+		return;
+	int count = m_template->m_numBodies;
+	m_collisionGroup = group;
+	for (int i = 0; i < count; i++)
+		m_bodies[i].m_shape.m_group = group;
+}
+
+// FUNCTION: FLATOUT 0x004bfd90
+// name: inferred - 1 when a body of the driver overlaps the other one, whose second box counts when it has two
+int Ragdoll::Touches(RigidBody *body)
+{
+	int count = m_template->m_numBodies;
+	if (body->m_flags & 0x80)
+	{
+		const CenterBox &box = body->m_boxes[1];
+		for (int i = 0; i < count; i++)
+		{
+			if (BoxesOverlap(m_bodies[i].m_matrix, m_bodies[i].m_box, body->m_matrix, box))
+				return 1;
+		}
+	}
+	else
+	{
+		for (int i = 0; i < count; i++)
+		{
+			if (BoxesOverlap(m_bodies[i].m_matrix, m_bodies[i].m_box, body->m_matrix, body->m_box))
+				return 1;
+		}
+	}
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x004bfe60
 // name: inferred - gravity and the resistance of the air, which depends on the side of the box that is turned to the wind
-void ApplyRagdollForces(void *world, void *object)
+void ApplyRagdollForces(float time, void *object)
 {
 	RigidBody *body = (RigidBody *)object;
 	Vector3 force = body->m_force + Vector3(0.0f, body->m_mass * -9.81f, 0.0f);
@@ -220,9 +361,9 @@ void ApplyRagdollForces(void *world, void *object)
 		float x = body->m_matrix.m[0][0] * direction.x + body->m_matrix.m[0][1] * direction.y + body->m_matrix.m[0][2] * direction.z;
 		float y = body->m_matrix.m[1][0] * direction.x + body->m_matrix.m[1][1] * direction.y + body->m_matrix.m[1][2] * direction.z;
 		float z = body->m_matrix.m[2][0] * direction.x + body->m_matrix.m[2][1] * direction.y + body->m_matrix.m[2][2] * direction.z;
-		float area = body->m_boxHalfSize.x * body->m_boxHalfSize.y * 4.0f * (z * z);
-		area += body->m_boxHalfSize.x * body->m_boxHalfSize.z * 4.0f * (y * y);
-		area += body->m_boxHalfSize.z * body->m_boxHalfSize.y * 4.0f * (x * x);
+		float area = body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f * (z * z);
+		area += body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f * (y * y);
+		area += body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f * (x * x);
 		float drag = -(area * speedSquared * 0.30125f);
 		direction *= drag;
 		body->m_force = force + direction;
@@ -231,7 +372,7 @@ void ApplyRagdollForces(void *world, void *object)
 
 // FUNCTION: FLATOUT 0x004c01c0
 // name: inferred - callback of a body: when it touched something, all bodies of the driver stop until they are moved again
-void StopRagdoll(void *world, void *object)
+void StopRagdoll(float time, void *object)
 {
 	Ragdoll *ragdoll = ((RigidBody *)object)->m_ragdoll;
 	PhysicsWorld *physics = g_scene->m_physics;
@@ -242,7 +383,7 @@ void StopRagdoll(void *world, void *object)
 		{
 			body.CollectLinks();
 			body.m_unk12C = 0;
-			physics->PutToSleep(&body);
+			physics->Activate(&body);
 		}
 		body.m_flags &= ~0x40;
 	}

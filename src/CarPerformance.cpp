@@ -32,7 +32,6 @@ void Differential::Load()
 
 // FUNCTION: FLATOUT 0x004309f0
 // name: inferred - gives the torque to both wheels, a wheel can stand still while its brake is stronger
-// RaceWorld and PhysicsWorld are two names for the same object, see their constructors.
 // Not finished: the torque of a wheel is less when its member at +0x1CC is smaller than 2 (times 0.45 plus 0.1).
 void Differential::CalculateAcceleration(float torque, float inertia)
 {
@@ -49,7 +48,7 @@ void Differential::CalculateAcceleration(float torque, float inertia)
 	if (!m_unk48)
 	{
 		m_unk44 = 0;
-		float needed = m_angularVelocity / ((const RaceWorld *)g_scene->m_physics)->m_unk1E120 * totalInertia + rightTorque + leftTorque + torque;
+		float needed = m_angularVelocity / g_scene->m_physics->m_seconds * totalInertia + rightTorque + leftTorque + torque;
 		leftBrake = fabsf(leftBrake);
 		rightBrake = fabsf(rightBrake);
 		if (leftBrake + rightBrake > fabsf(needed))

@@ -124,6 +124,7 @@ public:
 		DirectInput8Create(GetModuleHandle(NULL), DIRECTINPUT_VERSION, IID_IDirectInput8, (void **)&g_directInput, NULL);
 		OpenDevices();
 	}
+	~Joysticks() { Close(); }	// expanded in 0x4f1570 behind the five ForceEffects destructors
 	void Reset();
 	// name: inferred - expanded in 0x4fd920
 	unsigned char IsButtonDown(int joystick, int button)

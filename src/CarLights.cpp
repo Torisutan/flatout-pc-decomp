@@ -67,7 +67,7 @@ void Car::LoadLights(const char *directory)
 		CarLight *light = new CarLight;
 		light->m_position = *(const Vector3 *)FindRequiredDummy(m_dummies, entry.GetString("Position"))->m_matrix.m[3];
 		if (m_unk10D8)
-			light->m_part = FindNearestPart(m_unk10D8, light->m_position);
+			light->m_point = m_unk10D8->FindNearestPoint(light->m_position);
 		light->m_damageSpeed = entry.GetVector2("DamageSpeed");
 		light->m_material = FindRequiredMaterial(m_materials, entry.GetString("Material"));
 		light->m_material->m_shader = g_renderDevice->GetShader(10);

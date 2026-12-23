@@ -15,7 +15,7 @@ class LoadingScreen;
 class CameraView;
 class ExhaustParticleSystem;
 class SceneRenderer;
-struct RaceWorld;
+class PhysicsWorld;
 struct Scene;
 
 // name: string - "MenuScene" 0x661eb8, registered in 0x464f90
@@ -43,7 +43,7 @@ public:
 
 	Scene *m_scene;					// +0x0000, also g_scene while it is loaded
 	SceneRenderer *m_renderer;		// +0x0004
-	RaceWorld *m_world;				// +0x0008, the physics of the scene
+	PhysicsWorld *m_world;				// +0x0008, the physics of the scene
 	CameraView *m_camera;			// +0x000C
 	int m_unk10;					// +0x0010, a copy of Menu::m_unk24
 	float m_fade;					// +0x0014
@@ -104,18 +104,5 @@ public:
 
 // name: inferred - passed to luaL_openlib in 0x464f90
 extern const luaL_reg g_menuSceneFunctions[];	// 0x00659b70
-
-// name: inferred - returns a vector as a table with three numbers, expanded in 0x4668e0, 0x466a70 and 0x467880
-inline void PushVector3(lua_State *L, const Vector3 &v)
-{
-	lua_newtable(L);
-	int table = lua_gettop(L);
-	lua_pushnumber(L, v.x);
-	lua_rawseti(L, table, 1);
-	lua_pushnumber(L, v.y);
-	lua_rawseti(L, table, 2);
-	lua_pushnumber(L, v.z);
-	lua_rawseti(L, table, 3);
-}
 
 #endif

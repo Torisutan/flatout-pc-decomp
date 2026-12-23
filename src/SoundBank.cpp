@@ -81,9 +81,8 @@ void SoundBank::Stop()
 	{
 		for (int i = 0; i < m_numVoices; i++)
 		{
-			int channel = m_voices[i].m_channel;
-			ReleaseChannel(channel);
-			StopChannel(channel);
+			ReleaseChannel(m_voices[i].m_channel);
+			StopChannel(m_voices[i].m_channel);
 			m_voices[i].m_channel = -1;
 			m_voices[i].m_sound = -1;
 			m_voices[i].m_updates = 0;
@@ -96,7 +95,8 @@ void SoundBank::Stop()
 // name: inferred - moves the volumes to their targets, gives voices to the sounds that need one and updates all channels
 void SoundBank::Update()
 {
-	for (int i = 0; i < m_numSounds; i++)
+	int i;
+	for (i = 0; i < m_numSounds; i++)
 	{
 		BankSound &sound = m_sounds[i];
 		sound.m_pitch = sound.m_targetPitch;
@@ -116,7 +116,7 @@ void SoundBank::Update()
 			m_voices[sound.m_voice].m_frequency = frequency;
 		}
 	}
-	for (int i = 0; i < m_numSounds; i++)
+	for (i = 0; i < m_numSounds; i++)
 	{
 		BankSound &sound = m_sounds[i];
 		if (sound.m_voice == -1 && sound.m_volume > 0.0f)
@@ -126,9 +126,8 @@ void SoundBank::Update()
 				int oldSound = m_voices[j].m_sound;
 				if (oldSound == -1 || m_voices[j].m_volume < sound.m_channelVolume)
 				{
-					int channel = m_voices[j].m_channel;
-					ReleaseChannel(channel);
-					StopChannel(channel);
+					ReleaseChannel(m_voices[j].m_channel);
+					StopChannel(m_voices[j].m_channel);
 					if (oldSound != -1)
 						m_sounds[oldSound].m_voice = -1;
 					m_voices[j].m_channel = PlaySample(sound.m_sample, sound.m_channelVolume, -1);
@@ -143,16 +142,16 @@ void SoundBank::Update()
 			}
 		}
 	}
-	for (int i = 0; i < m_numVoices; i++)
+	for (i = 0; i < m_numVoices; i++)
 	{
-		if (m_voices[i].m_sound != -1)
+		BankVoice &voice = m_voices[i];
+		if (voice.m_sound != -1)
 		{
-			int channel = m_voices[i].m_channel;
-			int volume = m_voices[i].m_volume;
-			SetChannelFrequency(channel, m_voices[i].m_frequency);
-			SetChannelPosition(channel, m_position, m_velocity);
-			SetChannelVolume(m_voices[i].m_channel, volume);
-			m_voices[i].m_updates++;
+			int volume = voice.m_volume;
+			SetChannelFrequency(voice.m_channel, voice.m_frequency);
+			SetChannelPosition(voice.m_channel, m_position, m_velocity);
+			SetChannelVolume(voice.m_channel, volume);
+			voice.m_updates++;
 		}
 	}
 }

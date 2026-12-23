@@ -10,6 +10,25 @@ struct Vector2
 {
 	Vector2() {}
 	Vector2(float x_, float y_) : x(x_), y(y_) {}
+	Vector2(const Vector2 &v) : x(v.x), y(v.y) {}
+
+	// name: inferred - copies the members one by one, expanded in 0x4e34a0, 0x4e39c0 and 0x4e6200; 0x4e0500 copies a point as a block
+	void Set(const Vector2 &v)
+	{
+		x = v.x;
+		y = v.y;
+	}
+	Vector2 &operator+=(const Vector2 &v)
+	{
+		x += v.x;
+		y += v.y;
+		return *this;
+	}
+
+	Vector2 operator+(const Vector2 &v) const { return Vector2(x + v.x, y + v.y); }
+	Vector2 operator-(const Vector2 &v) const { return Vector2(x - v.x, y - v.y); }
+	Vector2 operator*(float f) const { return Vector2(x * f, y * f); }	// all three expanded in 0x484230
+	float Dot(const Vector2 &v) const { return x * v.x + y * v.y; }		// expanded in 0x484430
 
 	float x;	// +0x0
 	float y;	// +0x4
@@ -91,17 +110,20 @@ struct Matrix
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
 	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470
+	void SetRelative(const Matrix &a, const Matrix &b);	// 0x00502250, name: inferred - a times the inverse of b
+	void SetFullProduct(const Matrix &a, const Matrix &b);	// 0x00502320, name: inferred - with the last column too
 	Matrix &operator*=(const Matrix &m);	// 0x00501cd0
-	// name: inferred - inverse of a matrix that only turns and moves, expanded in 0x427900
-	void SetRigidInverse(const Matrix &source)
+	// name: inferred - an axis of the other matrix and the distance of its position along this axis
+	void SetInverseColumn(int column, const Matrix &source)
 	{
-		for (int i = 0; i < 3; i++)
-		{
-			m[0][i] = source.m[i][0];
-			m[1][i] = source.m[i][1];
-			m[2][i] = source.m[i][2];
-			m[3][i] = -(source.m[i][0] * source.m[3][0] + source.m[i][1] * source.m[3][1] + source.m[i][2] * source.m[3][2]);
-		}
+		m[0][column] = source.m[column][0];
+		m[1][column] = source.m[column][1];
+		m[2][column] = source.m[column][2];
+		m[3][column] = -(source.m[column][0] * source.m[3][0] + source.m[column][1] * source.m[3][1] + source.m[column][2] * source.m[3][2]);
+	}
+	// name: inferred - of a matrix that turns and moves
+	void SetLastColumn()
+	{
 		m[0][3] = 0.0f;
 		m[1][3] = 0.0f;
 		m[2][3] = 0.0f;

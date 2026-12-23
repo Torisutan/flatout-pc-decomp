@@ -5,28 +5,47 @@
 
 #include <windows.h>
 #include <d3d9.h>
+#include <d3dx9.h>
 #include "Array.h"
 #include "BlockList.h"
 #include "Color.h"
+#include "DeviceBuffers.h"
 #include "GameString.h"
 #include "LineBatch.h"
 #include "Material.h"
 #include "VectorMath.h"
 
-class VertexBuffer;
-class IndexBuffer;
 
+// VTABLE: FLATOUT 0x00667bfc
+// INSTANCE: FLATOUT 0x0050cd90 ??_GDisplayMode@@UAEPAXI@Z
 // name: inferred - a display mode of an adapter
 struct DisplayMode
 {
-	virtual ~DisplayMode();	// deleted through its vtable in 0x504a40
+	virtual ~DisplayMode() {}	// deleted through its vtable in 0x504a40
 
 	int m_width;			// +0x04
 	int m_height;			// +0x08
 	int m_colorDepth;		// +0x0C
 	int m_multisampleTypes;	// +0x10, bit n for n samples
 	int m_numRefreshRates;	// +0x14
-	int m_refreshRates[1];	// +0x18, length not proven
+	int m_refreshRates[32];	// +0x18, the first is 0
+};
+
+// VTABLE: FLATOUT 0x00667c00
+// INSTANCE: FLATOUT 0x0050cd90 ??_GDeviceDisplayMode@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAUDisplayMode@@@@QAEXXZ
+// name: inferred - 0xA8 bytes, made in 0x50cb60
+struct DeviceDisplayMode : public DisplayMode
+{
+	D3DDISPLAYMODE m_displayMode;	// +0x98
+};
+
+// name: inferred - bits of AdapterCaps::m_flags, 0x50cdb0
+enum
+{
+	ADAPTER_HARDWARE_TRANSFORM = 2,
+	ADAPTER_PIXEL_SHADER = 8,
+	ADAPTER_COMPRESSED_TEXTURES = 0x10
 };
 
 // name: inferred - what slot 2 of the adapter returns
@@ -74,7 +93,7 @@ public:
 	virtual float GetCounter(int counter) = 0;
 	virtual void ClearCounters() = 0;
 	virtual int GetUnk6C00F4() = 0;
-	virtual int GetUnk6C00F8() = 0;
+	virtual int GetBufferMemory() = 0;
 	virtual void Close() = 0;	// after a failed Open too
 	virtual int Present() = 0;
 	virtual void GetAspectRatio(float *width, float *height) = 0;
@@ -119,8 +138,8 @@ public:
 	virtual void AddLine(const Vector3 &from, const DWORD &fromColor, const Vector3 &to, const DWORD &toColor) = 0;	// slot 47
 	virtual void DrawVertices(const SpriteVertex *vertices) = 0;
 	virtual void DrawQuad(const Quad &quad) = 0;
-	virtual VertexBuffer *CreateVertexBuffer(int format, int vertexSize, int count, int a, int b) = 0;
-	virtual IndexBuffer *CreateIndexBuffer(int count, int a, int b) = 0;
+	virtual VertexBuffer *CreateVertexBuffer(DWORD format, int vertexSize, int numVertices, DWORD usage, D3DPOOL pool) = 0;
+	virtual IndexBuffer *CreateIndexBuffer(int numIndices, DWORD usage, D3DPOOL pool) = 0;
 	virtual VertexBuffer *GetDynamicVertexBuffer(DWORD format, int vertexSize) = 0;
 	virtual IndexBuffer *GetDynamicIndexBuffer() = 0;
 	virtual IndexBuffer *GetQuadIndices() = 0;
@@ -132,13 +151,13 @@ public:
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags) = 0;
 	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags) = 0;
 	virtual void UnkFC() = 0;
-	virtual void Unk100() = 0;
-	virtual void Unk104() = 0;
+	virtual Texture *CreateCubeTexture(Texture *texture, unsigned int edge, int numLevels, int usage, int format, int pool) = 0;
+	virtual Texture *Unk104(int a, int b, int c, int d) = 0;
 	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool,
-		int flags) = 0;	// "DX9 custom" is the name of the new texture
-	virtual void Unk10C() = 0;
-	virtual void Unk110() = 0;
-	virtual void Unk114() = 0;
+		int flags) = 0;	// "BDX9 custom" is the name of the new texture
+	virtual Texture *CreateDepthTexture(Texture *texture, unsigned int width, unsigned int height, int format) = 0;
+	virtual Texture *CreateTargetTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int format) = 0;
+	virtual Texture *Unk114(int a, int b, int c, int d, int e, int f) = 0;
 	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags) = 0;	// to what the device can do
 	virtual int FindTextureFormat(int format, int type, int a, int flags) = 0;	// the next best one the device has
 	virtual void Unk120(int count, const int *values) {}	// 0x00448f60, 0x451ba0 passes four values
@@ -157,7 +176,7 @@ public:
 	virtual float GetCounter(int counter);
 	virtual void ClearCounters();
 	virtual int GetUnk6C00F4();
-	virtual int GetUnk6C00F8();
+	virtual int GetBufferMemory();
 	virtual void Close();
 	virtual int Present();	// 0x00505500
 	virtual void GetAspectRatio(float *width, float *height);
@@ -202,8 +221,8 @@ public:
 	virtual void AddLine(const Vector3 &from, const DWORD &fromColor, const Vector3 &to, const DWORD &toColor);
 	virtual void DrawVertices(const SpriteVertex *vertices);
 	virtual void DrawQuad(const Quad &quad);
-	virtual VertexBuffer *CreateVertexBuffer(int format, int vertexSize, int count, int a, int b);	// 0x00507d90
-	virtual IndexBuffer *CreateIndexBuffer(int count, int a, int b);	// 0x00507e60
+	virtual VertexBuffer *CreateVertexBuffer(DWORD format, int vertexSize, int numVertices, DWORD usage, D3DPOOL pool);
+	virtual IndexBuffer *CreateIndexBuffer(int numIndices, DWORD usage, D3DPOOL pool);
 	virtual VertexBuffer *GetDynamicVertexBuffer(DWORD format, int vertexSize);
 	virtual IndexBuffer *GetDynamicIndexBuffer();
 	virtual IndexBuffer *GetQuadIndices();
@@ -211,26 +230,37 @@ public:
 	virtual Shader *GetShader(int shader);
 	virtual int GetUnk2C8(int index);
 	virtual int GetUnk2CC(int index);
-	virtual Texture *LoadTexture(const char *name, int flags);	// 0x0050af60
+	virtual Texture *LoadTexture(const char *name, int flags);
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags);	// 0x0050b060
 	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags);	// 0x0050b410
 	virtual void UnkFC();	// 0x0050b660
-	virtual void Unk100();	// 0x0050b8b0
-	virtual void Unk104();	// 0x0050ba20
-	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool, int flags);	// 0x0050ba50
-	virtual void Unk10C();	// 0x0050bc60
-	virtual void Unk110();	// 0x0050bdf0
-	virtual void Unk114();	// 0x0050be20
+	virtual Texture *CreateCubeTexture(Texture *texture, unsigned int edge, int numLevels, int usage, int format, int pool);
+	virtual Texture *Unk104(int a, int b, int c, int d);
+	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool, int flags);
+	virtual Texture *CreateDepthTexture(Texture *texture, unsigned int width, unsigned int height, int format);
+	virtual Texture *CreateTargetTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int format);
+	virtual Texture *Unk114(int a, int b, int c, int d, int e, int f);
 	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags);	// 0x0050c460
 	virtual int FindTextureFormat(int format, int type, int a, int flags);	// 0x0050be50
 
 	HWND Open(HWND parent, HINSTANCE instance, const char *title, HICON icon, HCURSOR cursor, DisplayMode *mode, int refreshRate,
 		int multisample, int flags);	// 0x00504de0
 
+	void Init(unsigned int adapter);
+	int AddModes(D3DFORMAT format);
+	void CheckTextureFormats();
 	void AllocateSprites();
 	void DrawSprites();
 	void DeleteShaders();
+	void LoseShaders();
+	void ResetShaders();
+	void CreateDynamicBuffers();
+	void FreeLostBuffers();
+	void RestoreBuffers();
 	void FreeBuffers();
+	HRESULT ResetDevice();
+	void FreeLostObjects();
+	void InitStates();			// 0x005056b0
 
 	int m_unk4;						// +0x04
 	int m_width;					// +0x08
@@ -241,7 +271,7 @@ public:
 	GUID m_identifier;				// +0x34
 	AdapterCaps m_adapterCaps;		// +0x44
 	String m_name;					// +0x50
-	int m_unk6C;					// +0x6C
+	unsigned int m_adapter;			// +0x6C, number of the Direct3D adapter
 	D3DCAPS9 m_caps;				// +0x70
 	int m_unk1A0;					// +0x1A0
 	SpriteVertex *m_sprites;		// +0x1A4, four for each sprite
@@ -264,74 +294,21 @@ public:
 	virtual void BeginPass(int pass) = 0;
 	virtual void End() = 0;
 	virtual void Draw(DrawCall *call, int unused) = 0;
-};
 
-// name: inferred - vertices for Direct3D, the dynamic ones are filled from front to back
-class VertexBuffer
-{
-public:
-	virtual ~VertexBuffer();
-	virtual void Unk4() = 0;
-	virtual void *Lock(int offset, int size, int flags) = 0;
-	virtual void *Lock(int size) = 0;
-	virtual void Unlock() = 0;
-
-	void Release()
+	// name: inferred - both expanded in 0x508d80 and 0x508dd0
+	void OnLostDevice()
 	{
-		if (--m_references <= 0)
-			delete this;
+		if (m_effect)
+			m_effect->OnLostDevice();
+	}
+	void OnResetDevice()
+	{
+		if (m_effect)
+			m_effect->OnResetDevice();
 	}
 
-	// name: inferred - goes on with vertices of another size, expanded in 0x507d10
-	void SetFormat(DWORD format, int vertexSize)
-	{
-		m_format = format;
-		if (vertexSize != m_vertexSize)
-		{
-			m_vertexSize = vertexSize;
-			m_numVertices = m_size / vertexSize;
-			m_firstVertex = (m_offset + vertexSize - 1) / vertexSize;
-			m_offset = m_firstVertex * vertexSize;
-			m_freeSize = m_size - m_offset;
-			m_freeVertices = m_numVertices - m_firstVertex;
-		}
-	}
-
-	int m_references;		// +0x04
-	int m_offset;			// +0x08
-	int m_firstVertex;		// +0x0C
-	int m_freeSize;			// +0x10
-	int m_freeVertices;		// +0x14
-	DWORD m_format;			// +0x18
-	int m_vertexSize;		// +0x1C
-	int m_unk20;			// +0x20
-	IDirect3DVertexBuffer9 *m_buffer;	// +0x24
-	int m_unk28[3];			// +0x28
-	int m_size;				// +0x34
-	int m_numVertices;		// +0x38
-};
-
-// name: inferred
-class IndexBuffer
-{
-public:
-	virtual ~IndexBuffer();
-
-	virtual void *Lock(int offset, int size, int flags) = 0;
-	virtual void *Lock(int size) = 0;
-	virtual void Unlock() = 0;
-
-	void Release()
-	{
-		if (--m_references <= 0)
-			delete this;
-	}
-
-	int m_references;		// +0x04
-	int m_unk8;				// +0x08
-	int m_firstIndex;		// +0x0C
-	int m_unk10[3];			// +0x10
-	IDirect3DIndexBuffer9 *m_buffer;	// +0x1C
+	int m_unk4[20];			// +0x04
+	ID3DXEffect *m_effect;	// +0x54
 };
 
 extern RenderDevice *g_renderDevice;	// 0x006c0098
@@ -343,7 +320,12 @@ extern RenderDevice *g_openDevice;			// 0x006c00e8
 extern HINSTANCE g_renderInstance;			// 0x006bfda4
 extern float g_counters[NUM_COUNTERS];		// 0x006bfd3c
 extern int g_unk6C00F4;						// 0x006c00f4
-extern int g_unk6C00F8;						// 0x006c00f8
+extern D3DCAPS9 g_deviceCaps;				// 0x006bfda8
+extern D3DPRESENT_PARAMETERS g_presentParameters;	// 0x006bfed8
+extern UINT g_adapter;						// 0x006c00e4
+extern int g_unk6C0104;						// 0x006c0104
+extern IDirect3DVertexDeclaration9 *g_vertexDeclaration;	// 0x006c0108
+extern int g_unk6C010C;						// 0x006c010c
 extern DWORD g_viewportX;					// 0x006bfd94
 extern DWORD g_viewportY;					// 0x006bfd98
 extern DWORD g_viewportWidth;				// 0x006bfd9c

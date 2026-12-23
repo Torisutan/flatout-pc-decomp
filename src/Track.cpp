@@ -7,6 +7,35 @@
 #include "Player.h"
 #include "Race.h"
 
+// FUNCTION: FLATOUT 0x00401000
+// name: inferred - constructor of the object at 0x6c5220, room for 8 drivers
+DriverList::DriverList() : m_drivers()
+{
+	m_drivers.Reserve(8);
+	m_length = 0.0f;
+	m_raceLine = NULL;
+	m_rightBorder = NULL;
+	m_leftBorder = NULL;
+	m_numSections = 0;
+	m_track = NULL;
+	m_unk9C28 = -1;
+}
+
+// FUNCTION: FLATOUT 0x004010b0
+// name: inferred - fills the list again in every update, called by 0x44c570
+void DriverList::Unk4010b0()
+{
+	m_drivers.Clear();
+	Race *race = g_race;
+	int count = race->GetNumPlayers();
+	for (int i = 0; i < count; i++)
+	{
+		Player *player = race->GetPlayer(i);
+		if (!player->m_unk33C)
+			m_drivers.Add(player);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004011d0
 // name: inferred - reads lines and sections of a track, 0x44b3a0 calls it when the track is loaded
 void DriverList::Load(RaceTrack *track)

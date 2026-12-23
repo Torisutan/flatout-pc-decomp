@@ -9,6 +9,10 @@
 #include "LoadingScreen.h"
 #include "Music.h"
 #include "ParticleSystem.h"
+#include "DriverList.h"
+#include "FontManager.h"
+#include "RadixSort.h"
+#include "RenderDevice.h"
 #include "Race.h"
 #include "RaceLoop.h"
 #include "Scoring.h"
@@ -132,18 +136,18 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
 	m_unk1E248->m_world = &m_world;
 	if (m_unk1E248->m_objects)
-		*(Matrix *)m_world.m_unk0 = m_unk1E248->m_objects->m_unk60;
+		m_world.m_matrix = m_unk1E248->m_objects->m_unk60;
 	g_driverList->Load(m_unk1E248);
 	screen->AddProgress(0.02f);
-	// open: 0x4696a0, gets the track
+	m_unk1E248->LoadCheckpoints();
 	screen->AddProgress(0.02f);
 	screen->EndPart();
 	LoadPlayers(m_unk1E248);
-	m_world.Unk4ad580(g_scene->m_unk0[8]);
-	m_world.m_unkE118 = &((RaceTrack *)g_scene)->m_unk1B4;
+	m_world.SetTrack(g_scene->m_collision);
+	m_world.m_surfaces = g_scene->m_surfaces;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Show(&g_scene->m_nodes, (PhysicsWorld *)&m_world, track->m_unk1C, track->m_unk20);
+		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_unk1C, track->m_unk20);
 }
 
 // FUNCTION: FLATOUT 0x0044b4d0
@@ -183,7 +187,7 @@ void Race::Unk10(int a)
 	m_unk1E238 = 0;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Unk4c9510((PhysicsWorld *)&m_world, track->m_unk1C, track->m_unk20);
+		track->m_objects->Unk4c9510(&m_world, track->m_unk1C, track->m_unk20);
 	if (g_game->m_eventType == EVENTTYPE_STUNT)
 	{
 		Player *player = m_localPlayers.Begin()[g_game->m_unk30];
@@ -355,7 +359,7 @@ void Race::Simulate(int time, int duration, int isStarting)
 		}
 		for (i = 0; i < numCars; i++)
 			cars[i]->Unk419890();
-		g_raceScreens->Update(m_world.m_unk1E120);
+		g_raceScreens->Update(m_world.m_seconds);
 	}
 }
 
@@ -571,9 +575,9 @@ void Race::Update(int timeStep)
 		if (car && !car->m_unk37CC)
 			car->Unk42efe0();
 	}
-	for (ParticleSystem **system = g_particleRenderer.m_unk4.m_begin; system != g_particleRenderer.m_unk4.m_end; system++)
+	for (ParticleSystem **system = g_particleRenderer.m_unk4.Begin(); system != g_particleRenderer.m_unk4.End(); system++)
 		(*system)->UpdateBounds();
-	m_world.Unk4ad810();
+	m_world.CallMoved();
 	g_scene->m_nodes.FreeFlaggedNodes();
 	if (!m_unk1E254)
 		m_unk1E24C = time;

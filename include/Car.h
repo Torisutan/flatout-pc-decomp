@@ -9,6 +9,7 @@
 #include "EngineSound.h"
 #include "Material.h"
 #include "NodeSwitch.h"
+#include "PackedVector.h"
 #include "Player.h"
 #include "Ragdoll.h"
 #include "SkidMarks.h"
@@ -28,17 +29,18 @@ struct WheelSurface
 };
 
 // name: inferred - one of the four entries that 0x41c1d0 constructs with 0x434a30 at Car+0x5D0
-struct CarWheel
+// The constructor calls the one of Dummy and stores a second vtable at +0x0F0, where the DrivetrainPart begins.
+class CarWheel : public Dummy, public DrivetrainPart
 {
+public:
+	CarWheel();						// 0x00434a30
+	virtual ~CarWheel();			// 0x00434c30
+	virtual void Reset();			// 0x00434e50
+	virtual void CalculateTorque();	// 0x00434ef0
+	virtual void Process(float time);	// 0x00435ab0
+	virtual void CollectTorque() {}	// 0x0044b5a0
 	void SetNode(ObjectNode *node);	// 0x00434cb0
 
-	char m_pad0[0x40];				// +0x000
-	Matrix m_matrix;				// +0x040
-	Matrix m_worldMatrix;			// +0x080
-	char m_padC0[0x44];				// +0x0C0
-	float m_inertia;				// +0x104
-	float m_inverseInertia;			// +0x108
-	char m_pad10C[0x24];			// +0x10C
 	Vector3 m_unk130;				// +0x130, starts as the position in WheelSuspension
 	char m_pad13C[0xC];				// +0x13C
 	float m_radius;					// +0x148
@@ -174,7 +176,7 @@ struct CarWindow
 	Texture *m_texture;				// +0x04, first texture of the material
 	Texture *m_brokenTexture;		// +0x08, 0x416990 puts it into the material
 	bool m_isBroken;				// +0x0C
-	ModelPart *m_part;				// +0x10, part with this material
+	DrawCall *m_part;				// +0x10, part with this material
 };
 
 // name: inferred - what a recorder does, 0x433d70 stores a frame every 100 ms or moves the car along the stored ones
@@ -237,7 +239,10 @@ struct CarDamageData
 	unsigned char m_unk12;			// +0x12, Engine::m_unk128
 };
 
+class DebrisParticleSystem;
 class LoadingScreen;
+struct RagdollMessage;
+struct CarState;
 
 // name: community - nya-common-fo1 "Car", re-checked: the constructor 0x41c1d0 builds CarPerformance at +0x350
 class Car
@@ -263,12 +268,18 @@ public:
 	void StartSounds();	// 0x004141a0
 	void Unk414220(int time);	// 0x00414220
 	void SetRecorderState(int state);	// 0x00428e30
-	void Unk42c400(int a);	// 0x0042c400
+	void WriteState(CarState *state);	// 0x00428ee0, name: inferred - place and movement for the other machines
+	void ReadState(const CarState *state);	// 0x00429d90, name: inferred - the opposite of WriteState
+	void ReleaseRagdoll(const RagdollMessage *message);	// 0x00415580
+	int BreakWindow(int index, int playSound);	// 0x00416990
+	void AddToWorld(PhysicsWorld *world, ActiveNodes *nodes);		// 0x0042d760, name: inferred - see 0x42c400
+	void RemoveFromWorld(PhysicsWorld *world, ActiveNodes *nodes);	// 0x0042db60
+	void Unk42c400(bool active);	// 0x0042c400
 	void LoadLights(const char *directory);	// 0x00422e50
 	void UpdateLights();	// 0x004235b0
 	void Unk418120(int a, int timeStep);	// 0x00418120
 	void Unk4150f0(float speed, float angle);	// 0x004150f0, end of a jump in a stunt event, called by 0x448600
-	void Unk419920(RaceWorld *world, bool a);	// 0x00419920, called by 0x448f70
+	void Unk419920(PhysicsWorld *world, bool a);	// 0x00419920, called by 0x448f70
 	float Unk416e40() const;	// 0x00416e40
 	void UpdateDamping(int wheel);	// 0x00416a10
 	void RepairAll();		// 0x00416a60
@@ -282,10 +293,11 @@ public:
 	void Unk417bd0(float time);	// 0x00417bd0
 	void Unk4133b0();		// 0x004133b0
 	void Unk414460();		// 0x00414460
-	void Unk418510(RaceWorld *world, bool a);	// 0x00418510
+	void Unk41a040();		// 0x0041a040
+	void Unk418510(PhysicsWorld *world, bool a);	// 0x00418510
 	void Unk419700();			// 0x00419700
 	void Unk419780();			// 0x00419780
-	void Unk419810(RaceWorld *world);	// 0x00419810
+	void Unk419810(PhysicsWorld *world);	// 0x00419810
 	void Unk419890();			// 0x00419890
 	void Unk42ed00();			// 0x0042ed00
 	void Unk42ee60();			// 0x0042ee60
@@ -370,25 +382,23 @@ public:
 	char m_pad1C38[0x30];			// +0x1C38
 	int m_unk1C68;					// +0x1C68, argument of 0x42e680
 	char m_pad1C6C[4];				// +0x1C6C
-	bool m_unk1C70;					// +0x1C70
+	bool m_unk1C70;					// +0x1C70, the car is in the world, see 0x42c400
 	bool m_unk1C71;					// +0x1C71
 	char m_pad1C72[0x16];			// +0x1C72
 	CarNodes *m_nodes;				// +0x1C88
 	CarNodes *m_driverNodes;		// +0x1C8C, only for a local player
 	Material m_shadowMaterial;		// +0x1C90, 0x41e400 gives it "shadow.tga"
 	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
-	char m_pad1D34[0xFC];			// +0x1D34
+	char m_pad1D34[8];				// +0x1D34
+	DebrisParticleSystem *m_debris;	// +0x1D3C, name: inferred - see 0x46ca80
+	char m_pad1D40[0xF0];			// +0x1D40
 	ObjectNode *m_unk1E30;			// +0x1E30
 	char m_pad1E34[8];				// +0x1E34
 	int m_unk1E3C;					// +0x1E3C, ends the turn of a stunt event, see 0x455a40
 	char m_pad1E40[8];				// +0x1E40
 	Vector3 m_unk1E48;				// +0x1E48, 0x4562a0 compares its place with the bar of the high jump
 	char m_pad1E54[0x8C];			// +0x1E54
-	RigidBody *m_driverBodies;		// +0x1EE0, parts of the driver, start of the object that 0x4bf200 constructs
-	int m_numDriverBodies;			// +0x1EE4
-	char m_pad1EE8[0x18];			// +0x1EE8
-	int m_unk1F00;					// +0x1F00, not 0 when the driver has left the car, see 0x455a40
-	char m_pad1F04[0x83C];			// +0x1F04
+	Ragdoll m_ragdoll;				// +0x1EE0, the driver
 	ObjectNode *m_unk2740;			// +0x2740
 	char m_pad2744[0x54];			// +0x2744
 	int m_numExhausts;				// +0x2798
@@ -403,7 +413,7 @@ public:
 	Texture *m_litTexture;			// +0x36A4, the same for a light that is on
 	Array<Material *> m_reflecting;	// +0x36A8, materials that 0x41ed30 changes
 	Array<Material *> m_unk36B4;	// +0x36B4, materials with other shaders, see 0x4238a0
-	Array<ModelPart *> m_windowParts;	// +0x36C0, parts whose material has a name that starts with "window"
+	Array<DrawCall *> m_windowParts;	// +0x36C0, parts whose material has a name that starts with "window"
 	CarWindow m_windows[4];			// +0x36CC
 	PointerList<CarLight *> m_lights;	// +0x371C
 	Player *m_player;				// +0x3728
@@ -431,12 +441,16 @@ public:
 	float m_timeStepSeconds;		// +0x37C4
 	int m_unk37C8;					// +0x37C8, first argument of 0x418120
 	bool m_unk37CC;					// +0x37CC, 0x44bc20 leaves out four updates while it is set
-	char m_pad37CD[0x2B];			// +0x37CD
+	char m_pad37CD[0x1B];			// +0x37CD
+	float m_unk37E8;				// +0x37E8, the strongest contact so far times 0.02
+	char m_pad37EC[0xC];			// +0x37EC
 	EngineSound m_engineSound;		// +0x37F8
 	CarSoundEffects m_soundEffects;	// +0x4258
 	Array<Contact> m_contacts;		// +0x4FD4, those of this update
 	Array<Contact> m_allContacts;	// +0x4FE0, 0x415b00 collects at most 64 here
-	char m_pad4FEC[0x74];			// +0x4FEC, 0x4479a0 allocates 0x5060 bytes
+	Array<Contact> m_unk4FEC;		// +0x4FEC, 0x414460 looks at them and clears the list
+	char m_pad4FF8[0x64];			// +0x4FF8
+	int m_unk505C;					// +0x505C, 0x491d40 waits after it before it moves the car to the place of the message
 };
 
 // FUNCTION: FLATOUT 0x0041b990

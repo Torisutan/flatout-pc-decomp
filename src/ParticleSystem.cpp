@@ -2,10 +2,15 @@
 // File name: string - "DirtParticleSystem" and "SurfaceParticleSystem" in the functions 0x46daf0 and 0x479240.
 #include "ParticleSystem.h"
 #include "Camera.h"
+#include "Car.h"
+#include "DebrisParticles.h"
+#include "DynamicObject.h"
+#include "Material.h"
 #include "ConfigRegistry.h"
 #include "LuaTable.h"
 #include "Random.h"
 #include "Setup.h"
+#include <malloc.h>
 
 const char *g_effectParameterFile = "data/particle/effectparams.txt";
 ConfigRegistry *g_effectParameters;
@@ -23,6 +28,11 @@ Vector2 g_particleTurns[1024];
 Vector4 g_particleViewPlane;
 Array<ParticleSprite> g_particleSprites;
 Array<float> g_particleDistances;
+const float g_particleTexturePlaces[17] =
+{
+	0.0f, 0.0625f, 0.125f, 0.1875f, 0.25f, 0.3125f, 0.375f, 0.4375f, 0.5f,
+	0.5625f, 0.625f, 0.6875f, 0.75f, 0.8125f, 0.875f, 0.9375f, 1.0f
+};
 ParticleRenderer g_particleRenderer;
 float g_particleRandoms[32];
 float g_particleSignedRandoms[32];
@@ -69,6 +79,101 @@ Vector2 g_fireLife;
 float g_fireGrow;
 Bounds g_exhaustBounds;
 Bounds g_surfaceBounds;
+
+// FUNCTION: FLATOUT 0x00469b10
+// name: inferred - constructor, called by the constructor of the car
+DebrisParticleSystem::DebrisParticleSystem() : m_particles(256), m_unk64(256)
+{
+	m_car = NULL;
+	m_type = 1;
+	Reset();
+	m_particles.m_count = 0;
+	m_unk64.m_count = 0;
+	m_position = Vector3(0.0f, 0.0f, 0.0f);
+	m_unk3C = 3;
+}
+
+// FUNCTION: FLATOUT 0x0046a9f0
+// name: inferred - the bounds follow the car
+void DebrisParticleSystem::UpdateBounds()
+{
+	if (m_car)
+	{
+		m_position.x = m_car->m_body.m_matrix.m[3][0];
+		m_position.y = m_car->m_body.m_matrix.m[3][1];
+		m_position.z = m_car->m_body.m_matrix.m[3][2];
+	}
+	SetBounds(g_debrisBounds, m_position);
+	m_numParticles = m_particles.m_count;
+}
+
+// FUNCTION: FLATOUT 0x0046aa30
+// name: inferred - adds a sprite for every particle that can be seen
+void DebrisParticleSystem::Draw(int a)
+{
+	float time = g_particleRenderer.m_unk20;
+	float step = g_particleRenderer.m_unk24;
+	unsigned int numSprites = g_numParticleSprites;
+	ParticleSprite *sprite = &g_particleSprites[numSprites];
+	float nearDistance = g_particleNearDistance;
+	float farDistance = g_particleFarDistance;
+	DebrisParticle *particle = m_particles.m_particles;
+	for (unsigned int i = m_particles.m_count; i != 0; i--)
+	{
+		float back = -step;
+		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
+		if (distance > nearDistance)
+		{
+			float maxDistance = g_particleSizeScale * particle->m_size;
+			if (!(maxDistance < farDistance))
+				maxDistance = farDistance;
+			if (distance < maxDistance)
+			{
+				g_particleDistances[numSprites] = distance;
+				sprite->m_size = particle->m_size;
+				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
+				int alpha = particle->m_color >> 24;
+				alpha -= (int)((particle->m_time - time) / particle->m_life * alpha);
+				sprite->m_color = alpha << 24 | (particle->m_color & 0xFFFFFF);
+				sprite->m_unk10 = particle->m_unkC;
+				sprite->m_position = position;
+				sprite++;
+				numSprites++;
+			}
+		}
+		particle++;
+	}
+	m_numDrawn += numSprites - g_numParticleSprites;
+	g_numParticleSprites = numSprites;
+}
+
+// FUNCTION: FLATOUT 0x0046c720
+// name: inferred - draws the particles of the second pool at once
+void DebrisParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &viewY)
+{
+	float step = g_particleRenderer.m_unk24;
+	float time = g_particleRenderer.m_unk20;
+	int count = m_unk64.m_count;
+	if (count > 0)
+	{
+		DebrisParticle *particle = m_unk64.m_particles;
+		ParticleSprite *sprites = (ParticleSprite *)_alloca(count * sizeof(ParticleSprite));
+		ParticleSprite *sprite = sprites;
+		for (int i = count; i != 0; i--)
+		{
+			float left = (particle->m_life - (particle->m_time - time)) / particle->m_life;
+			sprite->m_position = particle->m_position - particle->m_velocity * step;
+			sprite->m_size = (left * left * left * 0.9f + 0.1f) * particle->m_size;
+			sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
+			sprite->m_color = (int)((particle->m_color >> 24) * left) << 24 | (particle->m_color & 0xFFFFFF);
+			sprite->m_unk10 = particle->m_unkC;
+			sprite++;
+			particle++;
+		}
+		DrawParticleSprites(count, sprites);
+	}
+}
 
 // FUNCTION: FLATOUT 0x0046da30
 // name: string - constructor of DirtParticleSystem, see the class
@@ -304,7 +409,7 @@ void WaterParticleSystem::Draw(int a)
 // name: inferred - constructor
 ExhaustParticleSystem::ExhaustParticleSystem() : m_particles(128), m_fires(128)
 {
-	m_unk40 = NULL;
+	m_car = NULL;
 	m_type = 4;
 	Reset();
 	m_particles.m_count = 0;
@@ -445,10 +550,8 @@ ConfigRegistry *LoadEffectParameters(bool reload)
 
 // FUNCTION: FLATOUT 0x00475d00
 // name: inferred - constructor, 0x6c022c is the only object
-ParticleRenderer::ParticleRenderer()
+ParticleRenderer::ParticleRenderer() : m_unk4(64), m_systems(64)
 {
-	m_unk4.Reserve(64);
-	m_systems.Reserve(64);
 	m_initialized = 0;
 	m_timeLeft = 0;
 	m_unk20 = 0.04f;
@@ -468,6 +571,39 @@ void UpdateParticleRandoms()
 		g_particleSignedRandoms[j] = GetRandomFloat() * 2.0f - 1.0f;
 }
 
+// FUNCTION: FLATOUT 0x00475e60
+// name: inferred - puts a system behind those with the same or a lower type
+void ParticleRenderer::Add(ParticleSystem *system)
+{
+	system->m_unk48 = 0;
+	system->m_numDrawn = 0;
+	system->m_unk50 = 999999999.0f;
+	system->m_unk44 = 2;
+	for (ParticleSystem **other = m_unk4.Begin(); other != m_unk4.End(); other++)
+	{
+		if ((*other)->m_type > system->m_type)
+		{
+			m_unk4.Insert(other, system);
+			return;
+		}
+	}
+	m_unk4.Add(system);
+}
+
+// FUNCTION: FLATOUT 0x00475fa0
+// name: inferred - takes a system away
+void ParticleRenderer::Remove(ParticleSystem *system)
+{
+	for (ParticleSystem **other = m_unk4.Begin(); other != m_unk4.End(); other++)
+	{
+		if (*other == system)
+		{
+			m_unk4.Erase(other);
+			return;
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x00476150
 // name: inferred - moves the particles in steps of 40 milliseconds
 void ParticleRenderer::Update(int timeStep)
@@ -477,13 +613,53 @@ void ParticleRenderer::Update(int timeStep)
 	{
 		m_timeLeft -= 40;
 		m_numSteps++;
-		ParticleSystem **end = m_unk4.m_end;
-		for (ParticleSystem **system = m_unk4.m_begin; system != end; system++)
+		for (ParticleSystem **system = m_unk4.Begin(), **end = m_unk4.End(); system != end; system++)
 			(*system)->Update(0.04f);
 	}
 	m_unk20 = (40 - m_timeLeft) * 0.001f;
 	m_unk24 = m_unk20 * 25.0f;
 	UpdateParticleRandoms();
+}
+
+// FUNCTION: FLATOUT 0x004761c0
+// name: inferred - lists the systems that the camera can see, without those of one car that have bit 3 of m_unk3C
+void ParticleRenderer::FindVisible(const CameraView *view, const Car *hiddenCar)
+{
+	m_systems.Clear();
+	const Matrix &matrix = view->m_matrix;
+	Matrix inverse;
+	inverse.m[0][0] = matrix.m[0][0];
+	inverse.m[1][0] = matrix.m[0][1];
+	inverse.m[2][0] = matrix.m[0][2];
+	inverse.m[0][1] = matrix.m[1][0];
+	inverse.m[1][1] = matrix.m[1][1];
+	inverse.m[2][1] = matrix.m[1][2];
+	inverse.m[0][2] = matrix.m[2][0];
+	inverse.m[1][2] = matrix.m[2][1];
+	inverse.m[2][2] = matrix.m[2][2];
+	inverse.m[0][3] = 0.0f;
+	inverse.m[1][3] = 0.0f;
+	inverse.m[2][3] = 0.0f;
+	inverse.m[3][0] = -(matrix.m[0][0] * matrix.m[3][0] + matrix.m[0][1] * matrix.m[3][1] + matrix.m[0][2] * matrix.m[3][2]);
+	inverse.m[3][1] = -(matrix.m[1][0] * matrix.m[3][0] + matrix.m[1][1] * matrix.m[3][1] + matrix.m[1][2] * matrix.m[3][2]);
+	inverse.m[3][2] = -(matrix.m[2][0] * matrix.m[3][0] + matrix.m[2][1] * matrix.m[3][1] + matrix.m[2][2] * matrix.m[3][2]);
+	inverse.m[3][3] = 1.0f;
+	Matrix projection;
+	view->m_volume.GetProjection(projection);
+	Matrix product;
+	product.SetFullProduct(inverse, projection);
+	Frustum frustum;
+	frustum.SetPlanes(product);
+	for (ParticleSystem **system = m_unk4.Begin(); system != m_unk4.End(); system++)
+	{
+		ParticleSystem *current = *system;
+		if (hiddenCar && current->m_unk3C & 8 && current->m_car == hiddenCar)
+			continue;
+		Vector3 center = (current->m_bounds.m_max + current->m_bounds.m_min) * 0.5f;
+		Vector3 halfSize = current->m_bounds.m_max - center;
+		if (frustum.IsVisible(center, halfSize, 63))
+			m_systems.Add(current);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004764d0
@@ -508,13 +684,51 @@ void ParticleRenderer::Init()
 	g_particleDistances.Resize(4096);
 }
 
+// FUNCTION: FLATOUT 0x00476600
+// name: inferred - draws everything that the camera can see
+void ParticleRenderer::Draw(const CameraView *view, Material *material, float nearDistance, const Car *hiddenCar)
+{
+	if (!m_initialized)
+		Init();
+	FindVisible(view, hiddenCar);
+	const Matrix &matrix = view->m_matrix;
+	g_particleViewPosition.x = matrix.m[3][0];
+	g_particleViewPosition.y = matrix.m[3][1];
+	g_particleViewPosition.z = matrix.m[3][2];
+	g_particleViewPlane.x = matrix.m[2][0];
+	g_particleViewPlane.y = matrix.m[2][1];
+	g_particleViewPlane.z = matrix.m[2][2];
+	g_particleViewPlane.w = -(matrix.m[2][0] * matrix.m[3][0] + matrix.m[2][1] * matrix.m[3][1] + matrix.m[2][2] * matrix.m[3][2]);
+	g_particleNearDistance = nearDistance;
+	g_particleFarDistance = view->m_farClipping;
+	g_particleViewX.x = matrix.m[0][0];
+	g_particleViewX.y = matrix.m[0][1];
+	g_particleViewX.z = matrix.m[0][2];
+	g_particleViewY.x = matrix.m[1][0];
+	g_particleViewY.y = matrix.m[1][1];
+	g_particleViewY.z = matrix.m[1][2];
+	g_particleDrawCall.m_material = material;
+	material->m_unk14 = 1;
+	g_displayAdapter->ResetWorldMatrix();
+	Unk46d3d0(view);
+	DrawSprites(view);
+	g_particleDrawCall.m_vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(g_particleDrawCall.m_format, g_particleDrawCall.m_vertexSize);
+	g_particleDrawCall.m_indexBuffer = g_displayAdapter->GetQuadIndices();
+	g_particleDrawCall.m_material->m_unk14 = 3;
+	DrawSpecial();
+	g_unk694C38.m_material = material;
+	g_unk694C38.m_vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(g_unk694C38.m_format, g_unk694C38.m_vertexSize);
+	g_unk694C38.m_indexBuffer = NULL;
+	DrawStrips(view);
+}
+
 // FUNCTION: FLATOUT 0x00476cd0
 // name: inferred - calls Unk18 for the systems that have bit 1 of m_unk3C
 void ParticleRenderer::DrawSpecial()
 {
 	g_displayAdapter->BeginMaterial(g_particleDrawCall.m_material);
 	g_displayAdapter->BeginPass(0);
-	for (ParticleSystem **system = m_systems.m_begin; system != m_systems.m_end; system++)
+	for (ParticleSystem **system = m_systems.Begin(); system != m_systems.End(); system++)
 	{
 		if ((*system)->m_unk3C & 2)
 			(*system)->Unk18(63, g_particleViewX, g_particleViewY);
@@ -538,6 +752,72 @@ void ParticleRenderer::DrawStrips(const CameraView *view)
 	g_displayAdapter->EndMaterial();
 	g_displayAdapter->SetState(6, state);
 	g_displayAdapter->SetCameraMatrix(view->m_matrix);
+}
+
+// FUNCTION: FLATOUT 0x00476e20
+// name: inferred - two triangles for every sprite, turned towards the camera
+void DrawParticleSprites(int count, const ParticleSprite *sprites)
+{
+	VertexBuffer *vertexBuffer = g_particleDrawCall.m_vertexBuffer;
+	int first = 0;
+	while (count != 0)
+	{
+		int number = count;
+		if (number > 1024)
+			number = 1024;
+		int numFree = vertexBuffer->m_freeVertices >> 2;
+		if (numFree < number && numFree >= 32)
+			number = numFree;
+		SpriteVertex *target = (SpriteVertex *)vertexBuffer->Lock(number * 4 * sizeof(SpriteVertex));
+		if (target)
+		{
+			const ParticleSprite *sprite = &sprites[first];
+			for (int i = 0; i < number; i++)
+			{
+				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
+				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
+				Vector3 right = g_particleViewX * cosine;
+				right += g_particleViewY * sine;
+				Vector3 up = g_particleViewX * -sine;
+				up += g_particleViewY * cosine;
+				Vector3 sum = right + up;
+				Vector3 difference = right - up;
+				SpriteVertex vertices[4];
+				vertices[0].m_position = sprite->m_position - difference;
+				vertices[0].m_color = sprite->m_color;
+				vertices[1].m_position = sprite->m_position + sum;
+				vertices[1].m_color = sprite->m_color;
+				vertices[2].m_position = sprite->m_position + difference;
+				vertices[2].m_color = sprite->m_color;
+				vertices[3].m_position = sprite->m_position - sum;
+				vertices[3].m_color = sprite->m_color;
+				float left = g_particleTexturePlaces[sprite->m_unk10 & 31];
+				float top = g_particleTexturePlaces[(sprite->m_unk10 >> 8) & 31];
+				float rightEnd = g_particleTexturePlaces[(sprite->m_unk10 >> 16) & 31];
+				float bottom = g_particleTexturePlaces[(sprite->m_unk10 >> 24) & 31];
+				vertices[0].m_u = left;
+				vertices[0].m_v = top;
+				vertices[1].m_u = rightEnd;
+				vertices[1].m_v = top;
+				vertices[2].m_u = rightEnd;
+				vertices[2].m_v = bottom;
+				vertices[3].m_u = left;
+				vertices[3].m_v = bottom;
+				memcpy(target, vertices, sizeof(vertices));
+				target += 4;
+				sprite++;
+			}
+			g_particleDrawCall.m_numVertices = number * 4;
+			g_particleDrawCall.m_numPrimitives = number * 2;
+			g_particleDrawCall.m_numIndices = number * 6;
+			g_particleDrawCall.m_firstVertex = vertexBuffer->m_firstVertex;
+			g_particleDrawCall.m_unk20 = 0;
+			vertexBuffer->Unlock();
+			g_displayAdapter->Draw(&g_particleDrawCall, 0);
+		}
+		count -= number;
+		first += number;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00477930

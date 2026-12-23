@@ -82,13 +82,13 @@ public:
 
 	const KeyboardKey &GetKey(int row, int column) const { return m_keys[row][column]; }
 
-	// name: inferred - the same stores for every key in 0x4daaa0 and 0x4dba90, row and column serve as the position
-	void AddKey(int code, const wchar_t *text, int width)
+	// name: inferred - the same stores for every key in 0x4daaa0 and 0x4dba90, row and column serve as the position;
+	// the callers step on to the next column, but not after the last key of a row
+	void SetKey(int code, const wchar_t *text, int width)
 	{
 		m_keys[m_row][m_column].m_code = code;
 		m_keys[m_row][m_column].m_text = text;
 		m_keys[m_row][m_column].m_width = width;
-		m_column++;
 	}
 
 	int m_unk128;				// +0x128

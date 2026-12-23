@@ -47,7 +47,7 @@ struct Lamp
 		if (g_lampsReady)
 			return;
 		g_lampsReady = 1;
-		g_lampDrawCall.m_unk2C = 0;
+		g_lampDrawCall.m_memory = 0;
 		g_lampDrawCall.m_unk30 = 0;
 		g_lampDrawCall.m_vertexSize = 24;
 		g_lampDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
@@ -77,10 +77,10 @@ struct CarLight
 	{
 		m_isWorking = 1;
 		m_numLamps = 0;
-		m_part = NULL;
+		m_point = NULL;
 	}
 
-	ObjectPart *m_part;		// +0x00, the part of the body next to the light
+	const PartPoint *m_point;	// +0x00, the point of the body next to the light
 	Vector3 m_position;		// +0x04
 	Vector2 m_damageSpeed;	// +0x10
 	Material *m_material;	// +0x18
@@ -92,7 +92,6 @@ struct CarLight
 	Lamp *m_lamps[4];		// +0x3C
 };
 
-ObjectPart *FindNearestPart(const ObjectParts *parts, const Vector3 &point);	// 0x0042f8c0
 Dummy *FindRequiredDummy(const Array<Dummy *> &dummies, const char *name);
 Material *FindRequiredMaterial(const Array<Material *> &materials, const char *name);
 

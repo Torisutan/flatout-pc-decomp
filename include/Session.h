@@ -9,7 +9,6 @@
 #include "LuaTable.h"
 #include "Network.h"
 #include "ScriptHost.h"
-#include "StringStream.h"
 
 // name: string - "SessionInfo" 0x663428. Members are named after the script fields that 0x497220 reads
 struct SessionInfo
@@ -256,7 +255,7 @@ public:
 	virtual void Unk6(bool isHost, NetworkId sessionId) = 0;
 	virtual void Unk7(bool unk) = 0;
 	virtual void Unk8() = 0;
-	virtual void Unk9() = 0;
+	virtual bool Unk9() = 0;
 	virtual bool Unk10() = 0;
 
 	char m_pad4[0x14];		// +0x04

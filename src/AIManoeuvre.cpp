@@ -39,14 +39,14 @@ void AIManoeuvre::Start(int state)
 		m_unk3C = 0.5f;
 		m_driver->m_steering.m_unk394 = 0;
 		break;
+	case 5:
+		SteerToSide();
+		break;
 	case 3:
 		m_driver->m_steering.m_unk394 = 0;
 		break;
 	case 4:
 		m_driver->m_steering.m_unk394 = 1;
-		break;
-	case 5:
-		SteerToSide();
 		break;
 	case 6:
 		FollowDriver();
@@ -249,7 +249,7 @@ void AIManoeuvre::UpdateState3()
 		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
 		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
 		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
-		float offset = m_driver->m_car->m_body.m_boxHalfSize.x / section->m_unk78 * 3.0f;
+		float offset = m_driver->m_car->m_body.m_box.m_halfSize.x / section->m_unk78 * 3.0f;
 		if (position.m_section->m_unk8C < 0)
 		{
 			best -= offset;
@@ -391,7 +391,7 @@ void AIManoeuvre::UpdateState4()
 		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
 		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
 		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
-		float offset = m_driver->m_car->m_body.m_boxHalfSize.x / section->m_unk78 * 2.0f;
+		float offset = m_driver->m_car->m_body.m_box.m_halfSize.x / section->m_unk78 * 2.0f;
 		if (position.m_section->m_unk8C < 0)
 		{
 			best -= offset;
@@ -469,18 +469,19 @@ int AIManoeuvre::UpdateFollow()
 // name: inferred - the nearest driver that is 2 to 30 metres ahead and not too far to one side
 Player *AIManoeuvre::FindDriverAhead()
 {
+	const Player *own = m_driver;
 	Player *best = 0;
 	float nearest = 30.0f;
-	for (Player **p = g_driverList->m_first; p != g_driverList->m_end; p++)
+	for (Player **p = g_driverList->m_drivers.Begin(); p != g_driverList->m_drivers.End(); p++)
 	{
 		Player *driver = *p;
-		if (driver == m_driver)
+		if (driver == own)
 			continue;
-		Vector3 d = driver->m_motion.m_position - m_driver->m_motion.m_position;
-		float ahead = d.Dot(m_driver->m_motion.m_unkC);
+		Vector3 d = driver->m_motion.m_position - own->m_motion.m_position;
+		float ahead = d.Dot(own->m_motion.m_unkC);
 		if (ahead <= 2.0f || ahead > nearest)
 			continue;
-		if (fabsf(d.Dot(m_driver->m_motion.m_unk18) * 2.5f) > ahead)
+		if (fabsf(d.Dot(own->m_motion.m_unk18) * 2.5f) > ahead)
 			continue;
 		best = driver;
 		nearest = ahead;
@@ -492,23 +493,24 @@ Player *AIManoeuvre::FindDriverAhead()
 // name: inferred - of the drivers further away than the distance, the best one in front that is also slower
 Player *AIManoeuvre::FindDriver(float distance)
 {
+	const Player *own = m_driver;
 	Player *best = 0;
 	float bestValue = 0.0f;
 	float limit = distance * distance;
-	for (Player **p = g_driverList->m_first; p != g_driverList->m_end; p++)
+	for (Player **p = g_driverList->m_drivers.Begin(); p != g_driverList->m_drivers.End(); p++)
 	{
 		Player *driver = *p;
-		if (driver == m_driver)
+		if (driver == own)
 			continue;
-		Vector3 d = driver->m_motion.m_position - m_driver->m_motion.m_position;
+		Vector3 d = driver->m_motion.m_position - own->m_motion.m_position;
 		float square = d.Dot(d);
 		if (square > limit)
 		{
-			d = d * (1.0f / sqrtf(square));
-			float front = d.Dot(m_driver->m_motion.m_unk24);
+			Vector3 direction = d * (1.0f / sqrtf(square));
+			float front = direction.Dot(own->m_motion.m_unk24);
 			if (0.0f > front)
 				front = 0.0f;
-			float slower = (m_driver->m_motion.m_unk54 - driver->m_motion.m_unk54) * 0.1f;
+			float slower = (own->m_motion.m_unk54 - driver->m_motion.m_unk54) * 0.1f;
 			if (0.0f > slower)
 				slower = 0.0f;
 			else if (1.0f < slower)
@@ -530,13 +532,14 @@ Player *AIManoeuvre::FindDriver(float distance)
 // name: inferred - any driver but the own one, 0 when there is no other
 Player *AIManoeuvre::GetRandomDriver()
 {
-	int count = g_driverList->GetCount();
+	PointerList<Player *> &drivers = g_driverList->m_drivers;
+	int count = drivers.GetCount();
 	if (count <= 1)
 		return 0;
 	int index = GetRandom() % count;
-	Player *driver = g_driverList->m_first[index];
+	Player *driver = drivers[index];
 	if (driver == m_driver)
-		driver = g_driverList->m_first[(index + 1) % count];
+		driver = drivers[(index + 1) % count];
 	return driver;
 }
 

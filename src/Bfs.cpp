@@ -5,7 +5,7 @@
 
 BfsManager *g_bfsManager;
 BOOL g_useOverlapped;
-static char g_path[512];	// 0x006bf150
+char g_path[512];
 
 // FUNCTION: FLATOUT 0x004f9510
 // name: inferred - nothing to read ahead when the page follows itself

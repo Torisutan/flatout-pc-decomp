@@ -23,6 +23,22 @@ inline float FastPower(float base, float exponent)
 	return *(float *)&bits;
 }
 
+// name: inferred - one divided by the square root with two steps of Newton's method, expanded in 0x430140
+inline float FastInverseSqrt(float value)
+{
+	float half = value * 0.5f;
+	unsigned int bits = 0x5F3759DF - (*(unsigned int *)&value >> 1);
+	float result = *(float *)&bits;
+	result = (1.5f - result * half * result) * result;
+	return (1.5f - result * half * result) * result;
+}
+
+// name: inferred - compares the bits, right for positive numbers, expanded in 0x42f740
+inline bool IsPositiveGreater(const float &a, const float &b)
+{
+	return *(const int *)&a > *(const int *)&b;
+}
+
 // name: inferred - looks at the sign bit only, expanded in 0x44a0b0 and 0x491b10
 inline unsigned int IsNegative(const float &value)
 {
@@ -42,6 +58,12 @@ inline unsigned char PackUnit(float value)
 	else if (value > 255.0f)
 		value = 255.0f;
 	return (unsigned char)(unsigned int)value;
+}
+
+// name: inferred - the opposite, expanded in 0x491d40 and 0x491f20
+inline float UnpackUnit(unsigned char value)
+{
+	return value * (1.0f / 255.0f);
 }
 
 #endif

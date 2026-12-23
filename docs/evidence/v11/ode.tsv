@@ -1,0 +1,11 @@
+addr	result	percent	name	place
+004ac860	similar	75	?getHingeAngleFromRelativeQuat@@YAMQAM0@Z	joint.cpp:308
+004acd80	similar	75	_dQMultiply1	rotation.cpp:191
+004ae4b0	identical	100	?intersectRectQuad@@YAHQAM00@Z	collision_std.cpp:523
+004ae690	similar	64	?cullPoints@@YAXHQAMHHQAH@Z	collision_std.cpp:585
+004aea90	similar	32	?dBoxBox@@YAHQBM00000QAMPAMPAHHPAUdContactGeom@@H@Z	collision_std.cpp:660
+004b4ce0	similar	47	?testRotationalLimit@dxJointLimitMotor@@QAEHM@Z	joint.cpp:447
+004b5740	similar	61	?MultiplyAdd2_sym_p8p@@YAXPAM00HH@Z	stepfast.cpp:104
+004b7060	similar	33	?transfer_i_from_C_to_N@dLCP@@QAEXH@Z	lcp.cpp:510
+00502830	similar	89	_dPlaneSpace	odemath.cpp:129
+005028f0	similar	31	_dLDLTAddTL	matrix.cpp:230

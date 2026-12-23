@@ -3,17 +3,16 @@
 #ifndef TRACKMAP_H
 #define TRACKMAP_H
 
-struct Vector3;
+#include "VectorMath.h"
 
 // name: inferred - 512 times 512 bits, 0x448c90 tells a driver outside of it the way back
 struct TrackMap
 {
+	void Load(const char *path);				// 0x004684d0
 	int Contains(const Vector3 &point) const;	// 0x00468360
 
-	float m_left;			// +0x00
-	float m_front;			// +0x04
-	float m_right;			// +0x08
-	float m_back;			// +0x0C
+	Vector2 m_topLeft;		// +0x00, name: string - "ResetMapTopLeft" and "ResetMapBottomRight" in the file
+	Vector2 m_bottomRight;	// +0x08
 	float m_width;			// +0x10, number of places in both directions
 	float m_depth;			// +0x14
 	unsigned char m_outside[512 * 512 / 8];	// +0x18, a bit is set where the place does not belong to the track

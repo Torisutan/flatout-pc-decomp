@@ -269,7 +269,7 @@ Resource *WindowManager::AddFont(const char *name, const void *font)
 // name: inferred - body of the script function AttachResource
 void WindowManager::AttachResource(Window *window, void *resource)
 {
-	Event *event = NewEvent(EVENT_ATTACH_RESOURCE, resource, 0);
+	Event *event = MakeEvent(EVENT_ATTACH_RESOURCE, resource, 0);
 	if (!window)
 		HandleEvent(event, 0);
 	else
@@ -576,7 +576,7 @@ int WindowManager::GetFocus(lua_State *L)
 int WindowManager::SetStatusText(lua_State *L)
 {
 	const char *text = lua_tostring(L, 1);
-	Event *event = NewEvent(EVENT_STATUS_TEXT, text, 0);
+	Event *event = MakeEvent(EVENT_STATUS_TEXT, text, 0);
 	g_windowManager->PostEvent(event, NULL);
 	return 0;
 }
@@ -1517,15 +1517,11 @@ Window::~Window()
 // name: inferred - position on the screen, the position of the window is relative to its parent
 Vector2 Window::GetScreenPosition()
 {
-	float x = 0.0f;
-	float y = 0.0f;
+	Vector2 position(0.0f, 0.0f);
 	if (m_parent)
-	{
-		Vector2 position = m_parent->GetScreenPosition();
-		x = position.x;
-		y = position.y;
-	}
-	return Vector2(x + m_area.m_position.x, y + m_area.m_position.y);
+		position.Set(m_parent->GetScreenPosition());
+	position += m_area.m_position;
+	return position;
 }
 
 // FUNCTION: FLATOUT 0x004e3500
@@ -1733,14 +1729,24 @@ int Window::UpdateMouseOver(const Vector2 &position)
 	m_mouseOver = false;
 	if (m_mouseOverCallback)
 		m_mouseOver = m_mouseOverCallback(position, this, m_mouseOverData);
-	else if (IsInside(position))
-		m_mouseOver = true;
+	else
+	{
+		Vector2 origin(0.0f, 0.0f);
+		if (m_parent)
+			origin.Set(m_parent->GetScreenPosition());
+		origin += m_area.m_position;
+		if (position.x >= origin.x && position.y >= origin.y && origin.x + m_area.m_size.x >= position.x && origin.y + m_area.m_size.y >= position.y)
+			m_mouseOver = true;
+	}
 	if (m_mouseOver)
 	{
 		if (m_flags.m_hasToolTip)
 			WindowManager::Get()->PostEvent(MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0), NULL);
 		if (m_flags.m_hasMouseOverText)
-			g_windowManager->SetToolTip(m_mouseOverText.c_str(), GetScreenPosition());
+		{
+			Vector2 corner = GetScreenPosition();
+			g_windowManager->SetToolTip(m_mouseOverText.c_str(), corner);
+		}
 		if (m_flags.m_sound && m_mouseOver != before)
 			WindowManager::Get()->HandleEvent(MakeEvent(EVENT_SOUND_1, this, 0), 0);
 	}
@@ -1750,14 +1756,14 @@ int Window::UpdateMouseOver(const Vector2 &position)
 }
 
 // FUNCTION: FLATOUT 0x004e3be0
-// name: inferred - returns 1 if the window has to be drawn in this layer, after its background. The background itself (0x4e5ca0) is not written yet.
+// name: inferred - returns 1 if the window has to be drawn in this layer, after its background.
 int Window::DrawBackground(unsigned int layer)
 {
 	if (!m_visible)
 		return 0;
 	if (m_parent)
 	{
-		if (m_area.IsOutside(m_parent->GetArea()))
+		if (m_parent->GetArea().IsOutside(m_area))
 			return 0;
 		int own = m_flags.m_layer;
 		int parent = m_parent->m_flags.m_layer;
@@ -1771,6 +1777,8 @@ int Window::DrawBackground(unsigned int layer)
 	}
 	else if (layer != m_flags.m_layer)
 		return 0;
+	if (m_style && m_flags.m_borders)
+		m_style->Draw(this);
 	return 1;
 }
 
@@ -1795,7 +1803,7 @@ void Window::Draw(unsigned int layer)
 // name: inferred - sends the script event "onInit" 0x665968
 void Window::OnInit()
 {
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onInit", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onInit", 0);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -1837,8 +1845,8 @@ void Window::Hide()
 	if (m_focused)
 		WindowManager::Get()->ResetFocus();
 	m_focused = false;
-	WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onHide", 0), this);
-	SendToChildren(NewEvent(EVENT_HIDE_WINDOW, NULL, 0), 0);
+	WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onHide", 0), this);
+	SendToChildren(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), 0);
 }
 
 // FUNCTION: FLATOUT 0x004e4030
@@ -1846,7 +1854,7 @@ void Window::Hide()
 void Window::OnSelected()
 {
 	m_isSelected = true;
-	HandleEvent(NewEvent(EVENT_CALL_SCRIPT, "onSelected", 0), 0);
+	HandleEvent(MakeEvent(EVENT_CALL_SCRIPT, "onSelected", 0), 0);
 }
 
 // FUNCTION: FLATOUT 0x004e4080
@@ -1854,7 +1862,7 @@ void Window::OnSelected()
 void Window::OnDeselected()
 {
 	m_isSelected = false;
-	HandleEvent(NewEvent(EVENT_CALL_SCRIPT, "onDeselected", 0), 0);
+	HandleEvent(MakeEvent(EVENT_CALL_SCRIPT, "onDeselected", 0), 0);
 }
 
 // FUNCTION: FLATOUT 0x004e40d0
@@ -2542,7 +2550,11 @@ int Window::GetHandle(lua_State *L)
 // name: inferred - takes an event from the pool and fills in its three arguments
 Event *MakeEvent(int type, const void *data, int unk8)
 {
-	return NewEvent(type, data, unk8);
+	Event *event = (Event *)g_eventPool.Alloc();
+	event->m_type = type;
+	event->m_data.m_data = data;
+	event->m_data.m_unk4 = unk8;
+	return event;
 }
 
 // FUNCTION: FLATOUT 0x004e56e0
@@ -2715,6 +2727,115 @@ WindowStyle::~WindowStyle()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004e5ca0
+// name: inferred - draws the border and the background of a window. The corners keep their size, the edges fill what is between them
+void WindowStyle::Draw(Window *window) const
+{
+	if (!m_unkC)
+		return;
+	Vector2 position, size;
+	position = window->GetScreenPosition();
+	size = window->GetSize();
+	Resource *background = m_images[8];
+	Resource *topLeft = m_images[0];
+	Resource *top = m_images[1];
+	Resource *topRight = m_images[2];
+	Resource *left = m_images[3];
+	Resource *right = m_images[4];
+	Resource *bottomLeft = m_images[5];
+	Resource *bottom = m_images[6];
+	Resource *bottomRight = m_images[7];
+	WindowArea area;
+	area.SetPosition(position.x + topLeft->GetWidth(), position.y + topLeft->GetHeight());
+	area.SetSize(size.x - topLeft->GetWidth() * 2.0f, size.y - topLeft->GetHeight() * 2.0f);
+	if (background)
+		background->Draw(area, NULL, 1.0f, 1.0f);
+
+	Vector2 topLeftSize(0.0f, 0.0f);
+	Vector2 topRightSize(0.0f, 0.0f);
+	Vector2 bottomLeftSize(0.0f, 0.0f);
+	Vector2 bottomRightSize(0.0f, 0.0f);
+	if (topLeft)
+	{
+		topLeftSize.x = topLeft->GetWidth();
+		topLeftSize.y = topLeft->GetHeight();
+	}
+	if (topRight)
+	{
+		topRightSize.x = topRight->GetWidth();
+		topRightSize.y = topRight->GetHeight();
+	}
+	if (bottomLeft)
+	{
+		bottomLeftSize.x = bottomLeft->GetWidth();
+		bottomLeftSize.y = bottomLeft->GetHeight();
+	}
+	if (bottomRight)
+	{
+		bottomRightSize.x = bottomRight->GetWidth();
+		bottomRightSize.y = bottomRight->GetHeight();
+	}
+	if (topLeft)
+	{
+		area.m_position = position;
+		area.m_size = topLeftSize;
+		topLeft->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (top)
+	{
+		area.m_position.x = position.x + topLeftSize.x;
+		area.m_position.y = position.y;
+		area.m_size.x = window->GetWidth() - topLeftSize.x - topRightSize.x;
+		area.m_size.y = top->GetHeight();
+		top->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (topRight)
+	{
+		area.m_position.x = position.x + window->GetWidth() - topRightSize.x;
+		area.m_position.y = position.y;
+		area.m_size = topRightSize;
+		topRight->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (left)
+	{
+		area.m_position.x = position.x;
+		area.m_position.y = position.y + topLeftSize.y;
+		area.m_size.x = left->GetWidth();
+		area.m_size.y = window->GetHeight() - topLeftSize.y - bottomLeftSize.y;
+		left->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (right)
+	{
+		area.m_position.x = position.x + window->GetWidth() - right->GetWidth();
+		area.m_position.y = position.y + topRightSize.y;
+		area.m_size.x = right->GetWidth();
+		area.m_size.y = window->GetHeight() - topRightSize.y - bottomRightSize.y;
+		right->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (bottomLeft)
+	{
+		area.m_position.x = position.x;
+		area.m_position.y = position.y + window->GetHeight() - bottomLeftSize.y;
+		area.m_size = bottomLeftSize;
+		bottomLeft->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (bottom)
+	{
+		area.m_position.x = position.x + bottomLeftSize.x;
+		area.m_position.y = position.y + window->GetHeight() - bottom->GetHeight();
+		area.m_size.x = window->GetWidth() - bottomLeftSize.x - bottomRightSize.x;
+		area.m_size.y = bottom->GetHeight();
+		bottom->Draw(area, NULL, 1.0f, 1.0f);
+	}
+	if (bottomRight)
+	{
+		area.m_position.x = position.x + window->GetWidth() - bottomRightSize.x;
+		area.m_position.y = position.y + window->GetHeight() - bottomRightSize.y;
+		area.m_size = bottomRightSize;
+		bottomRight->Draw(area, NULL, 1.0f, 1.0f);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004e6100
 // name: script - "wmNewWindowStyle" 0x665b3c
 int wmNewWindowStyle(lua_State *L)
@@ -2749,8 +2870,15 @@ int RootWindow::UpdateMouseOver(const Vector2 &position)
 	m_mouseOverChild = false;
 	if (m_mouseOverCallback)
 		m_mouseOver = m_mouseOverCallback(position, this, m_mouseOverData);
-	else if (IsInside(position))
-		m_mouseOver = true;
+	else
+	{
+		Vector2 origin(0.0f, 0.0f);
+		if (m_parent)
+			origin.Set(m_parent->GetScreenPosition());
+		origin += m_area.m_position;
+		if (position.x >= origin.x && position.y >= origin.y && origin.x + m_area.m_size.x >= position.x && origin.y + m_area.m_size.y >= position.y)
+			m_mouseOver = true;
+	}
 	if (m_mouseOver)
 	{
 		if (m_flags.m_hasToolTip)
@@ -2990,7 +3118,7 @@ void Button::OnAction()
 	if (m_flags.m_callParentOnAction && m_parent)
 		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CHILD_ACTION, this, 0), m_parent);
 	else
-		WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
 }
 
 // FUNCTION: FLATOUT 0x004e76d0
@@ -3255,7 +3383,7 @@ void ButtonGroup::SelectPrevious()
 // name: inferred - sends "onChildAction" to the script
 void ButtonGroup::OnChildAction(const void *child)
 {
-	WindowManager::Get()->PostEvent(NewEvent(EVENT_CALL_SCRIPT, "onChildAction", 0), this);
+	WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onChildAction", 0), this);
 }
 
 // FUNCTION: FLATOUT 0x004e8260
@@ -3563,7 +3691,7 @@ void ListBox::SetNumRows(int numRows)
 	{
 		if (!m_children[i]->m_visible)
 		{
-			Event *event = NewEvent(EVENT_SHOW_WINDOW, NULL, 0);
+			Event *event = MakeEvent(EVENT_SHOW_WINDOW, NULL, 0);
 			WindowManager::Get()->PostEvent(event, m_children[i]);
 		}
 		if (m_selected == m_children[i])
@@ -3590,7 +3718,7 @@ void ListBox::SetNumRows(int numRows)
 	{
 		if (m_children[i]->m_visible)
 		{
-			Event *event = NewEvent(EVENT_HIDE_WINDOW, NULL, 0);
+			Event *event = MakeEvent(EVENT_HIDE_WINDOW, NULL, 0);
 			WindowManager::Get()->PostEvent(event, m_children[i]);
 		}
 	}
@@ -3772,7 +3900,7 @@ void ListBox::CallScript(const char *function, int row)
 // name: inferred - sends the script event "onNeedData" 0x666298
 void ListBox::SendNeedData(int row)
 {
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onNeedData", row);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onNeedData", row);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -3781,7 +3909,7 @@ void ListBox::SendNeedData(int row)
 void ListBox::ShowScrollDownArrow()
 {
 	m_scrollDownArrow = true;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onShowScrollDownArrow", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onShowScrollDownArrow", 0);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -3790,7 +3918,7 @@ void ListBox::ShowScrollDownArrow()
 void ListBox::ShowScrollUpArrow()
 {
 	m_scrollUpArrow = true;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onShowScrollUpArrow", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onShowScrollUpArrow", 0);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -3799,7 +3927,7 @@ void ListBox::ShowScrollUpArrow()
 void ListBox::HideScrollDownArrow()
 {
 	m_scrollDownArrow = false;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onHideScrollDownArrow", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onHideScrollDownArrow", 0);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -3808,7 +3936,7 @@ void ListBox::HideScrollDownArrow()
 void ListBox::HideScrollUpArrow()
 {
 	m_scrollUpArrow = false;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onHideScrollUpArrow", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onHideScrollUpArrow", 0);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -3816,7 +3944,7 @@ void ListBox::HideScrollUpArrow()
 // name: inferred - sends the script event "onSelectedRowChanged" 0x666280
 void ListBox::SendSelectedRowChanged(int row)
 {
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onSelectedRowChanged", row);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onSelectedRowChanged", row);
 	WindowManager::Get()->PostEvent(event, this);
 }
 
@@ -4208,13 +4336,13 @@ void List::SetPage(int page)
 				ListCell &cell = m_cells[row * m_numColumns + column];
 				if (cell.m_window)
 				{
-					Event *event = NewEvent(EVENT_HIDE_WINDOW, NULL, 0);
+					Event *event = MakeEvent(EVENT_HIDE_WINDOW, NULL, 0);
 					WindowManager::Get()->PostEvent(event, cell.m_window);
 				}
 				if (item != m_items.End())
 				{
 					cell.m_window = *item;
-					Event *event = NewEvent(EVENT_SHOW_WINDOW, NULL, 0);
+					Event *event = MakeEvent(EVENT_SHOW_WINDOW, NULL, 0);
 					WindowManager::Get()->PostEvent(event, cell.m_window);
 					item++;
 				}
@@ -5357,7 +5485,7 @@ void SliderBar::SetValue(int value)
 	else if (value > m_maximum)
 		value = m_maximum;
 	m_value = value;
-	Event *event = NewEvent(EVENT_CALL_SCRIPT, "onChange", 0);
+	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onChange", 0);
 	WindowManager::Get()->PostEvent(event, m_slider);
 }
 

@@ -4,19 +4,33 @@
 #define DYNAMICOBJECT_H
 
 #include "Array.h"
+#include "CollisionSpace.h"
 #include "GameString.h"
 #include "Joint.h"
 #include "LinkedList.h"
+#include "LineBatch.h"
 #include "LodSet.h"
+#include "Material.h"
 #include "Model.h"
+#include "ObjectParts.h"
+#include "SectorTree.h"
+#include "SkyDome.h"
 #include "VectorMath.h"
 
+class CameraView;
 class Car;
 struct Contact;
 class DynamicObject;
 class Ragdoll;
+class TrackObjects;
+class TrackCollision;
+class RigidBody;
 
-typedef void (*BodyCallback)(void *world, void *object);
+typedef void (*BodyCallback)(float time, void *object);
+struct CollisionContact;
+class TrackCollision;
+typedef void (*CollisionCallback)(const CollisionContact *contact);
+typedef void (*BonusCallback)(RigidBody *body, void *object);
 
 // name: inferred - inlined in 0x4ad610 and 0x4c1900
 template <class T> inline void RemovePointer(Array<T *> &array, T **element)
@@ -41,6 +55,20 @@ struct BodyGroup
 {
 	int m_count;			// +0x00
 	RigidBody *m_bodies[31];	// +0x04
+
+	~BodyGroup() {}	// evidence: 0x4c9100 frees the array 4 bytes in front of it, so there is a destructor
+	void Dissolve();
+	void Connect();
+};
+
+// name: inferred - box and floats of a body that 0x4adb40 keeps for the solver
+struct BodyRecord
+{
+	BodyRecord();	// 0x004adb10
+	void Unk4adb40(RigidBody *body, TrackCollision *track, float a, int b);	// 0x004adb40
+
+	int m_unk0[4];			// +0x00
+	CenterBox m_box;		// +0x10
 };
 
 // name: inferred - simulated body, constructed by 0x4ab860. 0x4b3e20 clears the force and calls the callback with the object.
@@ -52,13 +80,13 @@ public:
 	void ClearMotion();
 	void CollectLinks();
 	void RemoveLink(JointLink *link);
-	void Unk4ad720();	// 0x004ad720
+	void Unk4aba80(float time);	// 0x004aba80, name: inferred - moves and turns the body by its speed
 
 	// name: inferred - inlined in 0x426f30, bit 0x20 belongs to the box
 	void SetBox(const Vector3 &center, const Vector3 &halfSize)
 	{
-		m_boxCenter = center;
-		m_boxHalfSize = halfSize;
+		m_box.m_center = center;
+		m_box.m_halfSize = halfSize;
 		m_flags |= 0x20;
 	}
 
@@ -74,19 +102,36 @@ public:
 	void SetFlags(unsigned int flags) { m_flags |= flags; }
 	void ClearFlags(unsigned int flags) { m_flags &= ~flags; }
 
+	// name: inferred - expanded in 0x4b23f0, the bonus of the body counts once
+	void ReportBonus(RigidBody *cause)
+	{
+		if ((m_flags & 0x800) && m_bonusType)
+		{
+			m_flags &= ~0x800;
+			if (cause)
+				cause->m_bonusHit(this, cause->m_object);
+		}
+	}
+
+	// name: inferred - expanded in 0x4ad880, bodies with a common joint do not collide
+	bool IsLinkedTo(const RigidBody *body) const
+	{
+		for (const ListNode<JointLink *> *node = m_links.m_next; node != &m_links; node = node->m_next)
+		{
+			if (node->m_item->m_body == body)
+				return true;
+		}
+		return false;
+	}
+
 	// name: inferred - part of the speed along the third axis
 	float GetForwardSpeed() const { return m_speed.x * m_matrix.m[2][0] + m_speed.y * m_matrix.m[2][1] + m_speed.z * m_matrix.m[2][2]; }
 
 	Matrix m_matrix;			// +0x000
-	int m_unk40[24];			// +0x040
-	int m_unkA0;				// +0x0A0
-	int m_unkA4;				// +0x0A4
-	int m_unkA8;				// +0x0A8
-	int m_unkAC;				// +0x0AC
+	CollisionShape m_shape;		// +0x040
 	BodyGroup *m_group;	// +0x0B0
 	unsigned int m_flags;		// +0x0B4
-	Vector3 m_boxCenter;		// +0x0B8
-	Vector3 m_boxHalfSize;		// +0x0C4
+	CenterBox m_box;			// +0x0B8
 	int m_unkD0[8];				// +0x0D0
 	Quaternion m_rotation;		// +0x0F0
 	Quaternion m_previousRotation;	// +0x100
@@ -104,9 +149,9 @@ public:
 	int m_collisionSound;		// +0x164
 	float m_wakeupVelocity;		// +0x168
 	float m_reactivationVelocity;	// +0x16C
-	int m_unk170;				// +0x170
+	CenterBox *m_boxes;			// +0x170, two of them for a body with flag 0x80
 	int m_bonusType;			// +0x174
-	int m_unk178;				// +0x178
+	RigidBody *m_cause;			// +0x178, the body that set this one in motion
 	Array<Contact> *m_contacts;	// +0x17C, list of the car
 	JointList m_links;			// +0x180
 	void *m_object;				// +0x190, DynamicObject or TrackObject, given to the callbacks
@@ -115,8 +160,9 @@ public:
 	BodyCallback m_moved;		// +0x19C
 	int m_unk1A0;				// +0x1A0
 	BodyCallback m_unk1A4;		// +0x1A4
-	int m_unk1A8[11];			// +0x1A8
-	ListNode<RigidBody *> *m_sleepingNode;	// +0x1D4
+	BonusCallback m_bonusHit;	// +0x1A8, called with the object of m_cause
+	BodyRecord m_unk1AC;		// +0x1AC
+	ListNode<RigidBody *> *m_activeNode;	// +0x1D4
 	float m_startWakeupVelocity;	// +0x1D8
 	int m_unk1DC;				// +0x1DC
 };
@@ -268,6 +314,15 @@ public:
 		m_hasChanged = 1;
 	}
 
+	// name: inferred - expanded in 0x4c0d70
+	NodeList() : m_pool(sizeof(NodePlace), 6000, POOL_FATAL)
+	{
+		m_changed = NULL;
+		m_boxes = NULL;
+		m_hasChanged = 0;
+	}
+	void Init(const Vector3 &min, const Vector3 &max, float a);	// 0x004d0880
+
 	// name: inferred - expanded in 0x4c0e50
 	~NodeList()
 	{
@@ -288,48 +343,74 @@ public:
 	Vector3 m_size;				// +0x48
 };
 
+enum
+{
+	ALL_PLANES = 0x3F	// name: inferred - one bit for each plane of a Frustum
+};
+
 // name: inferred - what a camera sees, 0x4f3170 computes the planes from a matrix
 struct Frustum
 {
+	void SetPlanes(const Matrix &matrix);	// 0x004f3170
+
+	// name: inferred - false when the box is completely outside of one plane, else the planes that cut it; expanded twice in
+	// 0x4c11c0, 0x4c15a0 and 0x4c1980
+	bool TestBox(const Vector3 &center, const Vector3 &halfSize, unsigned int planes, unsigned int &crossed) const
+	{
+		crossed = 0;
+		int i = 0;
+		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
+		{
+			if (planes & plane)
+			{
+				float radius = m_absolutePlanes[i].m_normal.Dot(halfSize);
+				float distance = m_planes[i].GetDistance(center);
+				if (distance < -radius)
+					return false;
+				if (distance <= radius)
+					crossed |= plane;
+			}
+		}
+		return true;
+	}
+
+	// name: inferred - the same for a sphere, expanded in 0x4c1980
+	bool TestSphere(const Vector3 &center, float radius, unsigned int planes, unsigned int &crossed) const
+	{
+		crossed = 0;
+		int i = 0;
+		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
+		{
+			if (planes & plane)
+			{
+				float distance = m_planes[i].GetDistance(center);
+				if (distance < -radius)
+					return false;
+				if (distance <= radius)
+					crossed |= plane;
+			}
+		}
+		return true;
+	}
+
+	// name: inferred - false when the box is outside of one of the planes, expanded in 0x4761c0
+	bool IsVisible(const Vector3 &center, const Vector3 &halfSize, unsigned int planes) const
+	{
+		int i = 0;
+		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
+		{
+			if (planes & plane)
+			{
+				float distance = m_planes[i].GetDistance(center);
+				if (distance < -m_absolutePlanes[i].m_normal.Dot(halfSize))
+					return false;
+			}
+		}
+		return true;
+	}
+
 	Plane m_planes[6];			// +0x00
 	Plane m_absolutePlanes[6];	// +0x60, the same with positive numbers
-};
-
-// name: inferred - part of the track, the walks store the distance to the near plane in it
-struct Sector
-{
-	float m_distance;	// +0x00, more members follow
-};
-
-// name: inferred - a sector that is drawn, the walks add them to a list for the caller
-struct VisibleSector
-{
-	Sector *m_sector;		// +0x0
-	unsigned int m_planes;	// +0x4, one bit for each plane that cuts it
-};
-
-// name: inferred - box of a sector
-struct SectorBox
-{
-	~SectorBox() {}	// evidence: the array 0x134 has its size in front of it (0x4c0e50), so there is a destructor
-
-	Vector3 m_center;		// +0x00
-	Vector3 m_halfSize;		// +0x0C
-	unsigned int m_index;	// +0x18, bit in m_visibleSectors
-	Sector *m_sector;		// +0x1C
-};
-
-// name: inferred - box around two others or around some sectors
-struct SectorGroup
-{
-	Vector3 m_center;		// +0x00
-	Vector3 m_halfSize;		// +0x0C
-	union
-	{
-		SectorGroup *m_groups;	// +0x18, two of them if m_numSectors is 0
-		SectorBox *m_sectors;	// +0x18
-	};
-	int m_numSectors;		// +0x1C
 };
 
 // name: inferred - node of a binary tree, the lowest two bits are an axis or 3 for a sector
@@ -346,11 +427,18 @@ extern VisibleSector **g_visibleSectors;	// 0x006bd954, end of the list that the
 class ActiveNodes
 {
 public:
+	ActiveNodes();
 	virtual ~ActiveNodes();
 
 	void Remove(ObjectNode *node);
 	void FreeFlaggedNodes();
+	void LoadVisibility(const char *name);
+	void SetSector(int index, Sector *sector);
+	void UpdateVisibleSectors(const CameraView *view);
+	void FindAllVisible(const CameraView *view, VisibleSector **list, float distanceScale);
+	void FindVisibleInTree(const CameraView *view, VisibleSector **list, float farClipping);
 	void FindVisibleSectors();
+	void FindVisibleNodes(float distanceScale);
 	void FindVisible(const Vector3 &min, const Vector3 &max, int index, unsigned int planes);
 
 	// name: inferred - expanded in 0x4c11c0 and 0x4c15a0
@@ -363,70 +451,130 @@ public:
 	TreeNode *m_tree;			// +0x130, the children of node n are 2 * n and 2 * n + 1, the first one is 1
 	SectorBox *m_treeBoxes;		// +0x134
 	int m_unk138;				// +0x138
-	JointLink *m_lastLink;		// +0x13C, see CollectLinks
+	int m_unk13C;				// +0x13C
 	Vector3 m_treeMin;			// +0x140
 	Vector3 m_treeMax;			// +0x14C
-	void *m_unk158;				// +0x158
-	SectorGroup *m_groups;		// +0x15C
-	int m_unk160[2];			// +0x160
-	void *m_unk168;				// +0x168
+	SectorTree m_sectors;		// +0x158
+	VisibilitySet *m_visibility;	// +0x168
 	int m_unk16C;				// +0x16C
 	unsigned int *m_visibleSectors;	// +0x170, one bit for each
-	int m_unk174;				// +0x174
-	int m_unk178;				// +0x178
+	int m_numSectorBits;		// +0x174, a multiple of 8
+	int m_cell;					// +0x178, of the camera, the bits belong to it
 	int m_unk17C;				// +0x17C
 };
 
 class PhysicsWorld;
 
-// name: inferred - the scene the objects are in, only these members are known
-struct Scene
+// name: inferred - 0x4b25a0 looks up the surface of a triangle
+struct SurfaceProperties
 {
-	int m_unk0[12];				// +0x000
-	ActiveNodes m_nodes;		// +0x030
-	PhysicsWorld *m_physics;	// +0x1B0
+	int m_unk0;				// +0x00
+	float m_friction;		// +0x04
+	float m_restitution;	// +0x08
+	int m_unkC[2];			// +0x0C
+};
+
+// name: inferred - effects of a wheel on this ground, read by 0x42c280, 0x42ed00 and 0x42f190
+struct GroundKind
+{
+	int m_unk0;				// +0x00
+	int m_kind;				// +0x04, 2 is a road for 0x42c280
+	int m_unk8[4];			// +0x08
+	float m_wheelRestitution;	// +0x18, 0x41aa20 multiplies the contact of a wheel with it
+	int m_unk1C[2];			// +0x1C
+	int m_effects[2][2];	// +0x24, kind and number of the two effects of a turning wheel
+	int m_unk34[2];			// +0x34
+	int m_skidMark;			// +0x3C
+	bool m_unk40;			// +0x40
+};
+
+enum
+{
+	MAX_SURFACES_OF_TRACK = 32	// name: inferred - the table of the surfaces is exactly as long as the space before the next one
+};
+
+class Flares;
+class Water;
+
+// name: inferred - triangles of the track that light and shadow need, two arrays from malloc
+struct SceneMesh
+{
+	~SceneMesh()
+	{
+		free(m_unk18);
+		free(m_unk1C);
+	}
+
+	int m_unk0[6];			// +0x00
+	void *m_unk18;			// +0x18
+	void *m_unk1C;			// +0x1C
+};
+
+// name: inferred - first part of a scene with a constructor and destructor of its own, 0x4b8eb0 and 0x4b8f40
+struct SceneContents
+{
+	SceneContents();
+	~SceneContents();
+
+	Texture *m_unk0;			// +0x000
+	Texture *m_unk4;			// +0x004
+	Texture *m_unk8;			// +0x008, 0x4686f0 gives it to the material of the water
+	SceneMesh *m_unkC;			// +0x00C, given to the objects of the track together with the next one
+	TrackCollision *m_collision;	// +0x010
+	int m_unk14[3];				// +0x014
+	ActiveNodes m_nodes;		// +0x020
+	PhysicsWorld *m_physics;	// +0x1A0
+	SurfaceProperties m_surfaces[MAX_SURFACES_OF_TRACK];	// +0x1A4, given to the world in 0x44a5f0
+	GroundKind m_groundKinds[MAX_SURFACES_OF_TRACK];	// +0x424, as many as surfaces, the exact number is not known
+	int m_unkCA4[20];			// +0xCA4
+	TrackObjects *m_objects;	// +0xCF4
+	Water *m_water;				// +0xCF8
+	SkyDomeOwner m_sky;			// +0xCFC
+	Flares *m_flares;			// +0xD00
+	int m_unkD04[52];			// +0xD04
+	float m_unkDD4;				// +0xDD4, far clipping of the camera
+	int m_unkDD8[2];			// +0xDD8
+	Material m_unkDE0;			// +0xDE0
+	Material m_unkE80;			// +0xE80
+	Material m_unkF20;			// +0xF20
+};
+
+// VTABLE: FLATOUT 0x006641c4
+// INSTANCE: FLATOUT 0x004b8e90 ??_GScene@@UAEPAXI@Z
+// name: inferred - the scene the objects are in, its constructor 0x4b8a10 makes it the g_scene
+class Scene : public SceneContents
+{
+public:
+	virtual ~Scene();
+	void SetFolders(const char *a, const char *b, const char *c);
+	void LoadCollision();
+	void UpdateWires();
+
+	int m_weather;				// +0x0FD0, name: inferred - number of the weather in the names "shadowmap_w%i.dat" and "vertexcolors_w%i.w32", which start with 1
+	int m_unkFD4[11];			// +0x0FD4
+	Material m_unk1000;			// +0x1000
+	int m_unk10A0[22];			// +0x10A0
+	DrawCall *m_unk10F8;		// +0x10F8, two arrays
+	DrawCall *m_unk10FC;		// +0x10FC
+	String m_unk1100;			// +0x1100
+	String m_unk111C;			// +0x111C, folder of "geometry/track_bvh.gen"
+	String m_unk1138;			// +0x1138, folder of "geometry/track_cdb.gen" and "lighting/shadowmap_w%i.dat"
+	int m_unk1154;				// +0x1154, a function, given to the objects together with the next one
+	int m_unk1158;				// +0x1158
 };
 
 extern Scene *g_scene;	// 0x006c004c
 extern PointerList<ObjectNode *> g_flaggedNodes;	// 0x006c44dc, nodes with flag 1
 
-struct PartShape
+// name: inferred - point where two shapes touch, the arguments of 0x4b24a0 fill it
+struct ContactPoint
 {
-	int m_unk0[11];		// +0x00
-	void *m_data;		// +0x2C
-};
-
-// name: inferred - a part of an object that can be damaged
-class ObjectPart
-{
-public:
-	~ObjectPart()
-	{
-		free(m_shape->m_data);
-		free(m_unk8);
-	}
-	void Reset();	// 0x0042ffa0
-
-	int m_unk0[2];		// +0x00
-	void *m_unk8;		// +0x08
-	PartShape *m_shape;	// +0x0C
-};
-
-// name: inferred - 0x42f3c0 deletes the parts
-class ObjectParts
-{
-public:
-	~ObjectParts();
-
-	Array<ObjectPart *> m_parts;	// +0x00
-};
-
-// name: inferred - point where two bodies touch, 0x428dd0 grows an array of them
-struct Contact
-{
-	int m_unk0[9];		// +0x00
-	float m_strength;	// +0x24
-	int m_unk28[4];		// +0x28
+	Vector3 m_point;	// +0x00
+	Vector3 m_normal;	// +0x0C
+	Vector3 m_unk18;	// +0x18
+	Vector3 m_unk24;	// +0x24
+	float m_depth;		// +0x30
+	int m_surface;		// +0x34, of the triangle
 };
 
 // VTABLE: FLATOUT 0x006641b8
@@ -436,44 +584,92 @@ class ContactJoint : public Joint
 public:
 	virtual void GetSize(JointSize *size);
 	virtual void Unk4();	// 0x004b50b0
+
+	// name: inferred - puts a link at the end of the chain that CollectLinks makes for the body
+	void Append(int index, RigidBody *body)
+	{
+		m_links[index].m_unkC = NULL;
+		m_links[index].m_unk8 = body->m_lastLink;
+		if (body->m_lastLink)
+			body->m_lastLink->m_unkC = &m_links[index];
+		body->m_lastLink = &m_links[index];
+	}
+
+	// name: inferred - expanded in 0x4b24a0 and 0x4b25a0
+	void Connect(RigidBody *a, RigidBody *b, ContactPoint *contact)
+	{
+		m_links[0].m_body = a;
+		m_links[1].m_body = b;
+		m_contact = contact;
+	}
+
+	ContactPoint *m_contact;	// +0x34
+	float m_restitution;		// +0x38
+	float m_friction;			// +0x3C
 };
 
-// name: inferred - first part of the world, 0x4aa860 gives the memory of its pool back
-class CollisionSpace
+enum
 {
-public:
-	~CollisionSpace();
-
-	int m_unk0[20];				// +0x00
-	MemoryPool m_pool;			// +0x50
-	int m_unk68[26];			// +0x68
+	MAX_CONTACTS = 1024	// name: inferred - limit in 0x4b24a0 and 0x4b25a0
 };
+
+int CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);
+int CollideBoxes(const CenterBox &aBox, const CenterBox &bBox, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);	// 0x004aea90
+void SetCause(RigidBody *body, const RigidBody *other);
 
 // name: inferred - simulation of all bodies
 class PhysicsWorld : public CollisionSpace
 {
 public:
+	PhysicsWorld();
 	~PhysicsWorld();
-	void Add(RigidBody *body);		// 0x004ad590
+	void Add(RigidBody *body);
 	void Remove(RigidBody *body);
-	void PutToSleep(RigidBody *body);
-	void Unk4aada0(int *a);			// 0x004aada0
+	void Activate(RigidBody *body);
+	void Deactivate(RigidBody *body);
+	void Move(RigidBody *body);
+	void FindPairs();
+	void CallMoved();
+	void Step(float time);	// 0x004b3e20
+	void SetTrack(TrackCollision *track);	// 0x004ad580
+	// name: inferred - expanded in 0x44c570
+	void SetTimeStep(int milliseconds)
+	{
+		m_milliseconds = milliseconds;
+		m_seconds = milliseconds * 0.001f;
+		m_unk1E124 = 1.0f / m_seconds;
+	}
 
-	Array<RigidBody *> m_unkD0;		// +0x0D0
-	LinkedList<RigidBody *> m_sleeping;	// +0x0DC, bodies with flag 1
-	Array<int> m_unkEC;				// +0x0EC
-	Array<int> m_unkF8;				// +0x0F8
-	Array<int> m_unk104;			// +0x104
-	int m_unk110;					// +0x110
-	Contact m_contacts[1024];		// +0x114
-	int m_unkE114[2];				// +0xE114
-	ContactJoint m_contactJoints[1024];	// +0xE11C
+	void AddContact(RigidBody *body, const Vector3 &point, const Vector3 &normal, float depth, float restitution);
+	void AddContactJoint(RigidBody *a, RigidBody *b, ContactPoint *contact, unsigned int flags);
+
+	PointerList<RigidBody *> m_movedBodies;	// +0x0D0, bodies with flag 0x1000
+	LinkedList<RigidBody *> m_activeBodies;	// +0x0DC, bodies with flag 1
+	PointerList<int> m_unkEC;				// +0x0EC
+	PointerList<int> m_unkF8;				// +0x0F8
+	PointerList<ShapePair *> m_pairs;		// +0x104, of the active bodies, found by 0x4ad880
+	ContactPoint m_contacts[MAX_CONTACTS];	// +0x110
+	int m_numContacts;				// +0xE110
+	TrackCollision *m_track;		// +0xE114, given to 0x4adb40
+	SurfaceProperties *m_surfaces;	// +0xE118
+	ContactJoint m_contactJoints[MAX_CONTACTS];	// +0xE11C
+	int m_numContactJoints;			// +0x1E11C
+	float m_seconds;				// +0x1E120, time since the last update, given to the callbacks
+	float m_unk1E124;				// +0x1E124, 1 / m_seconds
+	int m_milliseconds;				// +0x1E128
+	int m_unk1E12C[2];				// +0x1E12C
+	float m_unk1E134;				// +0x1E134
+	float m_unk1E138;				// +0x1E138
+	float m_unk1E13C;				// +0x1E13C
+	float m_unk1E140;				// +0x1E140
+	CollisionCallback m_collisionCallback;	// +0x1E144, 0x451ba0 stores 0x40d930 here
+	float m_unk1E148;				// +0x1E148
 };
 
-extern Array<Contact> g_contacts;	// 0x006c01fc
+extern int g_lastShapeGroup;	// 0x006c0048
+int GetNewShapeGroup();
 
 void CollectContacts(Array<Contact> &result, const Array<Contact> &contacts);	// 0x00427b60
-int DamageParts(Array<Contact> &contacts, int a, ObjectParts *parts);	// 0x0042f740
 
 // name: inferred - constructed as one part before the string behind it in 0x417180 and 0x426df0
 struct ObjectState
@@ -520,7 +716,7 @@ public:
 
 	int m_unk10;				// +0x010
 	ObjectNode *m_unk14;		// +0x014
-	int m_unk18;				// +0x018
+	ObjectNode *m_unk18;		// +0x018, 0x42e850 shows it when the mesh of the engine is 2
 	ObjectParts *m_unk1C;		// +0x01C
 	ObjectParts *m_unk20;		// +0x020
 	int m_unk24;				// +0x024
@@ -550,7 +746,7 @@ public:
 	float m_unk36C[5];			// +0x36C, set by 0x4270c0
 };
 
-void ApplyGravity(void *world, void *object);
-void UpdateNode(void *world, void *object);	// 0x004287d0
+void ApplyGravity(float time, void *object);
+void UpdateNode(float time, void *object);	// 0x004287d0
 
 #endif

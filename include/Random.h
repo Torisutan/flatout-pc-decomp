@@ -19,7 +19,8 @@ void SeedRandom(unsigned long seed);	// 0x00501a60
 void UpdateRandomState();	// 0x00501ac0
 
 // name: inferred - genrand_int32 of the published generator, expanded in 0x403940, 0x405e80 and 0x407a80
-inline unsigned long GetRandom()
+// evidence: 0x00405e80 and 0x00407be0 expand it behind an if, above the limit for a program of this size
+__forceinline unsigned long GetRandom()
 {
 	if (--g_randomLeft == 0)
 		UpdateRandomState();
@@ -31,14 +32,16 @@ inline unsigned long GetRandom()
 	return y;
 }
 
-// name: inferred - genrand_int31 of the published generator, expanded in 0x40da80
-inline long GetRandomInt()
+// name: inferred - genrand_int31 of the published generator, expanded in 0x40da80 and 0x46abe0
+// evidence: 0x0040da80 expands it behind several ifs, above the largest limit of the compiler, and 0x0046abe0 expands it three times
+__forceinline long GetRandomInt()
 {
 	return (long)(GetRandom() >> 1);
 }
 
 // name: inferred - genrand_real2 of the published generator: 0 to 1 without 1, expanded in 0x4042c0 and 0x404f30
-inline float GetRandomFloat()
+// evidence: 0x004042c0 and 0x00404f30 expand it behind several ifs, above the largest limit of the compiler
+__forceinline float GetRandomFloat()
 {
 	return GetRandom() * (1.0f / 4294967296.0f);
 }

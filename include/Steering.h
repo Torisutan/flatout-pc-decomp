@@ -17,6 +17,7 @@ public:
 	Steering();
 	void Clear();
 	float Unk40aaf0(const AIDriver *driver, float low, float high, float side, float best, float width);	// 0x0040aaf0
+	void Unk40a360(const AIDriver *driver);	// 0x0040a360
 	void Unk40a940(const AIDriver *driver, float side);	// 0x0040a940
 	int IsRangeFree(int first, int last, float distance);
 

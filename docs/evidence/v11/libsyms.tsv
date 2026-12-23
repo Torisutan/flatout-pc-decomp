@@ -2439,6 +2439,7 @@ addr	size	lib	name
 005e69d6	433	libcmt	___wcstombs_mt
 005e6bb2	111	libcmt	_swprintf
 005e6c21	136	libcmt	_atol
+005e6ca9	5	libcmt	_atoi
 005e6cae	56	libcmt	_atof
 005e6ce6	22	libcmt	_wcslen
 005e6d00	57	libcmt	_strncmp

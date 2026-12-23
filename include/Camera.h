@@ -258,7 +258,7 @@ public:
 	CameraAnimation2(const CameraAnimation2 &animation);
 
 	virtual CameraAnimation *Clone();
-	virtual void GetFrame(int &frame, float &fraction);	// 0x004807e0
+	virtual void GetFrame(int &frame, float &fraction);
 	virtual void Restart();
 	virtual int GetType() { return 2; }
 	virtual void SetNumFrames(int count);
@@ -334,14 +334,15 @@ class CameraPosition : public CameraKey, public CameraObject
 {
 public:
 	CameraPosition() : m_unk18(false) {}
+	virtual ~CameraPosition() {}
 
 	virtual CameraPosition *Clone() = 0;
-	virtual void SetUnk14(int value) { m_unk14 = value; }
+	virtual void SetUnk14(int value);
 	virtual Vector3 GetPosition() = 0;
 	virtual Vector3 &GetOffset(Vector3 &offset) = 0;	// name: inferred - 0x488c60 and 0x4883e0 read the result through the returned pointer
 	virtual bool HasMatrix() { return false; }
 	virtual void GetMatrix(Matrix &matrix) {}
-	virtual float Unk1C(float value) { return 1.0f; }
+	virtual float Unk1C(float value);
 	virtual int GetType() = 0;
 	virtual unsigned int GetNumFrames() = 0;
 	virtual void SetNumFrames(int count) = 0;
@@ -396,7 +397,7 @@ public:
 	virtual Vector3 GetPosition();	// 0x00480eb0
 	virtual Vector3 &GetOffset(Vector3 &offset);	// 0x00481430
 	virtual int GetType() { return 2; }
-	virtual unsigned int GetNumFrames() { return m_frames->GetCount(); }
+	virtual unsigned int GetNumFrames();
 	virtual void SetNumFrames(int count);
 
 	void SetFrame(int index, const PositionFrame2 &frame) { (*m_frames)[index] = frame; }
@@ -472,6 +473,8 @@ public:
 class CameraTarget : public CameraKey, public CameraObject
 {
 public:
+	virtual ~CameraTarget() {}
+
 	virtual CameraTarget *Clone() = 0;
 	virtual Vector3 GetTarget() = 0;
 	virtual void SetUnk14(int value) { m_unk14 = value; }
@@ -532,6 +535,8 @@ public:
 class CameraZoom : public CameraKey, public CameraObject
 {
 public:
+	virtual ~CameraZoom() {}
+
 	virtual CameraZoom *Clone() = 0;
 	virtual float GetFov(float value) = 0;
 	virtual bool Unk0C() = 0;
@@ -671,7 +676,7 @@ public:
 	virtual CameraTracker *Clone();
 	virtual void Update(float time, CameraView *view);	// 0x00487940
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix) {}
-	virtual int GetType() { return 1; }
+	virtual int GetType();
 };
 
 // name: inferred - the only one with "TrackerData"
@@ -686,7 +691,7 @@ public:
 	virtual CameraTracker *Clone();
 	virtual void Update(float time, CameraView *view);	// 0x00487b80
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488340
-	virtual int GetType() { return 2; }
+	virtual int GetType();
 
 	CameraTrackerData &GetData() { return m_data; }
 
@@ -712,8 +717,7 @@ public:
 	virtual CameraTracker *Clone() { return new CameraTracker3(m_camera); }
 	virtual void Update(float time, CameraView *view);	// 0x004883e0
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488c60
-	// INSTANCE: FLATOUT 0x00486e40 ?GetType@CameraTracker3@@UAEHXZ
-	virtual int GetType() { return 3; }
+	virtual int GetType();
 
 	Vector3 m_unk8;				// +0x08, offset of the camera with x and z negated, m_unk8.y follows the ground in Update
 	Vector3 m_unk14;			// +0x14, angles, y is the direction of the car
@@ -975,5 +979,47 @@ private:
 	File m_file;					// +0x4C
 	Array<String *> m_templates;	// +0x74
 };
+
+// FUNCTION: FLATOUT 0x0047f800
+// name: inferred - number of key frames, the same code for all frames of 12 bytes
+inline unsigned int CameraPosition2::GetNumFrames()
+{
+	return m_frames->GetCount();
+}
+
+// FUNCTION: FLATOUT 0x00480280
+// name: inferred - no meaning known, always 1 here
+inline float CameraPosition::Unk1C(float value)
+{
+	return 1.0f;
+}
+
+// FUNCTION: FLATOUT 0x00480290
+// name: inferred - stores the member at +0x14
+inline void CameraPosition::SetUnk14(int value)
+{
+	m_unk14 = value;
+}
+
+// FUNCTION: FLATOUT 0x00484cb0
+// name: inferred - number of the class, 0x48b140 writes it
+inline int CameraTracker1::GetType()
+{
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00484d10
+// name: inferred - see CameraTracker1
+inline int CameraTracker2::GetType()
+{
+	return 2;
+}
+
+// FUNCTION: FLATOUT 0x00486e40
+// name: inferred - see CameraTracker1
+inline int CameraTracker3::GetType()
+{
+	return 3;
+}
 
 #endif

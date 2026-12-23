@@ -185,8 +185,8 @@ public:
 	virtual void Unk10(int a, int timeStep);	// 0x00406c00
 	virtual void Unk14(int a, int b);	// 0x00406c20
 	virtual void Unk18(int a, int b);	// 0x00406c40
-	virtual void Unk1C(RaceWorld *world, int b);	// 0x00406c70
-	virtual void Unk20(RaceWorld *world, int b);	// 0x00406ca0
+	virtual void Unk1C(PhysicsWorld *world, int b);	// 0x00406c70
+	virtual void Unk20(PhysicsWorld *world, int b);	// 0x00406ca0
 	virtual void Unk28();				// 0x00406cd0
 	virtual int Unk34(int a);			// 0x00407030
 	virtual void Unk38(int a);			// 0x00406f20

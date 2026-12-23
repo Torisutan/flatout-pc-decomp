@@ -19,7 +19,7 @@ CODE = {   # applied with comments and string contents blanked
               r'|reinterpret_cast\s*<\s*' + PRIM + r'\s*\*+\s*>\s*\([^)]*\)\s*[+\[-]',
     'THISCAST': r'\(\s*' + PRIM + r'\s*\*+\s*\)\s*this\b|reinterpret_cast\s*<\s*' + PRIM + r'\s*\*+\s*>\s*\(\s*this\s*\)',
     'STEER': r'#\s*pragma\s+(?:optimize|auto_inline|inline_depth|inline_recursion|code_seg|function|intrinsic|comment)\b'
-             r'|__declspec\s*\(\s*(?:noinline|allocate)|\b__forceinline\b|\bregister\b|\b_ReadWriteBarrier\b',
+             r'|__declspec\s*\(\s*(?:noinline|allocate)|\bregister\b|\b_ReadWriteBarrier\b',
     'DECOMPILER': r'\b(?:FUN|DAT|LAB|PTR|sub|loc|unk|byte|dword|off|flt)_[0-9A-Fa-f]{5,8}\b|\b[a-z]{1,3}Var\d+\b|\bparam_\d+\b'
                   r'|\bundefined\d?\b|\bfield_?0x\w+|\blocal_[0-9a-f]{1,3}\b|\bin_(?:EAX|ECX|EDX|ESI|EDI|EBX)\b|\b__usercall\b',
     'MODERN': r'\b(?:nullptr|constexpr|static_assert|decltype|noexcept|override|u?int(?:8|16|32|64)_t)\b|\bauto\s*[&*]?\s*\w+\s*='
@@ -36,6 +36,8 @@ COMMENT = {   # applied to the raw line
 ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
+# The only helpers that may be __forceinline (2026-12-23): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
+FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'), ('include/Random.h', 'GetRandomFloat'), ('include/Array.h', 'Resize')}
 EXPANDED = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8}){2,})\s*$')      # a helper that the exe only expands; match.py wants one of the functions MATCHED
 NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
 DEFN = re.compile(r'^(?!\s|#|//|/\*|typedef|struct|class|enum|union|namespace|extern|using|template|static\s+const|return|else)[\w:<>,&*~\s]*?([\w~]+(?:::[\w~=+\-*/<>!\[\]]+)*)\s*\([^;{}]*\)\s*(?:const)?\s*(?::[^;{}]*)?\{?\s*$')
@@ -55,6 +57,12 @@ def expanded(raw, n, facts):
     m = EXPANDED.match(raw[n - 2]) if n > 1 else None; t = NAME.match(raw[n - 1]) if m else None
     A = {int(a, 16) for a in m.group(1).split()} if m else (); return bool(t and t.group(1) == 'inferred' and t.group(2) and len(A) > 1 and (not facts['functions'] or A <= facts['functions']))
 
+def forced(rel, raw, code, n, facts):
+    """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe."""
+    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+[\w\s*&]*?(\w+)\s*\([^()]*\)\s*(?:const)?\s*(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
+    e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
+    return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) > 1)
+
 def check(rel, text, facts, seen, unknowns=None):
     out = []; raw = text.split('\n'); code = blank(text).split('\n')
     add = lambda n, k, why='': out.append((rel, n + 1, k, (why or raw[n].strip())[:140]))
@@ -67,6 +75,7 @@ def check(rel, text, facts, seen, unknowns=None):
                 add(n, k); break
         for k, p in COMMENT.items():
             if re.search(p, r, re.I if k == 'EXCUSE' else 0): add(n, k)
+        if re.search(r'\b__forceinline\b', c) and not forced(rel, raw, code, n, facts): add(n, 'STEER')
         if re.search(NEEDS_EVIDENCE, c) and not re.search(r'//\s*evidence:\s*\S{3}', r + '\n' + (raw[n - 1] if n else '')): add(n, 'EVIDENCE')
         if rel.endswith(('.cpp', '.c')) and re.match(r'\s*extern\b(?!\s*"C")', c): add(n, 'EXTERN')
         if any(DECL.match(re.split(r'[;{}]', c[:m.start()].replace('->', '.'))[-1].strip()) for m in re.finditer(r'\bm_(?:unk|pad)\w*\s*(?:\[[^\]]*\])?\s*;', c)):
@@ -129,6 +138,11 @@ def selftest(facts):
     for t in goods:
         g = check('src/t.cpp', t, facts, {})
         if g: fail += 1; print('FALSE ALARM', g)
+    F = '// evidence: expanded in 0x00403940 and 0x00405e80\n__forceinline unsigned long GetRandom()\n{\n}\n'
+    for rel, t, want in (('include/Random.h', F, 0), ('include/Array.h', F, 1), ('include/Random.h', F.replace('GetRandom', 'GetOther'), 1), ('include/Random.h', F.replace(' and 0x00405e80', ''), 1), ('include/Random.h', F.replace('evidence:', ''), 1),
+                         ('include/Random.h', F.replace('00405e80', '00405e81'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Resize(unsigned int count)'), 0), ('src/t.cpp', F, 1), ('include/Random.h', '#define INLINE __forceinline\n', 1)):
+        g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
+        if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others
         if excused(('src/t.cpp', 1, k, ''), [{'kind': k, 'file': 'src/t.cpp', 'text': 'x'}], 'x') != (k == 'STEER'): fail += 1; print('RULING LOGIC', k)
     print('selftest: %d bad samples, %d good samples, %d failures' % (len(cases), len(goods), fail)); return fail

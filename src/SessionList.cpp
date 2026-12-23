@@ -3,6 +3,7 @@
 #include "LuaTable.h"
 #include "ScriptHost.h"
 #include "Session.h"
+#include "StringStream.h"
 
 SessionList *g_sessionList;
 

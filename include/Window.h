@@ -151,6 +151,7 @@ struct WindowStyle
 {
 	WindowStyle(const char *name);	// 0x004e5b30
 	~WindowStyle();					// 0x004e5c40
+	void Draw(Window *window) const;	// 0x004e5ca0
 
 	char *m_name;				// +0x00
 	Color m_color;				// +0x04
@@ -174,6 +175,17 @@ public:
 	int IsOutside(const WindowArea &other) const;
 
 	float GetCenterX() const { return m_size.x * 0.5f + m_position.x; }
+	// name: inferred - both expanded in 0x4e5ca0, like the functions of the window with these names
+	void SetPosition(float x, float y)
+	{
+		m_position.x = x;
+		m_position.y = y;
+	}
+	void SetSize(float width, float height)
+	{
+		m_size.x = width;
+		m_size.y = height;
+	}
 
 	Vector2 m_position;	// +0x04
 	Vector2 m_size;		// +0x0C
@@ -297,11 +309,6 @@ public:
 	{
 		strcpy(m_name, name);
 		m_nameHash = Crc32(m_name, strlen(m_name), NULL);
-	}
-	bool IsInside(const Vector2 &point)
-	{
-		Vector2 position = Window::GetScreenPosition();
-		return point.x >= position.x && point.y >= position.y && position.x + m_area.m_size.x >= point.x && position.y + m_area.m_size.y >= point.y;
 	}
 
 	static unsigned int s_nextHandle;	// 0x006c0070
@@ -1263,16 +1270,6 @@ extern MemoryPool g_eventPool;			// 0x0069507c
 // INSTANCE: FLATOUT 0x006bda40 ?name@?1??CreateWindowName@WindowManager@@QAEPBDXZ@4PADA
 
 Event *MakeEvent(int type, const void *data, int unk8);	// 0x004e5690
-
-// name: inferred - the same steps are expanded in OnInit 0x4e3da0, Hide 0x4e3f30 and others, while Show 0x4e3ec0 calls MakeEvent
-inline Event *NewEvent(int type, const void *data, int unk8)
-{
-	Event *event = (Event *)g_eventPool.Alloc();
-	event->m_type = type;
-	event->m_data.m_data = data;
-	event->m_data.m_unk4 = unk8;
-	return event;
-}
 
 // name: inferred - the same for a key event, expanded twice in 0x4ddd60
 inline Event *NewKeyEvent(int type, int character, int key, int flags)

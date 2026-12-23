@@ -9,6 +9,7 @@
 #include "Memory.h"
 #include "Player.h"
 #include "RingQueue.h"
+#include "Water.h"
 
 // name: inferred - part of the screen that shows one player, 0x44aa30 sets the rectangles and 0x4519c0 looks up the one of a player
 struct RaceViewport
@@ -27,12 +28,13 @@ struct RaceCheckpoint
 	bool Contains(const Vector3 &point) const { return (point - m_position).LengthSquared() <= m_radius * m_radius; }
 	float GetSide(const Vector3 &point) const { return (point - m_position).Dot(m_normal); }
 
-	char m_pad0[0x18];		// +0x00
+	Vector3 m_left;			// +0x00
+	Vector3 m_right;		// +0x0C
 	Vector3 m_position;		// +0x18
 	Vector3 m_normal;		// +0x24
 	float m_radius;			// +0x30
 	float m_distance;		// +0x34, from the start of the track
-	int m_unk38;			// +0x38
+	int m_unk38;			// +0x38, TrackSection::m_unk98 of its section
 };
 
 // name: inferred - where a car stands at the start, 0x4688d0 fills eight of them before it reads the file of the track
@@ -50,16 +52,19 @@ class RaceTrack
 public:
 	RaceTrack(int a, int b, int c, int d, LoadingScreen *screen);	// 0x004688d0
 	virtual ~RaceTrack();
+	void LoadCheckpoints();	// 0x004696a0
 
-	char m_pad4[0x18];						// +0x0004
+	char m_pad4[0x14];						// +0x0004
+	Texture *m_unk18;						// +0x0018, 0x4686f0 gives it to the material of the water
 	void *m_unk1C;							// +0x001C, both are given to the objects of the track
 	void *m_unk20;							// +0x0020
 	char m_pad24[0x18C];					// +0x0024
-	RaceWorld *m_world;						// +0x01B0
+	PhysicsWorld *m_world;						// +0x01B0
 	int m_unk1B4;							// +0x01B4
 	char m_pad1B8[0xB4C];					// +0x01B8
 	TrackObjects *m_objects;				// +0x0D04
-	char m_padD08[0x68];					// +0x0D08
+	Water *m_water;							// +0x0D08
+	char m_padD0C[0x64];					// +0x0D0C
 	float m_unkD70[4];						// +0x0D70
 	char m_padD80[0x3B8];					// +0x0D80
 	String m_path;							// +0x1138, see 0x402320
@@ -76,6 +81,7 @@ public:
 };
 
 class CameraView;
+class NetworkManager;
 
 // name: string - keys of the tables "Racing", "Airborne" and "OffTrack" in data/scripts/handicap.bed. The two numbers of a range are
 // distances to the player: from the first one on the handicap grows, at the second one it is complete.
@@ -153,15 +159,14 @@ public:
 	void LoadPlayers(RaceTrack *track);		// 0x0044abd0
 	void Load(LoadingScreen *screen, int a);	// 0x0044ad00, the second argument is not read
 	void PlacePlayer(Player *player, int a);
+	void DrawNames(CameraView *view, Player *player, int maxCount, float maxDistance, float fadeDistance);	// 0x0044cc60
 
-	char m_pad4[0xC];						// +0x04
 	LoadingScreen *m_loadingScreen;			// +0x10, name: inferred - 0x44abd0 shows the progress on it
 	PointerList<Player *> m_players;		// +0x14
 	PointerList<Player *> m_localPlayers;	// +0x20
 	int m_numViewports;						// +0x2C
 	RaceViewport m_viewports[4];			// +0x30
-	RaceWorld m_world;						// +0x80, 0x44bc20 passes it to the drivers
-	char m_pad1E1CC[4];						// +0x1E1CC
+	PhysicsWorld m_world;					// +0x80, 0x44bc20 passes it to the drivers
 	int m_unk1E1D0;							// +0x1E1D0
 	int m_unk1E1D4;							// +0x1E1D4
 	Vector3 m_unk1E1D8[8];					// +0x1E1D8, places of the cars, 0x44c570 keeps them there after the end
@@ -187,7 +192,8 @@ public:
 	RingQueue<Player *, 8> m_queue2;		// +0x1E364, the same with m_unk3788
 	char m_pad1E3A8[0xC];					// +0x1E3A8
 	bool m_isHost;							// +0x1E3B4, name: inferred - set in 0x43ed70 when the game mode is HOST
-	char m_pad1E3B5[0xB];					// +0x1E3B5
+	NetworkManager *m_network;				// +0x1E3B8, only set by NetworkRace
+	int m_damageTime;						// +0x1E3BC, name: inferred - m_unk1E24C when 0x490430 last sent the damage of a car
 };
 
 // name: inferred - a race on this machine, made by StartLevel
@@ -207,26 +213,6 @@ public:
 extern Race *g_race;	// 0x0068b7c0
 extern float g_unk6C0AA0[4];	// 0x006c0aa0, Race::LoadPlayers copies RaceTrack::m_unkD70
 
-// name: inferred - a race with other machines, made by StartLevel in the game modes HOST and JOIN
-// VTABLE: FLATOUT 0x006632cc
-class NetworkRace : public Race
-{
-public:
-	NetworkRace();							// 0x0048fd40
-	virtual ~NetworkRace();					// 0x0048fda0
-	virtual void Update(int timeStep);		// 0x0048fe00
-	virtual void Unk10(int a);				// 0x0048fe40
-	virtual void Unk14();					// 0x00490190
-	virtual void Restart(int a);			// 0x004900c0
-	virtual void Unk28();					// 0x00490760
-	virtual int Unk2C();					// 0x004907f0
-	virtual void Unk30();					// 0x00490390
-
-	bool m_unk1E3C0;						// +0x1E3C0
-	int m_unk1E3C4[6];						// +0x1E3C4
-	int m_unk1E3DC[5];						// +0x1E3DC
-};
-
 // name: inferred - gives a copy of the viewport of the player, cut to the size of the screen
 int GetScreenArea(const Player *player, RaceViewport *area);	// 0x004519c0
 
@@ -243,7 +229,7 @@ enum RaceSpeed
 inline void Race::PlacePlayer(Player *player, int a)
 {
 	Car *car = player->m_car;
-	car->m_world = (PhysicsWorld *)&m_world;
+	car->m_world = &m_world;
 	car->Unk42c400(1);
 	car->m_unk3780 = 0;
 	car->m_unk3788 = 0;

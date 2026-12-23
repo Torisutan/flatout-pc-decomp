@@ -71,6 +71,63 @@ void CarSoundEffects::Reset()
 	m_pitch = 1.0f;
 }
 
+// FUNCTION: FLATOUT 0x00412dc0
+// name: inferred - averages the contacts of each surface, sets the volumes and moves the bank to the car
+void CarSoundEffects::Update()
+{
+	SurfaceInput inputs[MAX_SURFACES];
+	for (int i = 0; i < m_numSurfaces; i++)
+	{
+		inputs[i].m_slide = 0.0f;
+		inputs[i].m_speed = 0.0f;
+		inputs[i].m_load = 0.0f;
+	}
+	float totalLoad = 0.0f;
+	for (int i = 0; i < m_numContacts; i++)
+	{
+		SurfaceContact &contact = m_contacts[i];
+		float load = contact.m_load;
+		if (load > 0.01f)
+		{
+			if (i >= 2)
+				contact.m_unkC *= 4.0f;
+			totalLoad += load;
+			float x = contact.m_unkC;
+			float y = contact.m_unk10;
+			float ySquared = y * y;
+			float slide = sqrtf(x * x + ySquared);
+			float side = fabsf(contact.m_unk8);
+			float forward = fabsf(contact.m_unkC);
+			float speed = side > forward ? side : forward;
+			speed = sqrtf(speed * speed + ySquared);
+			inputs[contact.m_surface].m_speed += speed * load;
+			inputs[contact.m_surface].m_slide += slide * load;
+			inputs[contact.m_surface].m_load += load;
+		}
+	}
+	for (int i = 0; i < m_numSurfaces; i++)
+	{
+		if (inputs[i].m_load > 0.01f)
+		{
+			float scale = 1.0f / inputs[i].m_load;
+			inputs[i].m_slide *= scale;
+			inputs[i].m_speed *= scale;
+			inputs[i].m_load /= totalLoad;
+		}
+	}
+	for (int i = 0; i < m_numSurfaces; i++)
+	{
+		m_inputs[i].m_slide = inputs[i].m_slide;
+		m_inputs[i].m_speed = inputs[i].m_speed;
+		m_inputs[i].m_load = inputs[i].m_load;
+	}
+	UpdateVolumes();
+	m_bank.SetPosition(m_unkD50);
+	m_bank.SetVelocity(m_unkD5C);
+	m_bank.SetPitch(m_pitch);
+	m_bank.Update();
+}
+
 // FUNCTION: FLATOUT 0x00413080
 // name: inferred - smooths the inputs, sets the roll and slide volume of every surface and the common pitch
 void CarSoundEffects::UpdateVolumes()
