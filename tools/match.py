@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Compile src/ with /GL, link once with /LTCG, and compare every marked function with v1.1. The only writer of docs/ledger.json.
+
+  python tools/match.py [0xADDR ...] [-v]     build, check everything, show the named functions, and record the result
+                                              (recording is refused on rule violations or regressions; --dry never records)
+  python tools/match.py 0xADDR --note "..." [--park|--unpark]   remember a finding; parked functions leave the queue
+  python tools/match.py --review 0xADDR --note "..."   MATCHED -> DONE after a Rule 0 review
+  python tools/match.py --selftest            matcher must accept the known good functions and reject tampered ones
+
+Verdicts: MATCHED  bytes identical and every address operand verified
+          CANDIDATE bytes identical, some operand could not be verified (listed)
+          DIFF     anything else
+"""
+import bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')); import common as C, status
+BUILD = os.environ.get('FO_BUILD', C.P('build')); LEDGER = C.P('docs', 'ledger.json'); ATT = C.P('docs', 'attempts.json'); JOURNAL = C.P('docs', 'journal.jsonl')
+FMARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})'); VMARK = re.compile(r'^\s*//\s*VTABLE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})')
+IMARK = re.compile(r'^\s*//\s*INSTANCE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # template instance: retail address and decorated name
+LIBS = 'user32 gdi32 advapi32 shell32 ole32 winmm ws2_32 msacm32 d3d9 dinput8'.split()      # DLLs the game imports from, besides kernel32
+ADDRC = re.compile(r'//\s*0x([0-9A-Fa-f]{8})\b')
+OPS = {'operator new': '??2', 'operator delete': '??3', 'operator=': '??4', 'operator==': '??8', 'operator!=': '??9', 'operator[]': '??A', 'operator*': '??D',
+       'operator-': '??G', 'operator+': '??H', 'operator+=': '??Y', 'operator-=': '??Z', 'operator*=': '??X', 'operator<': '??M', 'operator>': '??O', 'operator()': '??R'}
+
+def pattern(q):
+    """Regex for the decorated names of a qualified C++ name (all overloads)."""
+    parts = q.split('::'); n, sc = parts[-1], parts[:-1]; tail = ''.join(re.escape(s) + '@' for s in reversed(sc))
+    if sc and n == sc[-1]: return r'^\?\?0' + tail + '@'
+    if n.startswith('~'): return r'^\?\?1' + tail + '@'
+    n = re.sub(r'\s+', ' ', n)
+    if n in OPS: return '^' + re.escape(OPS[n]) + tail + '@'
+    return r'^\?' + re.escape(n) + '@' + tail + '@' + ('' if sc else '|^_' + re.escape(n) + r'(?:@\d+)?$')
+
+def strip(s): return re.sub(r'//.*', '', s)
+
+def declared(files):
+    """[(qualified name, retail address, kind, where)] from markers and trailing `// 0xADDR` comments."""
+    out = []
+    for f in files:
+        L = open(f, encoding='latin1').read().split('\n'); scope = []; depth = 0; rel = os.path.relpath(f, C.ROOT).replace('\\', '/'); pend = None
+        for i, l in enumerate(L):
+            c = strip(l); m = FMARK.match(l); v = VMARK.match(l); t = IMARK.match(l)
+            if t: out.append((t.group(2), int(t.group(1), 16), 'inst', '%s:%d' % (rel, i + 1)))
+            if m:
+                head = ' '.join(strip(x) for x in L[i + 1:i + 10]).split('{')[0]
+                g = re.search(r'((?:\w+::)*(?:operator\s*(?:\(\)|\[\]|[^\s\w(]+|new|delete)|~?\w+))\s*\(', head)
+                if g: out.append(('::'.join([s for s in scope if s] + [g.group(1)]) if scope else g.group(1), int(m.group(1), 16), 'src', '%s:%d' % (rel, i + 1)))
+            elif v: pend = int(v.group(1), 16)
+            k = re.match(r'\s*(?:class|struct|namespace)\s+(\w+)[^;]*$', c)
+            if k and pend: out.append(('::'.join([s for s in scope if s] + [k.group(1)]), pend, 'vtable', '%s:%d' % (rel, i + 1))); pend = None
+            a = ADDRC.search(l)
+            if a and not m and not v and not l.strip().startswith('//'):
+                g = re.search(r'((?:operator\s*\S+?|~?\w+))\s*\(', c); d = re.search(r'(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;', c)
+                n = g or d
+                if n: out.append(('::'.join([s for s in scope if s] + [n.group(1)]), int(a.group(1), 16), 'func' if g else 'data', '%s:%d' % (rel, i + 1)))
+            if k and '{' not in c and '}' not in c: scope_next = k.group(1)
+            else: scope_next = None
+            for ch in re.findall(r'[{}]', c):
+                if ch == '{': scope.append(k.group(1) if k else (getattr(declared, 'nxt', None) or '')); declared.nxt = None
+                elif scope: scope.pop()
+            if scope_next: declared.nxt = scope_next
+    return out
+
+def build(src, inc, out=None, extra=()):
+    out = out or BUILD; os.makedirs(out, exist_ok=True)
+    hh = hashlib.sha1(repr([x for x in C.CFLAGS if not x.startswith('/I')]).encode()); own = {}; store = C.A('build', 'objects'); os.makedirs(store, exist_ok=True)
+    for f in sorted(inc): own.setdefault(os.path.basename(f).lower(), []).append(f)
+    def uses(f, seen):
+        """Our headers that f includes, directly or not, also under #if. Only a change in these recompiles f."""
+        for n in re.findall(rb'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)', open(f, 'rb').read(), re.M):
+            for h in own.get(n.decode('latin1').replace('\\', '/').split('/')[-1].lower(), ()):
+                if h not in seen: seen.add(h); uses(h, seen)
+        return seen
+    def one(f):
+        o = os.path.join(out, re.sub(r'\W', '_', os.path.relpath(f, C.ROOT)) + '.obj'); key = hashlib.sha1(hh.digest() + b''.join(os.path.basename(h).encode() + open(h, 'rb').read() for h in sorted(uses(f, set()), key=os.path.basename)) + os.path.basename(f).encode() + open(f, 'rb').read()).hexdigest()
+        if os.path.exists(o) and os.path.exists(o + '.key') and open(o + '.key').read() == key: return o, ''
+        kept = os.path.join(store, key + '.obj')        # shared by all work copies: same flags, source and headers = same object
+        if os.path.exists(kept): shutil.copyfile(kept, o); open(o + '.key', 'w').write(key); return o, ''
+        rc, t = C.tool('cl.exe', *C.CFLAGS, '/Fo' + o, f)
+        if rc: return None, t
+        part = '%s.%d' % (kept, os.getpid()); shutil.copyfile(o, part); os.replace(part, kept)
+        open(o + '.key', 'w').write(key); return o, '\n'.join(x for x in t.split('\n') if 'warning' in x)
+    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src)))      # sorted by path: file names carry address order
+    bad = [t for o, t in R if not o]
+    if bad: print('\n'.join(bad)); sys.exit(2)
+    for _, t in R:
+        if t: print(t)
+    objs = [o for o, _ in R]; exe, mp = os.path.join(out, 'fo.exe'), os.path.join(out, 'fo.map'); stub = os.path.join(out, 'stubs.obj'); names = set()
+    for _ in range(4):
+        C.write_stubs(stub, sorted(names) or ['__fo_unused'])
+        rc, t = C.tool('link.exe', '/nologo', '/LTCG', '/OPT:NOREF', '/OPT:NOICF', '/FIXED:NO', '/SUBSYSTEM:CONSOLE', '/ENTRY:mainCRTStartup', '/OUT:' + exe, '/MAP:' + mp, *objs, stub, *[l + '.lib' for l in LIBS], *extra)
+        new = set(re.findall(r'unresolved external symbol (?:"[^"]*" \((\S+?)\)|(\S+))', t)); new = {a or b for a, b in new} - names
+        if rc == 0: return C.Image(exe, mp), names
+        if not new: break
+        names |= new
+    print(t[-3000:]); sys.exit(2)
+
+class Checker:
+    def __init__(self, img, decl, stubs):
+        self.i = img; self.F = C.functions(); self.starts = sorted(self.F); self.known = {}; self.lib = {}; self.stubs = stubs; self.errors = []
+        for r in C.rows('libsyms.tsv'): self.lib.setdefault(r['name'], set()).add(int(r['addr'], 16))
+        self.where = {}; every = [(n, a) for a, ns in img.syms.items() for n in ns]; self.marked = {}
+        self.inst = {}; self.proved = {}
+        for q, a, kind, w in decl:
+            if kind == 'inst':
+                for x, ns in img.syms.items():
+                    if q in ns: self.inst.setdefault(x, set()).add(a)
+                continue
+            pat = re.compile(r'^\?\?_7' + ''.join(re.escape(s) + '@' for s in reversed(q.split('::'))) + '@' if kind == 'vtable' else pattern(q))
+            hits = [(n, x) for n, x in every if pat.search(n)]
+            if kind == 'src': self.marked[a] = (q, w, hits)
+            for n, x in hits: self.known.setdefault(x, set()).add(a)
+    def end(self, va):
+        """Last byte + 1 of a retail function: up to the next start, minus int3 padding."""
+        return va + self.F[va]
+    def ours(self, x):
+        k = bisect.bisect_right(self.i.addrs, x); e = self.i.addrs[k] if k < len(self.i.addrs) else x + 65536
+        b = self.i.read(x, e - x); return b.rstrip(b'\xcc')
+    def instance(self, x, va):
+        """Is our template instance at x the retail function at va? Declaring it is not enough: its own bytes and operands must match too."""
+        if va not in self.F: return False
+        if (x, va) not in self.proved:
+            old = dict(self.proved); self.proved[x, va] = True         # a recursive call may rely on the pair being tested
+            if self.compare(x, va)[0] != 'MATCHED': self.proved = {**old, (x, va): False}
+        return self.proved[x, va]
+    def imported(self, t, rt):
+        """(our import, retail import) when both or one of the addresses is an import slot or a `jmp [slot]` thunk, else None."""
+        def one(a, table, read):
+            b = read(a, 6); return table.get(a) or (table.get(struct.unpack('<I', b[2:])[0]) if b[:2] == b'\xff\x25' else None)
+        a, b = one(t, self.i.imports, self.i.read), one(rt, C.IMPORTS, C.retail); return (a, b) if a or b else None
+    def target(self, t, rt, size, src, ret, n):
+        """Does our address t mean retail address rt? None = yes, otherwise the reason. Prefix '?' = unverified."""
+        if src <= t < src + n: return None if rt - ret == t - src else 'jumps to +%x, retail +%x' % (t - src, rt - ret)
+        k = bisect.bisect_right(self.i.addrs, t) - 1; b = self.i.addrs[k]; off = t - b; ns = self.i.syms[b]; nm = ns[0]
+        im = self.imported(t, rt)
+        if im and im[0]: return None if im[0] == im[1] else 'import %s, retail %s' % tuple('%s!%s' % x if x else 'no import' for x in im)
+        if im: return '%s %s, retail import %s!%s' % ('?operand' if any(s in self.stubs for s in ns) else 'operand', nm, *im[1])
+        if b in self.inst:
+            if rt - off not in self.inst[b]: return 'operand %s is declared as the instance at %s, retail uses %08x' % (nm, '/'.join('%08x' % x for x in self.inst[b]), rt)
+            return None if self.instance(b, rt - off) else '?instance %s differs from retail %08x' % (nm, rt)
+        if b in self.known: 
+            if rt - off in self.known[b]: return None
+            return 'operand %s+%x is declared at %s, retail uses %08x' % (nm, off, '/'.join('%08x' % (x + off) for x in self.known[b]), rt)
+        for s in ns:
+            if s in self.lib: return None if rt - off in self.lib[s] else 'operand %s is library %s, retail uses %08x' % (s, '/'.join('%08x' % x for x in self.lib[s]), rt)
+        if C.BASE + 0x1000 <= rt < C.TEXT_END: return '?%s has no known address (retail %08x)' % (nm, rt)
+        if any(s in self.stubs for s in ns): return '?%s has no known address (retail %08x)' % (nm, rt)
+        named = off == 0 and re.match(r'\?\w', nm)                 # a variable of ours needs a declared address; only literals compare by content
+        if (0x631000 <= rt < 0x66B000 or nm.startswith('??_C')) and not self.i.writable(t) and not named and not nm.startswith('??_7') or nm.startswith('??_C'):
+            if nm.startswith('__real@') or size in (4, 8, 10) and not nm.startswith('??_C'):
+                w = size or 4; return None if self.i.read(t, w) == C.retail(rt, w) else 'constant %s, retail %s' % (self.i.read(t, w).hex(), C.retail(rt, w).hex())
+            a = self.i.read(t, 4096).split(b'\0')[0]; z = C.retail(rt, len(a) + 1)
+            return None if a + b'\0' == z and (len(a) or nm.startswith('??_C')) else 'string %r, retail %r' % (a[:40], z[:40])
+        return '?%s has no declared address (retail %08x)' % (nm, rt)
+    def compare(self, x, va):
+        a = self.ours(x); n = self.end(va) - va; b = C.retail(va, n); why = []; unk = []
+        if len(a) != n: why.append('length %d, retail %d' % (len(a), n))
+        fields = {}
+        for i in C.cs.disasm(a, x):
+            o = i.address - x; r = bytes(i.bytes)
+            if (r[0] in (0xE8, 0xE9) and i.size == 5) or (r[0] == 0x0F and i.size == 6 and 0x80 <= r[1] <= 0x8F):
+                p = o + i.size - 4; t = i.address + i.size + struct.unpack('<i', r[-4:])[0]
+                if not x <= t < x + len(a): fields[p] = (t, 'rel', 0)
+            for p in range(o, o + i.size - 3):
+                if x + p in self.i.rel:
+                    s = next((q.size for q in i.operands if q.type == 3), 4) if i.disp_offset and p == o + i.disp_offset else 0
+                    fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', s)
+        for p in range(len(a) - 3):                                  # jump tables after the code
+            if x + p in self.i.rel and p not in fields: fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', 0)
+        mask = {q + k for q in fields for k in range(4)}
+        bad = [k for k in range(min(len(a), n)) if k not in mask and a[k] != b[k]]
+        if bad: why.append('%d bytes differ, first at +%x' % (len(bad), bad[0]))
+        if not why:
+            for p, (t, kind, s) in sorted(fields.items()):
+                v = struct.unpack_from('<I', b, p)[0]; rt = (va + p + 4 + struct.unpack_from('<i', b, p)[0]) if kind == 'rel' else v
+                e = self.target(t, rt, s, x, va, len(a))
+                if e: (unk if e[0] == '?' else why).append('+%x: %s' % (p, e.lstrip('?')))
+        same = max(0.0, 1 - (len(bad) + abs(len(a) - n)) / max(n, 1))
+        return ('DIFF' if why else 'CANDIDATE' if unk else 'MATCHED'), why or unk, n, same
+    def check(self, va):
+        q, w, hits = self.marked[va]
+        if not hits: return 'DIFF', ['%s is not in the linked image (inlined, or name not found)' % q], self.end(va) - va, 0.0, None
+        r = [(*self.compare(x, va), x) for _, x in hits]; o = {'MATCHED': 0, 'CANDIDATE': 1, 'DIFF': 2}
+        return min(r, key=lambda z: (o[z[0]], -z[3]))
+
+def listing(chk, x, va):
+    import difflib
+    def dis(b, base, own):
+        o = []
+        for i in C.cs.disasm(b, base):
+            t = '%s %s' % (i.mnemonic, i.op_str); lo, hi = (chk.i.base, chk.i.base + 0x2000000) if own else (C.BASE + 0x1000, 0x6DD000)
+            def f(m):
+                v = int(m.group(0), 16)
+                if base <= v < base + len(b): return 'L+%x' % (v - base)
+                return 'ADDR' if 0x401000 <= v < hi else m.group(0)
+            o.append((i.address - base, re.sub(r'0x[0-9a-f]+', f, t)))
+        return o
+    a = dis(chk.ours(x), x, True); b = dis(C.retail(va, chk.end(va) - va), va, False)
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, [t[1] for t in a], [t[1] for t in b], autojunk=False).get_opcodes():
+        if op == 'equal':
+            if i2 - i1 > 4: print('      ...  %d equal' % (i2 - i1)); continue
+            for k in range(i1, i2): print('      %04x  %s' % a[k])
+        else:
+            for t in a[i1:i2]: print('  our %04x  %s' % t)
+            for t in b[j1:j2]: print('  ret %04x  %s' % t)
+
+def record(new, chk, lost, texts, dry):
+    """Automatic tracking: attempts, journal, ledger, backup, STATUS.md. Nothing here is written by hand."""
+    now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'); led = load(LEDGER); att = load(ATT); ev = []
+    for k, r in new.items():
+        a = att.setdefault(k, {'tries': 0, 'best': 0.0, 'stale': 0, 'src': ''}); h = texts.get(k, '')
+        if r['status'] in ('MATCHED', 'DONE'): a.update(best=100.0, stale=0, src=h, why=''); continue
+        if h != a['src']:
+            up = r['same'] > a['best'] + 0.05; a.update(tries=a['tries'] + 1, stale=0 if up else a['stale'] + 1, best=max(a['best'], r['same']), src=h)
+        a['why'] = r['why']
+    json.dump(att, open(ATT, 'w', newline='\n'), indent=1, sort_keys=True)
+    r = subprocess.run([sys.executable, C.P('tools', 'check_rules.py')], capture_output=True, text=True)
+    if r.returncode: print(r.stdout + 'NOT RECORDED: fix the rule violations above'); return 1
+    if lost: print('NOT RECORDED: an earlier match broke; fix it first (last good sources: newest zip in backup/)'); return 1
+    if dry: return 0
+    for k, r in new.items():
+        o = led.get(k, {})
+        if o.get('status') == 'DONE' and r['status'] == 'MATCHED' and o.get('src') == texts.get(k): r.update(status='DONE', review=o.get('review'))
+        r['src'] = texts.get(k, '')
+        if o.get('status') != r['status']: ev.append({'t': now, 'fn': k, 'name': r['name'], 'from': o.get('status', 'OPEN'), 'to': r['status'], 'size': r['size'], 'tries': att[k]['tries']})
+    for k in set(led) - set(new): ev.append({'t': now, 'fn': k, 'name': led[k]['name'], 'from': led[k]['status'], 'to': 'OPEN'})
+    keep = lambda r: {x: r[x] for x in ('name', 'file', 'size', 'status', 'src', 'review') if x in r}
+    json.dump({k: keep(r) for k, r in new.items()}, open(LEDGER, 'w', newline='\n'), indent=1, sort_keys=True)
+    if ev:
+        with open(JOURNAL, 'a', newline='\n') as h: [h.write(json.dumps(e) + '\n') for e in ev]
+        d = C.P('backup'); os.makedirs(d, exist_ok=True)
+        with zipfile.ZipFile(os.path.join(d, now.replace(':', '').replace(' ', '_') + '.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+            for t in ('src', 'include', 'docs'):
+                for f in glob.glob(C.P(t, '**', '*'), recursive=True):
+                    if os.path.isfile(f) and 'evidence' not in f: z.write(f, os.path.relpath(f, C.ROOT))
+        for e in ev: print('recorded %s %s: %s -> %s' % (e['fn'], e['name'], e['from'], e['to']))
+    status.render(); return 0
+
+def load(p): return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+
+def bodies(chk):
+    """{addr: hash of the function's source text} so attempts count real edits only."""
+    o = {}
+    for va, (q, w, _) in chk.marked.items():
+        f, l = w.rsplit(':', 1); L = open(C.P(f), encoding='latin1').read().split('\n')[int(l):]; t = []
+        for x in L:
+            if FMARK.match(x): break
+            t.append(x)
+        o['0x%08x' % va] = hashlib.sha1('\n'.join(t).encode('latin1')).hexdigest()[:12]
+    return o
+
+def main():
+    av = sys.argv[1:]
+    if '--selftest' in av: sys.exit(selftest())
+    want = [int(x, 16) for x in av if re.fullmatch('0x[0-9A-Fa-f]+', x)]; note = av[av.index('--note') + 1] if '--note' in av else ''
+    if '--review' in av:
+        k = '0x%08x' % want[0]; led = load(LEDGER)
+        if led.get(k, {}).get('status') != 'MATCHED' or not note: print('needs a MATCHED function and --note "<what was reviewed>"'); sys.exit(1)
+        led[k].update(status='DONE', review=note); json.dump(led, open(LEDGER, 'w', newline='\n'), indent=1, sort_keys=True)
+        open(JOURNAL, 'a', newline='\n').write(json.dumps({'t': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'fn': k, 'name': led[k]['name'], 'from': 'MATCHED', 'to': 'DONE', 'note': note}) + '\n')
+        status.render(); print(k, 'DONE'); return
+    if note and want:
+        att = load(ATT); k = '0x%08x' % want[0]; att.setdefault(k, {'tries': 0, 'best': 0.0, 'stale': 0, 'src': ''})['note'] = note
+        if '--park' in av: att[k]['parked'] = True
+        if '--unpark' in av: att[k].pop('parked', None); att[k]['stale'] = 0
+        json.dump(att, open(ATT, 'w', newline='\n'), indent=1, sort_keys=True); status.render(); print('noted', k); return
+    src = [f for e in ('cpp', 'c') for f in glob.glob(C.P('src', '**', '*.' + e), recursive=True)]; inc = [f for d in ('include', 'src') for f in glob.glob(C.P(d, '**', '*.h'), recursive=True)]
+    if not src: status.render(); print('no source files yet'); return
+    img, stubs = build(src, inc); chk = Checker(img, declared(inc + src), stubs); new = {}; T = {}; led = load(LEDGER)
+    for va in sorted(chk.marked):
+        v, why, n, same, x = chk.check(va); q, w, _ = chk.marked[va]; k = '0x%08x' % va
+        new[k] = {'name': q, 'file': w.split(':')[0], 'size': n, 'status': v, 'same': round(100 * same, 1), 'why': '; '.join(why[:2])[:200]}; T.setdefault(v, []).append(n)
+        if not want or va in want:
+            if want or v != 'MATCHED': print('%s %-9s %5d bytes %5.1f%%  %s  (%s)' % (k, v, n, 100 * same, q, w)); [print('      ' + z) for z in why[:12]]
+            if (va in want or '-v' in av) and v == 'DIFF' and x: listing(chk, x, va)
+    lost = [k for k, r in led.items() if r['status'] in ('MATCHED', 'DONE') and new.get(k, {}).get('status') != 'MATCHED']
+    print('total: ' + ', '.join('%s %d (%d bytes)' % (s, len(z), sum(z)) for s, z in sorted(T.items())))
+    for k in lost: print('REGRESSION', k, led[k]['name'], new.get(k, {}).get('status', 'missing'))
+    sys.exit(record(new, chk, lost, bodies(chk), '--dry' in av))
+
+SELF = {'include/t.h': '''struct LineOfSightIn { char a[0x3c]; float m_max, m_min; char b[0x2c]; int m_c; bool m_d, m_e; LineOfSightIn(); };
+bool Eq(const int &a, const int &b);
+''', 'src/t.cpp': '''#include "../include/t.h"
+// FUNCTION: FLATOUT 0x004b26b0
+LineOfSightIn::LineOfSightIn() { m_d = true; m_e = false; m_max = 100.0f; m_min = 0.01f; m_c = 0; }
+// FUNCTION: FLATOUT 0x00420650
+bool Eq(const int &a, const int &b) { return a == b; }
+int main() { return 0; }
+'''}
+def selftest():
+    import tempfile
+    fail = 0
+    def run(files):
+        d = tempfile.mkdtemp(dir=os.environ.get('TEMP')); fs = []
+        for n, t in files.items(): p = os.path.join(d, n); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(t); fs.append(p)
+        img, st = build([f for f in fs if f.endswith('.cpp')], [f for f in fs if f.endswith('.h')], os.path.join(d, 'b'))
+        c = Checker(img, declared(fs), st); r = {va: c.check(va)[0] for va in c.marked}; shutil.rmtree(d, ignore_errors=True); return r
+    def expect(tag, files, va, v):
+        nonlocal fail
+        g = run(files).get(va)
+        if g != v: fail += 1; print('FAIL', tag, 'got', g, 'expected', v)
+        else: print('ok  ', tag, v)
+    S = SELF; swap = lambda a, b: {**S, 'src/t.cpp': S['src/t.cpp'].replace(a, b)}
+    expect('good constructor', S, 0x4B26B0, 'MATCHED'); expect('good compare', S, 0x420650, 'MATCHED')
+    expect('wrong constant', swap('100.0f', '101.0f'), 0x4B26B0, 'DIFF'); expect('wrong member', swap('m_c = 0', 'm_max = 0'), 0x4B26B0, 'DIFF')
+    # address operands: Fade::Out uses two float globals/constants and must fail when they are swapped or wrong
+    fade = lambda a, b, h='': {'src/f.cpp': 'struct F { char p[0x150]; float m_a, m_b, m_c, m_d; int m_e; void Out(); };\n%s// FUNCTION: FLATOUT 0x00462f70\nvoid F::Out() { m_c = m_b; m_a = (%s - m_b) * %s; m_d = 0; m_e = 1; }\nint main() { return 0; }\n' % (h, a, b)}
+    k = [struct.unpack('<f', C.retail(struct.unpack('<I', C.retail(0x462F70 + o, 4))[0], 4))[0] for o in FADE_OPS]
+    expect('float operands', fade('%rf' % k[0], '%rf' % k[1]), 0x462F70, 'MATCHED'); expect('wrong float value', fade('%rf' % k[0], '%rf' % (k[1] * 2)), 0x462F70, 'DIFF')
+    expect('undeclared global', fade('g_x', '%rf' % k[1], 'float g_x = 1;\n'), 0x462F70, 'DIFF' if k[0] == 0 else 'CANDIDATE')
+    # imports are compared by DLL and name, template instances by address and by their own bytes; both must reject wrong ones
+    d = tempfile.mkdtemp(dir=os.environ.get('TEMP')); f = os.path.join(d, 'i.cpp')
+    open(f, 'w').write("""#include <windows.h>
+template <class T> struct Cmp { static bool Same(const T &a, const T &b); static bool Other(const T &a, const T &b); };
+template <class T> bool Cmp<T>::Same(const T &a, const T &b) { return a == b; }
+template <class T> bool Cmp<T>::Other(const T &a, const T &b) { return a != b; }
+template struct Cmp<int>;
+// INSTANCE: FLATOUT 0x00420650 ?Same@?$Cmp@H@@SA_NABH0@Z
+// INSTANCE: FLATOUT 0x00420650 ?Other@?$Cmp@H@@SA_NABH0@Z
+int main(int c, char **v) { Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<int>::Same(c, *(int *)v[0]) + Cmp<int>::Other(c, *(int *)v[0]); }
+""")
+    img, st = build([f], [], os.path.join(d, 'b')); c = Checker(img, declared([f]), st); shutil.rmtree(d, ignore_errors=True)
+    slot = lambda T, n: next(a for a, (_, x) in T.items() if x == n); at = lambda n: next(a for a, ns in img.syms.items() if n in ns); say = lambda t, rt: (lambda e: 'ok' if e is None else 'unverified' if e[0] == '?' else 'wrong')(c.target(t, rt, 4, 0, 0, 0))
+    ours, ret = (lambda n: slot(img.imports, n)), (lambda n: slot(C.IMPORTS, n)); same, other = at('?Same@?$Cmp@H@@SA_NABH0@Z'), at('?Other@?$Cmp@H@@SA_NABH0@Z')
+    for tag, got, want in (('import kernel32', say(ours('Sleep'), ret('Sleep')), 'ok'), ('import user32', say(ours('MessageBoxA'), ret('MessageBoxA')), 'ok'), ('wrong import', say(ours('Sleep'), ret('ExitProcess')), 'wrong'),
+                           ('import against function', say(ours('Sleep'), 0x420650), 'wrong'), ('function against import', say(same, ret('Sleep')), 'wrong'), ('good instance', say(same, 0x420650), 'ok'),
+                           ('instance at another address', say(same, 0x4B26B0), 'wrong'), ('instance with other code', say(other, 0x420650), 'unverified')):
+        if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
+        else: print('ok  ', tag, want)
+    print('selftest failures:', fail); return 1 if fail else 0
+FADE_OPS = []
+for _i in C.cs.disasm(C.retail(0x462F70, 57), 0x462F70):
+    if _i.disp_size == 4 and 0x600000 < (_i.disp & 0xFFFFFFFF) < 0x700000: FADE_OPS.append(_i.address - 0x462F70 + _i.disp_offset)
+if __name__ == '__main__': main()

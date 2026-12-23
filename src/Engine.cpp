@@ -1,0 +1,83 @@
+// File name: inferred (functions 0x4312e0..0x431ed0 in address order).
+#include "Drivetrain.h"
+
+// FUNCTION: FLATOUT 0x004312e0
+// name: community - nya-common-fo1 "Engine", re-checked: constructor, stores the vtable 0x65ea68, called from 0x430d30
+Engine::Engine()
+{
+	// Incomplete: 0x431323..0x431436 calls the unexplained functions 0x431f10..0x432820 and then
+	// sets m_maxNitro from the global 0x6954f8.
+	m_nitro = 0.0f;
+	m_unkFC = 0.0f;
+	m_mass = 0.0f;
+	m_unk118 = 0.0f;
+	m_rpm = 0.0f;
+	m_health = 1.0f;
+	m_unk124 = 1.0f;
+	m_unk128 = 1.0f;
+	m_idleRpm = 1200.0f;
+	m_friction = 0.015f;
+}
+
+// FUNCTION: FLATOUT 0x00431ce0
+// name: inferred - slot 1 of every drivetrain vtable, back to idle speed
+void Engine::Reset()
+{
+	m_rpm = m_idleRpm;
+	m_angularAcceleration = 0.0f;
+	m_unk118 = 0.0f;
+	m_unkFC = 0.0f;
+	m_angularVelocity = m_rpm * 0.10471976f;
+}
+
+// FUNCTION: FLATOUT 0x00431d10
+// name: community - nya-common-fo1 "GetEngineSpeed", re-checked: takes an rpm and interpolates the torque curve, so the name is doubtful
+float Engine::GetEngineSpeed(float rpm)
+{
+	int last = m_numTorquePoints - 1;
+	int i;
+	for (i = 0; i < last - 1; i++)
+	{
+		if (m_torqueCurve[i + 1][0] >= rpm)
+			break;
+	}
+	if (i == 0)
+		return rpm / m_torqueCurve[1][0] * (m_torqueCurve[1][1] - m_torqueCurve[0][1]) + m_torqueCurve[0][1];
+	if (i >= last - 1)
+	{
+		return (rpm - m_torqueCurve[last - 1][0]) / (m_torqueCurve[last][0] - m_torqueCurve[last - 1][0])
+			* (m_torqueCurve[last][1] - m_torqueCurve[last - 1][1]) + m_torqueCurve[last - 1][1];
+	}
+	float t = (rpm - m_torqueCurve[i][0]) / (m_torqueCurve[i + 1][0] - m_torqueCurve[i][0]);
+	float t2 = t * t;
+	float t3 = t2 * t;
+	float p0 = m_torqueCurve[i - 1][1];
+	float p1 = m_torqueCurve[i][1];
+	float p2 = m_torqueCurve[i + 1][1];
+	float p3 = m_torqueCurve[i + 2][1];
+	return (-0.5f * p0 + 1.5f * p1 - 1.5f * p2 + 0.5f * p3) * t3
+		+ (p0 - 2.5f * p1 + 2.0f * p2 - 0.5f * p3) * t2
+		+ (-0.5f * p0 + 0.5f * p2) * t
+		+ p1;
+}
+
+// FUNCTION: FLATOUT 0x00431e80
+// name: inferred - slot 2 of every drivetrain vtable, writes the torque at +0x34
+void Engine::CalculateTorque()
+{
+	m_torque = GetEngineSpeed(m_rpm) * (1.0f - (1.0f - m_health) * 0.1f) * m_torqueMax * m_unkFC
+		- (1.0f - m_unkFC) * m_friction * m_rpm;
+}
+
+// FUNCTION: FLATOUT 0x00431ed0
+// name: community - nya-common-fo1 slot 4 "Process(float)", re-checked: integrates the angular velocity
+void Engine::Process(float time)
+{
+	m_angularVelocity += m_angularAcceleration * time;
+	m_rpm = m_angularVelocity * 9.5492964f;
+	if (m_rpm < m_zeroPowerRpm)
+	{
+		m_rpm = m_zeroPowerRpm;
+		m_angularVelocity = m_rpm * 0.10471976f;
+	}
+}

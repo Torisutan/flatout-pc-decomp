@@ -1,0 +1,170 @@
+// Memory helpers: a heap for small blocks, pools of equal items, an array of pointers, and small data helpers that follow them in the exe.
+// File name: inferred (functions 0x4d86c0..0x4d9040 are neighbours and share these classes).
+#ifndef MEMORY_H
+#define MEMORY_H
+
+#include <stddef.h>
+#include <stdlib.h>
+
+extern "C" void *malloc(size_t size);	// 0x005eb023
+
+// name: sdk - the global operators of C++; the game calls malloc (0x5eb023) and free (0x5e819d) wherever it uses them.
+// new[] and delete[] also exist as 0x4d86a0 and 0x4d86b0, new as 0x4d8690.
+inline void *operator new(size_t size) { return malloc(size); }
+inline void *operator new[](size_t size) { return malloc(size); }
+inline void operator delete(void *memory) { free(memory); }
+inline void operator delete[](void *memory) { free(memory); }
+
+// name: inferred - three pointers to 4-byte elements: first, one past the last, end of the allocation (0x4d86c0, 0x4d8700)
+class PointerArray
+{
+public:
+	void Reserve(int capacity);
+	void Grow();
+
+	void **m_begin;		// +0x00
+	void **m_end;		// +0x04
+	void **m_capacity;	// +0x08
+};
+
+// name: inferred - head of a free block in the heap, the list is sorted by address (0x4d8890)
+struct HeapBlock
+{
+	HeapBlock *m_prev;	// +0x00
+	HeapBlock *m_next;	// +0x04
+	unsigned int m_size;	// +0x08
+};
+
+// name: inferred - head of a piece of memory the heap got from malloc (0x4d8750)
+struct HeapChunk
+{
+	unsigned int m_size;	// +0x00
+	HeapChunk *m_next;	// +0x04
+};
+
+// name: inferred - first-fit heap; the byte behind the requested size holds the number of unused bytes of the block
+class Heap
+{
+public:
+	void *Alloc(unsigned int size, unsigned int *blockSize);	// 0x004d8750
+	void *Alloc(unsigned int size);	// 0x004d8860
+	void Free(void *memory, unsigned int size);	// 0x004d8890
+	void *Realloc(void *memory, unsigned int oldSize, unsigned int newSize);	// 0x004d8920
+
+private:
+	static unsigned int GetBlockSize(unsigned int size)
+	{
+		size = (size + 5) & ~3;
+		if (size < sizeof(HeapBlock))
+			size = sizeof(HeapBlock);
+		return size;
+	}
+	HeapBlock *FindFree(unsigned int size)
+	{
+		HeapBlock *block = m_free;
+		while (block && block->m_size < size)
+			block = block->m_next;
+		return block;
+	}
+	void Split(HeapBlock *block, unsigned int used, unsigned int rest)
+	{
+		HeapBlock *tail = (HeapBlock *)((char *)block + used);
+		tail->m_prev = block->m_prev;
+		tail->m_next = block->m_next;
+		tail->m_size = rest;
+		if (block->m_next)
+			block->m_next->m_prev = tail;
+		if (block->m_prev)
+			block->m_prev->m_next = tail;
+		if (m_free == block)
+			m_free = tail;
+	}
+	void Unlink(HeapBlock *block)
+	{
+		if (block == m_free)
+			m_free = block->m_next;
+		if (block->m_next)
+			block->m_next->m_prev = block->m_prev;
+		if (block->m_prev)
+			block->m_prev->m_next = block->m_next;
+	}
+
+	HeapChunk *m_chunks;	// +0x00
+	HeapBlock *m_free;		// +0x04
+	int m_unk8;				// +0x08
+	unsigned int m_chunkSize;	// +0x0C
+};
+
+// name: inferred - what a pool does when it is empty (0x4d8b50)
+enum
+{
+	POOL_FATAL = 0,		// reports "Out of poolmememory!"
+	POOL_DOUBLE = 2,	// the next block holds twice as many items
+	POOL_FIXED = 3		// keeps its first block only
+};
+
+// name: inferred - memory of a pool. The last 8 bytes of a block hold the address and the size of the next one (0x4d8b50, 0x4d8cc0)
+struct PoolBlock
+{
+	PoolBlock() : m_memory(NULL), m_size(0) {}
+	PoolBlock(char *memory, unsigned int size) : m_memory(memory), m_size(size) {}
+	PoolBlock GetNext() const { return PoolBlock(*(char **)(m_memory + m_size - 8), *(unsigned int *)(m_memory + m_size - 4)); }
+	void SetNext(PoolBlock next)
+	{
+		*(char **)(m_memory + m_size - 8) = next.m_memory;
+		*(unsigned int *)(m_memory + m_size - 4) = next.m_size;
+	}
+
+	char *m_memory;			// +0x00
+	unsigned int m_size;	// +0x04
+};
+
+// name: inferred - items of one size, free ones linked through their first 4 bytes. "pool" is the word in its error text
+class MemoryPool
+{
+public:
+	void AddBlock();	// 0x004d8b50
+	void AddBlockSorted();	// 0x004d8be0
+	void FreeBlocks();	// 0x004d8cc0
+	void Reset();	// 0x004d8d00
+
+private:
+	static void *LinkItems(char *memory, unsigned int size, unsigned int itemSize, void *next)
+	{
+		char *item = memory + size - 8 - itemSize;
+		*(void **)item = next;
+		for (char *prev = item - itemSize; prev != memory; prev -= itemSize)
+		{
+			*(void **)prev = item;
+			item = prev;
+		}
+		*(void **)memory = item;
+		return memory;
+	}
+
+	void *m_free;			// +0x00
+	unsigned int m_itemSize;	// +0x04
+	unsigned int m_itemsPerBlock;	// +0x08
+	PoolBlock m_blocks;		// +0x0C
+	int m_growMode;			// +0x14
+};
+
+// name: inferred - value of a hex digit in lower case
+inline char HexDigit(char c)
+{
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return c - '0';
+}
+
+void FatalError(const char *format, ...);	// 0x004d8af0
+extern char g_guidString[33];	// 0x006bda18
+extern unsigned char g_guid[16];	// 0x006c52f8
+extern unsigned int g_crcTable[256];	// 0x00693f68
+unsigned int Crc32(const void *data, unsigned int length, unsigned int *crc);	// 0x004d8dc0
+unsigned int Crc32(const char *string);	// 0x004d8e80
+const char *GuidToString(const unsigned char *guid);	// 0x004d8ea0
+const unsigned char *StringToGuid(const char *string);	// 0x004d8f40
+int GetFileName(const char *path, char *name, bool lowerCase);	// 0x004d9040
+
+#endif

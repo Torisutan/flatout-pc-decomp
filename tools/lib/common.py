@@ -1,0 +1,126 @@
+"""Shared helpers: paths, retail image, VC 7.1 driver, COFF stub writer, evidence tables."""
+import csv, functools, glob, json, os, re, shutil, struct, subprocess
+import capstone
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+P = lambda *a: os.path.join(ROOT, *a)
+BASE, TEXT_END, GAME_END = 0x400000, 0x630739, 0x521AE6
+# "assets" in local.json may name another folder that holds flatout.exe and toolchain/.
+ASSETS = json.load(open(P('local.json'), encoding='utf-8')).get('assets', ROOT) if os.path.exists(P('local.json')) else ROOT
+A = lambda *a: os.path.join(ASSETS, *a)
+RETAIL = open(A('flatout.exe'), 'rb').read()
+assert len(RETAIL) == 2822144, 'wrong flatout.exe: need the v1.1 build'
+EV = P('docs', 'evidence', 'v11')
+VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk'); LUA = A('toolchain', 'src', 'lua-5.0.2', 'include')
+CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/Ow', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
+cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32); cs.detail = True
+
+def rows(name):
+    p = os.path.join(EV, name)
+    return list(csv.DictReader(open(p, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE)) if os.path.exists(p) else []
+
+def functions(extra=True):
+    """{addr: size} of every retail function; size runs to the next start, without padding."""
+    f = {int(r['addr'], 16) for r in rows('functions.tsv') if re.fullmatch('[0-9a-f]{8}', r['addr']) and int(r['addr'], 16) < TEXT_END}
+    p = os.path.join(EV, 'split_starts.txt')
+    if extra and os.path.exists(p): f |= {int(x, 16) for x in open(p).read().split()}
+    s = sorted(f); o = {}
+    for a, e in zip(s, s[1:] + [TEXT_END]):
+        while e > a + 1 and RETAIL[e - 1 - BASE] == 0xCC: e -= 1
+        o[a] = e - a
+    return o
+
+def retail(va, n): return RETAIL[va - BASE:va - BASE + n]          # file offset == RVA in v1.1
+
+# Outside Windows the compiler runs in Wine: <assets>/wine/*.app, or wine from the PATH. Its own prefix keeps other Wine programs untouched.
+WINE = None if os.name == 'nt' else (glob.glob(A('wine', '*.app', 'Contents', 'Resources', 'wine', 'bin', 'wine')) + [shutil.which('wine') or 'wine'])[0]
+
+def win(p):
+    """Path as the Windows tools need it. In Wine, / is Z:."""
+    return 'Z:' + p.replace('/', '\\') if WINE and os.path.isabs(p) else p
+
+def winarg(a):
+    """The same for a whole argument: a path, or an option with a path behind it such as /Fo or /OUT:."""
+    if not WINE: return a
+    m = re.match(r'(/(?:Fo|Fe|I|OUT:|MAP:))(/.*)$', a)
+    return m.group(1) + win(m.group(2)) if m else win(a) if os.path.exists(a) else a
+
+def env():
+    e = dict(os.environ); e['WINEPATH' if WINE else 'PATH'] = win(os.path.join(VC, 'bin')) + ('' if WINE else ';' + e['PATH'])
+    if WINE: e['WINEPREFIX'] = A('wineprefix'); e['WINEDEBUG'] = '-all'
+    e['INCLUDE'] = ';'.join(map(win, [P('include'), P('src'), os.path.join(DX, 'Include'), os.path.join(VC, 'include'), os.path.join(VC, 'PlatformSDK', 'Include'), LUA]))
+    e['LIB'] = ';'.join(map(win, [os.path.join(DX, 'Lib'), os.path.join(VC, 'lib'), os.path.join(VC, 'PlatformSDK', 'Lib')]))
+    return e
+
+@functools.lru_cache(None)
+def wine_server():
+    """Keep Wine's server alive for 15 idle minutes: starting it for every compiler call costs about 6 seconds each time."""
+    n = subprocess.DEVNULL; subprocess.run([os.path.join(os.path.dirname(WINE), 'wineserver'), '-p900'], env=env(), stdin=n, stdout=n, stderr=n)
+
+def run_exe(exe, *args, cwd=None):
+    """Run a Windows program, in Wine where needed."""
+    if WINE: wine_server()
+    return subprocess.run([*([WINE] if WINE else []), exe, *map(winarg, args)], env=env(), cwd=cwd, capture_output=True, text=True, errors='replace')
+
+def tool(name, *args, cwd=None):
+    p = run_exe(os.path.join(VC, 'bin', name), *args, cwd=cwd)
+    return p.returncode, p.stdout + p.stderr
+
+def write_stubs(path, names):
+    """COFF object defining every unresolved name: functions as a lone `ret`, data as 4 KB of zeros. Never game code."""
+    isdata = lambda n: bool(re.search(r'@@[0-3]', n)) or n.startswith(('??_7', '??_C', '__real'))
+    f = [n for n in names if not isdata(n)]; d = [n for n in names if isdata(n)]
+    text = b'\xc3' + b'\xcc' * 15; code = text * max(1, len(f)); hdr = 20 + 40 * 2; strs = b''; syms = b''
+    def sym(n, v, sec, typ):
+        nonlocal strs
+        b = n.encode('latin1')
+        nm = b.ljust(8, b'\0') if len(b) <= 8 else struct.pack('<II', 0, 4 + len(strs))
+        if len(b) > 8: strs += b + b'\0'
+        return nm + struct.pack('<IhHBB', v, sec, typ, 2, 0)
+    for i, n in enumerate(f): syms += sym(n, 16 * i, 1, 0x20)
+    for i, n in enumerate(d): syms += sym(n, 4096 * i, 2, 0)
+    o = struct.pack('<HHIIIHH', 0x14C, 2, 0, hdr + len(code), len(f) + len(d), 0, 0)
+    o += b'.text\0\0\0' + struct.pack('<IIIIIIHHI', 0, 0, len(code), hdr, 0, 0, 0, 0, 0x60500020)
+    o += b'.bss\0\0\0\0' + struct.pack('<IIIIIIHHI', 0, 0, 4096 * max(1, len(d)), 0, 0, 0, 0, 0, 0xC0300080)
+    open(path, 'wb').write(o + code + syms + struct.pack('<I', 4 + len(strs)) + strs)
+    return set(names)
+
+def imports(read, base, table):
+    """{address of the import slot: (dll, name or #ordinal)} of an image. read(va, n) returns bytes, table is the import directory."""
+    text = lambda va: read(va, 256).split(b'\0')[0].decode('latin1'); o = {}
+    while table:
+        names, _, _, dll, slots = struct.unpack('<5I', read(table, 20)); k = 0
+        if not dll: break
+        while True:
+            v, = struct.unpack('<I', read(base + (names or slots) + 4 * k, 4))
+            if not v: break
+            o[base + slots + 4 * k] = (text(base + dll).lower(), '#%d' % (v & 0xFFFF) if v >> 31 else text(base + v + 2)); k += 1
+        table += 20
+    return o
+IMPORTS = imports(retail, BASE, BASE + struct.unpack_from('<I', RETAIL, struct.unpack_from('<I', RETAIL, 60)[0] + 24 + 96 + 8)[0])
+
+class Image:
+    """A linked exe with its map and relocation table."""
+    def __init__(self, exe, mapf):
+        d = self.d = open(exe, 'rb').read(); e = struct.unpack_from('<I', d, 60)[0]; n = struct.unpack_from('<H', d, e + 6)[0]
+        o = e + 24 + struct.unpack_from('<H', d, e + 20)[0]; self.base = struct.unpack_from('<I', d, e + 52)[0]; self.secs = []
+        for i in range(n): vs, va, rs, ro = struct.unpack_from('<IIII', d, o + 40 * i + 8); self.secs.append((self.base + va, max(vs, rs), ro, rs)); self.wr = getattr(self, 'wr', []) + [bool(struct.unpack_from('<I', d, o + 40 * i + 36)[0] & 0x80000000)]
+        self.syms = {}; self.funcs = set()
+        for m in re.finditer(r'^ [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})( f)?', open(mapf, errors='replace').read(), re.M):
+            a = int(m.group(2), 16)
+            if a < self.base: continue
+            self.syms.setdefault(a, []).append(m.group(1)); self.funcs |= {a} if m.group(3) else set()
+        self.addrs = sorted(self.syms); self.rel = set()
+        rva, size = struct.unpack_from('<II', d, e + 24 + 96 + 40)
+        r = self.read(self.base + rva, size); p = 0
+        t = struct.unpack_from('<I', d, e + 24 + 96 + 8)[0]; self.imports = imports(self.read, self.base, self.base + t) if t else {}
+        while p + 8 <= len(r):
+            pg, bs = struct.unpack_from('<II', r, p)
+            if bs < 8: break
+            for (w,) in struct.iter_unpack('<H', r[p + 8:p + bs]):
+                if w >> 12 == 3: self.rel.add(self.base + pg + (w & 0xFFF))
+            p += bs
+    def writable(self, va): return any(w and s <= va < s + z for (s, z, _, _), w in zip(self.secs, self.wr))
+    def read(self, va, n):
+        for s, sz, ro, rs in self.secs:
+            if s <= va < s + sz: b = self.d[ro + va - s:ro + min(rs, va - s + n)] if va - s < rs else b''; return b + b'\0' * (n - len(b))
+        return b''

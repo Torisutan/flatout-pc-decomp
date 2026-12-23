@@ -1,0 +1,4 @@
+{
+  "note": "Exceptions to the rules. Fields: id, date, kind, file, text (substring of the allowed line), reason.",
+  "rulings": []
+}

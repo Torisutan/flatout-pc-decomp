@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Enforce the rules of the project on src/ and include/. Exit 1 on any violation. There is no baseline: zero is the only passing count.
+
+  python tools/check_rules.py [--unknowns]   check; --unknowns also lists open m_unk/m_pad members
+  python tools/check_rules.py --selftest     every rule must catch its bad sample and pass the good one
+
+It catches the mechanical part. Odd code written only to steer the compiler, or a wrong name with a plausible tag, still needs review.
+"""
+import csv, json, os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXT = ('.c', '.cpp', '.h', '.hpp', '.inl', '.cxx', '.cc')
+PRIM = r'(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:char|short|int|long|float|double|void|BYTE|WORD|DWORD|bool)'
+CODE = {   # applied with comments and string contents blanked
+    'ASM': r'\b_{1,2}asm\b|\b_{1,2}emit\b|\bnaked\b',
+    'ADDR': r'(?<![\w.])0x0{0,2}[4-6][0-9A-Fa-f]{5}\b',
+    'OFFSET': r'\(\s*' + PRIM + r'\s*\*+\s*\)\s*\(?\s*[&*]*\s*\w+(?:(?:->|\.)\w+)*\s*\)?\s*[+-]\s*(?:0x[0-9A-Fa-f]+|\d+)\b'
+              r'|\(\s*(?:unsigned\s+)?(?:int|long|DWORD|unsigned)\s*\)\s*(?:this|\w*[pP]tr\w*|p[A-Z]\w*)\s*[+-]\s*(?:0x[0-9A-Fa-f]+|\d+)'
+              r'|reinterpret_cast\s*<\s*' + PRIM + r'\s*\*+\s*>\s*\([^)]*\)\s*[+\[-]',
+    'THISCAST': r'\(\s*' + PRIM + r'\s*\*+\s*\)\s*this\b|reinterpret_cast\s*<\s*' + PRIM + r'\s*\*+\s*>\s*\(\s*this\s*\)',
+    'STEER': r'#\s*pragma\s+(?:optimize|auto_inline|inline_depth|inline_recursion|code_seg|function|intrinsic|comment)\b'
+             r'|__declspec\s*\(\s*(?:noinline|allocate)|\b__forceinline\b|\bregister\b|\b_ReadWriteBarrier\b',
+    'DECOMPILER': r'\b(?:FUN|DAT|LAB|PTR|sub|loc|unk|byte|dword|off|flt)_[0-9A-Fa-f]{5,8}\b|\b[a-z]{1,3}Var\d+\b|\bparam_\d+\b'
+                  r'|\bundefined\d?\b|\bfield_?0x\w+|\blocal_[0-9a-f]{1,3}\b|\bin_(?:EAX|ECX|EDX|ESI|EDI|EBX)\b|\b__usercall\b',
+    'MODERN': r'\b(?:nullptr|constexpr|static_assert|decltype|noexcept|override|u?int(?:8|16|32|64)_t)\b|\bauto\s*[&*]?\s*\w+\s*='
+              r'|#\s*include\s*<c?stdint(?:\.h)?>|\bfor\s*\([^;()]*[^:]:[^:;][^;()]*\)',
+    'BLOB': r'(?:0x[0-9A-Fa-f]{1,2}\s*,\s*){15}',
+    'VPTR': r'\b(?:vptr|vftable|vtbl|lpVtbl)\b\s*=(?!=)|\bScalarDeletingDtor\b',
+}
+NEEDS_EVIDENCE = r'\bvolatile\b|\bgoto\b|\b__fastcall\b'
+COMMENT = {   # applied to the raw line
+    'EXCUSE': r'(?://|/\*).*\b(?:to match|for matching|match(?:es)? (?:the )?(?:bytes|codegen)|force(?:s)? (?:the )?(?:compiler|register)|codegen hack|HACK)\b',
+    'BANNER': r'Bugbear Entertainment|@bugbear\.fi|All Rights Reserved',
+}
+# No asm or other cheating. No ruling can excuse these kinds.
+ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
+TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
+MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
+NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
+DEFN = re.compile(r'^(?!\s|#|//|/\*|typedef|struct|class|enum|union|namespace|extern|using|template|static\s+const|return|else)[\w:<>,&*~\s]*?([\w~]+(?:::[\w~=+\-*/<>!\[\]]+)*)\s*\([^;{}]*\)\s*(?:const)?\s*(?::[^;{}]*)?\{?\s*$')
+DECL = re.compile(r'(?!(?:return|else|delete|case)\b)\w[^=()+.]*$')      # text before a member name when the line declares it, not uses it
+KW = {'if', 'for', 'while', 'switch', 'return', 'sizeof', 'catch'}
+
+def blank(text, strings=True):
+    """Blank comments (and string contents), keeping line structure."""
+    def f(m):
+        s = m.group(0)
+        if s[0] == '/': return re.sub(r'[^\n]', ' ', s)
+        return s[0] + ' ' * (len(s) - 2) + s[-1] if strings else s
+    return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', f, text, flags=re.S)
+
+def check(rel, text, facts, seen, unknowns=None):
+    out = []; raw = text.split('\n'); code = blank(text).split('\n')
+    add = lambda n, k, why='': out.append((rel, n + 1, k, (why or raw[n].strip())[:140]))
+    for n, (r, c) in enumerate(zip(raw, code)):
+        for k, p in CODE.items():
+            for m in re.finditer(p, c):
+                if k == 'ADDR':
+                    v = int(m.group(0), 16)
+                    if v & (v - 1) == 0 or v % 0x100000 == 0: continue      # flag bit or whole-MB size
+                add(n, k); break
+        for k, p in COMMENT.items():
+            if re.search(p, r, re.I if k == 'EXCUSE' else 0): add(n, k)
+        if re.search(NEEDS_EVIDENCE, c) and not re.search(r'//\s*evidence:\s*\S{3}', r + '\n' + (raw[n - 1] if n else '')): add(n, 'EVIDENCE')
+        if rel.endswith(('.cpp', '.c')) and re.match(r'\s*extern\b(?!\s*"C")', c): add(n, 'EXTERN')
+        if any(DECL.match(re.split(r'[;{}]', c[:m.start()].replace('->', '.'))[-1].strip()) for m in re.finditer(r'\bm_(?:unk|pad)\w*\s*(?:\[[^\]]*\])?\s*;', c)):
+            if not re.search(r'//.*\+0x[0-9A-Fa-f]+', r): add(n, 'UNKNOWN', 'unknown member without its +0x offset: ' + r.strip())
+            elif unknowns is not None: unknowns.append((rel, n + 1, r.strip()))
+        # filler arrays under another name: hex-sized or computed-size byte arrays, or p0/pad/_1C style names
+        if re.search(r'\b(?:char|BYTE|unsigned char)\s+(?!m_unk|m_pad)(?:\w+\s*\[\s*(?:0x[0-9A-Fa-f]+|[^\]]*-[^\]]*)\]|(?:p\d*|_?pad\w*|_[0-9A-Fa-f]+|gap\w*|filler\w*)\s*\[[^\]]*\])\s*;', c): add(n, 'PADDING')
+        m = MARK.match(r)
+        if m:
+            a = int(m.group(1), 16); t = NAME.match(raw[n + 1]) if n + 1 < len(raw) else None
+            if facts['functions'] and a not in facts['functions']: add(n, 'NOFUNC', '0x%08x is not a function start in functions.tsv' % a)
+            if a in seen: add(n, 'DUP', '0x%08x already claimed in %s' % (a, seen[a]))
+            seen[a] = '%s:%d' % (rel, n + 1)
+            if not t or t.group(1) not in TAGS or (t.group(1) != 'script' and not t.group(2)): add(n, 'NAMETAG', 'needs "// name: <%s> - <evidence>" on the next line' % '|'.join(TAGS))
+            else:
+                d = next((x for x in (DEFN.match(l) for l in code[n + 2:n + 8]) if x), None); fn = d.group(1).split('::')[-1] if d else None
+                if not fn: add(n, 'NODEF', 'no function definition follows the marker')
+                elif t.group(1) == 'script' and fn not in facts['script'].get(a, ()): add(n, 'FALSETAG', '%s is not registered at 0x%08x; exe says %s' % (fn, a, sorted(facts['script'].get(a, ())) or 'nothing'))
+                elif t.group(1) == 'string' and not any(fn in s for s in facts['strings']): add(n, 'FALSETAG', '%s is in no string of the exe' % fn)
+        elif rel.endswith('.cpp') and re.match(r'^\w', c):
+            c = re.sub(r'\{.*$', '{', c); d = DEFN.match(c)      # one-line bodies count as definitions too
+            if d and d.group(1) not in KW and (c.rstrip().endswith('{') or (n + 1 < len(code) and code[n + 1].startswith('{'))) \
+               and not any(MARK.match(l) for l in raw[max(0, n - 5):n]): add(n, 'UNMARKED', 'function without a FUNCTION marker: ' + r.strip())
+    return out
+
+def excused(x, rulings, line):
+    return x[2] not in ABSOLUTE and any(r['kind'] == x[2] and r['file'] == x[0] and r['text'] in line for r in rulings)
+
+def load():
+    f = {'functions': set(), 'script': {}, 'strings': []}; d = os.path.join(ROOT, 'docs', 'evidence', 'v11')
+    rows = lambda n: csv.DictReader(open(os.path.join(d, n), encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE)
+    f['functions'] = {int(r['addr'], 16) for r in rows('functions.tsv') if re.fullmatch('[0-9a-f]{8}', r['addr'])}
+    f['functions'] |= {int(x, 16) for x in open(os.path.join(d, 'split_starts.txt'), encoding='utf-8').read().split()}      # as common.functions()
+    for r in rows('lua_names.tsv'): f['script'].setdefault(int(r['func'], 16), set()).add(r['name'])
+    f['strings'] = [r['text'] for r in rows('strings.tsv')]
+    return f
+
+def selftest(facts):
+    ok = '// FUNCTION: FLATOUT 0x00411a80\n// name: script\nvoid StopMusic()\n{\n%s\n}\n'
+    bad = {'ASM': '\t__asm nop', 'ADDR': '\tx = *(int*)0x6C5230;', 'OFFSET': '\tx = *(int*)((char*)car + 0x1C);', 'THISCAST': '\tx = ((int*)this)[7];',
+           'STEER': '#pragma optimize("s", on)', 'DECOMPILER': '\tFUN_00411a80();', 'MODERN': '\tp = nullptr;', 'BLOB': '\tstatic char b[] = {' + '0x90, ' * 16 + '};',
+           'VPTR': '\tthis->vptr = x;', 'EVIDENCE': '\tvolatile int x;', 'EXCUSE': '\tint dummy; // to match retail', 'BANNER': '// Copyright (c) 2004 Bugbear Entertainment ltd.',
+           'EXTERN': 'extern int g_x;', 'UNKNOWN': '\tint m_unk1C;'}
+    cases = [(k, ok % v) for k, v in bad.items()]
+    cases += [('NAMETAG', '// FUNCTION: FLATOUT 0x00411a80\nvoid StopMusic()\n{\n}\n'), ('FALSETAG', (ok % '').replace('StopMusic', 'HaltMusic')),
+              ('FALSETAG', (ok % '').replace('name: script', 'name: string - seen').replace('StopMusic', 'ZzInvented')), ('NOFUNC', (ok % '').replace('411a80', '411a83')),
+              ('DUP', (ok % '') * 2), ('UNMARKED', 'void Foo()\n{\n}\n'),
+              ('UNMARKED', 'void Foo::Bar(int a){ m_x = a; }\n'), ('UNMARKED', '__declspec(dllexport) void Foo(){ g_x = 1; }\n'),
+              ('PADDING', 'struct A { char p0[0x3c]; int m_a; };\n'), ('PADDING', 'struct A {\n\tchar q[0x2c88-0x2934];\n};\n'), ('PADDING', '\tchar pad[12];\n'), ('NODEF', '// FUNCTION: FLATOUT 0x00411a80\n// name: script\nint x;\n')]
+    good = ok % ('\tint m_unk1C; // +0x1C\n\tflags |= 0x400000;\n\tchar m_name[32];\n\tx = m_wheels[2].m_radius * 0.5f; /* 0x6C5230 */\n\tprintf("goto 0x431d10");\n\t// evidence: shared with the update thread\n\tvolatile int run;\n\tfor (int i = 0; i < 4; i++) y = a ? b : c;')
+    cases += [('UNKNOWN', 'struct A { float m_unk1C; };\n'), ('UNKNOWN', '\tfloat m_a, m_unk1C;\n'), ('UNKNOWN', '\tCar *m_unk1C[2];\n')]
+    goods = [good, ok % '\tm_unk268 = m_unk264 * m_unk260;\n\tm_unk38 += m_children[i]->m_unk38;\n\treturn m_unk38;',
+             '// FUNCTION: FLATOUT 0x00431e80\n// name: inferred - a start listed only in split_starts.txt\nvoid Foo()\n{\n}\n']
+    fail = 0
+    for k, t in cases:
+        got = {x[2] for x in check('src/t.cpp', t, facts, {})}
+        if k not in got: fail += 1; print('MISSED', k, got)
+    for t in goods:
+        g = check('src/t.cpp', t, facts, {})
+        if g: fail += 1; print('FALSE ALARM', g)
+    for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others
+        if excused(('src/t.cpp', 1, k, ''), [{'kind': k, 'file': 'src/t.cpp', 'text': 'x'}], 'x') != (k == 'STEER'): fail += 1; print('RULING LOGIC', k)
+    print('selftest: %d bad samples, %d good samples, %d failures' % (len(cases), len(goods), fail)); return fail
+
+def main():
+    facts = load()
+    if '--selftest' in sys.argv: sys.exit(1 if selftest(facts) else 0)
+    rulings = json.load(open(os.path.join(ROOT, 'tools', 'rulings.json'), encoding='utf-8'))['rulings']
+    seen, found, unk, n = {}, [], [], 0
+    for top in ('src', 'include'):
+        for d, _, fs in os.walk(os.path.join(ROOT, top)):
+            for f in sorted(fs):
+                if not f.lower().endswith(EXT): continue
+                p = os.path.join(d, f); rel = os.path.relpath(p, ROOT).replace('\\', '/'); n += 1
+                text = open(p, encoding='latin1').read(); lines = text.split('\n')
+                for x in check(rel, text, facts, seen, unk):
+                    if not excused(x, rulings, lines[x[1] - 1]): found.append(x)
+    for x in found: print('%s:%d: %s: %s' % x)
+    if '--unknowns' in sys.argv: [print('open: %s:%d: %s' % u) for u in unk]
+    print('%d files, %d marked functions, %d violations, %d unknown members, %d rulings' % (n, len(seen), len(found), len(unk), len(rulings)))
+    sys.exit(1 if found else 0)
+
+if __name__ == '__main__': main()

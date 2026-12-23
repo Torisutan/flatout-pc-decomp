@@ -1,0 +1,1010 @@
+{
+ "0x0040a2a0": {
+  "file": "src/Steering.cpp",
+  "name": "Steering::Steering",
+  "size": 124,
+  "status": "MATCHED"
+ },
+ "0x0040a320": {
+  "file": "src/Steering.cpp",
+  "name": "Steering::Clear",
+  "size": 60,
+  "status": "MATCHED"
+ },
+ "0x0040a8e0": {
+  "file": "src/Steering.cpp",
+  "name": "Steering::IsRangeFree",
+  "size": 88,
+  "status": "MATCHED"
+ },
+ "0x0040aa90": {
+  "file": "src/Steering.cpp",
+  "name": "SumSlots",
+  "size": 90,
+  "status": "MATCHED"
+ },
+ "0x0040d1f0": {
+  "file": "src/CollisionSound.cpp",
+  "name": "FindCollisionSoundType",
+  "size": 116,
+  "status": "MATCHED"
+ },
+ "0x0040d270": {
+  "file": "src/CollisionSound.cpp",
+  "name": "ResetCollisionSounds",
+  "size": 166,
+  "status": "MATCHED"
+ },
+ "0x004103c0": {
+  "file": "src/SoundFader.cpp",
+  "name": "SoundFader::GetVolume",
+  "size": 210,
+  "status": "MATCHED"
+ },
+ "0x00410660": {
+  "file": "src/SoundBank.cpp",
+  "name": "SoundBank::SetSoundName",
+  "size": 27,
+  "status": "MATCHED"
+ },
+ "0x00410680": {
+  "file": "src/SoundBank.cpp",
+  "name": "SoundBank::SetMinDistance",
+  "size": 96,
+  "status": "MATCHED"
+ },
+ "0x00410950": {
+  "file": "src/SoundBank.cpp",
+  "name": "SoundBank::Stop",
+  "size": 85,
+  "status": "DIFF"
+ },
+ "0x00410c80": {
+  "file": "src/Music.cpp",
+  "name": "GetMusicVolume",
+  "size": 46,
+  "status": "MATCHED"
+ },
+ "0x00411210": {
+  "file": "src/Music.cpp",
+  "name": "GetCurrentArtist",
+  "size": 74,
+  "status": "MATCHED"
+ },
+ "0x00411260": {
+  "file": "src/Music.cpp",
+  "name": "GetCurrentSong",
+  "size": 74,
+  "status": "MATCHED"
+ },
+ "0x004113f0": {
+  "file": "src/Music.cpp",
+  "name": "CloseMusic",
+  "size": 114,
+  "status": "MATCHED"
+ },
+ "0x00411900": {
+  "file": "src/Sound.cpp",
+  "name": "RegisterSoundScript",
+  "size": 294,
+  "status": "MATCHED"
+ },
+ "0x00411a30": {
+  "file": "src/Sound.cpp",
+  "name": "PlayMenuSound",
+  "size": 35,
+  "status": "MATCHED"
+ },
+ "0x00411a60": {
+  "file": "src/Sound.cpp",
+  "name": "PlayTitleMusic",
+  "size": 26,
+  "status": "MATCHED"
+ },
+ "0x00411a80": {
+  "file": "src/Sound.cpp",
+  "name": "StopMusic",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00411bc0": {
+  "file": "src/Samples.cpp",
+  "name": "LoadSample",
+  "size": 371,
+  "status": "MATCHED"
+ },
+ "0x00412220": {
+  "file": "src/Sound.cpp",
+  "name": "SetSampleMinDistance",
+  "size": 49,
+  "status": "MATCHED"
+ },
+ "0x00412340": {
+  "file": "src/Sound.cpp",
+  "name": "UpdateSound",
+  "size": 70,
+  "status": "MATCHED"
+ },
+ "0x00412430": {
+  "file": "src/Sound.cpp",
+  "name": "StartMenuSound",
+  "size": 134,
+  "status": "MATCHED"
+ },
+ "0x004124c0": {
+  "file": "src/Sound.cpp",
+  "name": "CarSoundEffects::CarSoundEffects",
+  "size": 103,
+  "status": "MATCHED"
+ },
+ "0x00430670": {
+  "file": "src/CarPerformance.cpp",
+  "name": "Differential::Reset",
+  "size": 12,
+  "status": "MATCHED"
+ },
+ "0x00430cf0": {
+  "file": "src/CarPerformance.cpp",
+  "name": "Differential::Process",
+  "size": 59,
+  "status": "DIFF"
+ },
+ "0x00430d30": {
+  "file": "src/CarPerformance.cpp",
+  "name": "CarPerformance::CarPerformance",
+  "size": 223,
+  "status": "DIFF"
+ },
+ "0x00430e10": {
+  "file": "src/CarPerformance.cpp",
+  "name": "CarPerformance::Reset",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00430e70": {
+  "file": "src/CarPerformance.cpp",
+  "name": "CarPerformance::UpdateRatios",
+  "size": 98,
+  "status": "DIFF"
+ },
+ "0x004311e0": {
+  "file": "src/Drivetrain.cpp",
+  "name": "DrivetrainPart::Reset",
+  "size": 9,
+  "status": "MATCHED"
+ },
+ "0x004311f0": {
+  "file": "src/Drivetrain.cpp",
+  "name": "DrivetrainPart::UpdateTotalRatio",
+  "size": 61,
+  "status": "DIFF"
+ },
+ "0x00431230": {
+  "file": "src/Drivetrain.cpp",
+  "name": "DrivetrainPart::UpdateTotalInertia",
+  "size": 65,
+  "status": "MATCHED"
+ },
+ "0x00431280": {
+  "file": "src/Drivetrain.cpp",
+  "name": "DrivetrainPart::CollectTorque",
+  "size": 93,
+  "status": "MATCHED"
+ },
+ "0x004312e0": {
+  "file": "src/Engine.cpp",
+  "name": "Engine::Engine",
+  "size": 419,
+  "status": "DIFF"
+ },
+ "0x00431ce0": {
+  "file": "src/Engine.cpp",
+  "name": "Engine::Reset",
+  "size": 36,
+  "status": "MATCHED"
+ },
+ "0x00431d10": {
+  "file": "src/Engine.cpp",
+  "name": "Engine::GetEngineSpeed",
+  "size": 368,
+  "status": "DIFF"
+ },
+ "0x00431e80": {
+  "file": "src/Engine.cpp",
+  "name": "Engine::CalculateTorque",
+  "size": 76,
+  "status": "MATCHED"
+ },
+ "0x00431ed0": {
+  "file": "src/Engine.cpp",
+  "name": "Engine::Process",
+  "size": 56,
+  "status": "MATCHED"
+ },
+ "0x00433970": {
+  "file": "src/Gearbox.cpp",
+  "name": "Gearbox::Reset",
+  "size": 66,
+  "status": "MATCHED"
+ },
+ "0x004339c0": {
+  "file": "src/Gearbox.cpp",
+  "name": "Gearbox::ChangeToGear",
+  "size": 72,
+  "status": "DIFF"
+ },
+ "0x00433a10": {
+  "file": "src/Gearbox.cpp",
+  "name": "Gearbox::ShiftGear",
+  "size": 107,
+  "status": "MATCHED"
+ },
+ "0x00433a80": {
+  "file": "src/Gearbox.cpp",
+  "name": "Gearbox::Process",
+  "size": 115,
+  "status": "MATCHED"
+ },
+ "0x004620f0": {
+  "file": "src/GUI.cpp",
+  "name": "GUI::ResetMenuTimer",
+  "size": 81,
+  "status": "MATCHED"
+ },
+ "0x00462f30": {
+  "file": "src/GUI.cpp",
+  "name": "GUI::StartFadeOff",
+  "size": 61,
+  "status": "MATCHED"
+ },
+ "0x00462f70": {
+  "file": "src/GUI.cpp",
+  "name": "GUI::StartFadeOn",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x00463a30": {
+  "file": "src/GUI.cpp",
+  "name": "ResetMenuTimer",
+  "size": 69,
+  "status": "DIFF"
+ },
+ "0x00463c00": {
+  "file": "src/GUI.cpp",
+  "name": "GetTime",
+  "size": 98,
+  "status": "MATCHED"
+ },
+ "0x00463c70": {
+  "file": "src/GUI.cpp",
+  "name": "SetRenderScene",
+  "size": 107,
+  "status": "DIFF"
+ },
+ "0x00463e40": {
+  "file": "src/GUI.cpp",
+  "name": "GetMenuController",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x00463f10": {
+  "file": "src/GUI.cpp",
+  "name": "BackgroundVisible",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00463f70": {
+  "file": "src/GUI.cpp",
+  "name": "SetRaceController",
+  "size": 95,
+  "status": "MATCHED"
+ },
+ "0x00464100": {
+  "file": "src/GUI.cpp",
+  "name": "InMessageDialog",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00464160": {
+  "file": "src/GUI.cpp",
+  "name": "GetActiveControllers",
+  "size": 97,
+  "status": "MATCHED"
+ },
+ "0x004641d0": {
+  "file": "src/GUI.cpp",
+  "name": "ResetAllowedControllers",
+  "size": 92,
+  "status": "MATCHED"
+ },
+ "0x00464230": {
+  "file": "src/GUI.cpp",
+  "name": "SetControllerAllowed",
+  "size": 122,
+  "status": "MATCHED"
+ },
+ "0x004642b0": {
+  "file": "src/GUI.cpp",
+  "name": "GetLastActiveController",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x00464480": {
+  "file": "src/GUI.cpp",
+  "name": "IsVideoPlaying",
+  "size": 80,
+  "status": "MATCHED"
+ },
+ "0x00464b80": {
+  "file": "src/GUI.cpp",
+  "name": "CheckControllerDisconnect",
+  "size": 101,
+  "status": "MATCHED"
+ },
+ "0x00464dc0": {
+  "file": "src/GUI.cpp",
+  "name": "ShowMusicInfo",
+  "size": 121,
+  "status": "MATCHED"
+ },
+ "0x004666f0": {
+  "file": "src/MenuScene.cpp",
+  "name": "MenuScene::StartFadeOff",
+  "size": 52,
+  "status": "MATCHED"
+ },
+ "0x00466730": {
+  "file": "src/MenuScene.cpp",
+  "name": "MenuScene::StartFadeOn",
+  "size": 48,
+  "status": "MATCHED"
+ },
+ "0x00466760": {
+  "file": "src/MenuScene.cpp",
+  "name": "FadeOff",
+  "size": 115,
+  "status": "MATCHED"
+ },
+ "0x004667e0": {
+  "file": "src/MenuScene.cpp",
+  "name": "FadeOn",
+  "size": 74,
+  "status": "MATCHED"
+ },
+ "0x00466830": {
+  "file": "src/MenuScene.cpp",
+  "name": "IsLoaded",
+  "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00466890": {
+  "file": "src/MenuScene.cpp",
+  "name": "IsFading",
+  "size": 80,
+  "status": "MATCHED"
+ },
+ "0x00467080": {
+  "file": "src/MenuScene.cpp",
+  "name": "GetCameraFov",
+  "size": 92,
+  "status": "MATCHED"
+ },
+ "0x004670e0": {
+  "file": "src/MenuScene.cpp",
+  "name": "SetCameraFov",
+  "size": 97,
+  "status": "MATCHED"
+ },
+ "0x00467150": {
+  "file": "src/MenuScene.cpp",
+  "name": "MoveCameraFov",
+  "size": 119,
+  "status": "MATCHED"
+ },
+ "0x00467600": {
+  "file": "src/MenuScene.cpp",
+  "name": "SetCameraCoordinateMode",
+  "size": 105,
+  "status": "MATCHED"
+ },
+ "0x00467670": {
+  "file": "src/MenuScene.cpp",
+  "name": "GetCameraCoordinateMode",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x00467770": {
+  "file": "src/MenuScene.cpp",
+  "name": "StopSmoke",
+  "size": 94,
+  "status": "MATCHED"
+ },
+ "0x00467940": {
+  "file": "src/MenuScene.cpp",
+  "name": "ResetFadeOn",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x004679a0": {
+  "file": "src/MenuScene.cpp",
+  "name": "ResetFadeOff",
+  "size": 95,
+  "status": "MATCHED"
+ },
+ "0x004d86c0": {
+  "file": "src/Memory.cpp",
+  "name": "PointerArray::Reserve",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x004d8700": {
+  "file": "src/Memory.cpp",
+  "name": "PointerArray::Grow",
+  "size": 74,
+  "status": "MATCHED"
+ },
+ "0x004d8750": {
+  "file": "src/Memory.cpp",
+  "name": "Heap::Alloc",
+  "size": 259,
+  "status": "DIFF"
+ },
+ "0x004d8860": {
+  "file": "src/Memory.cpp",
+  "name": "Heap::Alloc",
+  "size": 34,
+  "status": "DIFF"
+ },
+ "0x004d8890": {
+  "file": "src/Memory.cpp",
+  "name": "Heap::Free",
+  "size": 133,
+  "status": "MATCHED"
+ },
+ "0x004d8920": {
+  "file": "src/Memory.cpp",
+  "name": "Heap::Realloc",
+  "size": 456,
+  "status": "DIFF"
+ },
+ "0x004d8af0": {
+  "file": "src/Memory.cpp",
+  "name": "FatalError",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x004d8b50": {
+  "file": "src/Memory.cpp",
+  "name": "MemoryPool::AddBlock",
+  "size": 134,
+  "status": "DIFF"
+ },
+ "0x004d8be0": {
+  "file": "src/Memory.cpp",
+  "name": "MemoryPool::AddBlockSorted",
+  "size": 218,
+  "status": "DIFF"
+ },
+ "0x004d8cc0": {
+  "file": "src/Memory.cpp",
+  "name": "MemoryPool::FreeBlocks",
+  "size": 49,
+  "status": "MATCHED"
+ },
+ "0x004d8d00": {
+  "file": "src/Memory.cpp",
+  "name": "MemoryPool::Reset",
+  "size": 177,
+  "status": "MATCHED"
+ },
+ "0x004d8dc0": {
+  "file": "src/Memory.cpp",
+  "name": "Crc32",
+  "size": 191,
+  "status": "MATCHED"
+ },
+ "0x004d8e80": {
+  "file": "src/Memory.cpp",
+  "name": "Crc32",
+  "size": 28,
+  "status": "MATCHED"
+ },
+ "0x004d8ea0": {
+  "file": "src/Memory.cpp",
+  "name": "GuidToString",
+  "size": 155,
+  "status": "MATCHED"
+ },
+ "0x004d8f40": {
+  "file": "src/Memory.cpp",
+  "name": "StringToGuid",
+  "size": 256,
+  "status": "DIFF"
+ },
+ "0x004d9040": {
+  "file": "src/Memory.cpp",
+  "name": "GetFileName",
+  "size": 176,
+  "status": "MATCHED"
+ },
+ "0x004fb5d0": {
+  "file": "src/JoystickController.cpp",
+  "name": "Controller::Controller",
+  "size": 100,
+  "status": "CANDIDATE"
+ },
+ "0x004fb640": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::ForceFeedback",
+  "size": 128,
+  "status": "DIFF"
+ },
+ "0x004fb6c0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::ResetForces",
+  "size": 221,
+  "status": "MATCHED"
+ },
+ "0x004fb7a0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::EnumObjects",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x004fb800": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::BuildSineTable",
+  "size": 66,
+  "status": "MATCHED"
+ },
+ "0x004fb850": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::Read",
+  "size": 71,
+  "status": "MATCHED"
+ },
+ "0x004fb8a0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopForce",
+  "size": 936,
+  "status": "DIFF"
+ },
+ "0x004fbc50": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlaySpring",
+  "size": 591,
+  "status": "DIFF"
+ },
+ "0x004fbea0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::IsSameSpring",
+  "size": 60,
+  "status": "MATCHED"
+ },
+ "0x004fbee0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlayConstant",
+  "size": 371,
+  "status": "MATCHED"
+ },
+ "0x004fc060": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlayConstantAt",
+  "size": 50,
+  "status": "MATCHED"
+ },
+ "0x004fc0a0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopConstant",
+  "size": 51,
+  "status": "DIFF"
+ },
+ "0x004fc0e0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlayDamper",
+  "size": 482,
+  "status": "DIFF"
+ },
+ "0x004fc2d0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlaySquare0",
+  "size": 533,
+  "status": "DIFF"
+ },
+ "0x004fc4f0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlaySine",
+  "size": 411,
+  "status": "MATCHED"
+ },
+ "0x004fc690": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopSine",
+  "size": 57,
+  "status": "DIFF"
+ },
+ "0x004fc6d0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlaySquare",
+  "size": 411,
+  "status": "MATCHED"
+ },
+ "0x004fc870": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopSquare",
+  "size": 57,
+  "status": "DIFF"
+ },
+ "0x004fc8b0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlayCondition2",
+  "size": 556,
+  "status": "DIFF"
+ },
+ "0x004fcae0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopCondition2",
+  "size": 178,
+  "status": "DIFF"
+ },
+ "0x004fcba0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::PlayPeriodic",
+  "size": 984,
+  "status": "MATCHED"
+ },
+ "0x004fcf80": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::StopPeriodic",
+  "size": 57,
+  "status": "DIFF"
+ },
+ "0x004fcfc0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::IsSamePeriodic",
+  "size": 60,
+  "status": "MATCHED"
+ },
+ "0x004fd000": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::Pause",
+  "size": 442,
+  "status": "DIFF"
+ },
+ "0x004fd1c0": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::Resume",
+  "size": 315,
+  "status": "DIFF"
+ },
+ "0x004fd300": {
+  "file": "src/ForceFeedback.cpp",
+  "name": "ForceFeedback::Close",
+  "size": 376,
+  "status": "DIFF"
+ },
+ "0x004fd480": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::JoystickController",
+  "size": 201,
+  "status": "DIFF"
+ },
+ "0x004fd6e0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::Release",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004fdf70": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::SetGain",
+  "size": 43,
+  "status": "MATCHED"
+ },
+ "0x004fdfa0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::SetAutoCenter",
+  "size": 33,
+  "status": "MATCHED"
+ },
+ "0x004fdfd0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlaySpring",
+  "size": 45,
+  "status": "MATCHED"
+ },
+ "0x004fe000": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlayConstant",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004fe030": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlayConstantAt",
+  "size": 76,
+  "status": "MATCHED"
+ },
+ "0x004fe080": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlayDamper",
+  "size": 37,
+  "status": "DIFF"
+ },
+ "0x004fe0b0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PauseForces",
+  "size": 29,
+  "status": "MATCHED"
+ },
+ "0x004fe0d0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlaySquare0",
+  "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004fe100": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::PlaySurface",
+  "size": 517,
+  "status": "DIFF"
+ },
+ "0x004fe310": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::StopSpring",
+  "size": 32,
+  "status": "DIFF"
+ },
+ "0x004fe330": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::StopConstant",
+  "size": 67,
+  "status": "DIFF"
+ },
+ "0x004fe380": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::StopDamper",
+  "size": 32,
+  "status": "DIFF"
+ },
+ "0x004fe3a0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::ResumeForces",
+  "size": 19,
+  "status": "MATCHED"
+ },
+ "0x004fe3c0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::StopSurfaces",
+  "size": 188,
+  "status": "DIFF"
+ },
+ "0x004fe480": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::StopSurface0",
+  "size": 56,
+  "status": "DIFF"
+ },
+ "0x004fe4c0": {
+  "file": "src/JoystickController.cpp",
+  "name": "JoystickController::IsPaused",
+  "size": 21,
+  "status": "MATCHED"
+ },
+ "0x004ffed0": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::Reset",
+  "size": 198,
+  "status": "DIFF"
+ },
+ "0x004fffa0": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::OpenDevices",
+  "size": 230,
+  "status": "MATCHED"
+ },
+ "0x00500090": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::AddDevice",
+  "size": 260,
+  "status": "DIFF"
+ },
+ "0x005001a0": {
+  "file": "src/Joysticks.cpp",
+  "name": "EnumDevicesCallback",
+  "size": 26,
+  "status": "MATCHED"
+ },
+ "0x005001c0": {
+  "file": "src/Joysticks.cpp",
+  "name": "EnumForceAxesCallback",
+  "size": 48,
+  "status": "DIFF"
+ },
+ "0x005001f0": {
+  "file": "src/Joysticks.cpp",
+  "name": "InitDevices",
+  "size": 120,
+  "status": "DIFF"
+ },
+ "0x00500270": {
+  "file": "src/Joysticks.cpp",
+  "name": "SetAxisRange",
+  "size": 89,
+  "status": "MATCHED"
+ },
+ "0x005002d0": {
+  "file": "src/Joysticks.cpp",
+  "name": "EnumRangeCallback",
+  "size": 25,
+  "status": "MATCHED"
+ },
+ "0x005002f0": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::Read",
+  "size": 354,
+  "status": "MATCHED"
+ },
+ "0x00500460": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::SetSensitivity",
+  "size": 125,
+  "status": "DIFF"
+ },
+ "0x005004e0": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::Close",
+  "size": 75,
+  "status": "MATCHED"
+ },
+ "0x00500530": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::SetAutoCenter",
+  "size": 119,
+  "status": "MATCHED"
+ },
+ "0x005005b0": {
+  "file": "src/Joysticks.cpp",
+  "name": "Joysticks::SetDeadZone",
+  "size": 103,
+  "status": "MATCHED"
+ },
+ "0x00500620": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::ForceEffects",
+  "size": 45,
+  "status": "DIFF"
+ },
+ "0x00500650": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::Start",
+  "size": 54,
+  "status": "MATCHED"
+ },
+ "0x00500690": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::Stop",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x005006d0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::Unload",
+  "size": 54,
+  "status": "MATCHED"
+ },
+ "0x00500710": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::IsPlaying",
+  "size": 58,
+  "status": "MATCHED"
+ },
+ "0x00500750": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::SetGain",
+  "size": 92,
+  "status": "MATCHED"
+ },
+ "0x005007b0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::~ForceEffects",
+  "size": 52,
+  "status": "MATCHED"
+ },
+ "0x005007f0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::CreateCondition",
+  "size": 452,
+  "status": "MATCHED"
+ },
+ "0x005009c0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::SetCondition",
+  "size": 342,
+  "status": "MATCHED"
+ },
+ "0x00500b20": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::CreateConstant",
+  "size": 374,
+  "status": "MATCHED"
+ },
+ "0x00500ca0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::SetConstant",
+  "size": 289,
+  "status": "MATCHED"
+ },
+ "0x00500dd0": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::CreatePeriodic",
+  "size": 428,
+  "status": "MATCHED"
+ },
+ "0x00500f80": {
+  "file": "src/ForceEffects.cpp",
+  "name": "ForceEffects::SetPeriodic",
+  "size": 334,
+  "status": "MATCHED"
+ },
+ "0x005010d0": {
+  "file": "src/VectorMath.cpp",
+  "name": "IsPointInTriangle",
+  "size": 307,
+  "status": "DIFF"
+ },
+ "0x00501a60": {
+  "file": "src/Random.cpp",
+  "name": "SeedRandom",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x00501ac0": {
+  "file": "src/Random.cpp",
+  "name": "UpdateRandomState",
+  "size": 194,
+  "status": "MATCHED"
+ },
+ "0x00501bf0": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetFromQuaternion",
+  "size": 214,
+  "status": "MATCHED"
+ },
+ "0x00502030": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetRotationX",
+  "size": 78,
+  "status": "MATCHED"
+ },
+ "0x00502080": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetRotationY",
+  "size": 75,
+  "status": "MATCHED"
+ },
+ "0x005020d0": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetFromAngles",
+  "size": 186,
+  "status": "MATCHED"
+ },
+ "0x00502190": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetFromAxisAngle",
+  "size": 185,
+  "status": "DIFF"
+ },
+ "0x00502700": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::GetRotation",
+  "size": 290,
+  "status": "DIFF"
+ },
+ "0x00502830": {
+  "file": "src/VectorMath.cpp",
+  "name": "GetPlaneSpace",
+  "size": 185,
+  "status": "MATCHED"
+ }
+}

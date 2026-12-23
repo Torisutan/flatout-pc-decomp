@@ -1,0 +1,71 @@
+// Vectors, quaternions and 4x4 matrices.
+// File name: inferred (functions 0x5010d0..0x5028e8 share these types).
+#ifndef VECTORMATH_H
+#define VECTORMATH_H
+
+// name: inferred - two consecutive floats, read as a pair by 0x4d6400
+struct Vector2
+{
+	Vector2() {}
+	Vector2(float x_, float y_) : x(x_), y(y_) {}
+
+	float x;	// +0x0
+	float y;	// +0x4
+};
+
+// name: inferred - three consecutive floats, used everywhere as positions and directions
+struct Vector3
+{
+	Vector3() {}
+	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+
+	Vector3 operator-(const Vector3 &v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
+
+	float x;	// +0x0
+	float y;	// +0x4
+	float z;	// +0x8
+};
+
+// name: inferred - four floats, local copies are 16-byte aligned (stack frames of 0x4d6530 and 0x4d6770)
+__declspec(align(16))
+struct Vector4
+{
+	Vector4() {}
+	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+
+	float x;	// +0x0
+	float y;	// +0x4
+	float z;	// +0x8
+	float w;	// +0xC
+};
+
+// name: inferred - the scalar part is the last float, see 0x501bf0
+struct Quaternion
+{
+	float x;	// +0x0
+	float y;	// +0x4
+	float z;	// +0x8
+	float w;	// +0xC
+};
+
+// name: inferred - row vectors, translation in the last row; local copies are 16-byte aligned (stack frame of 0x502250)
+__declspec(align(16))
+struct Matrix
+{
+	void SetFromQuaternion(const Quaternion &q);
+	void SetInverse(const Matrix &source);
+	void Orthonormalize();
+	void SetRotationX(float angle);
+	void SetRotationY(float angle);
+	void SetFromAxisAngle(const Vector3 &axis, float angle);
+	void SetFromAngles(float x, float y, float z);
+	void GetRotation(Quaternion &q) const;
+
+	float m[4][4];	// +0x00
+};
+
+bool IsPointInTriangle(const Vector3 &point, const Vector3 &a, const Vector3 &b, const Vector3 &c);	// 0x005010d0
+void GetPlaneSpace(const Vector3 &normal, Vector3 &p, Vector3 &q);	// 0x00502830
+
+#endif

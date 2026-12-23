@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "FlatOut",
+  "system": "PC (Windows)",
+  "type": "decomp",
+  "status": "in-progress",
+  "toolchain": "MSVC 7.1",
+  "approach": "Matching C++ decompilation of the PC release (v1.1): each function byte-identical in an image linked with the original Visual C++ .NET 2003 compiler and link-time code generation.",
+  "notes": "A function counts only when it is byte-identical, every address in it is verified, and it is written with real classes and members: no inline assembly, no hard-coded addresses, no raw offsets. The repository contains no files of the game; you need your own copy.",
+  "original": [
+    { "sha1": "d52eab5eb7b0586a1b0a2cf1903504e4109edfda" }
+  ],
+  "tags": ["matching", "msvc7", "ltcg", "directx9", "lua", "cpp"]
+}

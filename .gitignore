@@ -1,0 +1,15 @@
+flatout.exe
+toolchain/
+build/
+backup/
+local.json
+__pycache__/
+docs/STATUS.md
+docs/attempts.json
+docs/journal.jsonl
+*.exe
+*.dll
+*.obj
+*.lib
+*.map
+*.pdb
