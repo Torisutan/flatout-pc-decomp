@@ -315,7 +315,7 @@
   "kind": "compiler",
   "name": "??0GUI@@QAE@XZ",
   "size": 138,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0043d030": {
   "kind": "compiler",
@@ -423,7 +423,7 @@
   "kind": "own",
   "name": "?SetPosition@?$Spline@UVector3@@@@QAEMM@Z",
   "size": 105,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x00467e20": {
   "kind": "own",
@@ -441,13 +441,13 @@
   "kind": "own",
   "name": "?SetSegment@?$Spline@UVector3@@@@QAEXH@Z",
   "size": 222,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00469640": {
   "kind": "compiler",
   "name": "??_GRaceTrack@@UAEPAXI@Z",
   "size": 83,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00469bb0": {
   "kind": "compiler",
@@ -657,7 +657,7 @@
   "kind": "compiler",
   "name": "??_GCameraArea@@UAEPAXI@Z",
   "size": 72,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00480480": {
   "kind": "compiler",
@@ -671,6 +671,24 @@
   "size": 112,
   "status": "MATCHED"
  },
+ "0x00480640": {
+  "kind": "compiler",
+  "name": "??4?$Spline@UVector2@@@@QAEAAV0@ABV0@@Z",
+  "size": 416,
+  "status": "DIFF"
+ },
+ "0x004809b0": {
+  "kind": "compiler",
+  "name": "??4?$Spline@UVector3@@@@QAEAAV0@ABV0@@Z",
+  "size": 435,
+  "status": "DIFF"
+ },
+ "0x00480b70": {
+  "kind": "compiler",
+  "name": "??4?$SplineSegment@UVector3@@@@QAEAAU0@ABU0@@Z",
+  "size": 95,
+  "status": "MATCHED"
+ },
  "0x00482b80": {
   "kind": "own",
   "name": "?SetNumPoints@?$Spline@UVector2@@@@QAEXH@Z",
@@ -679,7 +697,7 @@
  },
  "0x00482be0": {
   "kind": "own",
-  "name": "?SetNumTangents@?$Spline@UVector2@@@@QAEXH@Z",
+  "name": "?SetNumSamples@?$Spline@UVector2@@@@QAEXH@Z",
   "size": 86,
   "status": "MATCHED"
  },
@@ -737,11 +755,29 @@
   "size": 90,
   "status": "MATCHED"
  },
+ "0x00482fa0": {
+  "kind": "own",
+  "name": "?FindNearest@?$Spline@UVector2@@@@QAEMABUVector2@@M@Z",
+  "size": 624,
+  "status": "DIFF"
+ },
+ "0x00483210": {
+  "kind": "own",
+  "name": "?GetSegment@?$Spline@UVector2@@@@QAEHM@Z",
+  "size": 91,
+  "status": "MATCHED"
+ },
+ "0x00483270": {
+  "kind": "own",
+  "name": "?GetSegmentStart@?$Spline@UVector2@@@@QAEMI@Z",
+  "size": 72,
+  "status": "MATCHED"
+ },
  "0x004832c0": {
   "kind": "own",
   "name": "?GetPosition@?$Spline@UVector3@@@@QAEMIM@Z",
   "size": 86,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00483320": {
   "kind": "own",
@@ -754,6 +790,30 @@
   "name": "?FindLength@?$Spline@UVector3@@@@QAEMMH@Z",
   "size": 1749,
   "status": "DIFF"
+ },
+ "0x00484230": {
+  "kind": "own",
+  "name": "?UpdateSamples@?$Spline@UVector2@@@@QAEXXZ",
+  "size": 507,
+  "status": "DIFF"
+ },
+ "0x00484430": {
+  "kind": "own",
+  "name": "?FindNearestSample@?$Spline@UVector2@@@@QAEMABUVector2@@@Z",
+  "size": 244,
+  "status": "MATCHED"
+ },
+ "0x00484530": {
+  "kind": "own",
+  "name": "?SetPosition@?$Spline@UVector2@@@@QAEMM@Z",
+  "size": 149,
+  "status": "MATCHED"
+ },
+ "0x004845d0": {
+  "kind": "own",
+  "name": "?SetSegment@?$Spline@UVector2@@@@QAEXH@Z",
+  "size": 166,
+  "status": "MATCHED"
  },
  "0x00484730": {
   "kind": "compiler",
@@ -1642,6 +1702,12 @@
   "name": "?get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_J@Z",
   "size": 42,
   "status": "MATCHED"
+ },
+ "0x0049c880": {
+  "kind": "compiler",
+  "name": "??_GSystemLinkSessionList@@UAEPAXI@Z",
+  "size": 16,
+  "status": "DIFF"
  },
  "0x0049cbf0": {
   "kind": "own",
@@ -2597,17 +2663,17 @@
   "size": 31,
   "status": "MATCHED"
  },
+ "0x004ef4c0": {
+  "kind": "compiler",
+  "name": "??_GSceneNode@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
  "0x004ef700": {
   "kind": "compiler",
   "name": "??_GRenderInterface@@UAEPAXI@Z",
   "size": 31,
   "status": "MATCHED"
- },
- "0x004efaf0": {
-  "kind": "compiler",
-  "name": "??0Material@@QAE@ABV0@@Z",
-  "size": 245,
-  "status": "DIFF"
  },
  "0x004f1330": {
   "kind": "compiler",
@@ -2655,7 +2721,7 @@
   "kind": "compiler",
   "name": "??_GCameraView@@UAEPAXI@Z",
   "size": 90,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x004f9e30": {
   "kind": "own",

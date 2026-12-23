@@ -20,10 +20,10 @@ public:
 	}
 	void Set(int r, int g, int b, int a)
 	{
-		m_alpha = a;
 		m_red = r;
 		m_green = g;
 		m_blue = b;
+		m_alpha = a;
 	}
 
 	union
@@ -31,10 +31,10 @@ public:
 		unsigned int m_value;	// +0x00
 		struct
 		{
-			unsigned char m_blue;	// +0x00
-			unsigned char m_green;	// +0x01
-			unsigned char m_red;	// +0x02
-			unsigned char m_alpha;	// +0x03
+			unsigned int m_blue : 8;	// bit fields: 0x4e35d0 reads m_green as a shifted value, 0x4de740 fills them with xor and masks
+			unsigned int m_green : 8;
+			unsigned int m_red : 8;
+			unsigned int m_alpha : 8;
 		};
 	};
 };

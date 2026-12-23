@@ -289,7 +289,6 @@ void CreateDriverList()
 
 // FUNCTION: FLATOUT 0x004a7740
 // name: inferred - see 0x4a7670
-// Missing: the destructor of DriverList, which calls Free 0x401260. With it this function matches, but the copy function 0x43b1e0 changes
 void ReleaseDriverList()
 {
 	if (g_numDriverListUsers > 0)

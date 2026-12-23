@@ -1,6 +1,8 @@
 // File name: inferred (functions of the class with vtable 0x6641c4).
+#include "Camera.h"
 #include "DynamicObject.h"
 #include "Flares.h"
+#include "RenderDevice.h"
 #include "TrackCollision.h"
 #include "TrackObject.h"
 #include "Water.h"
@@ -67,4 +69,19 @@ void Scene::UpdateWires()
 		if ((*wire)->m_unk340)
 			(*wire)->Update(time);
 	}
+}
+
+// FUNCTION: FLATOUT 0x004c68b0
+// name: inferred - the sky and the sun, afterwards the volume of the view is set again
+void Scene::DrawSky(CameraView *view, int time)
+{
+	m_sky.Draw(view, time, view->m_aspectRatio, 0xFFFF);
+	RenderDevice *device = g_renderDevice;
+	device->SetState(2, 0);
+	device->SetState(3, 8);
+	if (m_flares)
+		m_flares->DrawSun(view);
+	device->SetState(2, 1);
+	device->SetState(3, 4);
+	g_renderDevice->SetProjection(view->m_volume);
 }

@@ -34,8 +34,18 @@ public:
 	void PlayGearSound();
 	void SetLoop(bool on);
 
-	float m_position[3];		// +0x000
-	float m_velocity[3];		// +0x00C
+	// name: inferred - expanded in 0x414220
+	void SetTargetRpm(float rpm)
+	{
+		if (rpm < m_minRpm)
+			rpm = m_minRpm;
+		else if (rpm > m_maxRpm)
+			rpm = m_maxRpm;
+		m_targetRpm = rpm;
+	}
+
+	Vector3 m_position;			// +0x000
+	Vector3 m_velocity;			// +0x00C
 	float m_targetRpm;			// +0x018, name: inferred - m_rpm follows it, see "RPMSmooth"
 	float m_targetThrottle;		// +0x01C, name: inferred - m_throttle follows it, see "ThrottleSmooth"
 	float m_minDistance;		// +0x020, name: string - "EngineMinDistance", from here to +0x040 read in 0x40de70

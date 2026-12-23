@@ -8,9 +8,6 @@
 // name: inferred - a CenterBox axis in the whole numbers of TrackCollision::m_scale
 struct PackedInterval
 {
-	// name: inferred - as Interval::GetGap
-	int GetGap(const Interval &other) const { return abs(other.m_center - m_center) - m_halfSize - other.m_halfSize; }
-
 	short m_center;				// +0x0
 	unsigned short m_halfSize;	// +0x2
 };
@@ -26,9 +23,9 @@ struct TrackCollisionNode
 	// name: inferred - expanded in 0x4a7af0, 0x4a7f40 and 0x4ae0d0, the sign bit is set when the boxes overlap
 	int Test(const FixedBox &box) const
 	{
-		int x = m_x.GetGap(box.m_x);
-		int y = m_y.GetGap(box.m_y);
-		int z = m_z.GetGap(box.m_z);
+		int x = abs(box.m_x.m_center - m_x.m_center) - m_x.m_halfSize - box.m_x.m_halfSize;
+		int y = abs(box.m_y.m_center - m_y.m_center) - m_y.m_halfSize - box.m_y.m_halfSize;
+		int z = abs(box.m_z.m_center - m_z.m_center) - m_z.m_halfSize - box.m_z.m_halfSize;
 		return x & y & z;
 	}
 	const TrackCollisionNode *GetChildren() const { return this + (m_flags >> 12); }

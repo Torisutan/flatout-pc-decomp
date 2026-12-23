@@ -120,7 +120,7 @@ void AIDriver::Unk4(float time)
 
 // FUNCTION: FLATOUT 0x00406f20
 // name: inferred - slot 14 of the vtable, only this class has it. Sets the driver back to its first state.
-void AIDriver::Unk38(int a)
+void AIDriver::Unk38(RaceLoop *loop)
 {
 	m_unk674 = g_game->m_eventType == 1;
 	m_behaviour.Clear();

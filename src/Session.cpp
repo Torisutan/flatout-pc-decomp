@@ -482,7 +482,8 @@ void Session::DeleteLeftPlayers()
 // name: inferred - stored in NetworkManager::m_getSessionInfo by 0x4974c0
 SessionInfoMessage Session::GetInfoMessage(void *session)
 {
-	return ((Session *)session)->GetInfoMessage();
+	SessionInfoMessage message = ((Session *)session)->GetInfoMessage();
+	return message;
 }
 
 // FUNCTION: FLATOUT 0x004982b0
@@ -874,7 +875,10 @@ int Session::DeletePlayer(lua_State *L)
 	if (lua_isuserdata(L, 2))
 		session->RemovePlayer(GetObject<SessionPlayer>(L, 2));
 	else
-		session->RemovePlayerAt(LuaValue(L, 2).ToInt() - 1, -1);
+	{
+		int index = LuaValue(L, 2).ToInt() - 1;
+		session->RemovePlayerAt(index, -1);
+	}
 	return 0;
 }
 

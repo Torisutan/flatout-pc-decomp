@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "SceneRenderer.h"
+#include "Tree.h"
 #include "Settings.h"
 
 int SceneRenderer::s_count;
@@ -26,7 +27,7 @@ SceneRenderer::SceneRenderer()
 	m_buffer = buffer;
 	m_bufferCurrent = buffer;
 	m_bufferEnd = end;
-	ShadowBuffers::SetDetail(g_settings.m_trackDetail);
+	Tree::SetDetail(g_settings.m_trackDetail);
 	m_nodes = NULL;
 	m_unk198 = 1;
 	InitShadows();
@@ -49,7 +50,7 @@ SceneRenderer::~SceneRenderer()
 void SceneRenderer::SetNumViewports(int count)
 {
 	m_numViewports = count;
-	m_shadows = new ShadowBuffers[count];
+	m_shadows = new DrawLists[count];
 }
 
 // FUNCTION: FLATOUT 0x0047e5f0

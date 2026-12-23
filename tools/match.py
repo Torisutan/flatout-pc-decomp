@@ -89,7 +89,7 @@ def build(src, inc, out=None, extra=()):
             os.remove(part)
             if not os.path.exists(kept): return None, 'cannot write ' + kept
         open(o + '.key', 'w').write(key); return o, '\n'.join(x for x in t.split('\n') if 'warning' in x)
-    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src)))      # sorted by path: file names carry address order
+    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src, key=lambda f: (os.path.basename(f) != 'Font.cpp', f))))      # by path; Font.cpp first: it supplies wstring::_Copy, where two loads change places with the number of symbols in front of it, see docs/FACTS.md
     bad = [t for o, t in R if not o]
     if bad: print('\n'.join(bad)); sys.exit(2)
     for _, t in R:
@@ -315,7 +315,7 @@ def record(new, chk, lost, texts, dry, made={}):
         if r['status'] in ('MATCHED', 'DONE'): a.update(best=100.0, stale=0, src=h, why=''); continue
         if h != a['src']:
             up = r['same'] > a['best'] + 0.05; a.update(tries=a['tries'] + 1, stale=0 if up else a['stale'] + 1, best=max(a['best'], r['same']), src=h)
-        a['why'] = r['why']
+        a['why'] = r['why']; a['now'] = r['same']          # best may come from another state of the other files
     json.dump(att, open(ATT, 'w', newline='\n'), indent=1, sort_keys=True)
     r = subprocess.run([sys.executable, C.P('tools', 'check_rules.py')], capture_output=True, text=True)
     if r.returncode: print(r.stdout + 'NOT RECORDED: fix the rule violations above'); return 1

@@ -177,6 +177,8 @@ public:
 	ScoringManager() { m_scoring = NULL; }	// expanded in 0x4a7840
 	~ScoringManager() { delete m_scoring; }	// expanded in 0x4a7340
 	void Start(int numResults, int numRounds, int takeTurns);
+	// name: inferred - expanded in 0x452470
+	DriverResult *GetResult(int number) const { return m_scoring->GetResult(number); }
 	int IsEveryoneFinished() const;
 	int AreLocalPlayersFinished() const;
 

@@ -264,10 +264,11 @@ Vector2 LuaValue::GetVector2(const char *key) const
 	lua_pushstring(m_state, key);
 	lua_gettable(m_state, m_index);
 	LuaValue element(m_state, lua_gettop(m_state));
-	float x = element[1].ToFloat();
-	float y = element[2].ToFloat();
+	Vector2 value;
+	value.x = element[1].ToFloat();
+	value.y = element[2].ToFloat();
 	lua_settop(m_state, top);
-	return Vector2(x, y);
+	return value;
 }
 
 // FUNCTION: FLATOUT 0x004d66b0
@@ -278,11 +279,12 @@ Vector3 LuaValue::GetVector3(const char *key) const
 	lua_pushstring(m_state, key);
 	lua_gettable(m_state, m_index);
 	LuaValue element(m_state, lua_gettop(m_state));
-	float x = element[1].ToFloat();
-	float y = element[2].ToFloat();
-	float z = element[3].ToFloat();
+	Vector3 value;
+	value.x = element[1].ToFloat();
+	value.y = element[2].ToFloat();
+	value.z = element[3].ToFloat();
 	lua_settop(m_state, top);
-	return Vector3(x, y, z);
+	return value;
 }
 
 // FUNCTION: FLATOUT 0x004d6770

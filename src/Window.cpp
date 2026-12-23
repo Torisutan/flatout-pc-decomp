@@ -351,12 +351,12 @@ void WindowManager::PostKeyEvent(int character, int key, int flags)
 	if (m_focus)
 	{
 		Event *event = NewKeyEvent(EVENT_KEY_PRESSED, character, key, flags);
-		PostEvent(event, m_focus);
+		PostEvent(m_focus, event);
 	}
 	else
 	{
 		Event *event = NewKeyEvent(EVENT_KEY_PRESSED, character, key, flags);
-		PostEvent(event, NULL);
+		PostEvent(NULL, event);
 	}
 }
 
@@ -397,10 +397,12 @@ void WindowManager::DrawLayer(int layer)
 	}
 	if (m_showToolTip)
 	{
+		Resource *resource = m_font;
+		Font *font = resource->m_renderer;
 		WindowArea area;
 		area.m_position.x = m_toolTipPosition.x + 6.0f;
 		area.m_position.y = m_toolTipPosition.y - 20.0f;
-		area.m_size.x = m_font->m_renderer->GetTextWidth(L"%S", m_toolTip.c_str()) + 12.0f;
+		area.m_size.x = font->GetTextWidth(L"%S", m_toolTip.c_str()) + 12.0f;
 		area.m_size.y = 20.0f;
 		Color color;
 		color.m_value = 0x7F7F7F7F;
@@ -410,18 +412,18 @@ void WindowManager::DrawLayer(int layer)
 		area.m_size.x *= g_textScaleX;
 		area.m_size.y *= g_textScaleX;
 		const char *text = m_toolTip.c_str();
-		if (m_font->m_type == RESOURCE_FONT)
+		if (resource->m_type == RESOURCE_FONT)
 		{
-			Font *font = m_font->m_renderer;
-			float scaleX = font->m_scaleX;
-			float scaleY = font->m_scaleY;
-			font->m_color = m_font->m_color;
-			font->m_scaleX = g_textScaleX;
-			font->m_scaleY = g_textScaleY;
+			Font *renderer = resource->m_renderer;
+			float scaleX = renderer->m_scaleX;
+			float scaleY = renderer->m_scaleY;
+			renderer->m_color = resource->m_color;
+			renderer->m_scaleX = g_textScaleX;
+			renderer->m_scaleY = g_textScaleY;
 			g_useCornerColors = 0;
-			font->DrawFormatted(area.m_position.x, area.m_position.y, L"%S", text);
-			font->m_scaleX = scaleX;
-			font->m_scaleY = scaleY;
+			renderer->DrawFormatted(area.m_position.x, area.m_position.y, L"%S", text);
+			renderer->m_scaleX = scaleX;
+			renderer->m_scaleY = scaleY;
 		}
 		m_showToolTip = 0;
 	}
@@ -434,7 +436,7 @@ void WindowManager::ActivateWindow(Window *window)
 	if (window)
 	{
 		m_rootWindow->AddChild(window);
-		PostEvent(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+		PostEvent(window, MakeEvent(EVENT_SHOW_WINDOW, NULL, 0));
 	}
 }
 
@@ -480,7 +482,7 @@ void WindowManager::DispatchEvents()
 		copy->m_unk14 = event->m_unk14;
 		copy->m_window = event->m_window;
 		copy->m_data = event->m_data;
-		PostEvent(copy, copy->m_window, copy->m_unk14);
+		PostEvent(copy->m_window, copy, copy->m_unk14);
 		m_repostedEvents.pop_front();
 		delete event;
 	}
@@ -576,7 +578,7 @@ int WindowManager::GetFocus(lua_State *L)
 int WindowManager::SetStatusText(lua_State *L)
 {
 	const char *text = LuaValue(L, 1).ToString();
-	g_windowManager->PostEvent(MakeEvent(EVENT_STATUS_TEXT, text, 0), NULL);
+	g_windowManager->PostEvent(NULL, MakeEvent(EVENT_STATUS_TEXT, text, 0));
 	return 0;
 }
 
@@ -617,13 +619,11 @@ int WindowManager::NewResource(lua_State *L)
 // name: script - "SetSubCoordinates"
 int WindowManager::SetSubCoordinates(lua_State *L)
 {
-	LuaState lua(L);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	if (lua_type(L, 1) == LUA_TNIL)
 	{
 		lua_pushstring(L, "wmSetSubCoordinates: Invalid parameter 1");
 		lua_error(L);
-		lua_settop(L, top);
 		return 0;
 	}
 	if (lua_isuserdata(L, 1))
@@ -631,7 +631,7 @@ int WindowManager::SetSubCoordinates(lua_State *L)
 		Resource *resource = (Resource *)lua_touserdata(L, 1);
 		if (resource && lua_type(L, 2) == LUA_TTABLE)
 		{
-			LuaValue coordinates(lua.m_state, 2);
+			LuaValue coordinates(L, 2);
 			float x = coordinates[1].ToFloat();
 			float y = coordinates[2].ToFloat();
 			float width = coordinates[3].ToFloat();
@@ -640,7 +640,6 @@ int WindowManager::SetSubCoordinates(lua_State *L)
 			resource->m_subArea.SetSize(width, height);
 		}
 	}
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -648,13 +647,11 @@ int WindowManager::SetSubCoordinates(lua_State *L)
 // name: script - "SetOriginalImageSize"
 int WindowManager::SetOriginalImageSize(lua_State *L)
 {
-	LuaState lua(L);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	if (lua_type(L, 1) == LUA_TNIL)
 	{
 		lua_pushstring(L, "wmSetOriginalImageSize: Invalid parameter 1");
 		lua_error(L);
-		lua_settop(L, top);
 		return 0;
 	}
 	if (lua_isuserdata(L, 1))
@@ -662,13 +659,12 @@ int WindowManager::SetOriginalImageSize(lua_State *L)
 		Resource *resource = (Resource *)LuaValue(L, 1).ToUserData();
 		if (resource && lua_type(L, 2) == LUA_TTABLE)
 		{
-			float width = LuaValue(lua.m_state, 2)[1].ToFloat();
-			float height = LuaValue(lua.m_state, 2)[2].ToFloat();
+			float width = LuaValue(L, 2)[1].ToFloat();
+			float height = LuaValue(L, 2)[2].ToFloat();
 			resource->m_originalHeight = height;
 			resource->m_originalWidth = width;
 		}
 	}
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -852,13 +848,12 @@ int WindowManager::GetWindowByHandle(lua_State *L)
 int WindowManager::SetTextInput(lua_State *L)
 {
 	size_t length;
-	WideString &input = WindowManager::Get()->m_textInput;
 	const wchar_t *text;
 	if (lua_type(L, 1) == LUA_TNUMBER)
 		text = GetPhrase((unsigned int)lua_tonumber(L, 1));
 	else
 		text = (const wchar_t *)luaL_checklstring(L, 1, &length);
-	input = text;
+	WindowManager::Get()->m_textInput = text;
 	return 0;
 }
 
@@ -969,8 +964,8 @@ void RegisterResourceTypes()
 // name: inferred - constructor, stores the virtual table 0x6657b4. A font, a color and an image that is made elsewhere come in data.
 Resource::Resource(const char *name, int type, const char *fileName, int loadState, const void *data)
 {
-	m_image = (Material *)data;
 	m_type = type;
+	m_image = (Material *)data;
 	m_name = name;
 	m_ownsImage = false;
 	m_hasSubCoordinates = false;
@@ -1064,7 +1059,10 @@ float Resource::GetHeight() const
 				size = (float)m_image->m_texture->m_height;
 			break;
 		case 6:
-			return m_renderer->m_scaleY * m_renderer->m_lineHeight;
+		{
+			Font *font = m_renderer;
+			return font->m_scaleY * font->m_lineHeight;
+		}
 		}
 	}
 	return size;
@@ -1265,7 +1263,8 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 {
 	WindowArea target;
 	WindowArea source;
-	if (!m_image)
+	Material *image = m_image;
+	if (!image)
 		return;
 	g_useCornerColors = 0;
 	if (m_hasSubCoordinates)
@@ -1300,7 +1299,7 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 			imageColor = *color;
 		else
 			imageColor = m_color;
-		DrawImage(target, source, m_image, &imageColor);
+		DrawImage(target, source, image, &imageColor);
 		if (m_fading)
 		{
 			imageColor.m_value = 0xFFFFFFFF;
@@ -1311,7 +1310,7 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 				target.m_size.y = 44.0f;
 			}
 			float brightness = cosf((g_windowManager->GetTime() - m_fadeStart) * 5.0f - 1.57079637f) + 1.0f;
-			imageColor.m_value = ((unsigned int)(brightness * 0.25f * 255.0f) << 24) | 0xE1AF00;
+			imageColor.m_value = ((unsigned int)((brightness * 0.25f) * 255.0f) << 24) | 0xE1AF00;
 			DrawRectangle(target, &imageColor);
 		}
 		break;
@@ -1319,15 +1318,18 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 	case 5:
 		target.m_position.x = g_textScaleX * area.m_position.x;
 		target.m_position.y = g_textScaleY * area.m_position.y;
-		target.m_size.x = (float)m_image->m_texture->m_width;
-		target.m_size.y = (float)m_image->m_texture->m_height;
+		target.m_size.x = (float)image->m_texture->m_width;
+		target.m_size.y = (float)image->m_texture->m_height;
 		if (color)
-			DrawImage(target, source, m_image, color);
+			DrawImage(target, source, image, color);
 		else
-			DrawImage(target, source, m_image, &m_color);
+			DrawImage(target, source, image, &m_color);
 		break;
 	case RESOURCE_COLOR:
-		DrawRectangle(area, color ? color : &m_color);
+		if (color)
+			DrawRectangle(area, color);
+		else
+			DrawRectangle(area, &m_color);
 		break;
 	}
 }
@@ -1337,7 +1339,8 @@ void Resource::Draw(const WindowArea &area, const Color *color, float scaleX, fl
 void Resource::Draw(const WindowArea &area, const WindowArea &source, const Color *color) const
 {
 	WindowArea target;
-	if (!m_image)
+	Material *image = m_image;
+	if (!image)
 		return;
 	g_useCornerColors = 0;
 	switch (m_type)
@@ -1359,7 +1362,7 @@ void Resource::Draw(const WindowArea &area, const WindowArea &source, const Colo
 			imageColor = *color;
 		else
 			imageColor = m_color;
-		DrawImage(target, source, m_image, &imageColor);
+		DrawImage(target, source, image, &imageColor);
 		if (m_fading)
 		{
 			imageColor.m_value = 0xFFFFFFFF;
@@ -1370,7 +1373,7 @@ void Resource::Draw(const WindowArea &area, const WindowArea &source, const Colo
 				target.m_size.y = 44.0f;
 			}
 			float brightness = cosf((g_windowManager->GetTime() - m_fadeStart) * 5.0f - 1.57079637f) + 1.0f;
-			imageColor.m_value = ((unsigned int)(brightness * 0.25f * 255.0f) << 24) | 0xE1AF00;
+			imageColor.m_value = ((unsigned int)((brightness * 0.25f) * 255.0f) << 24) | 0xE1AF00;
 			DrawRectangle(target, &imageColor);
 		}
 		break;
@@ -1568,7 +1571,7 @@ void Window::SetSize(float width, float height)
 void Window::SetColor(const Color &color)
 {
 	m_color.m_red = color.m_red;
-	m_color.m_green = color.m_value >> 8;
+	m_color.m_green = color.m_green;
 	m_color.m_blue = color.m_blue;
 	m_color.m_alpha = color.m_alpha;
 	if (!m_unkE0)
@@ -1623,8 +1626,8 @@ void Window::SetDrawCallback(void *callback, void *data)
 // name: inferred - offers an event to the window itself and then to its children
 int Window::HandleEvent(Event *event, int unk)
 {
-	WindowManager *manager = g_windowManager;
 	int handled = 0;
+	WindowManager *manager = g_windowManager;
 	if (m_unkEC & 1)
 	{
 		handled = manager->m_windowHandler->HandleEvent(this, event);
@@ -1637,9 +1640,8 @@ int Window::HandleEvent(Event *event, int unk)
 		handled = manager->m_mouseHandler->HandleEvent(this, event);
 	if (!handled && (m_unkEC & 4) && m_visible)
 		handled = manager->m_keyHandler->HandleEvent(this, event);
-	if (m_type && unk && HasChild((Window *)unk))
-		return handled;
-	handled |= SendToChildren(event, unk);
+	if (!m_type || !unk || !HasChild((Window *)unk))
+		handled |= SendToChildren(event, unk);
 	return handled;
 }
 
@@ -1737,7 +1739,7 @@ int Window::UpdateMouseOver(const Vector2 &position)
 	if (m_mouseOver)
 	{
 		if (m_flags.m_hasToolTip)
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0), NULL);
+			WindowManager::Get()->PostEvent(NULL, MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0));
 		if (m_flags.m_hasMouseOverText)
 		{
 			Vector2 corner = GetScreenPosition();
@@ -1761,14 +1763,12 @@ int Window::DrawBackground(unsigned int layer)
 	{
 		if (m_parent->GetArea().IsOutside(m_area))
 			return 0;
-		int own = m_flags.m_layer;
 		int parent = m_parent->m_flags.m_layer;
-		if (own >= parent)
-		{
-			if ((int)layer != own)
-				return 0;
-		}
-		else if ((int)layer == own && (int)layer < parent)
+		int own = m_flags.m_layer;
+		int current = layer;
+		if (own >= parent && current != own)
+			return 0;
+		if (current == own && current < parent)
 			return 0;
 	}
 	else if (layer != m_flags.m_layer)
@@ -1784,8 +1784,11 @@ void Window::Draw(unsigned int layer)
 {
 	if (!m_visible)
 		return;
-	if (m_parent && m_parent->GetArea().IsOutside(m_area))
-		return;
+	if (m_parent)
+	{
+		if (m_parent->GetArea().IsOutside(m_area))
+			return;
+	}
 	if (m_drawCallback && layer == m_flags.m_layer)
 	{
 		Vector2 position(0.0f, 0.0f);
@@ -1800,7 +1803,7 @@ void Window::Draw(unsigned int layer)
 void Window::OnInit()
 {
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onInit", 0);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e3e20
@@ -1815,7 +1818,7 @@ void Window::OnMouse2(unsigned int x, unsigned int y)
 			OnAction();
 	}
 	if (!m_focused && m_mouseOver && m_flags.m_unk3)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SET_FOCUS, this, 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_SET_FOCUS, this, 0));
 }
 
 // FUNCTION: FLATOUT 0x004e3ec0
@@ -1827,7 +1830,7 @@ void Window::Show()
 		m_visible = true;
 		m_mouseOver = false;
 		m_focused = false;
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onShow", 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onShow", 0));
 		SendToChildren(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), 0);
 	}
 }
@@ -1841,7 +1844,7 @@ void Window::Hide()
 	if (m_focused)
 		WindowManager::Get()->ResetFocus();
 	m_focused = false;
-	WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onHide", 0), this);
+	WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onHide", 0));
 	SendToChildren(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), 0);
 }
 
@@ -2188,7 +2191,7 @@ int Window::SetFocus(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SET_FOCUS, NULL, 0), window);
+		WindowManager::Get()->PostEvent(window, MakeEvent(EVENT_SET_FOCUS, NULL, 0));
 	return 0;
 }
 
@@ -2372,7 +2375,7 @@ int Window::ShowWindow(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+		WindowManager::Get()->PostEvent(window, MakeEvent(EVENT_SHOW_WINDOW, NULL, 0));
 	return 0;
 }
 
@@ -2382,7 +2385,7 @@ int Window::HideWindow(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), window);
+		WindowManager::Get()->PostEvent(window, MakeEvent(EVENT_HIDE_WINDOW, NULL, 0));
 	return 0;
 }
 
@@ -2870,7 +2873,7 @@ int RootWindow::UpdateMouseOver(const Vector2 &position)
 	if (m_mouseOver)
 	{
 		if (m_flags.m_hasToolTip)
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0), NULL);
+			WindowManager::Get()->PostEvent(NULL, MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0));
 		for (Window **child = m_children.Begin(); child != m_children.End(); child++)
 			m_mouseOverChild |= (*child)->UpdateMouseOver(position);
 	}
@@ -2897,7 +2900,12 @@ void RootWindow::FreeResource(Resource *resource)
 // name: inferred - slot 0x54, draws the background first
 void RootWindow::Draw(unsigned int layer)
 {
-	if (DrawBackground(layer) && m_background)
+	if (!DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	if (m_background)
 		DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
 	Window::Draw(layer);
 }
@@ -2924,7 +2932,12 @@ void StaticText::FreeResource(Resource *resource)
 // name: inferred - draws the title with the font
 void StaticText::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer) && m_font)
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	if (m_font)
 		DrawResource(m_font, &m_color, 1, 1.0f, 1.0f);
 	Window::Draw(layer);
 }
@@ -2938,7 +2951,7 @@ int StaticText::SetField(const char *key, const LuaValue &value)
 	{
 		Resource *font = NULL;
 		if (value.IsString())
-			font = g_windowManager->FindResourceByName(value.ToString());
+			font = WindowManager::Get()->FindResourceByName(value.ToString());
 		else if (value.IsUserData())
 			font = (Resource *)value.ToUserData();
 		AttachResource(font);
@@ -3104,9 +3117,9 @@ void Button::Draw(unsigned int layer)
 void Button::OnAction()
 {
 	if (m_flags.m_callParentOnAction && m_parent)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CHILD_ACTION, this, 0), m_parent);
+		WindowManager::Get()->PostEvent(m_parent, MakeEvent(EVENT_CHILD_ACTION, this, 0));
 	else
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
 }
 
 // FUNCTION: FLATOUT 0x004e76d0
@@ -3126,18 +3139,19 @@ int Button::CreateClone(lua_State *L)
 // name: script - registered in table 0x65d190
 int Button::SetActiveColor(lua_State *L)
 {
-	LuaState lua(L);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Button *button = *ToObject<Button>(L, 1);
 	if (button)
 	{
-		int r = LuaValue(lua.m_state, 2)[1].ToInt();
-		int g = LuaValue(lua.m_state, 2)[2].ToInt();
-		int b = LuaValue(lua.m_state, 2)[3].ToInt();
-		int a = LuaValue(lua.m_state, 2)[4].ToInt();
-		button->m_activeColor.Set(r, g, b, a);
+		int r = LuaValue(L, 2)[1].ToInt();
+		int g = LuaValue(L, 2)[2].ToInt();
+		int b = LuaValue(L, 2)[3].ToInt();
+		int a = LuaValue(L, 2)[4].ToInt();
+		button->m_activeColor.m_alpha = a;
+		button->m_activeColor.m_red = r;
+		button->m_activeColor.m_green = g;
+		button->m_activeColor.m_blue = b;
 	}
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -3165,7 +3179,10 @@ int Button::SetInactiveColor(lua_State *L)
 		int g = LuaValue(lua.m_state, 2)[2].ToInt();
 		int b = LuaValue(lua.m_state, 2)[3].ToInt();
 		int a = LuaValue(lua.m_state, 2)[4].ToInt();
-		button->m_inactiveColor.Set(r, g, b, a);
+		button->m_inactiveColor.m_alpha = a;
+		button->m_inactiveColor.m_red = r;
+		button->m_inactiveColor.m_green = g;
+		button->m_inactiveColor.m_blue = b;
 	}
 	return 0;
 }
@@ -3221,8 +3238,8 @@ void ButtonGroup::Show()
 		m_startPosition = GetPosition();
 		m_startTime = g_windowManager->GetTime();
 		WindowArea area = GetArea();
-		float x = GetScreenPosition().x;
-		float center = area.m_size.x * 0.5f + x;
+		area.m_position.x = GetScreenPosition().x;
+		float center = area.GetCenterX();
 		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
 		if (center < screenCenter)
 		{
@@ -3284,31 +3301,31 @@ bool ButtonGroup::OnKeyPressed(int character, int key, int flags)
 				if (m_unk128 == 1)
 					SelectPrevious();
 				else
-					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0), this);
+					WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0));
 				break;
 			case 10:
 				if (m_unk128 == 0)
 					SelectPrevious();
 				else
-					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0), this);
+					WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0));
 				break;
 			case 13:
 				if (m_unk128 == 1)
 					SelectNext();
 				else
-					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0), this);
+					WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0));
 				break;
 			case 11:
 				if (m_unk128 == 0)
 					SelectNext();
 				else
-					WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0), this);
+					WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0));
 				break;
 			case 8:
 				OnAction();
 				break;
 			case 9:
-				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0), this);
+				WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0));
 				break;
 			}
 		}
@@ -3337,7 +3354,7 @@ void ButtonGroup::SetSelected(Window *child)
 // name: inferred - selects the next visible child, after the last one comes the first
 void ButtonGroup::SelectNext()
 {
-	if (m_children.End() != m_children.Begin())
+	if (!m_children.IsEmpty())
 	{
 		Window **position = m_current;
 		Window **start = position;
@@ -3359,7 +3376,7 @@ void ButtonGroup::SelectNext()
 // name: inferred - see SelectNext
 void ButtonGroup::SelectPrevious()
 {
-	if (m_children.End() == m_children.Begin())
+	if (m_children.IsEmpty())
 		return;
 	Window **position = m_current;
 	Window **start = position;
@@ -3378,7 +3395,7 @@ void ButtonGroup::SelectPrevious()
 // name: inferred - sends "onChildAction" to the script
 void ButtonGroup::OnChildAction(const void *child)
 {
-	WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onChildAction", 0), this);
+	WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onChildAction", 0));
 }
 
 // FUNCTION: FLATOUT 0x004e8260
@@ -3443,13 +3460,15 @@ void Frame::FreeResource(Resource *resource)
 // name: inferred - see Window::Draw
 void Frame::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer))
+	if (!Window::DrawBackground(layer))
 	{
-		if (m_background)
-			DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
-		if (m_font)
-			DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
+		Window::Draw(layer);
+		return;
 	}
+	if (m_background)
+		DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
+	if (m_font)
+		DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
 	Window::Draw(layer);
 }
 
@@ -3457,30 +3476,26 @@ void Frame::Draw(unsigned int layer)
 // name: script - registered in table 0x65d1c8
 int Frame::AlignChild(lua_State *L)
 {
-	LuaState lua(L);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Frame *frame = *ToObject<Frame>(L, 1);
-	Vector2 position;
-	position.x = LuaValue(lua.m_state, 2).ToFloat();
-	position.y = LuaValue(lua.m_state, 3).ToFloat();
-	Vector2 spacing;
-	spacing.x = LuaValue(lua.m_state, 4).ToFloat();
-	spacing.y = LuaValue(lua.m_state, 5).ToFloat();
+	float x = LuaValue(L, 2).ToFloat();
+	float y = LuaValue(L, 3).ToFloat();
+	float spacingX = LuaValue(L, 4).ToFloat();
+	float spacingY = LuaValue(L, 5).ToFloat();
 	for (Window **child = frame->m_children.Begin(); child != frame->m_children.End(); child++)
 	{
 		Window *window = *child;
 		if (window->m_type == WINDOW_BUTTON)
 		{
-			window->SetPosition(position.x, position.y);
-			position.x += spacing.x * 2.0f;
-			position.y += spacing.y * 2.0f;
-			if (spacing.x != 0.0f)
-				position.x += window->GetSize().x;
-			if (spacing.y != 0.0f)
-				position.y += window->GetSize().y;
+			window->SetPosition(x, y);
+			x += spacingX * 2.0f;
+			y += spacingY * 2.0f;
+			if (spacingX != 0.0f)
+				x += window->GetSize().x;
+			if (spacingY != 0.0f)
+				y += window->GetSize().y;
 		}
 	}
-	lua_settop(L, top);
 	return 0;
 }
 // FUNCTION: FLATOUT 0x004e88a0
@@ -3529,8 +3544,8 @@ void ListBox::Show()
 		m_startPosition = GetPosition();
 		m_startTime = g_windowManager->GetTime();
 		WindowArea area = GetArea();
-		float x = GetScreenPosition().x;
-		float center = area.m_size.x * 0.5f + x;
+		area.m_position.x = GetScreenPosition().x;
+		float center = area.GetCenterX();
 		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
 		if (center < screenCenter)
 		{
@@ -3633,31 +3648,31 @@ bool ListBox::OnKeyPressed(int character, int key, int flags)
 			if (m_unk128 == 1)
 				SelectPrevious();
 			else
-				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0), this);
+				WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveLeft", 0));
 			break;
 		case 10:
 			if (m_unk128 == 0)
 				SelectPrevious();
 			else
-				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0), this);
+				WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveUp", 0));
 			break;
 		case 13:
 			if (m_unk128 == 1)
 				SelectNext();
 			else
-				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0), this);
+				WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveRight", 0));
 			break;
 		case 11:
 			if (m_unk128 == 0)
 				SelectNext();
 			else
-				WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0), this);
+				WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onMoveDown", 0));
 			break;
 		case 8:
 			OnAction();
 			break;
 		case 9:
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0), this);
+			WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0));
 			break;
 		}
 	}
@@ -3678,9 +3693,7 @@ void ListBox::SetNumRows(int numRows)
 	if (m_selectedRow == -1 && numRows > 0)
 		m_selectedRow = 0;
 
-	int numVisible = m_children.GetCount();
-	if (numVisible >= numRows)
-		numVisible = numRows;
+	int numVisible = GetNumVisible();
 	bool selectionHidden = true;
 	int i;
 	for (i = 0; i < numVisible; i++)
@@ -3688,7 +3701,7 @@ void ListBox::SetNumRows(int numRows)
 		if (!m_children[i]->m_visible)
 		{
 			Event *event = MakeEvent(EVENT_SHOW_WINDOW, NULL, 0);
-			WindowManager::Get()->PostEvent(event, m_children[i]);
+			WindowManager::Get()->PostEvent(m_children[i], event);
 		}
 		if (m_selected == m_children[i])
 			selectionHidden = false;
@@ -3715,7 +3728,7 @@ void ListBox::SetNumRows(int numRows)
 		if (m_children[i]->m_visible)
 		{
 			Event *event = MakeEvent(EVENT_HIDE_WINDOW, NULL, 0);
-			WindowManager::Get()->PostEvent(event, m_children[i]);
+			WindowManager::Get()->PostEvent(m_children[i], event);
 		}
 	}
 	SelectRow(m_selectedRow, GetCurrentIndex());
@@ -3733,9 +3746,7 @@ void ListBox::SelectRow(int row, int position)
 	else
 		m_selectedRow = row;
 
-	int numVisible = m_children.GetCount();
-	if (numVisible >= m_numRows)
-		numVisible = m_numRows;
+	int numVisible = GetNumVisible();
 	if (numVisible != 0)
 	{
 		if (position >= numVisible)
@@ -3804,9 +3815,7 @@ void ListBox::SelectPrevious()
 void ListBox::ScrollNext()
 {
 	int position = GetCurrentIndex();
-	int numVisible = m_children.GetCount();
-	if (numVisible >= m_numRows)
-		numVisible = m_numRows;
+	int numVisible = GetNumVisible();
 	SelectRow(m_selectedRow - position + numVisible, m_selectedRow);
 }
 
@@ -3814,12 +3823,10 @@ void ListBox::ScrollNext()
 // name: inferred - body of the script function Refresh
 void ListBox::Refresh()
 {
-	if (m_children.End() != m_children.Begin() && m_current != m_children.End())
+	if (!m_children.IsEmpty() && m_current != m_children.End())
 	{
 		int first = m_selectedRow - (m_current - m_children.Begin());
-		int numVisible = m_children.GetCount();
-		if (numVisible >= m_numRows)
-			numVisible = m_numRows;
+		int numVisible = GetNumVisible();
 		for (int i = 0; i < numVisible; i++)
 			SendNeedData(first + i);
 	}
@@ -3897,7 +3904,7 @@ void ListBox::CallScript(const char *function, int row)
 void ListBox::SendNeedData(int row)
 {
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onNeedData", row);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e9820
@@ -3906,7 +3913,7 @@ void ListBox::ShowScrollDownArrow()
 {
 	m_scrollDownArrow = true;
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onShowScrollDownArrow", 0);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e9890
@@ -3915,7 +3922,7 @@ void ListBox::ShowScrollUpArrow()
 {
 	m_scrollUpArrow = true;
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onShowScrollUpArrow", 0);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e9900
@@ -3924,7 +3931,7 @@ void ListBox::HideScrollDownArrow()
 {
 	m_scrollDownArrow = false;
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onHideScrollDownArrow", 0);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e9970
@@ -3933,7 +3940,7 @@ void ListBox::HideScrollUpArrow()
 {
 	m_scrollUpArrow = false;
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onHideScrollUpArrow", 0);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e99e0
@@ -3941,7 +3948,7 @@ void ListBox::HideScrollUpArrow()
 void ListBox::SendSelectedRowChanged(int row)
 {
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onSelectedRowChanged", row);
-	WindowManager::Get()->PostEvent(event, this);
+	WindowManager::Get()->PostEvent(this, event);
 }
 
 // FUNCTION: FLATOUT 0x004e9a50
@@ -4088,39 +4095,43 @@ void ColorButton::AttachResource(Resource *resource)
 // name: inferred - a rectangle in the color of the button, with a border if the button is selected or under the mouse
 void ColorButton::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer))
+	if (!Window::DrawBackground(layer))
 	{
-		WindowArea area = GetArea();
-		WindowArea inner;
-		Vector2 position = GetScreenPosition();
-		area.m_position = position;
-		inner.m_position.x = position.x + g_textScaleX;
-		inner.m_position.y = position.y + g_textScaleY;
-		inner.m_size.x = m_area.m_size.x - g_textScaleX * 2.0f;
-		inner.m_size.y = m_area.m_size.y - g_textScaleY * 2.0f;
-		Color border;
-		border.m_value = 0xFFFFFFFF;
-		if (m_isSelected)
-		{
-			if (m_style)
-				border = m_style->m_unk8;
-			DrawRectangle(area, &border);
-			DrawRectangle(inner, &m_color);
-		}
-		else if (m_mouseOver)
-		{
-			if (m_style)
-				border = m_style->m_color;
-			DrawRectangle(area, &border);
-			DrawRectangle(inner, &m_color);
-		}
-		else
-		{
-			DrawRectangle(area, &m_color);
-		}
-		if (m_font)
-			DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
+		Window::Draw(layer);
+		return;
 	}
+	WindowArea area = GetArea();
+	WindowArea inner;
+	Vector2 position = GetScreenPosition();
+	area.m_position = position;
+	float borderX = g_textScaleX;
+	float borderY = g_textScaleY;
+	inner.m_position.x = position.x + borderX;
+	inner.m_position.y = position.y + borderY;
+	inner.m_size.x = m_area.m_size.x - borderX * 2.0f;
+	inner.m_size.y = m_area.m_size.y - borderY * 2.0f;
+	Color border;
+	border.m_value = 0xFFFFFFFF;
+	if (m_isSelected)
+	{
+		if (m_style)
+			border = m_style->m_unk8;
+		DrawRectangle(area, &border);
+		DrawRectangle(inner, &m_color);
+	}
+	else if (m_mouseOver)
+	{
+		if (m_style)
+			border = m_style->m_color;
+		DrawRectangle(area, &border);
+		DrawRectangle(inner, &m_color);
+	}
+	else
+	{
+		DrawRectangle(area, &m_color);
+	}
+	if (m_font)
+		DrawResource(m_font, NULL, 1, 1.0f, 1.0f);
 	Window::Draw(layer);
 }
 
@@ -4129,7 +4140,7 @@ void ColorButton::Draw(unsigned int layer)
 void ColorButton::OnMouse2(unsigned int x, unsigned int y)
 {
 	if (m_mouseOver)
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
 	Window::OnMouse2(x, y);
 }
 
@@ -4170,7 +4181,8 @@ List::~List()
 {
 	m_activeBitmap = NULL;
 	m_inactiveBitmap = NULL;
-	delete[] m_cells;
+	if (m_cells)
+		delete[] m_cells;
 	delete m_slider;
 	for (Window **item = m_items.Begin(); item != m_items.End(); item++)
 		delete *item;
@@ -4259,32 +4271,35 @@ void List::FreeResource(Resource *resource)
 // name: inferred - draws the items of the page at their places
 void List::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer))
+	if (!Window::DrawBackground(layer))
 	{
-		if (m_focused || (m_mouseOver && m_activeBitmap))
-			DrawResource(m_activeBitmap, NULL, 1, 1.0f, 1.0f);
-		else if (m_inactiveBitmap)
-			DrawResource(m_inactiveBitmap, NULL, 1, 1.0f, 1.0f);
-		if (m_slider)
+		Window::Draw(layer);
+		return;
+	}
+	if (m_focused || (m_mouseOver && m_activeBitmap))
+		DrawResource(m_activeBitmap, NULL, 1, 1.0f, 1.0f);
+	else if (m_inactiveBitmap)
+		DrawResource(m_inactiveBitmap, NULL, 1, 1.0f, 1.0f);
+	if (m_slider)
+	{
+		m_slider->Draw(layer);
+		if (m_slider->m_value != m_page)
+			SetPage(m_slider->m_value);
+	}
+	Vector2 position = GetScreenPosition();
+	if (m_cells)
+	{
+		for (int row = 0; row < m_numRows; row++)
 		{
-			m_slider->Draw(layer);
-			if (m_slider->m_value != m_page)
-				SetPage(m_slider->m_value);
-		}
-		Vector2 position = GetScreenPosition();
-		if (m_cells)
-		{
-			for (int row = 0; row < m_numRows; row++)
+			for (int column = 0; column < m_numColumns; column++)
 			{
-				for (int column = 0; column < m_numColumns; column++)
+				ListCell &cell = m_cells[row * m_numColumns + column];
+				Window *window = cell.m_window;
+				if (window)
 				{
-					ListCell &cell = m_cells[row * m_numColumns + column];
-					if (cell.m_window)
-					{
-						cell.m_window->SetPosition(position.x + cell.m_position.x, position.y + cell.m_position.y);
-						cell.m_window->SetSize(cell.m_size.x, cell.m_size.y);
-						cell.m_window->Draw(layer);
-					}
+					window->SetPosition(position.x + cell.m_position.x, position.y + cell.m_position.y);
+					window->SetSize(cell.m_size.x, cell.m_size.y);
+					window->Draw(layer);
 				}
 			}
 		}
@@ -4298,7 +4313,7 @@ int List::AddItem(Window *item)
 {
 	if (m_cells)
 	{
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), item);
+		WindowManager::Get()->PostEvent(item, MakeEvent(EVENT_HIDE_WINDOW, NULL, 0));
 		if (FindInList(m_items, item) == m_items.End())
 		{
 			m_items.Add(item);
@@ -4333,13 +4348,13 @@ void List::SetPage(int page)
 				if (cell.m_window)
 				{
 					Event *event = MakeEvent(EVENT_HIDE_WINDOW, NULL, 0);
-					WindowManager::Get()->PostEvent(event, cell.m_window);
+					WindowManager::Get()->PostEvent(cell.m_window, event);
 				}
 				if (item != m_items.End())
 				{
 					cell.m_window = *item;
 					Event *event = MakeEvent(EVENT_SHOW_WINDOW, NULL, 0);
-					WindowManager::Get()->PostEvent(event, cell.m_window);
+					WindowManager::Get()->PostEvent(cell.m_window, event);
 					item++;
 				}
 				else
@@ -4697,9 +4712,9 @@ void CheckBox::Draw(unsigned int layer)
 		if (m_font->m_type == RESOURCE_FONT)
 		{
 			Font *font = m_font->m_renderer;
+			font->m_color = m_font->m_color;
 			float scaleX = font->m_scaleX;
 			float scaleY = font->m_scaleY;
-			font->m_color = m_font->m_color;
 			font->m_scaleX = g_textScaleX;
 			font->m_scaleY = g_textScaleY;
 			g_useCornerColors = 0;
@@ -4719,9 +4734,9 @@ void CheckBox::OnMouse2(unsigned int x, unsigned int y)
 	{
 		m_checked = !m_checked;
 		if (m_flags.m_callParentOnAction && m_parent)
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CHILD_ACTION, this, 0), m_parent);
+			WindowManager::Get()->PostEvent(m_parent, MakeEvent(EVENT_CHILD_ACTION, this, 0));
 		else
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+			WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
 		Window::OnMouse2(x, y);
 	}
 }
@@ -4944,7 +4959,7 @@ void EditText::HandleKey(int key)
 			m_textBuffer[m_cursor] = 0;
 			m_text = L"";
 			m_cursor = 0;
-			WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onTextEntered", 0), this);
+			WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onTextEntered", 0));
 		}
 		break;
 	case VK_LEFT:
@@ -5182,45 +5197,52 @@ ProgressBar::ProgressBar(lua_State *L) : Window(WINDOW_PROGRESSBAR)
 // name: inferred - one rectangle for every tick, the first half goes from color 0 to 1 and the second from 1 to 2
 void ProgressBar::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer))
+	if (!Window::DrawBackground(layer))
 	{
-		WindowArea tick;
-		WindowArea area;
-		area.m_position = GetScreenPosition();
-		area.m_size = GetSize();
-		tick.m_size.y = area.m_size.y;
-		tick.m_position.y = area.m_position.y;
-		if (m_unk134 == 1)
+		Window::Draw(layer);
+		return;
+	}
+	WindowArea tick;
+	WindowArea area;
+	area.m_position = GetScreenPosition();
+	area.m_size = GetSize();
+	tick.m_position.y = area.m_position.y;
+	tick.m_size.y = area.m_size.y;
+	if (m_unk134 == 1)
+	{
+		float width = (area.m_size.x - (m_tickEnd - 1) * m_unk130) / m_tickEnd;
+		for (int i = 0; i < m_tickEnd - 1; i++)
 		{
-			float width = (area.m_size.x - (m_tickEnd - 1) * m_unk130) / m_tickEnd;
-			for (int i = 0; i < m_tickEnd - 1; i++)
+			float number = (float)i;
+			tick.m_position.x = (number * width) + (number * m_unk130) + area.m_position.x;
+			tick.m_size.x = width;
+			Color color;
+			if (i < m_value)
 			{
-				tick.m_size.x = width;
-				tick.m_position.x = width * i + i * m_unk130 + area.m_position.x;
-				Color color;
-				if (i < m_value)
+				int half = (unsigned int)floor(m_tickEnd * 0.5f);
+				Color from;
+				Color to;
+				if (i < half)
 				{
-					int half = (unsigned int)floor(m_tickEnd * 0.5f);
-					Color from;
-					Color to;
-					if (i < half)
-					{
-						from = m_gradientColors[0];
-						to = m_gradientColors[1];
-					}
-					else
-					{
-						from = m_gradientColors[1];
-						to = m_gradientColors[2];
-					}
-					color = BlendColors(from, to, (float)(i % half) / half);
+					from = m_gradientColors[0];
+					to = m_gradientColors[1];
 				}
 				else
 				{
-					color = m_gradientColors[3];
+					from = m_gradientColors[1];
+					to = m_gradientColors[2];
 				}
-				DrawRectangle(tick, &color);
+				float amount = (float)(i % half) / half;
+				color = Color((unsigned int)(((from.m_value >> 16) & 0xFF) * (1.0f - amount) + ((to.m_value >> 16) & 0xFF) * amount),
+					(unsigned int)(((from.m_value >> 8) & 0xFF) * (1.0f - amount) + ((to.m_value >> 8) & 0xFF) * amount),
+					(unsigned int)((from.m_value & 0xFF) * (1.0f - amount) + (to.m_value & 0xFF) * amount),
+					(unsigned int)((from.m_value >> 24) * (1.0f - amount) + (to.m_value >> 24) * amount));
 			}
+			else
+			{
+				color = m_gradientColors[3];
+			}
+			DrawRectangle(tick, &color);
 		}
 	}
 	Window::Draw(layer);
@@ -5396,15 +5418,15 @@ void MenuItemWindow::Draw(unsigned int layer)
 			WindowArea source;
 			WindowArea target;
 			Vector2 size = GetSize();
-			float x = m_area.m_position.x;
-			target.m_position.x = x;
-			target.m_position.y = m_area.m_position.y;
-			target.m_size.x = 16.0f;
-			target.m_size.y = m_area.m_size.y;
+			WindowArea area = GetArea();
+			target.m_position.x = area.m_position.x;
+			target.m_position.y = area.m_position.y;
+			target.m_size.y = area.m_size.y;
 			source.m_position.x = 0.0f;
 			source.m_position.y = 0.0f;
 			source.m_size.x = 0.25f;
 			source.m_size.y = 1.0f;
+			target.m_size.x = 16.0f;
 			m_bitmap->Draw(target, source, &m_color);
 			source.m_position.x = 0.25f;
 			source.m_size.x = 0.75f;
@@ -5416,7 +5438,7 @@ void MenuItemWindow::Draw(unsigned int layer)
 			font->GetTextWidth(m_title.c_str());
 			font->m_scaleX = scaleX;
 			font->m_scaleY = scaleY;
-			target.m_position.x = x + 16.0f;
+			target.m_position.x = area.m_position.x + 16.0f;
 			target.m_size.x = size.x - 32.0f;
 			m_bitmap->Draw(target, source, &m_color);
 			target.m_position.x = size.x - 32.0f + target.m_position.x;
@@ -5432,7 +5454,6 @@ void MenuItemWindow::Draw(unsigned int layer)
 	}
 	if (m_font)
 		DrawResource(m_font, &m_color, 1, 1.0f, 1.0f);
-	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004eec00
@@ -5444,6 +5465,14 @@ bool MenuItemWindow::OnKeyPressed(int character, int key, int flags)
 	{
 		switch (key)
 		{
+		case 12:
+			position.x = 12.0f;
+			m_callback0(position, this, m_callbackData0);
+			break;
+		case 13:
+			position.x = 13.0f;
+			m_callback0(position, this, m_callbackData0);
+			break;
 		case 10:
 			position.x = 10.0f;
 			m_callback0(position, this, m_callbackData0);
@@ -5459,14 +5488,6 @@ bool MenuItemWindow::OnKeyPressed(int character, int key, int flags)
 			position.x = 9.0f;
 			m_callback0(position, this, m_callbackData0);
 			return true;
-		case 12:
-			position.x = 12.0f;
-			m_callback0(position, this, m_callbackData0);
-			break;
-		case 13:
-			position.x = 13.0f;
-			m_callback0(position, this, m_callbackData0);
-			break;
 		}
 	}
 	return false;
@@ -5482,7 +5503,7 @@ void SliderBar::SetValue(int value)
 		value = m_maximum;
 	m_value = value;
 	Event *event = MakeEvent(EVENT_CALL_SCRIPT, "onChange", 0);
-	WindowManager::Get()->PostEvent(event, m_slider);
+	WindowManager::Get()->PostEvent(m_slider, event);
 }
 
 const luaL_reg g_windowManagerFunctions[] =

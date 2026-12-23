@@ -212,6 +212,8 @@ public:
 	virtual int IsActionDown(int action);
 	virtual int IsMenuButtonPressed(int button);
 	virtual int IsMenuButtonDown(int button);
+	virtual float Unk54();	// 0x004fb130
+	virtual float Unk58();	// 0x004fb150
 	virtual void RemapBegin(int action);
 	virtual int Remap();
 	virtual void RemapEnd();
@@ -230,6 +232,8 @@ public:
 	static unsigned char s_keys[NUM_KEYS];		// 0x006bf050
 	static HHOOK s_hook;						// 0x006c00b0
 	static int s_unk6C00B4;						// 0x006c00b4
+	static int s_unk6BEE2C;						// 0x006bee2c, only read, no function that writes it is known
+	static int s_unk6BEE30;						// 0x006bee30
 	static HKL s_layout;						// 0x006bee34
 	static unsigned char s_unk6BEE38[NUM_KEYS];	// 0x006bee38
 	static int s_unk6BEF48;						// 0x006bef48
@@ -266,12 +270,12 @@ public:
 	void Poll();
 	void ClearPressed();
 	void ClearInput();
-	// name: inferred - expanded in 0x461740
-	void ClearUnk14()
+	// name: inferred - expanded in 0x452470 with 1 and with 0, in 0x461740 with 0
+	void SetUnk14(int value)
 	{
-		if (m_unk14)
+		if (m_unk14 != value)
 		{
-			m_unk14 = 0;
+			m_unk14 = value;
 			for (unsigned int i = 0; i < m_numControllers; i++)
 				m_controllers[i]->Unk08();
 		}

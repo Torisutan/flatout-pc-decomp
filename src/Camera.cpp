@@ -79,6 +79,52 @@ Camera::~Camera()
 	delete m_area;
 }
 
+// FUNCTION: FLATOUT 0x0047f070
+// name: inferred - moves the view by the parts of the camera, they see the time only during the update
+void Camera::Update(float time)
+{
+	CameraView *view = g_raceScreens->m_view;
+	Vector3 oldPosition;
+	oldPosition.x = view->m_matrix.m[3][0];
+	oldPosition.y = view->m_matrix.m[3][1];
+	oldPosition.z = view->m_matrix.m[3][2];
+	if (!m_enabled)
+		return;
+	m_animation->Update(time);
+	UpdateFrame();
+	if (m_position)
+	{
+		m_position->m_time = time;
+		if (m_numUpdates < 4)
+			m_position->m_unk18 = false;
+		else
+			m_position->m_unk18 = m_animation->Unk1C();
+	}
+	int numUpdates = ++m_numUpdates;
+	if (m_target)
+		m_target->m_time = time;
+	if (m_zoom)
+		m_zoom->m_time = time;
+	m_tracker->Update(time, view);
+	if (m_position)
+	{
+		m_position->m_time = 0.0f;
+		m_position->m_unk18 = false;
+	}
+	if (m_target)
+		m_target->m_time = 0.0f;
+	if (m_zoom)
+		m_zoom->m_time = 0.0f;
+	if (m_zoom->GetType() == 2)
+		view->m_nearClipping = 3.0f;
+	else
+		view->m_nearClipping = m_nearClipping;
+	view->m_farClipping = m_farClipping;
+	view->m_velocity = (*(const Vector3 *)view->m_matrix.m[3] - oldPosition) * time;
+	if (numUpdates == 1)
+		g_raceScreens->m_view->ResetMatrices();
+}
+
 // FUNCTION: FLATOUT 0x0047f1d0
 // name: inferred - hands the frame of the animation, or the fixed one, to position, target and zoom
 void Camera::UpdateFrame()
@@ -362,8 +408,8 @@ void CameraAnimation3::UpdateLength()
 CameraAnimation2::CameraAnimation2()
 {
 	m_unk78 = 0.0f;
-	m_spline.m_unk34 = 3;
-	m_spline.SetNumTangents(20);
+	m_spline.m_numSearches = 3;
+	m_spline.SetNumSamples(20);
 }
 
 // FUNCTION: FLATOUT 0x00480530
@@ -373,6 +419,37 @@ CameraAnimation2::CameraAnimation2(const CameraAnimation2 &animation) : m_frames
 	m_heights = animation.m_heights;
 	m_spline = animation.m_spline;
 	m_unk78 = animation.m_unk78;
+}
+
+// FUNCTION: FLATOUT 0x004807e0
+// name: inferred - the segment of the curve that is nearest to the car
+void CameraAnimation2::GetFrame(int &frame, float &fraction)
+{
+	if (m_frames->GetCount() == 1)
+	{
+		frame = 0;
+		fraction = 0.0f;
+		return;
+	}
+	const Matrix *matrix = g_raceScreens->m_carMatrix;
+	Vector2 point(matrix->m[3][0], matrix->m[3][2]);
+	float position = m_spline.FindNearest(point, m_unk78);
+	m_unk78 = position;
+	int segment = m_spline.GetSegment(position);
+	frame = segment;
+	if (segment == m_frames->GetCount() - 1)
+	{
+		fraction = 0.0f;
+		return;
+	}
+	if (segment < 0)
+	{
+		fraction = 0.0f;
+		return;
+	}
+	float start = m_spline.GetSegmentStart(segment);
+	position -= start;
+	fraction = position / (m_spline.GetSegmentStart(segment + 1) - start);
 }
 
 // FUNCTION: FLATOUT 0x004808f0
@@ -452,14 +529,140 @@ Vector3 CameraPosition1::GetPosition()
 	return m_spline.GetPoint(position);
 }
 
+// FUNCTION: FLATOUT 0x00481430
+// name: inferred - offset on the curve through the frames
+Vector3 &CameraPosition2::GetOffset(Vector3 &offset)
+{
+	SplineSegment<Vector3> segment;
+	segment.Clear();
+	if (m_frame != 0)
+	{
+		segment.m_before = (*m_frames)[m_frame - 1].GetOffset();
+		segment.m_hasBefore = true;
+	}
+	segment.m_start = (*m_frames)[m_frame].GetOffset();
+	segment.m_hasStart = true;
+	if (m_frame + 1 < m_frames->GetCount())
+	{
+		segment.m_end = (*m_frames)[m_frame + 1].GetOffset();
+		segment.m_hasEnd = true;
+	}
+	if (m_frame + 2 < m_frames->GetCount())
+	{
+		segment.m_after = (*m_frames)[m_frame + 2].GetOffset();
+		segment.m_hasAfter = true;
+	}
+	offset = segment.Interpolate(m_fraction);
+	return offset;
+}
+
 // FUNCTION: FLATOUT 0x00481c10
 // name: inferred - offset of the active frame; the linker folded the copy of the type 4 into this one
 Vector3 &CameraPosition3::GetOffset(Vector3 &offset)
 {
-	PositionFrame3 frame;
-	GetFrame(m_frame, frame);
-	offset = frame.m_offset;
+	offset = (*m_frames)[m_frame].GetOffset();
 	return offset;
+}
+
+// FUNCTION: FLATOUT 0x00481cc0
+// name: inferred - point on the curve through the frames
+Vector3 CameraTarget1::GetTarget()
+{
+	SplineSegment<Vector3> segment;
+	segment.Clear();
+	if (m_frame != 0)
+	{
+		segment.m_before = (*m_frames)[m_frame - 1].GetPosition();
+		segment.m_hasBefore = true;
+	}
+	segment.m_start = (*m_frames)[m_frame].GetPosition();
+	segment.m_hasStart = true;
+	if (m_frame + 1 < m_frames->GetCount())
+	{
+		segment.m_end = (*m_frames)[m_frame + 1].GetPosition();
+		segment.m_hasEnd = true;
+	}
+	if (m_frame + 2 < m_frames->GetCount())
+	{
+		segment.m_after = (*m_frames)[m_frame + 2].GetPosition();
+		segment.m_hasAfter = true;
+	}
+	return segment.Interpolate(m_fraction);
+}
+
+// FUNCTION: FLATOUT 0x00482560
+// name: inferred - field of view between the frames
+float CameraZoom1::GetFov(float value)
+{
+	SplineSegment<float> segment;
+	segment.Clear();
+	if (m_frame != 0)
+	{
+		segment.m_before = DegreesToRadians((*m_frames)[m_frame - 1].m_fov);
+		segment.m_hasBefore = true;
+	}
+	segment.m_start = DegreesToRadians((*m_frames)[m_frame].m_fov);
+	segment.m_hasStart = true;
+	if (m_frame + 1 < m_frames->GetCount())
+	{
+		segment.m_end = DegreesToRadians((*m_frames)[m_frame + 1].m_fov);
+		segment.m_hasEnd = true;
+	}
+	if (m_frame + 2 < m_frames->GetCount())
+	{
+		segment.m_after = DegreesToRadians((*m_frames)[m_frame + 2].m_fov);
+		segment.m_hasAfter = true;
+	}
+	return segment.Interpolate(m_fraction);
+}
+
+// FUNCTION: FLATOUT 0x004826a0
+// name: inferred - field of view between the frames, for a distance if there is one
+float CameraZoom2::GetFov(float value)
+{
+	SplineSegment<float> segment;
+	segment.Clear();
+	if (value > 0.0f)
+	{
+		if (m_frame != 0)
+		{
+			segment.m_before = GetViewAngle((*m_frames)[m_frame - 1], value);
+			segment.m_hasBefore = true;
+		}
+		segment.m_start = GetViewAngle((*m_frames)[m_frame], value);
+		segment.m_hasStart = true;
+		if (m_frame + 1 < m_frames->GetCount())
+		{
+			segment.m_end = GetViewAngle((*m_frames)[m_frame + 1], value);
+			segment.m_hasEnd = true;
+		}
+		if (m_frame + 2 < m_frames->GetCount())
+		{
+			segment.m_after = GetViewAngle((*m_frames)[m_frame + 2], value);
+			segment.m_hasAfter = true;
+		}
+	}
+	else
+	{
+		if (m_frame != 0)
+		{
+			segment.m_before = DegreesToRadians((*m_frames)[m_frame - 1].m_fov);
+			segment.m_hasBefore = true;
+		}
+		segment.m_start = DegreesToRadians((*m_frames)[m_frame].m_fov);
+		segment.m_hasStart = true;
+		if (m_frame + 1 < m_frames->GetCount())
+		{
+			segment.m_end = DegreesToRadians((*m_frames)[m_frame + 1].m_fov);
+			segment.m_hasEnd = true;
+		}
+		if (m_frame + 2 < m_frames->GetCount())
+		{
+			segment.m_after = DegreesToRadians((*m_frames)[m_frame + 2].m_fov);
+			segment.m_hasAfter = true;
+		}
+	}
+	return segment.Interpolate(m_fraction);
 }
 
 // FUNCTION: FLATOUT 0x004828f0
@@ -525,9 +728,28 @@ CameraTracker *CameraTracker2::Clone()
 
 // FUNCTION: FLATOUT 0x00487b20
 // name: inferred - copy constructor, leaves out +0x20
-CameraTracker2::CameraTracker2(const CameraTracker2 &tracker) : CameraTracker(tracker), m_unk8(tracker.m_unk8), m_unkC(tracker.m_unkC), m_unk10(tracker.m_unk10),
-	m_unk14(tracker.m_unk14), m_unk18(tracker.m_unk18), m_unk1C(tracker.m_unk1C), m_data(tracker.m_data)
+CameraTracker2::CameraTracker2(const CameraTracker2 &tracker) : CameraTracker(tracker)
 {
+	m_unk8 = tracker.m_unk8;
+	m_unk14 = tracker.m_unk14;
+	m_data = tracker.m_data;
+}
+
+// FUNCTION: FLATOUT 0x00488340
+// name: inferred - puts the camera behind the target
+void CameraTracker2::Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix)
+{
+	if (!g_raceScreens || !carMatrix || !targetMatrix)
+		return;
+	m_unk20 = 1.0f;
+	if (!view)
+		return;
+	Vector3 buffer;
+	const Vector3 &offset = m_camera->m_position->GetOffset(buffer);
+	m_unk8 = Vector3(-offset.x, -offset.y, -offset.z);
+	m_unk8.y = -m_unk8.y;
+	m_unk14 = Vector3(0.0f, 0.0f, 0.0f);
+	m_unk14.y = atan2f(targetMatrix->m[2][0], targetMatrix->m[2][2]) + PI;
 }
 
 // FUNCTION: FLATOUT 0x00488c60

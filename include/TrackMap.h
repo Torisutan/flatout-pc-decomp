@@ -18,6 +18,7 @@ struct TrackMap
 		m_topLeft = Vector2(-1000.0f, 1000.0f);
 		m_bottomRight = Vector2(1000.0f, -1000.0f);
 	}
+	~TrackMap() {}	// 0x469640 compares the pointer with NULL before it frees the map
 	void Load(const char *path);				// 0x004684d0
 	int Contains(const Vector3 &point) const;	// 0x00468360
 

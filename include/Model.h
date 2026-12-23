@@ -58,18 +58,29 @@ struct Bounds
 	float m_radius;		// +0x24
 };
 
+class CameraView;
+class Model;
+class ObjectNode;
+
+// name: inferred - changes a model before it is drawn, 0x4ef570 calls it
+class ModelUpdater : public RefCounted
+{
+public:
+	virtual void Update(int frame, ObjectNode *node, Model *model, const CameraView *view) = 0;
+};
+
 // INSTANCE: FLATOUT 0x00667014 ??_7Model@@6B@
 // INSTANCE: FLATOUT 0x004c47c0 ??_EModel@@UAEPAXI@Z
 // name: inferred - 0x40 bytes
 class Model : public RefCounted
 {
 public:
-	Model() : m_unk3C(NULL) {}
-	virtual ~Model() { delete m_unk3C; }
+	Model() : m_updater(NULL) {}
+	virtual ~Model() { delete m_updater; }
 
 	Bounds m_bounds;				// +0x08
 	Array<DrawCall *> m_parts;		// +0x30
-	RefCounted *m_unk3C;			// +0x3C, only its destructor is known
+	ModelUpdater *m_updater;		// +0x3C
 };
 
 #endif

@@ -773,6 +773,12 @@
   "size": 126,
   "status": "DIFF"
  },
+ "0x00414220": {
+  "file": "src/Car.cpp",
+  "name": "Car::Unk414220",
+  "size": 575,
+  "status": "DIFF"
+ },
  "0x00414460": {
   "file": "src/Car.cpp",
   "name": "Car::Unk414460",
@@ -825,7 +831,7 @@
   "file": "src/PackedVector.cpp",
   "name": "PackedDirection::Pack",
   "size": 381,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00417060": {
   "file": "src/PackedVector.cpp",
@@ -904,6 +910,12 @@
   "name": "Car::Unk419890",
   "size": 131,
   "status": "MATCHED"
+ },
+ "0x00419920": {
+  "file": "src/Car.cpp",
+  "name": "Car::Unk419920",
+  "size": 600,
+  "status": "DIFF"
  },
  "0x0041aad0": {
   "file": "src/Car.cpp",
@@ -1067,6 +1079,12 @@
   "size": 161,
   "status": "MATCHED"
  },
+ "0x00428ee0": {
+  "file": "src/Car.cpp",
+  "name": "Car::WriteState",
+  "size": 3749,
+  "status": "DIFF"
+ },
  "0x00429d90": {
   "file": "src/Car.cpp",
   "name": "Car::ReadState",
@@ -1192,6 +1210,18 @@
   "name": "Car::FindEnginePlaces",
   "size": 146,
   "status": "MATCHED"
+ },
+ "0x0042efe0": {
+  "file": "src/Car.cpp",
+  "name": "Car::Unk42efe0",
+  "size": 278,
+  "status": "DIFF"
+ },
+ "0x0042f100": {
+  "file": "src/Car.cpp",
+  "name": "Car::Unk42f100",
+  "size": 133,
+  "status": "DIFF"
  },
  "0x0042f3c0": {
   "file": "src/ObjectParts.cpp",
@@ -2723,6 +2753,12 @@
   "size": 1770,
   "status": "DIFF"
  },
+ "0x0044cc60": {
+  "file": "src/Race.cpp",
+  "name": "Race::DrawNames",
+  "size": 1527,
+  "status": "DIFF"
+ },
  "0x0044d760": {
   "file": "src/PlayerProfile.cpp",
   "name": "SetProfileUnlock",
@@ -3207,7 +3243,7 @@
   "file": "src/RaceLoop.cpp",
   "name": "RaceClock::Reset",
   "size": 116,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00451b50": {
   "file": "src/RaceLoop.cpp",
@@ -3507,7 +3543,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::GetSymbolTextWidth",
   "size": 205,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00459e70": {
   "file": "src/IngameMenu.cpp",
@@ -3807,7 +3843,7 @@
   "file": "src/MenuCar.cpp",
   "name": "MenuModel::~MenuModel",
   "size": 226,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x00460260": {
   "file": "src/MenuCar.cpp",
@@ -4263,7 +4299,7 @@
   "file": "src/MenuScene.cpp",
   "name": "MenuScene::MenuScene",
   "size": 586,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00465290": {
   "file": "src/MenuScene.cpp",
@@ -4641,13 +4677,13 @@
   "file": "src/CarShadow.cpp",
   "name": "CarShadow::Init",
   "size": 475,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00473bb0": {
   "file": "src/CarShadow.cpp",
   "name": "CarShadow::Draw",
   "size": 242,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00473cb0": {
   "file": "src/CarShadow.cpp",
@@ -4871,6 +4907,12 @@
   "size": 23,
   "status": "MATCHED"
  },
+ "0x0047a8a0": {
+  "file": "src/VideoPlayer.cpp",
+  "name": "VideoPlayer::VideoPlayer",
+  "size": 71,
+  "status": "MATCHED"
+ },
  "0x0047a8f0": {
   "file": "src/VideoPlayer.cpp",
   "name": "VideoPlayer::IsSoundSupported",
@@ -4995,7 +5037,7 @@
   "file": "src/SceneRenderer.cpp",
   "name": "SceneRenderer::~SceneRenderer",
   "size": 179,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x0047c0b0": {
   "file": "src/SceneRenderer.cpp",
@@ -5038,6 +5080,12 @@
   "name": "Camera::~Camera",
   "size": 91,
   "status": "DIFF"
+ },
+ "0x0047f070": {
+  "file": "src/Camera.cpp",
+  "name": "Camera::Update",
+  "size": 342,
+  "status": "MATCHED"
  },
  "0x0047f1d0": {
   "file": "src/Camera.cpp",
@@ -5261,6 +5309,12 @@
   "size": 263,
   "status": "DIFF"
  },
+ "0x004807e0": {
+  "file": "src/Camera.cpp",
+  "name": "CameraAnimation2::GetFrame",
+  "size": 261,
+  "status": "CANDIDATE"
+ },
  "0x004808f0": {
   "file": "src/Camera.cpp",
   "name": "CameraAnimation2::Restart",
@@ -5279,11 +5333,35 @@
   "size": 484,
   "status": "DIFF"
  },
+ "0x00481430": {
+  "file": "src/Camera.cpp",
+  "name": "CameraPosition2::GetOffset",
+  "size": 800,
+  "status": "DIFF"
+ },
  "0x00481c10": {
   "file": "src/Camera.cpp",
   "name": "CameraPosition3::GetOffset",
   "size": 40,
   "status": "MATCHED"
+ },
+ "0x00481cc0": {
+  "file": "src/Camera.cpp",
+  "name": "CameraTarget1::GetTarget",
+  "size": 800,
+  "status": "DIFF"
+ },
+ "0x00482560": {
+  "file": "src/Camera.cpp",
+  "name": "CameraZoom1::GetFov",
+  "size": 306,
+  "status": "DIFF"
+ },
+ "0x004826a0": {
+  "file": "src/Camera.cpp",
+  "name": "CameraZoom2::GetFov",
+  "size": 589,
+  "status": "DIFF"
  },
  "0x004828f0": {
   "file": "src/Camera.cpp",
@@ -5397,13 +5475,13 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetTargetType",
   "size": 221,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485130": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetZoomType",
   "size": 221,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485210": {
   "file": "src/CameraEditor.cpp",
@@ -5421,7 +5499,7 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetAnimationFrame2",
   "size": 82,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485350": {
   "file": "src/CameraEditor.cpp",
@@ -5433,37 +5511,37 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetPositionFrame1",
   "size": 338,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x004854f0": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetPositionFrame2",
   "size": 315,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485630": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetPositionFrame4",
   "size": 313,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485770": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetPositionFrame3",
   "size": 315,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004858b0": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetTargetFrame1",
   "size": 64,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004858f0": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetTargetFrame2",
   "size": 64,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485930": {
   "file": "src/CameraEditor.cpp",
@@ -5481,13 +5559,13 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::SetTrackerData",
   "size": 64,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004859e0": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetNumFrames",
   "size": 18,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485a00": {
   "file": "src/CameraEditor.cpp",
@@ -5499,25 +5577,25 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetPositionFrame1",
   "size": 98,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00485c40": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetPositionFrame4",
   "size": 102,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004860b0": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetZoomFrame1",
   "size": 75,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00486100": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetZoomFrame2",
   "size": 91,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00486160": {
   "file": "src/CameraEditor.cpp",
@@ -5529,13 +5607,31 @@
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetAnimationFrame2",
   "size": 163,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00486250": {
   "file": "src/CameraEditor.cpp",
   "name": "CameraEditor::GetTrackerData",
   "size": 104,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x004862c0": {
+  "file": "src/CameraEditor.cpp",
+  "name": "CameraEditor::ConvertPosition",
+  "size": 600,
+  "status": "CANDIDATE"
+ },
+ "0x00486520": {
+  "file": "src/CameraEditor.cpp",
+  "name": "CameraEditor::ConvertTarget",
+  "size": 391,
+  "status": "MATCHED"
+ },
+ "0x004866b0": {
+  "file": "src/CameraEditor.cpp",
+  "name": "CameraEditor::ConvertZoom",
+  "size": 332,
+  "status": "MATCHED"
  },
  "0x00486e40": {
   "file": "include/Camera.h",
@@ -5553,13 +5649,13 @@
   "file": "src/RaceScreens.cpp",
   "name": "RaceScreen::~RaceScreen",
   "size": 107,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x00486fa0": {
   "file": "src/RaceScreens.cpp",
   "name": "RaceScreens::RaceScreens",
   "size": 355,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00487130": {
   "file": "src/RaceScreens.cpp",
@@ -5571,7 +5667,7 @@
   "file": "src/RaceScreens.cpp",
   "name": "RaceScreens::SetCount",
   "size": 208,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004872a0": {
   "file": "src/RaceScreens.cpp",
@@ -5591,11 +5687,23 @@
   "size": 173,
   "status": "MATCHED"
  },
+ "0x004874e0": {
+  "file": "src/RaceScreens.cpp",
+  "name": "RaceScreens::ResetCameras",
+  "size": 183,
+  "status": "MATCHED"
+ },
  "0x00487b20": {
   "file": "src/Camera.cpp",
   "name": "CameraTracker2::CameraTracker2",
   "size": 85,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x00488340": {
+  "file": "src/Camera.cpp",
+  "name": "CameraTracker2::Reset",
+  "size": 154,
+  "status": "MATCHED"
  },
  "0x00488c60": {
   "file": "src/Camera.cpp",
@@ -5649,7 +5757,7 @@
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::Load",
   "size": 111,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004895d0": {
   "file": "src/TrackCameras.cpp",
@@ -5703,13 +5811,13 @@
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::LoadTargetFrames",
   "size": 475,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048a490": {
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::LoadZoomFrames",
   "size": 368,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048a600": {
   "file": "src/TrackCameras.cpp",
@@ -5793,7 +5901,7 @@
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::LoadTemplates",
   "size": 405,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048b460": {
   "file": "src/TrackCameras.cpp",
@@ -5877,7 +5985,7 @@
   "file": "src/NetworkRace.cpp",
   "name": "NetworkRace::Unk28",
   "size": 133,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004907f0": {
   "file": "src/NetworkRace.cpp",
@@ -6573,7 +6681,7 @@
   "file": "src/Network.cpp",
   "name": "NetworkManager::OnRaceReady",
   "size": 196,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004960e0": {
   "file": "src/Network.cpp",
@@ -6729,7 +6837,7 @@
   "file": "src/Session.cpp",
   "name": "Session::GetInfoMessage",
   "size": 42,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004982b0": {
   "file": "src/Session.cpp",
@@ -6891,7 +6999,7 @@
   "file": "src/Session.cpp",
   "name": "Session::DeletePlayer",
   "size": 168,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004992d0": {
   "file": "src/Session.cpp",
@@ -8109,7 +8217,7 @@
   "file": "src/Startup.cpp",
   "name": "PlayVideoFile",
   "size": 110,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a6d60": {
   "file": "src/Startup.cpp",
@@ -8181,7 +8289,7 @@
   "file": "src/Startup.cpp",
   "name": "ReleaseDriverList",
   "size": 72,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a7790": {
   "file": "src/Startup.cpp",
@@ -8805,7 +8913,7 @@
   "file": "src/LoadingScreen.cpp",
   "name": "LoadingScreen::Start",
   "size": 369,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c0610": {
   "file": "src/LoadingScreen.cpp",
@@ -8915,11 +9023,35 @@
   "size": 119,
   "status": "MATCHED"
  },
+ "0x004c1d40": {
+  "file": "src/SkidMarks.cpp",
+  "name": "SkidMarks::RemoveFirst",
+  "size": 60,
+  "status": "MATCHED"
+ },
  "0x004c1d80": {
   "file": "src/SkidMarks.cpp",
   "name": "DrawSkidMarksLater",
   "size": 157,
   "status": "DIFF"
+ },
+ "0x004c1e20": {
+  "file": "src/SkidMarks.cpp",
+  "name": "SkidMarks::Fade",
+  "size": 299,
+  "status": "MATCHED"
+ },
+ "0x004c2800": {
+  "file": "src/SkidMarks.cpp",
+  "name": "DrawSkidMarks",
+  "size": 689,
+  "status": "DIFF"
+ },
+ "0x004c2ac0": {
+  "file": "src/SkidMarks.cpp",
+  "name": "DrawSkidParts",
+  "size": 348,
+  "status": "MATCHED"
  },
  "0x004c2c20": {
   "file": "src/ModelBuffer.cpp",
@@ -8993,6 +9125,12 @@
   "size": 80,
   "status": "DIFF"
  },
+ "0x004c68b0": {
+  "file": "src/Scene.cpp",
+  "name": "Scene::DrawSky",
+  "size": 118,
+  "status": "DIFF"
+ },
  "0x004c6930": {
   "file": "src/Water.cpp",
   "name": "Water::~Water",
@@ -9009,6 +9147,18 @@
   "file": "src/Flares.cpp",
   "name": "Flares::~Flares",
   "size": 331,
+  "status": "DIFF"
+ },
+ "0x004c7940": {
+  "file": "src/Flares.cpp",
+  "name": "Flares::DrawSun",
+  "size": 1080,
+  "status": "DIFF"
+ },
+ "0x004c8a80": {
+  "file": "src/SkyDome.cpp",
+  "name": "SkyDomeOwner::Draw",
+  "size": 195,
   "status": "DIFF"
  },
  "0x004c9100": {
@@ -9106,6 +9256,24 @@
   "name": "SkyDome::~SkyDome",
   "size": 308,
   "status": "MATCHED"
+ },
+ "0x004d4750": {
+  "file": "src/SkyDome.cpp",
+  "name": "SkyDome::ScrollClouds",
+  "size": 124,
+  "status": "MATCHED"
+ },
+ "0x004d47d0": {
+  "file": "src/SkyDome.cpp",
+  "name": "SkyDome::BuildHorizon",
+  "size": 732,
+  "status": "DIFF"
+ },
+ "0x004d4ab0": {
+  "file": "src/SkyDome.cpp",
+  "name": "SkyDome::Draw",
+  "size": 627,
+  "status": "DIFF"
  },
  "0x004d4d30": {
   "file": "src/TrackObject.cpp",
@@ -9291,7 +9459,7 @@
   "file": "src/LuaTable.cpp",
   "name": "LuaValue::GetVector2",
   "size": 154,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d66b0": {
   "file": "src/LuaTable.cpp",
@@ -9357,6 +9525,24 @@
   "file": "src/ScriptHost.cpp",
   "name": "RunThreads",
   "size": 13,
+  "status": "MATCHED"
+ },
+ "0x004d6fa0": {
+  "file": "src/LuaMemory.cpp",
+  "name": "AllocLuaMemory",
+  "size": 40,
+  "status": "MATCHED"
+ },
+ "0x004d6fd0": {
+  "file": "src/LuaMemory.cpp",
+  "name": "ReallocLuaMemory",
+  "size": 14,
+  "status": "MATCHED"
+ },
+ "0x004d6fe0": {
+  "file": "src/LuaMemory.cpp",
+  "name": "FreeLuaMemory",
+  "size": 10,
   "status": "MATCHED"
  },
  "0x004d70f0": {
@@ -9719,6 +9905,12 @@
   "size": 736,
   "status": "DIFF"
  },
+ "0x004d93e0": {
+  "file": "src/RadixSort.cpp",
+  "name": "RadixSort",
+  "size": 732,
+  "status": "DIFF"
+ },
  "0x004d98c0": {
   "file": "src/CommandLine.cpp",
   "name": "CommandLine::Parse",
@@ -9891,7 +10083,7 @@
   "file": "src/Window.cpp",
   "name": "WindowManager::Init",
   "size": 684,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004dd820": {
   "file": "src/Window.cpp",
@@ -9927,7 +10119,7 @@
   "file": "src/Window.cpp",
   "name": "WindowManager::AddFont",
   "size": 106,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ddb00": {
   "file": "src/Window.cpp",
@@ -10047,7 +10239,7 @@
   "file": "src/Window.cpp",
   "name": "WindowManager::NewResource",
   "size": 504,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004de940": {
   "file": "src/Window.cpp",
@@ -10167,7 +10359,7 @@
   "file": "src/Window.cpp",
   "name": "WindowManager::SetResourceColor",
   "size": 245,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004df5c0": {
   "file": "src/Window.cpp",
@@ -10233,7 +10425,7 @@
   "file": "src/Menu.cpp",
   "name": "Menu::DrawResources",
   "size": 256,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e0140": {
   "file": "src/Menu.cpp",
@@ -10425,7 +10617,7 @@
   "file": "src/Window.cpp",
   "name": "Resource::Resource",
   "size": 290,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e22b0": {
   "file": "src/Window.cpp",
@@ -10443,7 +10635,7 @@
   "file": "src/Window.cpp",
   "name": "Resource::GetHeight",
   "size": 103,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e23e0": {
   "file": "src/Window.cpp",
@@ -10467,13 +10659,13 @@
   "file": "src/Window.cpp",
   "name": "Resource::Draw",
   "size": 668,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e2cd0": {
   "file": "src/Window.cpp",
   "name": "Resource::Draw",
   "size": 476,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e2eb0": {
   "file": "src/Window.cpp",
@@ -10629,13 +10821,13 @@
   "file": "src/Window.cpp",
   "name": "Window::DrawBackground",
   "size": 227,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e3cd0": {
   "file": "src/Window.cpp",
   "name": "Window::Draw",
   "size": 208,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e3da0": {
   "file": "src/Window.cpp",
@@ -10959,7 +11151,7 @@
   "file": "src/Window.cpp",
   "name": "WindowStyle::WindowStyle",
   "size": 267,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e5c40": {
   "file": "src/Window.cpp",
@@ -11007,7 +11199,7 @@
   "file": "src/Window.cpp",
   "name": "RootWindow::Draw",
   "size": 61,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e6450": {
   "file": "src/Window.cpp",
@@ -11025,13 +11217,13 @@
   "file": "src/Window.cpp",
   "name": "StaticText::Draw",
   "size": 66,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e65a0": {
   "file": "src/Window.cpp",
   "name": "StaticText::SetField",
   "size": 218,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e6680": {
   "file": "include/Font.h",
@@ -11085,13 +11277,13 @@
   "file": "src/Window.cpp",
   "name": "Button::Draw",
   "size": 357,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e7610": {
   "file": "src/Window.cpp",
   "name": "Button::OnAction",
   "size": 177,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e76d0": {
   "file": "src/Window.cpp",
@@ -11103,7 +11295,7 @@
   "file": "src/Window.cpp",
   "name": "Button::SetActiveColor",
   "size": 279,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e78a0": {
   "file": "src/Window.cpp",
@@ -11115,7 +11307,7 @@
   "file": "src/Window.cpp",
   "name": "Button::SetInactiveColor",
   "size": 259,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e7a20": {
   "file": "src/Window.cpp",
@@ -11163,13 +11355,13 @@
   "file": "src/Window.cpp",
   "name": "ButtonGroup::SelectNext",
   "size": 90,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e8190": {
   "file": "src/Window.cpp",
   "name": "ButtonGroup::SelectPrevious",
   "size": 93,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e81f0": {
   "file": "src/Window.cpp",
@@ -11211,13 +11403,13 @@
   "file": "src/Window.cpp",
   "name": "Frame::Draw",
   "size": 91,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e8610": {
   "file": "src/Window.cpp",
   "name": "Frame::AlignChild",
   "size": 330,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e88a0": {
   "file": "src/Window.cpp",
@@ -11259,7 +11451,7 @@
   "file": "src/Window.cpp",
   "name": "ListBox::SetNumRows",
   "size": 587,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9220": {
   "file": "src/Window.cpp",
@@ -11271,13 +11463,13 @@
   "file": "src/Window.cpp",
   "name": "ListBox::SelectNext",
   "size": 62,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e93f0": {
   "file": "src/Window.cpp",
   "name": "ListBox::SelectPrevious",
   "size": 62,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9430": {
   "file": "src/Window.cpp",
@@ -11289,7 +11481,7 @@
   "file": "src/Window.cpp",
   "name": "ListBox::Refresh",
   "size": 99,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e94f0": {
   "file": "src/Window.cpp",
@@ -11379,31 +11571,31 @@
   "file": "src/Window.cpp",
   "name": "ListBox::MoveNext",
   "size": 122,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9d50": {
   "file": "src/Window.cpp",
   "name": "ListBox::MovePrev",
   "size": 122,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9dd0": {
   "file": "src/Window.cpp",
   "name": "ListBox::Refresh",
   "size": 62,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9e10": {
   "file": "src/Window.cpp",
   "name": "ListBox::ScrollNext",
   "size": 62,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9e50": {
   "file": "src/Window.cpp",
   "name": "ListBox::ScrollPrev",
   "size": 126,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ea010": {
   "file": "src/InputHandler.cpp",
@@ -11463,7 +11655,7 @@
   "file": "src/Window.cpp",
   "name": "ColorButton::Draw",
   "size": 474,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004eab50": {
   "file": "src/Window.cpp",
@@ -11487,7 +11679,7 @@
   "file": "src/Window.cpp",
   "name": "List::~List",
   "size": 137,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004eaf00": {
   "file": "src/Window.cpp",
@@ -11523,7 +11715,7 @@
   "file": "src/Window.cpp",
   "name": "List::Draw",
   "size": 347,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004eb290": {
   "file": "src/Window.cpp",
@@ -11709,7 +11901,7 @@
   "file": "src/Window.cpp",
   "name": "CheckBox::OnMouse2",
   "size": 187,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ec5e0": {
   "file": "src/Window.cpp",
@@ -11847,7 +12039,7 @@
   "file": "src/Window.cpp",
   "name": "StatusBar::Draw",
   "size": 142,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004edf60": {
   "file": "src/Window.cpp",
@@ -11937,13 +12129,13 @@
   "file": "src/Window.cpp",
   "name": "MenuItemWindow::Draw",
   "size": 486,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004eec00": {
   "file": "src/Window.cpp",
   "name": "MenuItemWindow::OnKeyPressed",
   "size": 172,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004eecd0": {
   "file": "src/Window.cpp",
@@ -12023,6 +12215,24 @@
   "size": 71,
   "status": "MATCHED"
  },
+ "0x004ef4e0": {
+  "file": "src/DynamicObject.cpp",
+  "name": "SceneNode::~SceneNode",
+  "size": 111,
+  "status": "MATCHED"
+ },
+ "0x004ef570": {
+  "file": "src/DynamicObject.cpp",
+  "name": "ObjectNode::Draw",
+  "size": 388,
+  "status": "DIFF"
+ },
+ "0x004ef820": {
+  "file": "src/DynamicObject.cpp",
+  "name": "Dummy::~Dummy",
+  "size": 69,
+  "status": "CANDIDATE"
+ },
  "0x004ef870": {
   "file": "src/DynamicObject.cpp",
   "name": "ObjectNode::Detach",
@@ -12051,6 +12261,12 @@
   "file": "src/Material.cpp",
   "name": "Material::Material",
   "size": 59,
+  "status": "MATCHED"
+ },
+ "0x004efaf0": {
+  "file": "src/Material.cpp",
+  "name": "Material::Material",
+  "size": 245,
   "status": "MATCHED"
  },
  "0x004efbf0": {
@@ -12135,7 +12351,7 @@
   "file": "src/LodSet.cpp",
   "name": "LodSet::Select",
   "size": 203,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f0490": {
   "file": "src/Font.cpp",
@@ -12195,13 +12411,13 @@
   "file": "src/Font.cpp",
   "name": "Font::GetTextWidth",
   "size": 79,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f1260": {
   "file": "src/Font.cpp",
   "name": "Font::GetTextSize",
   "size": 205,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f1360": {
   "file": "src/Controller.cpp",
@@ -12255,6 +12471,18 @@
   "file": "src/ViewVolume.cpp",
   "name": "ViewVolume::GetProjection",
   "size": 256,
+  "status": "DIFF"
+ },
+ "0x004f1b00": {
+  "file": "src/FullScreenImage.cpp",
+  "name": "FullScreenImage::FullScreenImage",
+  "size": 1366,
+  "status": "DIFF"
+ },
+ "0x004f2160": {
+  "file": "src/FullScreenImage.cpp",
+  "name": "FullScreenImage::Load",
+  "size": 1386,
   "status": "DIFF"
  },
  "0x004f26d0": {
@@ -12365,17 +12593,179 @@
   "size": 243,
   "status": "MATCHED"
  },
+ "0x004f3420": {
+  "file": "src/Light.cpp",
+  "name": "Tree::Tree",
+  "size": 33,
+  "status": "DIFF"
+ },
  "0x004f3460": {
   "file": "src/Light.cpp",
-  "name": "ShadowBuffers::SetDetail",
+  "name": "Tree::SetDetail",
   "size": 236,
+  "status": "MATCHED"
+ },
+ "0x004f3550": {
+  "file": "src/Light.cpp",
+  "name": "Tree::Draw",
+  "size": 465,
+  "status": "DIFF"
+ },
+ "0x004f3730": {
+  "file": "src/Light.cpp",
+  "name": "Tree::DrawFar",
+  "size": 166,
   "status": "MATCHED"
  },
  "0x004f37f0": {
   "file": "src/Light.cpp",
-  "name": "ShadowBuffers::ShadowBuffers",
+  "name": "DrawLists::DrawLists",
   "size": 168,
   "status": "MATCHED"
+ },
+ "0x004f38a0": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::Clear",
+  "size": 17,
+  "status": "MATCHED"
+ },
+ "0x004f38c0": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawLayer",
+  "size": 873,
+  "status": "DIFF"
+ },
+ "0x004f3c30": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawLayer2",
+  "size": 875,
+  "status": "DIFF"
+ },
+ "0x004f59e0": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawSkins",
+  "size": 875,
+  "status": "DIFF"
+ },
+ "0x004f5d50": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawWithMaterials",
+  "size": 552,
+  "status": "DIFF"
+ },
+ "0x004f5f80": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawWithTextures",
+  "size": 576,
+  "status": "DIFF"
+ },
+ "0x004f6c10": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawEntries",
+  "size": 216,
+  "status": "MATCHED"
+ },
+ "0x004f6cf0": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawSkinEntries",
+  "size": 161,
+  "status": "MATCHED"
+ },
+ "0x004f6da0": {
+  "file": "src/Light.cpp",
+  "name": "DrawLists::DrawEntries2",
+  "size": 304,
+  "status": "MATCHED"
+ },
+ "0x004f70f0": {
+  "file": "src/Image.cpp",
+  "name": "GetPixelSize",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x004f7150": {
+  "file": "src/Image.cpp",
+  "name": "Image::Image",
+  "size": 110,
+  "status": "MATCHED"
+ },
+ "0x004f71c0": {
+  "file": "src/Image.cpp",
+  "name": "Image::Convert",
+  "size": 1111,
+  "status": "DIFF"
+ },
+ "0x004f7620": {
+  "file": "src/Image.cpp",
+  "name": "Image::GetTrueColor",
+  "size": 1193,
+  "status": "DIFF"
+ },
+ "0x004f7ad0": {
+  "file": "src/Image.cpp",
+  "name": "Image::LoadTga",
+  "size": 1369,
+  "status": "DIFF"
+ },
+ "0x004f8030": {
+  "file": "src/Image.cpp",
+  "name": "Image::ReadTga",
+  "size": 1046,
+  "status": "MATCHED"
+ },
+ "0x004f8450": {
+  "file": "src/Image.cpp",
+  "name": "Image::Resize",
+  "size": 978,
+  "status": "MATCHED"
+ },
+ "0x004f8830": {
+  "file": "src/Image.cpp",
+  "name": "Image::CopyFrom",
+  "size": 145,
+  "status": "MATCHED"
+ },
+ "0x004f9220": {
+  "file": "src/BoxCuller.cpp",
+  "name": "BoxCuller::TestBox",
+  "size": 86,
+  "status": "MATCHED"
+ },
+ "0x004f9280": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackModel::TrackModel",
+  "size": 43,
+  "status": "DIFF"
+ },
+ "0x004f92b0": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackModel::~TrackModel",
+  "size": 11,
+  "status": "MATCHED"
+ },
+ "0x004f92c0": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackModel::Draw",
+  "size": 228,
+  "status": "DIFF"
+ },
+ "0x004f93b0": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackModel::DrawFar",
+  "size": 115,
+  "status": "MATCHED"
+ },
+ "0x004f9430": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackPart::TrackPart",
+  "size": 16,
+  "status": "DIFF"
+ },
+ "0x004f9440": {
+  "file": "src/TrackNodes.cpp",
+  "name": "TrackPart::Draw",
+  "size": 193,
+  "status": "DIFF"
  },
  "0x004f9510": {
   "file": "src/Bfs.cpp",
@@ -12663,6 +13053,18 @@
   "file": "src/Controller.cpp",
   "name": "KeyboardController::IsMenuButtonDown",
   "size": 32,
+  "status": "MATCHED"
+ },
+ "0x004fb130": {
+  "file": "src/Controller.cpp",
+  "name": "KeyboardController::Unk54",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004fb150": {
+  "file": "src/Controller.cpp",
+  "name": "KeyboardController::Unk58",
+  "size": 31,
   "status": "MATCHED"
  },
  "0x004fb170": {
@@ -13593,7 +13995,7 @@
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::SetViewport",
   "size": 101,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00504b90": {
   "file": "src/RenderDevice.cpp",
@@ -13637,6 +14039,12 @@
   "size": 63,
   "status": "MATCHED"
  },
+ "0x00504de0": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::Open",
+  "size": 1620,
+  "status": "DIFF"
+ },
  "0x00505440": {
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::Close",
@@ -13653,12 +14061,36 @@
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::ResetDevice",
   "size": 82,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x00505600": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::WindowProc",
+  "size": 11,
+  "status": "MATCHED"
  },
  "0x00505610": {
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::FreeLostObjects",
   "size": 153,
+  "status": "MATCHED"
+ },
+ "0x005056b0": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::InitStates",
+  "size": 1830,
+  "status": "MATCHED"
+ },
+ "0x00505de0": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::CreateDevice",
+  "size": 361,
+  "status": "MATCHED"
+ },
+ "0x00505f50": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::FindDepthFormat",
+  "size": 351,
   "status": "MATCHED"
  },
  "0x005060b0": {
@@ -13769,6 +14201,12 @@
   "size": 6,
   "status": "MATCHED"
  },
+ "0x00506bd0": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::SaveScreen",
+  "size": 346,
+  "status": "DIFF"
+ },
  "0x00506f50": {
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::AllocateSprites",
@@ -13827,6 +14265,12 @@
   "file": "src/RenderDevice.cpp",
   "name": "RenderDevice::SetUnk6C4960",
   "size": 12,
+  "status": "MATCHED"
+ },
+ "0x00507460": {
+  "file": "src/RenderDevice.cpp",
+  "name": "RenderDevice::SetSun",
+  "size": 205,
   "status": "MATCHED"
  },
  "0x00507530": {
@@ -14187,6 +14631,18 @@
   "file": "src/DeviceTexture.cpp",
   "name": "RenderDevice::FindTextureFormat",
   "size": 1540,
+  "status": "MATCHED"
+ },
+ "0x0050c460": {
+  "file": "src/DeviceTexture.cpp",
+  "name": "RenderDevice::FitTextureSize",
+  "size": 384,
+  "status": "MATCHED"
+ },
+ "0x0050c5e0": {
+  "file": "src/DeviceTexture.cpp",
+  "name": "FindFileFormat",
+  "size": 165,
   "status": "MATCHED"
  },
  "0x0050cb00": {

@@ -532,16 +532,28 @@ public:
 	int m_numSmallCorrections;	// +0x1A0
 };
 
+extern NetworkClock g_networkClock;	// 0x006c3dd8
+
 // name: inferred - follows the time of g_networkClock, 0x452470 has one among its variables
 class NetworkTimer
 {
 public:
+	// name: inferred - expanded in 0x452470
+	NetworkTimer()
+	{
+		g_networkClock.Update();
+		m_time = m_unk0 = g_networkClock.GetTotalTime();
+		m_frameTime = 0;
+		m_frameSeconds = 0.0f;
+		m_unk10 = 0;
+	}
 	void Update();			// 0x00494780
 
 	int m_unk0;				// +0x00
 	unsigned int m_time;	// +0x04
 	unsigned int m_frameTime;	// +0x08
 	float m_frameSeconds;	// +0x0C
+	int m_unk10;			// +0x10
 };
 
 // name: inferred - the element that would be at place k of the sorted array, which starts at index 1. "select" of Numerical Recipes in C
@@ -589,7 +601,6 @@ inline int Select(int k, int n, int *values)
 	}
 }
 
-extern NetworkClock g_networkClock;	// 0x006c3dd8
 
 extern MemoryPool g_connectionPool;		// 0x00694d5c, name: inferred - 0x4a1ac0 takes the memory of a connection from it
 extern MemoryPool g_packetPool;			// 0x00694d74

@@ -170,19 +170,20 @@ void MotionTrack::Update(Ragdoll *ragdoll, int time)
 		RigidBody *body = ragdoll->m_bodies;
 		for (int i = 0; i < numBodies; i++, body++)
 		{
+			unsigned char *bytes = frame->m_rotations[i];
 			Vector3 axis(body->m_rotation.x, body->m_rotation.y, body->m_rotation.z);
-			axis *= 1.0f / axis.Length();
-			((PackedDirection *)frame->m_rotations[i])->Pack(axis);
-			SetBits<24, 16>(frame->m_rotations[i], LimitToBits(RangeToUnit(body->m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f));
-			SetBits<0, 17>(frame->m_positions[i], LimitToBits(RangeToUnit(body->m_matrix.m[3][0], -500.0f, 500.0f) * 131071.0f, 131071.0f));
-			SetBits<17, 14>(frame->m_positions[i], LimitToBits(RangeToUnit(body->m_matrix.m[3][1], -50.0f, 150.0f) * 16383.0f, 16383.0f));
-			SetBits<31, 17>(frame->m_positions[i], LimitToBits(RangeToUnit(body->m_matrix.m[3][2], -500.0f, 500.0f) * 131071.0f, 131071.0f));
-			SetBits<0, 14>(frame->m_speeds[i], LimitToBits(RangeToUnit(body->m_speed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f));
-			SetBits<14, 12>(frame->m_speeds[i], LimitToBits(RangeToUnit(body->m_speed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f));
-			SetBits<26, 14>(frame->m_speeds[i], LimitToBits(RangeToUnit(body->m_speed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f));
-			SetBits<0, 14>(frame->m_angularSpeeds[i], LimitToBits(RangeToUnit(body->m_unk120.x, -20.0f, 20.0f) * 16383.0f, 16383.0f));
-			SetBits<14, 12>(frame->m_angularSpeeds[i], LimitToBits(RangeToUnit(body->m_unk120.y, -20.0f, 20.0f) * 4095.0f, 4095.0f));
-			SetBits<26, 14>(frame->m_angularSpeeds[i], LimitToBits(RangeToUnit(body->m_unk120.z, -20.0f, 20.0f) * 16383.0f, 16383.0f));
+			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			((PackedDirection *)bytes)->Pack(axis);
+			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
+			SET_BITS(frame->m_positions[i], 0, 17, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_matrix.m[3][0], -500.0f, 500.0f) * 131071.0f, 131071.0f))
+			SET_BITS(frame->m_positions[i], 17, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_matrix.m[3][1], -50.0f, 150.0f) * 16383.0f, 16383.0f))
+			SET_BITS(frame->m_positions[i], 31, 17, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_matrix.m[3][2], -500.0f, 500.0f) * 131071.0f, 131071.0f))
+			SET_BITS(frame->m_speeds[i], 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_speed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(frame->m_speeds[i], 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_speed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f))
+			SET_BITS(frame->m_speeds[i], 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_speed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(frame->m_angularSpeeds[i], 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_unk120.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(frame->m_angularSpeeds[i], 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_unk120.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
+			SET_BITS(frame->m_angularSpeeds[i], 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_unk120.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
 		}
 		m_current->m_time = time;
 		m_last = m_current;

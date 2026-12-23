@@ -409,6 +409,7 @@ inline void SessionPlayer::SetReady(bool ready)
 	}
 }
 
+// VTABLE: FLATOUT 0x00663a68
 // name: string - "SessionListClass" 0x659e18. Virtual functions are named after the script functions that call them
 class SessionList
 {

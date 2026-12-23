@@ -52,7 +52,7 @@ SessionList::SessionList()
 }
 
 // FUNCTION: FLATOUT 0x0049bca0
-// name: inferred - destructor
+// name: inferred - destructor. The function at this address is the one that deletes the object, it and 0x49c890 have the destructor expanded
 SessionList::~SessionList()
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;

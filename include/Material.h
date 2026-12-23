@@ -44,6 +44,7 @@ class Material
 public:
 	Material() { Reset(); }
 	explicit Material(const char *name);	// 0x004efab0
+	Material(const Material &material);	// 0x004efaf0
 	void Reset();	// 0x004efbf0
 
 	Texture *m_texture;		// +0x00
@@ -53,8 +54,7 @@ public:
 	Shader *m_shader;		// +0x10, see 0x5073b0
 	int m_unk14;			// +0x14
 	int m_unk18;			// +0x18
-	int m_unk1C;			// +0x1C
-	Vector4 m_unk20;		// +0x20
+	Vector4 m_unk20;		// +0x20, aligned to 16 bytes: 0x4efbf0 and 0x4efaf0 leave out the four bytes in front of it
 	Vector4 m_unk30;		// +0x30
 	Vector4 m_unk40;		// +0x40
 	Vector4 m_unk50;		// +0x50
@@ -65,12 +65,11 @@ public:
 	int m_unk88;			// +0x88
 	int m_unk8C;			// +0x8C
 	int m_unk90;			// +0x90
-	int m_unk94;			// +0x94
+	unsigned int m_sortKey;	// +0x94, name: inferred - 0x4f38c0 fills it while it sorts and clears it afterwards
 	int m_unk98;			// +0x98
 	int m_unk9C;			// +0x9C
 };
 
-// INSTANCE: FLATOUT 0x004efaf0 ??0Material@@QAE@ABV0@@Z
 // INSTANCE: FLATOUT 0x0041d650 ??_GMaterial@@QAEPAXI@Z
 
 #endif

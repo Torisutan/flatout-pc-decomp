@@ -87,7 +87,7 @@ void EquipmentManager::LoadEquipment(Player *player)
 {
 	Equipment *equipment;
 	lua_State *L = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	EquipmentList *list = &m_equipment[player->m_index];
 	if (g_game->m_gameMode != GAMEMODE_HOST && g_game->m_gameMode != GAMEMODE_JOIN)
 	{
@@ -115,10 +115,7 @@ void EquipmentManager::LoadEquipment(Player *player)
 			list->Clear(0);
 			LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][player->m_unk2C4 + 1];
 			if (owned.IsNil())
-			{
-				lua_settop(L, top);
 				return;
-			}
 			equipment = m_equipment[0].Find(owned["Body"].ToString());
 			if (equipment)
 			{
@@ -189,7 +186,6 @@ void EquipmentManager::LoadEquipment(Player *player)
 			}
 		}
 	}
-	lua_settop(L, top);
 }
 
 // FUNCTION: FLATOUT 0x0043c250
@@ -197,14 +193,12 @@ void EquipmentManager::LoadEquipment(Player *player)
 void EquipmentManager::LoadPlayerEquipment(Player *player)
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
+	int profile = player->m_unk2C4;
 	int index = player->m_index;
-	LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][player->m_unk2C4 + 1];
+	LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][profile + 1];
 	if (owned.IsNil())
-	{
-		lua_settop(L, top);
 		return;
-	}
 	EquipmentList *list = &m_equipment[index];
 	list->Clear(0);
 	Equipment *equipment;
@@ -248,25 +242,24 @@ void EquipmentManager::LoadPlayerEquipment(Player *player)
 	}
 	else
 		FatalError("EquipmentManager::Tires not found for player %d", index);
-	lua_settop(L, top);
 }
 
 // FUNCTION: FLATOUT 0x0043c510
 // name: string - registered in 0x43bc60, arguments are category, type and name of the equipment
 static int AddEquipment(lua_State *L)
 {
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	const char *category = lua_tostring(L, -3);
 	const char *type = lua_tostring(L, -2);
 	const char *name = lua_tostring(L, -1);
-	Equipment *equipment = new Equipment(GetEquipmentType(category, type));
+	int equipmentType = GetEquipmentType(category, type);
+	Equipment *equipment = new Equipment(equipmentType);
 	equipment->m_name = name;
 	LuaValue table = LuaValue(L, LUA_GLOBALSINDEX)[category][type][name];
 	int price = table["Price"].ToInt();
 	table["Name"].ToString();
 	equipment->m_price = price;
 	g_playerInventory->m_equipment[0].Add(equipment);
-	lua_settop(L, top);
 	return 0;
 }
 

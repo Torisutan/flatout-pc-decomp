@@ -5,6 +5,7 @@
 
 #include <windows.h>
 #include <d3d9.h>
+#include <ddraw.h>
 #include "BlockList.h"
 #include "Material.h"
 
@@ -111,8 +112,8 @@ public:
 	}
 
 	unsigned int m_numLevels;		// +0x40
-	int m_unk44;			// +0x44
-	int m_unk48;			// +0x48
+	float m_unk44;			// +0x44, 0x4d47d0 adds 1 to both
+	float m_unk48;			// +0x48
 	int m_size;				// +0x4C, bytes of all levels
 	IDirect3DBaseTexture9 *m_texture;	// +0x50, for TEXTURE_SURFACE an IDirect3DSurface9
 	D3DFORMAT m_deviceFormat;	// +0x54
@@ -121,6 +122,7 @@ public:
 };
 
 int FindFormat(D3DFORMAT format);
+int FindFileFormat(const DDPIXELFORMAT &format);	// 0x0050c5e0
 void ReleaseTextures();
 void FreeLostTextures();
 void RestoreTextures();

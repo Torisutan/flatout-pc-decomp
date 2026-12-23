@@ -79,6 +79,8 @@ public:
 	PointerList() {}
 	explicit PointerList(int capacity) : PointerArray(capacity) {}	// expanded in 0x4ad3a0
 
+	// name: inferred - expanded in 0x4e93b0, which reads both pointers again behind it
+	bool IsEmpty() const { return m_end == m_begin; }
 	T *Begin() const { return (T *)m_begin; }
 	T *End() const { return (T *)m_end; }
 	T &operator[](int index) { return Begin()[index]; }

@@ -35,7 +35,7 @@ public:
 	char *m_bufferCurrent;					// +0x1A0
 	char *m_buffer;							// +0x1A4
 	char *m_bufferEnd;						// +0x1A8
-	ShadowBuffers *m_shadows;				// +0x1AC, one for each viewport
+	DrawLists *m_shadows;				// +0x1AC, one for each viewport
 	int m_unk1B0;							// +0x1B0
 	int m_numViewports;						// +0x1B4
 	int m_unk1B8[38];						// +0x1B8

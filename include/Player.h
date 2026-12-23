@@ -15,6 +15,7 @@ class Car;
 class CarMessageBuffer;
 class LoadingScreen;
 class PhysicsWorld;
+class RaceLoop;
 struct CollisionContact;
 class SessionPlayer;
 struct CarMessage;
@@ -80,7 +81,7 @@ public:
 	virtual TrackSection *GetSection();	// 0x00406410
 	virtual void Unk30();		// 0x0044fe70
 	virtual int Unk34(int a);	// 0x00449280
-	virtual void Unk38(int a) {}
+	virtual void Unk38(RaceLoop *loop) {}	// 0x452470 calls it before the start
 	virtual void Unk3C() {}
 	virtual int Unk40() { return 0; }
 	virtual void Unk44(const CarMessage *message) {}
@@ -226,8 +227,18 @@ inline TrackSection *Player::GetSection()
 }
 
 void FreeSharedPictures();	// 0x0044fce0
-struct SpriteVertex;
-void PlaceNeedle(SpriteVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail);	// 0x0044fdc0
+// name: inferred - laid out like SpriteVertex, but 0x450ef0 makes four of them without the call of a constructor that four SpriteVertex get
+// in the same function, so the position is three plain numbers
+struct NeedleVertex
+{
+	float x;				// +0x00
+	float y;				// +0x04
+	float z;				// +0x08
+	unsigned int m_color;	// +0x0C
+	float m_u;				// +0x10
+	float m_v;				// +0x14
+};
+void PlaceNeedle(NeedleVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail);	// 0x0044fdc0
 
 // name: string - "DigitalCenteringSpeed", "DigitalSteeringMaxSpeed" and "DigitalSteeringMinSpeed" of "Control" in the settings
 extern float g_digitalCenteringSpeed;	// 0x006bee18

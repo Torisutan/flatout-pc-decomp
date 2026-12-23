@@ -19,6 +19,7 @@ enum
 struct DriverList
 {
 	DriverList();								// 0x00401000
+	~DriverList() { Free(); }					// name: inferred - expanded in 0x4a7740
 	int GetCount() const { return m_drivers.GetCount(); }
 
 	void Load(RaceTrack *track);				// 0x004011d0

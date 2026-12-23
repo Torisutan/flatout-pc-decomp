@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "Car.h"
-#include "Curve.h"
+#include "FloatToInt.h"
 #include "FontManager.h"
 #include "Game.h"
 #include "IngameMenu.h"
@@ -218,25 +218,25 @@ void FreeSharedPictures()
 
 // FUNCTION: FLATOUT 0x0044fdc0
 // name: inferred - corners of a needle that turns around the origin
-void PlaceNeedle(SpriteVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail)
+void PlaceNeedle(NeedleVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail)
 {
 	float angle = start + 3.1415927f - range * value;
 	float x = cosf(angle);
 	float y = -cosf(angle - 1.5707964f);
 	float sideX = y * halfWidth;
 	float tailX = tail * x;
-	vertices[0].m_position.x = sideX - tailX;
+	vertices[0].x = sideX - tailX;
 	float tailY = y * tail;
 	float sideY = halfWidth * x;
-	vertices[0].m_position.y = -tailY - sideY;
+	vertices[0].y = -tailY - sideY;
 	float tipX = x * length;
-	vertices[1].m_position.x = tipX + sideX;
+	vertices[1].x = tipX + sideX;
 	float tipY = y * length;
-	vertices[1].m_position.y = tipY - sideY;
-	vertices[2].m_position.x = tipX - sideX;
-	vertices[2].m_position.y = tipY + sideY;
-	vertices[3].m_position.x = -tailX - sideX;
-	vertices[3].m_position.y = sideY - tailY;
+	vertices[1].y = tipY - sideY;
+	vertices[2].x = tipX - sideX;
+	vertices[2].y = tipY + sideY;
+	vertices[3].x = -tailX - sideX;
+	vertices[3].y = sideY - tailY;
 }
 
 // FUNCTION: FLATOUT 0x0044fe70
@@ -714,7 +714,7 @@ void Player::DrawGauges()
 		else
 		{
 			vertices[2].m_v = 0.0f;
-			vertices[3].m_u = 65.0f / (58.0f - level) * level * (-1.0f / 128.0f);
+			vertices[3].m_u = (65.0f / (58.0f - level)) * level * (-1.0f / 128.0f);
 			vertices[3].m_v = 0.0f;
 		}
 		vertices[0].m_position.x = scaleX * 65.0f + x;
@@ -751,26 +751,24 @@ void Player::DrawGauges()
 	quad.m_left = g_gearX * scaleX + quad.m_left;
 	quad.m_top = g_gearY * scaleY + quad.m_top;
 	float width = scaleX * 16.0f;
-	float height = scaleY * 16.0f;
 	quad.m_right = width + quad.m_left;
+	float height = scaleY * 16.0f;
 	quad.m_bottom = height + quad.m_top;
 	device->SetMaterial(m_unk24);
 	device->DrawQuad(quad);
 
 	if (g_game->m_gameMode != GAMEMODE_SPLITSCREEN || g_game->m_eventType == EVENTTYPE_STUNT)
 	{
-		SpriteVertex vertices[4];
+		NeedleVertex vertices[4];
 		device->SetMaterial(m_unk20);
 		float rpm = car->m_performance.m_engine.m_rpm / g_gaugeMaxRpm;
-		ClampBits(rpm, 0.0f, 1.0f);
+		ClampToOne(rpm);
 		PlaceNeedle(vertices, 0.7853982f, 4.712389f, rpm, g_needleWidth * 0.5f, (g_needleLength - g_needleTail) * scaleX, g_needleTail * scaleX);
-		float centerX = g_needleX * scaleX;
-		float centerY = g_needleY * scaleY;
 		for (int i = 0; i < 4; i++)
 		{
-			vertices[i].m_position.x = vertices[i].m_position.x + centerX + x;
-			vertices[i].m_position.y = y + centerY + vertices[i].m_position.y;
-			vertices[i].m_position.z = 1.0f;
+			vertices[i].x = g_needleX * scaleX + vertices[i].x + x;
+			vertices[i].y = y + g_needleY * scaleY + vertices[i].y;
+			vertices[i].z = 1.0f;
 			vertices[i].m_color = 0xFF000000;
 		}
 		vertices[0].m_u = 0.0f;
@@ -781,7 +779,7 @@ void Player::DrawGauges()
 		vertices[2].m_v = 1.0f;
 		vertices[3].m_u = 0.0f;
 		vertices[3].m_v = 1.0f;
-		device->DrawVertices(vertices);
+		device->DrawVertices((const SpriteVertex *)vertices);
 	}
 
 	if (g_game->m_subEventType != SUBEVENTTYPE_RACE_TIMETRIAL)
@@ -802,11 +800,11 @@ void Player::DrawGauges()
 		}
 	}
 
-	int speed;
+	double speed;
 	if (g_settings.m_imperialUnits)
-		speed = (int)floor(m_car->m_body.m_speed.Length() * 3.6f * 0.6213f);
+		speed = floor((m_car->m_body.m_speed.Length() * 3.6f) * 0.6213f);
 	else
-		speed = (int)floor(m_car->m_body.m_speed.Length() * 3.6f);
+		speed = floor(m_car->m_body.m_speed.Length() * 3.6f);
 	float textX = g_speedX * scaleX + x;
 	float textY = g_speedY * scaleY + y;
 	Font *font = g_fontManager->GetFont("Ingame10");
@@ -817,7 +815,7 @@ void Player::DrawGauges()
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = 0xFFFFFFFF;
 	wchar_t text[8];
-	swprintf(text, L"%i", speed);
+	swprintf(text, L"%i", (int)speed);
 	float textWidth = 0.0f;
 	float textHeight = 0.0f;
 	font->GetTextSize(text, &textWidth, &textHeight, 0);

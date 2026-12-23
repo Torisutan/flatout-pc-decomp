@@ -417,6 +417,16 @@ public:
 	void Update();				// 0x00412dc0
 	void UpdateVolumes();
 
+	// name: inferred - expanded twice in 0x414220
+	void SetContact(int index, int surface, float load, float radius, float angularVelocity, float c, float d)
+	{
+		m_contacts[index].m_surface = surface;
+		m_contacts[index].m_load = load;
+		m_contacts[index].m_unk8 = radius * angularVelocity;
+		m_contacts[index].m_unkC = c;
+		m_contacts[index].m_unk10 = d;
+	}
+
 	int m_numContacts;						// +0x000
 	int m_numSurfaces;						// +0x004
 	SurfaceContact m_contacts[MAX_SURFACES];	// +0x008
@@ -424,8 +434,8 @@ public:
 	SurfaceSound m_surfaces[MAX_SURFACES];	// +0x1A8
 	float m_pitch;							// +0x480
 	SoundBank m_bank;						// +0x484
-	float m_unkD50[3];						// +0xD50
-	float m_unkD5C[3];						// +0xD5C
+	Vector3 m_position;						// +0xD50
+	Vector3 m_velocity;						// +0xD5C
 	float m_minDistance;					// +0xD68
 	float m_nominalPitch;					// +0xD6C
 	float m_minPitch;						// +0xD70

@@ -581,3 +581,99 @@ void Race::Update(int timeStep)
 	if (!m_unk1E254)
 		m_unk1E24C = time;
 }
+
+// FUNCTION: FLATOUT 0x0044cc60
+// name: inferred - writes the names of the next players above their cars, from the farthest to the nearest
+void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDistance, float fadeDistance)
+{
+	Player *players[8];
+	float distances[8];
+	int count = 0;
+	float length = g_driverList->m_length;
+	int numPlayers = GetNumPlayers();
+	for (int i = 0; i < numPlayers; i++)
+	{
+		Player *other = GetPlayer(i);
+		if (other == player)
+			continue;
+		const float *place = other->m_car->m_body.m_matrix.m[3];
+		const Matrix &matrix = view->m_worldMatrix;
+		Vector3 offset(place[0] - matrix.m[3][0], place[1] - matrix.m[3][1], place[2] - matrix.m[3][2]);
+		float depth = offset.x * matrix.m[2][0] + offset.y * matrix.m[2][1] + offset.z * matrix.m[2][2];
+		if (depth > view->m_nearClipping && depth < maxDistance)
+		{
+			float distance = other->m_unk3D0 - player->m_unk3D0;
+			if (distance > length * 0.5f)
+				distance -= length;
+			else if (distance < length * -0.5f)
+				distance += length;
+			players[count] = other;
+			distances[count] = distance + 50.0f;
+			count++;
+		}
+	}
+	if (!count)
+		return;
+	RadixSort(distances, (void **)players, count, 0);
+	if (count > maxCount)
+		count = maxCount;
+	Matrix projection;
+	view->m_volume.GetProjection(projection);
+	Matrix inverse;
+	inverse.SetInverseColumn(0, view->m_worldMatrix);
+	inverse.SetInverseColumn(1, view->m_worldMatrix);
+	inverse.SetInverseColumn(2, view->m_worldMatrix);
+	inverse.SetLastColumn();
+	Matrix transform;
+	transform.SetFullProduct(inverse, projection);
+	RenderDevice *device = g_renderDevice;
+	device->Unk40();
+	int screenWidth = device->m_width;
+	int screenHeight = device->m_height;
+	int x, y, width, height;
+	device->GetViewport(&x, &y, &width, &height);
+	float halfWidth = (float)(width >> 1);
+	float halfHeight = (float)(height >> 1);
+	Font *font = g_fontManager->GetFont("Ingame24");
+	float scaleX = font->m_scaleX;
+	float scaleY = font->m_scaleY;
+	Color color = font->m_color;
+	font->m_scaleX = screenWidth * (1.0f / 1024.0f);
+	font->m_scaleY = screenHeight * (1.0f / 768.0f);
+	unsigned int textColor = (g_palette[1] & 0xFFFFFF) | 0x60000000;
+	font->m_color.m_value = textColor;
+	float fade = 1.0f / (maxDistance - fadeDistance);
+	while (--count >= 0)
+	{
+		Player *other = players[count];
+		const float *place = other->m_car->m_body.m_matrix.m[3];
+		Vector3 position(place[0], place[1], place[2]);
+		position.y += other->m_car->m_body.m_box.m_halfSize.y + other->m_car->m_body.m_box.m_center.y;
+		Vector4 point;
+		point.x = position.x * transform.m[0][0] + position.y * transform.m[1][0] + position.z * transform.m[2][0] + transform.m[3][0];
+		point.y = position.x * transform.m[0][1] + position.y * transform.m[1][1] + position.z * transform.m[2][1] + transform.m[3][1];
+		point.z = position.x * transform.m[0][2] + position.y * transform.m[1][2] + position.z * transform.m[2][2] + transform.m[3][2];
+		point.w = position.x * transform.m[0][3] + position.y * transform.m[1][3] + position.z * transform.m[2][3] + transform.m[3][3];
+		if (point.z > 0.0f && point.w < maxDistance)
+		{
+			textColor &= 0xFFFFFF;
+			if (point.w > fadeDistance)
+				textColor |= (unsigned int)((maxDistance - point.w) * fade * 96.0f) << 24;
+			else
+				textColor |= 0x60000000;
+			font->m_color.m_value = textColor;
+			float scale = 1.0f / point.w;
+			float textX = (point.x * scale + 1.0f) * halfWidth + x;
+			float textY = (1.0f - point.y * scale) * halfHeight + y;
+			const wchar_t *name = other->m_name.c_str();
+			float textWidth = 0.0f;
+			float textHeight = 0.0f;
+			font->GetTextSize(name, &textWidth, &textHeight, 0);
+			font->Draw(textX - textWidth * 0.5f, textY - textHeight * 1.25f, 0, 0, name);
+		}
+	}
+	font->m_scaleX = scaleX;
+	font->m_scaleY = scaleY;
+	font->m_color = color;
+	device->Unk44();
+}

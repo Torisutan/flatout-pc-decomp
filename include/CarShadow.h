@@ -23,27 +23,6 @@ struct ShadowVertex
 	float m_v;			// +0x14
 };
 
-// name: inferred - what is drawn with one call, 0x473bb0 adds two of them
-struct DrawEntry
-{
-	DrawCall *m_call;			// +0x00
-	const void *m_place;		// +0x04, matrix of the node or its BoneMatrices, 0x4ef570
-	float m_distance;			// +0x08, along the view direction
-	int m_unkC;					// +0x0C
-};
-
-// name: inferred - the entries with the same m_layer, 0x4ef570 finds the list with it
-struct DrawList
-{
-	// name: inferred - expanded twice in 0x473bb0 and in 0x4ef570, no test for the end of the storage
-	void Add(const DrawEntry &entry) { *m_end++ = entry; }
-
-	DrawEntry *m_begin;	// +0x00
-	DrawEntry *m_end;	// +0x04
-	int m_unk8;			// +0x08
-	int m_unkC;			// +0x0C
-};
-
 enum
 {
 	MAX_SHADOW_VERTICES = 768,	// name: inferred - allocated in 0x4739d0

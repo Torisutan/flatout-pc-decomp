@@ -204,6 +204,16 @@ static signed char F_API FillStream(FSOUND_STREAM *stream, void *buffer, int siz
 	return ((VideoPlayer *)player)->FillSound((char *)buffer, size);
 }
 
+// FUNCTION: FLATOUT 0x0047a8a0
+// name: inferred - constructor, called where the GUI and 0x4a6cf0 make a player
+VideoPlayer::VideoPlayer()
+{
+	m_file = NULL;
+	m_playing = false;
+	m_picture = NULL;
+	m_audio.m_channel = -1;
+}
+
 // FUNCTION: FLATOUT 0x0047a8f0
 // name: inferred - mono or stereo with 8 or 16 bits; a film without sound is fine as well
 bool VideoPlayer::IsSoundSupported() const

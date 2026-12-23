@@ -14,6 +14,7 @@
 
 class CameraView;
 class Car;
+struct Contact;
 
 class ConfigRegistry;
 
@@ -129,6 +130,8 @@ class DebrisParticleSystem : public ParticleSystem
 {
 public:
 	DebrisParticleSystem();
+	void AddImpact(Car *car, const Contact &contact);	// 0x0046abe0, name: inferred - at the strongest contact of the car
+	void AddSplinters(Car *car, const Contact &contact);	// 0x0046b2e0, name: inferred - at a contact with speed
 	void AddGlass(int window, Car *car);	// 0x0046ca80, name: inferred - uses the values "Glass..."
 	virtual void UpdateBounds();
 	virtual void Update(float time);	// 0x00469f80
@@ -188,6 +191,8 @@ public:
 	virtual void Update(float time);
 	virtual void Draw(int a);
 
+	void AddSplash(Car *car, int a, const Contact &contact);	// 0x00470030, name: inferred - at the strongest contact with water
+
 	ParticlePool<SmokeParticle> m_particles;	// +0x58
 	Vector3 m_position;							// +0x64
 	WaterEmitter m_emitters[4];					// +0x70
@@ -221,6 +226,8 @@ public:
 	virtual void Update(float time);
 	virtual void Draw(int a);
 	virtual void Unk18(int a, int b, int c);	// 0x00473490
+	void AddSmoke(Car *car, float load);	// 0x004717b0, name: inferred - at the exhausts of the car
+	void AddFire(Car *car, const Vector3 &smokePosition, const Vector3 &firePosition, float strength, float b);	// 0x00472490, name: inferred - at the engine of the car
 
 	ParticlePool<ExhaustParticle> m_particles;	// +0x58
 	ParticlePool<ExhaustParticle> m_fires;		// +0x64

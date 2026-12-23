@@ -1,6 +1,10 @@
 // The loop that loads and runs a race.
 // File name: inferred, see RaceLoop.h.
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "Application.h"
+#include "Camera.h"
 #include "Car.h"
 #include "CollisionSound.h"
 #include "Controller.h"
@@ -12,6 +16,7 @@
 #include "Music.h"
 #include "Network.h"
 #include "NetworkScript.h"
+#include "NodeTree.h"
 #include "Phrases.h"
 #include "Player.h"
 #include "Race.h"
@@ -20,6 +25,7 @@
 #include "RenderDevice.h"
 #include "Replay.h"
 #include "SceneRenderer.h"
+#include "Session.h"
 #include "Scoring.h"
 #include "Settings.h"
 #include "Setup.h"
@@ -31,17 +37,20 @@
 int g_unk6C029C;
 int g_unk6BFFF0;
 Texture *g_flareTexture;
+unsigned int g_frameTime;
+int g_songStartTime;
+int g_numScreenshots;
 
 // FUNCTION: FLATOUT 0x00451ad0
 // name: inferred - starts with the time of the network clock
 void RaceClock::Reset()
 {
-	for (int i = 0; i < 12; i++)
-		m_unk14[i] = 0;
+	m_average.Clear();
 	g_networkClock.Update();
-	m_unk4 = m_unk0 = g_networkClock.m_totalTime;
-	for (int j = 0; j < 3; j++)
-		m_unk8[j] = 0;
+	m_time = m_unk0 = g_networkClock.GetTotalTime();
+	m_frameTime = 0;
+	m_frameSeconds = 0.0f;
+	m_unk10 = 0;
 }
 
 // FUNCTION: FLATOUT 0x00451b50
@@ -161,7 +170,7 @@ int RaceLoop::Run(Race *race)
 	g_displayAdapter->EndFrame();
 	g_displayAdapter->Present();
 	ClearSkidMarks();
-	g_controllerManager->ClearUnk14();
+	g_controllerManager->SetUnk14(0);
 	g_controllerManager->ClearInput();
 	g_controllerManager->Poll();
 	g_controllerManager->ClearPressed();

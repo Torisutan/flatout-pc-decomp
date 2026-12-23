@@ -417,7 +417,8 @@ void Menu::OnUp()
 	{
 		MenuItem &item = m_items[i];
 		int place = i - m_activeItem - 1;
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 		item.m_moveEnd.x = step.x * place + m_position.x;
 		item.m_moveEnd.y = step.y * place + m_position.y;
 	}
@@ -448,7 +449,8 @@ void Menu::OnDown()
 	{
 		MenuItem &item = m_items[i];
 		int place = i - m_activeItem + 1;
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 		item.m_moveEnd.x = step.x * place + m_position.x;
 		item.m_moveEnd.y = step.y * place + m_position.y;
 	}

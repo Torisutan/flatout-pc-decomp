@@ -627,8 +627,8 @@ void NetworkManager::OnStartRace(MessagePointer<NetworkMessage> message, const M
 void NetworkManager::OnRaceReady(MessagePointer<NetworkMessage> message, const MessageSender &sender)
 {
 	NetworkTransport *transport = m_transport;
-	EnterCriticalSection(&transport->m_lock);
 	m_unk54 = true;
+	EnterCriticalSection(&transport->m_lock);
 	bool ready = true;
 	for (int i = 0; i < (int)m_transport->m_connections.GetCount(); i++)
 	{

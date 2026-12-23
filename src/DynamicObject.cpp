@@ -1,7 +1,9 @@
 // File name: inferred, see DynamicObject.h.
 #include <string.h>
 #include "Car.h"
+#include "Camera.h"
 #include "DynamicObject.h"
+#include "RenderDevice.h"
 
 int g_lastShapeGroup;
 
@@ -302,6 +304,67 @@ void ActiveNodes::Remove(ObjectNode *node)
 		if (p != g_flaggedNodes.End())
 			g_flaggedNodes.Erase(p);
 	}
+}
+
+// FUNCTION: FLATOUT 0x004ef4e0
+// name: inferred - destructor, stores the vtable; forgets the node in the list of the nodes with flag 1
+SceneNode::~SceneNode()
+{
+	if (m_flags & 1)
+	{
+		ObjectNode **p = g_flaggedNodes.Begin();
+		while (p != g_flaggedNodes.End() && *p != this)
+			p++;
+		if (p != g_flaggedNodes.End())
+			g_flaggedNodes.Erase(p);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ef570
+// name: inferred - puts the parts of the model for the distance into the lists of things to draw
+void ObjectNode::Draw(const CameraView *view, int a, DrawList *lists)
+{
+	int sortKey = m_unkC;
+	if (m_flags & 2)
+		return;
+	Vector4 delta;
+	delta.x = m_worldMatrix.m[3][0] - view->m_worldMatrix.m[3][0];
+	delta.y = m_worldMatrix.m[3][1] - view->m_worldMatrix.m[3][1];
+	delta.z = m_worldMatrix.m[3][2] - view->m_worldMatrix.m[3][2];
+	Model *model = m_lods.Select((delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) * view->m_unk11C);
+	if (!model)
+		return;
+	ModelUpdater *updater = model->m_updater;
+	if (updater)
+		updater->Update(g_renderDevice->m_numFrames, this, model, view);
+	DrawEntry entry;
+	entry.m_distance = delta.x * view->m_worldMatrix.m[2][0] + delta.y * view->m_worldMatrix.m[2][1] + delta.z * view->m_worldMatrix.m[2][2];
+	entry.m_unkC = sortKey;
+	DrawCall **part;
+	if (m_bones.m_matrices)
+	{
+		entry.m_place = &m_bones;
+		for (part = model->m_parts.m_begin; part != model->m_parts.m_end; part++)
+		{
+			entry.m_call = *part;
+			lists[SKIN_LAYER].Add(entry);
+		}
+	}
+	else
+	{
+		entry.m_place = &m_worldMatrix;
+		for (part = model->m_parts.m_begin; part != model->m_parts.m_end; part++)
+		{
+			entry.m_call = *part;
+			lists[(*part)->m_layer].Add(entry);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ef820
+// name: inferred - destructor, stores the vtable
+Dummy::~Dummy()
+{
 }
 
 // FUNCTION: FLATOUT 0x004ef870

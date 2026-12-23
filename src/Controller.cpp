@@ -4,6 +4,7 @@
 #include "ForceFeedback.h"
 #include "File.h"
 #include "Memory.h"
+#include "RenderDevice.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdexcept>
@@ -114,6 +115,8 @@ unsigned char KeyboardController::s_pressed[NUM_KEYS];
 unsigned char KeyboardController::s_keys[NUM_KEYS];
 HHOOK KeyboardController::s_hook;
 int KeyboardController::s_unk6C00B4;
+int KeyboardController::s_unk6BEE2C;
+int KeyboardController::s_unk6BEE30;
 HKL KeyboardController::s_layout;
 unsigned char KeyboardController::s_unk6BEE38[NUM_KEYS];
 int KeyboardController::s_unk6BEF48;
@@ -572,6 +575,20 @@ int KeyboardController::IsMenuButtonDown(int button)
 	if (action == 0xFF)
 		return 0;
 	return IsActionDown(action);
+}
+
+// FUNCTION: FLATOUT 0x004fb130
+// name: inferred - vtable slot 0x54, a position on the screen as 1 to -1 from one side to the other
+float KeyboardController::Unk54()
+{
+	return -(s_unk6BEE30 / (g_renderDevice->m_width * 0.5f) - 1.0f);
+}
+
+// FUNCTION: FLATOUT 0x004fb150
+// name: inferred - vtable slot 0x58, the same for the height
+float KeyboardController::Unk58()
+{
+	return -(s_unk6BEE2C / (g_renderDevice->m_height * 0.5f) - 1.0f);
 }
 
 // FUNCTION: FLATOUT 0x004fb170

@@ -114,7 +114,11 @@ enum
 class VideoStream
 {
 public:
-	VideoStream() : m_frameBuffer(NULL), m_allocated(false) {}
+	VideoStream()
+	{
+		m_frameBuffer = NULL;
+		m_allocated = false;
+	}
 	~VideoStream() { delete[] m_frameBuffer; }
 
 	void AllocateFrames(int frameSize);
@@ -174,7 +178,7 @@ struct VideoTile
 class VideoPlayer
 {
 public:
-	VideoPlayer() : m_file(NULL), m_playing(false), m_picture(NULL) { m_audio.m_channel = -1; }
+	VideoPlayer();	// 0x0047a8a0
 	~VideoPlayer() { delete[] m_picture; }
 
 	void CloseFile()
@@ -243,6 +247,10 @@ typedef void (*CopyPictureFunction)(unsigned char *destination, int destinationP
 extern CopyPictureFunction g_copyPicture[3];	// 0x0068bd9c
 
 // name: inferred - expanded in the constructor of the GUI 0x43cfa0
-inline Video::Video() { m_player = new VideoPlayer; }
+inline Video::Video()
+{
+	VideoPlayer *player = new VideoPlayer;
+	m_player = player;
+}
 
 #endif

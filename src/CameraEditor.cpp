@@ -51,22 +51,23 @@ void CameraEditor::SetAnimationType(int numFrames, int type)
 	CameraAnimation *animation = camera->m_animation;
 	if (!animation || animation->GetType() != type)
 	{
+		CameraAnimation *newAnimation;
 		switch (type)
 		{
 		case 1:
-			animation = new CameraAnimation1;
+			newAnimation = new CameraAnimation1;
 			break;
 		case 2:
-			animation = new CameraAnimation2;
+			newAnimation = new CameraAnimation2;
 			break;
 		case 3:
-			animation = new CameraAnimation3;
+			newAnimation = new CameraAnimation3;
 			break;
 		default:
-			animation = NULL;
+			newAnimation = NULL;
 			break;
 		}
-		camera->SetAnimation(animation);
+		camera->SetAnimation(newAnimation);
 	}
 	camera->m_animation->SetNumFrames(numFrames);
 }
@@ -109,24 +110,25 @@ void CameraEditor::SetTargetType(int numFrames, int type)
 {
 	m_camera->m_enabled = false;
 	Camera *camera = m_camera;
-	CameraTarget *target = camera->m_target;
+	CameraTarget *&target = camera->m_target;
 	if (!target || target->GetType() != type)
 	{
+		CameraTarget *newTarget;
 		switch (type)
 		{
 		case 1:
-			target = new CameraTarget1;
+			newTarget = new CameraTarget1;
 			break;
 		case 2:
-			target = new CameraTarget2;
+			newTarget = new CameraTarget2;
 			break;
 		default:
-			target = NULL;
+			newTarget = NULL;
 			break;
 		}
-		camera->SetTarget(target);
+		camera->SetTarget(newTarget);
 	}
-	camera->m_target->SetNumFrames(numFrames);
+	target->SetNumFrames(numFrames);
 }
 
 // FUNCTION: FLATOUT 0x00485130
@@ -135,24 +137,25 @@ void CameraEditor::SetZoomType(int numFrames, int type)
 {
 	m_camera->m_enabled = false;
 	Camera *camera = m_camera;
-	CameraZoom *zoom = camera->m_zoom;
+	CameraZoom *&zoom = camera->m_zoom;
 	if (!zoom || zoom->GetType() != type)
 	{
+		CameraZoom *newZoom;
 		switch (type)
 		{
 		case 1:
-			zoom = new CameraZoom1;
+			newZoom = new CameraZoom1;
 			break;
 		case 2:
-			zoom = new CameraZoom2;
+			newZoom = new CameraZoom2;
 			break;
 		default:
-			zoom = NULL;
+			newZoom = NULL;
 			break;
 		}
-		camera->SetZoom(zoom);
+		camera->SetZoom(newZoom);
 	}
-	camera->m_zoom->SetNumFrames(numFrames);
+	zoom->SetNumFrames(numFrames);
 }
 
 // FUNCTION: FLATOUT 0x00485210
@@ -208,7 +211,9 @@ void CameraEditor::SetPositionFrame1(int index, const PositionFrame1 &frame)
 	CameraPosition *position = camera->m_position;
 	if (position && position->GetType() == 1)
 	{
-		((CameraPosition1 *)position)->SetFrame(index, frame);
+		CameraPosition1 *position1 = (CameraPosition1 *)position;
+		position1->m_spline.SetPoint(index, frame.GetPosition());
+		position1->m_spline.UpdateLengths(500);
 		return;
 	}
 	Camera *converter = new Camera;
@@ -423,8 +428,10 @@ void CameraEditor::SetTrackerData(const CameraTrackerData &data)
 // name: inferred - number of positions
 unsigned int CameraEditor::GetNumFrames()
 {
-	CameraPosition *position = m_camera->m_position;
-	return position ? position->GetNumFrames() : 0;
+	Camera *camera = m_camera;
+	if (camera->m_position)
+		return camera->m_position->GetNumFrames();
+	return 0;
 }
 
 // FUNCTION: FLATOUT 0x00485a00
@@ -473,8 +480,8 @@ void CameraEditor::GetPositionFrame1(int index, PositionFrame1 &frame)
 	}
 	else
 	{
-		frame.m_position.x = 0.0f;
-		frame.m_position.y = 0.0f;
+		frame.m_position[0] = 0.0f;
+		frame.m_position[1] = 0.0f;
 	}
 }
 
@@ -488,12 +495,13 @@ void CameraEditor::GetPositionFrame4(int index, PositionFrame4 &frame)
 		position->m_frame = index;
 		position->m_fraction = 0.0f;
 		Vector3 offset;
-		frame = PositionFrame4(position->GetOffset(offset));
+		position->GetOffset(offset);
+		frame = PositionFrame4(offset);
 	}
 	else
 	{
-		frame.m_offset.x = 0.0f;
-		frame.m_offset.y = 0.0f;
+		frame.m_offset[0] = 0.0f;
+		frame.m_offset[1] = 0.0f;
 	}
 }
 
@@ -504,6 +512,7 @@ void CameraEditor::GetZoomFrame1(int index, ZoomFrame1 &frame)
 	CameraZoom *zoom = m_camera->m_zoom;
 	if (zoom && zoom->GetType() == 2)
 		frame.m_fov = (*((CameraZoom2 *)zoom)->m_frames)[index].m_fov;
+	zoom = m_camera->m_zoom;
 	if (zoom && zoom->GetType() == 1)
 		frame = (*((CameraZoom1 *)zoom)->m_frames)[index];
 }
@@ -514,7 +523,12 @@ void CameraEditor::GetZoomFrame2(int index, ZoomFrame2 &frame)
 {
 	CameraZoom *zoom = m_camera->m_zoom;
 	if (zoom && zoom->GetType() == 2)
-		frame = (*((CameraZoom2 *)zoom)->m_frames)[index];
+	{
+		const ZoomFrame2 &source = (*((CameraZoom2 *)zoom)->m_frames)[index];
+		frame.m_fov = source.m_fov;
+		frame.m_virtualDistance = source.m_virtualDistance;
+	}
+	zoom = m_camera->m_zoom;
 	if (zoom && zoom->GetType() == 1)
 	{
 		frame.m_fov = (*((CameraZoom1 *)zoom)->m_frames)[index].m_fov;
@@ -539,18 +553,18 @@ void CameraEditor::GetAnimationFrame2(int index, AnimationFrame2 &frame)
 {
 	CameraAnimation2 *animation = GetAnimation2();
 	if (animation)
-		frame = AnimationFrame2(animation->GetPoint(index));
+		frame = animation->GetFrame(index);
 	else if (m_targetMatrix)
 	{
-		frame.m_carPosition.x = m_targetMatrix->m[3][0];
-		frame.m_carPosition.y = m_targetMatrix->m[3][1];
-		frame.m_carPosition.z = m_targetMatrix->m[3][2];
+		frame.m_carPosition[0] = m_targetMatrix->m[3][0];
+		frame.m_carPosition[1] = m_targetMatrix->m[3][1];
+		frame.m_carPosition[2] = m_targetMatrix->m[3][2];
 	}
 	else
 	{
-		frame.m_carPosition.x = 0.0f;
-		frame.m_carPosition.y = 0.0f;
-		frame.m_carPosition.z = 0.0f;
+		frame.m_carPosition[0] = 0.0f;
+		frame.m_carPosition[1] = 0.0f;
+		frame.m_carPosition[2] = 0.0f;
 	}
 }
 
@@ -563,10 +577,150 @@ void CameraEditor::GetTrackerData(CameraTrackerData &data)
 		data = tracker->GetData();
 	else
 	{
-		data.m_stiffness.x = 0.25f;
-		data.m_stiffness.y = 0.25f;
-		data.m_stiffness.z = 0.0f;
+		data.m_stiffness[0] = 0.25f;
+		data.m_stiffness[1] = 0.25f;
+		data.m_stiffness[2] = 0.0f;
 		data.m_minGround = 1.0f;
 		data.m_clampGround = 0.3f;
 	}
+}
+
+// FUNCTION: FLATOUT 0x004862c0
+// name: inferred - replaces the position by one of another type that has the same frames
+void CameraEditor::ConvertPosition(int type)
+{
+	int numFrames = GetNumFrames();
+	CameraPosition *position;
+	switch (type)
+	{
+	case 1:
+		{
+			CameraPosition1 *position1 = new CameraPosition1;
+			position = position1;
+			position1->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				PositionFrame1 frame;
+				GetPositionFrame1(i, frame);
+				position1->SetFrame(i, frame);
+			}
+			break;
+		}
+	case 2:
+		{
+			CameraPosition2 *position2 = new CameraPosition2;
+			position = position2;
+			position2->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				PositionFrame2 frame;
+				GetPositionFrame2(i, frame);
+				position2->SetFrame(i, frame);
+			}
+			break;
+		}
+	case 3:
+		{
+			CameraPosition3 *position3 = new CameraPosition3;
+			position = position3;
+			position3->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				PositionFrame3 frame;
+				GetPositionFrame3(i, frame);
+				position3->SetFrame(i, frame);
+			}
+			break;
+		}
+	case 4:
+		{
+			CameraPosition4 *position4 = new CameraPosition4;
+			position = position4;
+			position4->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				PositionFrame4 frame;
+				GetPositionFrame4(i, frame);
+				position4->SetFrame(i, frame);
+			}
+			break;
+		}
+	}
+	m_camera->SetPosition(position);
+}
+
+// FUNCTION: FLATOUT 0x00486520
+// name: inferred - replaces the target by one of another type that has the same frames
+void CameraEditor::ConvertTarget(int type)
+{
+	int numFrames = GetNumFrames();
+	CameraTarget *target;
+	switch (type)
+	{
+	case 2:
+		{
+			CameraTarget2 *target2 = new CameraTarget2;
+			target = target2;
+			target2->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				TargetFrame2 frame;
+				GetTargetFrame2(i, frame);
+				target2->SetFrame(i, frame);
+			}
+			break;
+		}
+	case 1:
+		{
+			CameraTarget1 *target1 = new CameraTarget1;
+			target = target1;
+			target1->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				TargetFrame1 frame;
+				GetTargetFrame1(i, frame);
+				target1->SetFrame(i, frame);
+			}
+			break;
+		}
+	}
+	m_camera->SetTarget(target);
+}
+
+// FUNCTION: FLATOUT 0x004866b0
+// name: inferred - replaces the zoom by one of another type that has the same frames
+void CameraEditor::ConvertZoom(int type)
+{
+	int numFrames = GetNumFrames();
+	CameraZoom *zoom;
+	switch (type)
+	{
+	case 2:
+		{
+			CameraZoom2 *zoom2 = new CameraZoom2;
+			zoom = zoom2;
+			zoom2->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				ZoomFrame2 frame;
+				GetZoomFrame2(i, frame);
+				zoom2->SetFrame(i, frame);
+			}
+			break;
+		}
+	case 1:
+		{
+			CameraZoom1 *zoom1 = new CameraZoom1;
+			zoom = zoom1;
+			zoom1->SetNumFrames(numFrames);
+			for (int i = 0; i < numFrames; i++)
+			{
+				ZoomFrame1 frame;
+				GetZoomFrame1(i, frame);
+				zoom1->SetFrame(i, frame);
+			}
+			break;
+		}
+	}
+	m_camera->SetZoom(zoom);
 }

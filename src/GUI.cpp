@@ -152,7 +152,7 @@ void GUI::InitMenuLoop()
 	m_disconnected = 0;
 	m_unk128 = 0;
 	m_unk120 = 0;
-	g_controllerManager->ClearUnk14();
+	g_controllerManager->SetUnk14(0);
 
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	WindowManager::Create();

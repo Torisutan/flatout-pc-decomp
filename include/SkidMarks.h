@@ -3,6 +3,8 @@
 #ifndef SKIDMARKS_H
 #define SKIDMARKS_H
 
+#include "DeviceBuffers.h"
+#include "LineBatch.h"
 #include "LinkedList.h"
 #include "VectorMath.h"
 
@@ -50,6 +52,8 @@ class SkidMarks
 public:
 	SkidMarks();
 	void End();
+	void RemoveFirst(int numVertices);	// 0x004c1d40
+	void Fade(int firstVertex);			// 0x004c1e20
 	// name: inferred - expanded in the constructor and in 0x42c400
 	void Clear()
 	{
@@ -89,6 +93,28 @@ inline void ClearSkidMarks()
 	g_skidMarks.m_next = &g_skidMarks;
 }
 
+// name: inferred - connected part that is drawn
+struct SkidPart
+{
+	int m_numVertices;		// +0x0
+	SkidVertex *m_vertices;	// +0x4
+};
+
+enum
+{
+	MAX_SKID_PARTS = 512
+};
+
+class CameraView;
+
+extern IndexBuffer *g_skidIndices;		// 0x006bd958
+extern VertexBuffer *g_skidVertices;	// 0x006bd95c
+extern int g_skidMaterialIsSet;			// 0x006bd960
+extern Material *g_skidMaterial;		// 0x006bd964
+extern DrawCall g_skidDrawCall;			// 0x00694edc
+
 void DrawSkidMarksLater(SkidMarks *marks);	// 0x004c1d80
+void DrawSkidMarks(Material *material, CameraView *view);	// 0x004c2800
+void DrawSkidParts(const SkidPart *parts, int numParts, int numVertices, int numIndices);	// 0x004c2ac0
 
 #endif

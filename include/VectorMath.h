@@ -12,11 +12,17 @@ struct Vector2
 	Vector2(float x_, float y_) : x(x_), y(y_) {}
 	Vector2(const Vector2 &v) : x(v.x), y(v.y) {}
 
-	// name: inferred - copies the members one by one, expanded in 0x4e34a0, 0x4e39c0 and 0x4e6200; 0x4e0500 copies a point as a block
+	// name: inferred - copies the members one by one, expanded in 0x4e34a0, 0x4e39c0 and 0x4e6200
 	void Set(const Vector2 &v)
 	{
 		x = v.x;
 		y = v.y;
+	}
+	Vector2 &operator=(const Vector2 &v)
+	{
+		x = v.x;
+		y = v.y;
+		return *this;
 	}
 	Vector2 &operator+=(const Vector2 &v)
 	{
@@ -72,6 +78,7 @@ struct Vector4
 	Vector4() {}
 	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+	Vector4 &operator=(const Vector4 &v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }	// expanded four times in 0x4efaf0
 
 	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
 	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }

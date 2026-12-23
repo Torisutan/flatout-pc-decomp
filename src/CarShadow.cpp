@@ -81,9 +81,8 @@ CarShadow::~CarShadow()
 // name: inferred - makes the texture and the triangles
 void CarShadow::Init(int flags, int size)
 {
-	int i;
 	m_flags = flags;
-	if (!(g_displayAdapter->GetCaps()->m_flags & 4))
+	if (!(g_displayAdapter->GetCaps()->m_flags & ADAPTER_UNK4))
 		m_flags &= ~SHADOW_TEXTURE;
 	if (m_flags & SHADOW_TEXTURE)
 	{
@@ -95,42 +94,25 @@ void CarShadow::Init(int flags, int size)
 			m_textureMaterial.m_shader = g_renderDevice->GetShader(33);
 		else
 			m_textureMaterial.m_shader = g_renderDevice->GetShader(13);
-		m_material.m_texture = g_displayAdapter->CreateTargetTexture(NULL, size, size, 1, g_displayAdapter->FindTextureFormat(4, 2, 1, 10));
+		int format = g_displayAdapter->FindTextureFormat(4, 2, 1, 10);
+		m_material.m_texture = g_displayAdapter->CreateTargetTexture(NULL, size, size, 1, format);
 		if (!m_material.m_texture)
 		{
 			m_material.m_texture = g_displayAdapter->CreateTargetTexture(NULL, size, size, 1, 1);
 			if (!m_material.m_texture)
 				m_flags &= ~SHADOW_TEXTURE;
 		}
-		m_textureCall.m_material = &m_material;
-		m_textureCall.m_memory = new char[MAX_SHADOW_VERTICES * sizeof(ShadowVertex)];
-		m_textureCall.m_indices = new unsigned short[MAX_SHADOW_VERTICES];
-		m_textureCall.m_vertexSize = sizeof(ShadowVertex);
-		m_textureCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-		m_textureCall.m_primitiveType = D3DPT_TRIANGLELIST;
+		m_textureCall.Allocate(&m_material, MAX_SHADOW_VERTICES, sizeof(ShadowVertex), MAX_SHADOW_VERTICES, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 		m_textureCall.m_unk11 = 0;
 		m_textureCall.m_layer = SHADOW_LAYER;
-		m_textureCall.m_numIndices = 0;
-		m_textureCall.m_numPrimitives = 0;
-		m_textureCall.m_numVertices = 0;
-		for (i = 0; i < MAX_SHADOW_VERTICES; i++)
-			m_textureCall.m_indices[i] = i;
+		m_textureCall.NumberIndices(MAX_SHADOW_VERTICES);
 	}
 	if (m_flags & SHADOW_SIMPLE)
 	{
-		m_simpleCall.m_material = &m_material;
-		m_simpleCall.m_memory = new char[MAX_SHADOW_VERTICES * sizeof(ShadowVertex)];
-		m_simpleCall.m_indices = new unsigned short[MAX_SHADOW_VERTICES];
-		m_simpleCall.m_vertexSize = sizeof(ShadowVertex);
-		m_simpleCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-		m_simpleCall.m_primitiveType = D3DPT_TRIANGLELIST;
+		m_simpleCall.Allocate(&m_material, MAX_SHADOW_VERTICES, sizeof(ShadowVertex), MAX_SHADOW_VERTICES, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 		m_simpleCall.m_unk11 = 0;
 		m_simpleCall.m_layer = SHADOW_LAYER;
-		m_simpleCall.m_numIndices = 0;
-		m_simpleCall.m_numPrimitives = 0;
-		m_simpleCall.m_numVertices = 0;
-		for (i = 0; i < MAX_SHADOW_VERTICES; i++)
-			m_simpleCall.m_indices[i] = i;
+		m_simpleCall.NumberIndices(MAX_SHADOW_VERTICES);
 	}
 }
 
@@ -142,8 +124,8 @@ void CarShadow::Draw(const CameraView *view, int a, DrawList *lists)
 	const Vector3 &high = m_bounds.m_max;
 	Vector3 center = low + high;
 	center *= 0.5f;
-	center -= *(const Vector3 *)view->m_matrix.m[3];
-	float distance = center.Dot(*(const Vector3 *)view->m_matrix.m[2]);
+	center -= *(const Vector3 *)view->m_worldMatrix.m[3];
+	float distance = center.Dot(*(const Vector3 *)view->m_worldMatrix.m[2]);
 	if (distance < 0.0f)
 		distance = 0.0f;
 	DrawEntry entry;

@@ -66,8 +66,8 @@ void CarSoundEffects::Reset()
 		m_surfaces[i].m_unk30 = 0;
 		m_surfaces[i].m_unk34 = 0;
 	}
-	m_unkD50[0] = m_unkD50[1] = m_unkD50[2] = 0.0f;
-	m_unkD5C[0] = m_unkD5C[1] = m_unkD5C[2] = 0.0f;
+	m_position.x = m_position.y = m_position.z = 0.0f;
+	m_velocity.x = m_velocity.y = m_velocity.z = 0.0f;
 	m_pitch = 1.0f;
 }
 
@@ -122,8 +122,8 @@ void CarSoundEffects::Update()
 		m_inputs[i].m_load = inputs[i].m_load;
 	}
 	UpdateVolumes();
-	m_bank.SetPosition(m_unkD50);
-	m_bank.SetVelocity(m_unkD5C);
+	m_bank.SetPosition(&m_position.x);
+	m_bank.SetVelocity(&m_velocity.x);
 	m_bank.SetPitch(m_pitch);
 	m_bank.Update();
 }

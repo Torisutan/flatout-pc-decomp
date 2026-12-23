@@ -125,8 +125,8 @@ void DeviceTexture::Clear()
 	m_width = 0;
 	m_height = 0;
 	m_numLevels = 0;
-	m_unk44 = 0;
-	m_unk48 = 0;
+	m_unk44 = 0.0f;
+	m_unk48 = 0.0f;
 	m_size = 0;
 	m_texture = NULL;
 	m_deviceFormat = D3DFMT_UNKNOWN;
@@ -820,4 +820,152 @@ int RenderDevice::FindTextureFormat(int format, int type, int usage, int flags)
 		break;
 	}
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x0050c460
+// name: inferred - slot 0x118, power of two and square where the device wants it, smaller with a low texture quality
+void RenderDevice::FitTextureSize(unsigned int *width, unsigned int *height, int rounding, int flags)
+{
+	unsigned int newWidth = *width;
+	unsigned int newHeight = *height;
+	if ((g_deviceCaps.TextureCaps & D3DPTEXTURECAPS_POW2) || (rounding & 2))
+	{
+		if (rounding & 1)
+		{
+			newWidth = 1;
+			while (*width >= newWidth * 2)
+				newWidth *= 2;
+			newHeight = 1;
+			while (*height >= newHeight * 2)
+				newHeight *= 2;
+		}
+		else
+		{
+			newWidth = 1;
+			while (*width > newWidth)
+				newWidth <<= 1;
+			newHeight = 1;
+			while (*height > newHeight)
+				newHeight <<= 1;
+		}
+	}
+	if (g_deviceCaps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY)
+	{
+		if (newWidth > newHeight)
+			newHeight = newWidth;
+		else
+			newWidth = newHeight;
+	}
+	int reduction = flags & 3;
+	if (reduction != 2)
+	{
+		switch (g_textureQuality)
+		{
+		case 3:
+			if (reduction == 1)
+			{
+				newWidth >>= 1;
+				newHeight >>= 1;
+			}
+			break;
+		case 1:
+		case 2:
+			if (reduction == 1)
+			{
+				newWidth >>= 1;
+				newHeight >>= 1;
+			}
+			else if (reduction == 0)
+			{
+				if (newWidth >= 1024)
+					newWidth >>= 1;
+				if (newHeight >= 1024)
+					newHeight >>= 1;
+			}
+			break;
+		case 0:
+			if (reduction == 1)
+			{
+				newWidth >>= 2;
+				newHeight >>= 2;
+			}
+			else if (reduction == 0)
+			{
+				newWidth >>= 1;
+				newHeight >>= 1;
+			}
+			break;
+		}
+	}
+	if (newWidth > g_maxTextureWidth)
+		newWidth = g_maxTextureWidth;
+	if (newHeight > g_maxTextureHeight)
+		newHeight = g_maxTextureHeight;
+	unsigned int maxRatio = g_deviceCaps.MaxTextureAspectRatio;
+	if (maxRatio > 0)
+	{
+		unsigned int longSide = newWidth;
+		unsigned int shortSide = newHeight;
+		if (newWidth < newHeight)
+		{
+			longSide = newHeight;
+			shortSide = newWidth;
+		}
+		if (longSide / shortSide > maxRatio)
+		{
+			if (newWidth > newHeight)
+				newWidth = maxRatio * newHeight;
+			else
+				newHeight = maxRatio * newWidth;
+		}
+	}
+	*width = newWidth;
+	*height = newHeight;
+}
+
+// FUNCTION: FLATOUT 0x0050c5e0
+// name: inferred - index in g_deviceFormats for the pixel format in the head of a DDS file, 0 when there is none
+int FindFileFormat(const DDPIXELFORMAT &format)
+{
+	int result = 0;
+	if (format.dwFlags & DDPF_FOURCC)
+	{
+		switch (format.dwFourCC)
+		{
+		case D3DFMT_DXT1:
+			result = FORMAT_DXT1;
+			break;
+		case D3DFMT_DXT2:
+			result = FORMAT_DXT2;
+			break;
+		case D3DFMT_DXT3:
+			result = FORMAT_DXT3;
+			break;
+		case D3DFMT_DXT4:
+			result = FORMAT_DXT4;
+			break;
+		case D3DFMT_DXT5:
+			result = FORMAT_DXT5;
+			break;
+		}
+	}
+	else
+	{
+		switch (format.dwRGBBitCount)
+		{
+		case 16:
+			if (format.dwFlags & DDPF_ALPHAPIXELS)
+				result = format.dwRGBAlphaBitMask == 0xF000 ? FORMAT_A4R4G4B4 : FORMAT_A1R5G5B5;
+			else
+				result = format.dwRBitMask == 0xF800 ? FORMAT_R5G6B5 : FORMAT_X1R5G5B5;
+			break;
+		case 24:
+			result = FORMAT_R8G8B8;
+			break;
+		case 32:
+			result = format.dwFlags & DDPF_ALPHAPIXELS ? FORMAT_A8R8G8B8 : FORMAT_X8R8G8B8;
+			break;
+		}
+	}
+	return result;
 }

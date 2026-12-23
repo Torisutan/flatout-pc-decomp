@@ -146,6 +146,17 @@ void RaceScreens::Update(float time)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004874e0
+// name: inferred - starts the cameras again that look at a car or at its driver
+void RaceScreens::ResetCameras(const Matrix *matrix)
+{
+	for (int i = 0; i < m_screens.GetCount(); i++)
+	{
+		m_screens[i]->m_unk344->ResetCamera(matrix);
+		m_screens[i]->m_unk348->ResetCamera(matrix);
+	}
+}
+
 // FUNCTION: FLATOUT 0x00488f40
 // name: inferred - see CameraSelection::GetCamera
 Camera *TrackCameraSelection::GetCamera()

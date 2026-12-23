@@ -9,8 +9,8 @@
 EngineSound::EngineSound()
 {
 	m_bank.Init(0, 0);
-	m_position[0] = m_position[1] = m_position[2] = 0.0f;
-	m_velocity[0] = m_velocity[1] = m_velocity[2] = 0.0f;
+	m_position.x = m_position.y = m_position.z = 0.0f;
+	m_velocity.x = m_velocity.y = m_velocity.z = 0.0f;
 	m_gearSample = 0;
 	m_unk9FC = 0;
 	m_loopOn = false;
@@ -345,27 +345,27 @@ void EngineSound::Update(int time)
 {
 	float elapsed = (float)time;
 	Unk40ff60(elapsed);
-	m_bank.m_position[0] = m_position[0];
-	m_bank.m_position[1] = m_position[1];
-	m_bank.m_position[2] = m_position[2];
-	m_bank.m_velocity[0] = m_velocity[0];
-	m_bank.m_velocity[1] = m_velocity[1];
-	m_bank.m_velocity[2] = m_velocity[2];
+	m_bank.m_position[0] = m_position.x;
+	m_bank.m_position[1] = m_position.y;
+	m_bank.m_position[2] = m_position.z;
+	m_bank.m_velocity[0] = m_velocity.x;
+	m_bank.m_velocity[1] = m_velocity.y;
+	m_bank.m_velocity[2] = m_velocity.z;
 	if (!m_unk54)
-		SetChannelPosition(m_unk9FC, m_position, m_velocity);
-	if (!m_unk54 && MovePlayingChannel(m_gearChannel, m_position, m_velocity))
+		SetChannelPosition(m_unk9FC, &m_position.x, &m_velocity.x);
+	if (!m_unk54 && MovePlayingChannel(m_gearChannel, &m_position.x, &m_velocity.x))
 		m_timeSinceGear += time;
 	else
 		m_gearChannel = 0;
 	if (!m_unk54 && m_loopOn)
 	{
-		SetChannelPosition(m_loopChannel, m_position, m_velocity);
-		if (!MovePlayingChannel(m_unkA18, m_position, m_velocity))
+		SetChannelPosition(m_loopChannel, &m_position.x, &m_velocity.x);
+		if (!MovePlayingChannel(m_unkA18, &m_position.x, &m_velocity.x))
 			m_unkA18 = 0;
 	}
 	m_unkA24 += elapsed;
-	SetChannelPosition(m_unkA40, m_position, m_velocity);
-	if (MovePlayingChannel(m_unkA48, m_position, m_velocity))
+	SetChannelPosition(m_unkA40, &m_position.x, &m_velocity.x);
+	if (MovePlayingChannel(m_unkA48, &m_position.x, &m_velocity.x))
 		m_unkA50 += elapsed;
 	else
 		m_unkA48 = 0;

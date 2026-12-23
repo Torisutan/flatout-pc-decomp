@@ -68,6 +68,42 @@ void Car::StartSounds()
 // name: inferred - 0x415580 multiplies the speed of the parts of the driver with these
 static const float s_ragdollSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dbec
 
+// FUNCTION: FLATOUT 0x00414220
+// name: inferred - gives place, speed and wheels of the car to its sounds and updates them, 0x44ba20 calls it for each car
+void Car::Unk414220(int time)
+{
+	const Vector3 &place = *(const Vector3 *)m_body.m_matrix.m[3];
+	const Vector3 &forward = *(const Vector3 *)m_body.m_matrix.m[2];
+	Vector3 position(place.x, place.y, place.z);
+	position += forward * 2.0f;
+	m_engineSound.m_targetThrottle = m_throttle;
+	m_engineSound.SetTargetRpm(m_performance.m_engine.m_rpm);
+	m_engineSound.m_position = position;
+	m_engineSound.m_velocity = m_body.m_speed;
+	m_soundEffects.m_position = place;
+	m_soundEffects.m_velocity = m_body.m_speed;
+	for (int i = 0; i < 4; i++)
+	{
+		const CarWheel &wheel = m_wheels[i];
+		if (wheel.m_unk170)
+		{
+			const GroundKind &ground = g_scene->m_groundKinds[m_wheelSurfaces[i]];
+			if (ground.m_unk8[1])
+			{
+				m_soundEffects.SetContact(i, ground.m_unk8[1] - 1, wheel.m_unk180, wheel.m_radius, wheel.m_angularVelocity, wheel.m_unk1C4, wheel.m_unk1C8);
+				continue;
+			}
+		}
+		m_soundEffects.SetContact(i, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+	}
+	m_soundEffects.Update();
+	if (m_unk12B0 > 0.01f && m_performance.m_engine.m_nitro > 0.01f)
+		m_engineSound.SetLoop(true);
+	else
+		m_engineSound.SetLoop(false);
+	m_engineSound.Update(time);
+}
+
 // FUNCTION: FLATOUT 0x00414460
 // name: inferred - looks at the strength of the contacts and forgets them; in a stunt event a contact can end the turn
 void Car::Unk414460()
@@ -408,6 +444,103 @@ void Car::Unk419810(PhysicsWorld *world)
 	Unk417bd0(time);
 }
 
+// FUNCTION: FLATOUT 0x0042f100
+// name: inferred - smoke of the exhausts and the burning engine, stronger the more the car is damaged
+void Car::Unk42f100()
+{
+	m_exhaustSmoke.AddSmoke(this, m_engineSound.m_load);
+	float strength;
+	if (g_game->m_eventType == EVENTTYPE_DERBY)
+	{
+		if (m_player->m_unk338)
+			strength = 1.0f;
+		else
+			strength = Unk416e40() * 0.5f + 0.3f;
+	}
+	else
+		strength = 1.0f - m_performance.m_engine.m_health;
+	m_exhaustSmoke.AddFire(this, m_smokePosition, m_firePosition, strength, -1.0f);
+}
+
+// FUNCTION: FLATOUT 0x0042efe0
+// name: inferred - particles at the contacts of this update
+void Car::Unk42efe0()
+{
+	const Contact *strongest = NULL;
+	const Contact *strongestWater = NULL;
+	float strength = 0.0f;
+	float waterStrength = 0.0f;
+	for (const Contact *contact = m_body.m_contacts->m_begin; contact != m_body.m_contacts->m_end; contact++)
+	{
+		if (contact->m_strength > strength)
+		{
+			strength = contact->m_strength;
+			strongest = contact;
+		}
+		if (g_scene->m_groundKinds[contact->m_unk2C].m_unk34[0] && contact->m_strength > waterStrength)
+		{
+			waterStrength = contact->m_strength;
+			strongestWater = contact;
+		}
+		if (contact->m_unk18.LengthSquared() > 2.0f)
+		{
+			if ((contact->m_otherBody && contact->m_otherBody->m_shape.m_category & 4) || g_scene->m_groundKinds[contact->m_unk2C].m_unk40)
+				m_debris->AddSplinters(this, *contact);
+		}
+	}
+	if (strongest)
+		m_debris->AddImpact(this, *strongest);
+	if (strongestWater)
+		m_unk1D34->AddSplash(this, 0, *strongestWater);
+}
+
+// FUNCTION: FLATOUT 0x00419920
+// name: inferred - whole update of a car, 0x448f70 calls it; with the second argument only the movement
+void Car::Unk419920(PhysicsWorld *world, bool a)
+{
+	float time = m_unk12BC;
+	int milliseconds = world->m_milliseconds;
+	m_rootNode->m_worldMatrix = m_rootNode->m_matrix = m_body.m_matrix;
+	Unk41a040();
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		wheel.Process(time);
+	}
+	m_performance.Process(time);
+	if (a)
+	{
+		m_acceleration = m_body.m_speed - m_acceleration;
+		m_acceleration *= m_unk12C0;
+		Unk417bd0(time);
+		return;
+	}
+	m_acceleration = m_body.m_speed - m_acceleration;
+	m_acceleration *= m_unk12C0;
+	Unk4133b0();
+	if (m_recorderState != RECORDER_PLAY && (m_player->m_unk328 == 4 || m_player->m_unk328 == 1))
+	{
+		if (m_track)
+			g_scoringManager->m_scoring->GetResult(m_player->m_index)->Update(m_player, m_track, m_unk37BC);
+	}
+	m_unk37BC += milliseconds;
+	Unk417bd0(time);
+	if (!m_unk37CC)
+	{
+		Unk42ed00();
+		Unk42f190();
+		Unk42efe0();
+		Unk42f100();
+	}
+	if (m_player->m_unk320 && m_recorderState != RECORDER_PLAY)
+		CheckReset(time);
+	PhysicsWorld *ownWorld = m_world;
+	for (int k = 0; k < m_parts.GetCount(); k++)
+		m_parts[k]->Unk20(ownWorld, ownWorld->m_seconds);
+	if (m_body.m_contacts->m_end != m_body.m_contacts->m_begin)
+		m_unk505C = m_unk37BC;
+}
+
 // FUNCTION: FLATOUT 0x00419890
 // name: inferred - updates the parts of the car and remembers the time of the last contact, 0x44bc20 calls it for each car
 void Car::Unk419890()
@@ -515,6 +648,83 @@ void Car::SetRecorderState(int state)
 		if (m_flags & 1)
 			m_driverRecorder.Start(state);
 	}
+}
+
+// FUNCTION: FLATOUT 0x00428ee0
+// name: inferred - place, movement and controls of the car for the recorder and the other machines.
+// While the driver has just left the car the place and speed of the driver stand in it instead.
+void Car::WriteState(CarState *state)
+{
+	if (m_unk1C70)
+	{
+		state->m_unk2DBit5 = m_unk1E34;
+		if (m_unk1E34 && g_game->m_eventType == EVENTTYPE_STUNT)
+			state->m_throttle = (unsigned char)LIMIT_TO_BITS(m_unk1E44 * 255.0f, 255.0f);
+		else
+			state->m_throttle = (unsigned char)LIMIT_TO_BITS(m_throttle * 255.0f, 255.0f);
+		if (m_unk1E34)
+		{
+			Quaternion rotation;
+			m_releaseMatrix.GetRotation(rotation);
+			unsigned char *bytes = state->m_rotation;
+			Vector3 axis(rotation.x, rotation.y, rotation.z);
+			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			((PackedDirection *)bytes)->Pack(axis);
+			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
+			state->m_brake = (unsigned char)LIMIT_TO_BITS(m_releaseStrength * 255.0f, 255.0f);
+			SET_BITS(state->m_speed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_speed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f))
+			SET_BITS(state->m_speed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
+			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.x, -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
+			SET_BITS(state->m_position, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.y, -100.0f, 100.0f) * 65535.0f, 65535.0f))
+			SET_BITS(state->m_position, 40, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.z, -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
+		}
+		else
+		{
+			SET_BITS(state->m_speed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_speed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_speed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_speed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f))
+			SET_BITS(state->m_speed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_speed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
+			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			unsigned char *bytes = state->m_rotation;
+			Vector3 axis(m_body.m_rotation.x, m_body.m_rotation.y, m_body.m_rotation.z);
+			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			((PackedDirection *)bytes)->Pack(axis);
+			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
+			SET_BITS(state->m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_matrix.m[3][0], -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
+			SET_BITS(state->m_position, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_matrix.m[3][1], -100.0f, 100.0f) * 65535.0f, 65535.0f))
+			SET_BITS(state->m_position, 40, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_matrix.m[3][2], -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
+			state->m_brake = (unsigned char)LIMIT_TO_BITS(m_brake * 255.0f, 255.0f);
+		}
+		state->m_isDriving = m_unk1E38;
+		m_unk1E34 = 0;
+		m_unk1E38 = 0;
+		state->m_isInWorld = 1;
+		state->m_unk6 = (unsigned char)LIMIT_TO_BITS(m_unk12B4 * 255.0f, 255.0f);
+		float steering = m_steering * 127.0f;
+		if (steering < -127.0f)
+			steering = -127.0f;
+		else if (steering > 127.0f)
+			steering = 127.0f;
+		state->m_steering = (signed char)steering;
+		state->m_rpm = (unsigned short)m_performance.m_engine.m_rpm;
+		state->m_gear = m_performance.m_gearbox.m_gear + 1;
+		state->m_isReversing = m_player->m_unk4AC;
+		for (int i = 0; i < 4; i++)
+		{
+			state->m_springs[i] = (unsigned char)LIMIT_TO_BITS((m_wheels[i].m_unk130.y - m_wheels[i].m_matrix.m[3][1]) / m_wheelSuspension[i].m_maxLength * 255.0f, 255.0f);
+			if (i < 2)
+				SET_BITS(&state->m_wheelSpeeds[i], 0, 8, LIMIT_TO_BITS(RANGE_TO_UNIT(m_wheels[i].m_angularVelocity, -256.0f, 256.0f) * 255.0f, 255.0f))
+			SET_BITS(&state->m_springSpeeds[i], 0, 8, LIMIT_TO_BITS(RANGE_TO_UNIT(m_wheelSuspension[i].m_springSpeed, -10.0f, 10.0f) * 255.0f, 255.0f))
+		}
+		SET_BITS(state->m_differentialSpeed, 0, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_performance.m_differential.m_angularVelocity, -450.0f, 450.0f) * 65535.0f, 65535.0f))
+	}
+	else
+		state->m_isInWorld = 0;
 }
 
 // FUNCTION: FLATOUT 0x00429d90

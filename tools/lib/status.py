@@ -14,8 +14,8 @@ def scope():
     """(game functions {addr: size}, callees {addr: set}, callers {addr: set}, library addresses)."""
     # Lua's lapi.c starts at 0x50df30; short library hits inside game code are coincidences (Lua, D3DX) and stay game functions.
     lib = {int(r['addr'], 16): r for r in C.rows('libsyms.tsv') if int(r['addr'], 16) >= LUA or r['lib'] in ('libcmt', 'libcpmt') and int(r['size']) >= 24}
-    lib.update({int(r['addr'], 16): r for r in C.rows('ode.tsv') if r['result'] == 'identical'})          # unchanged ODE code is library code
-    lib.update({int(k, 16): r for k, r in load('instances.json').items() if r['kind'] != 'own' and r['status'] == 'MATCHED'})          # nobody wrote these: out of the total once they are proved identical
+    lib.update({int(r['addr'], 16): dict(r, lib='ode-0.5') for r in C.rows('ode.tsv') if r['result'] == 'identical'})          # unchanged ODE code is library code
+    lib.update({int(k, 16): dict(r, lib=r['kind']) for k, r in load('instances.json').items() if r['kind'] != 'own' and r['status'] == 'MATCHED'})          # nobody wrote these: out of the total once they are proved identical
     F = C.functions(); game = {a: s for a, s in F.items() if a < LUA and a not in lib and not LUAMATH[0] <= a <= LUAMATH[1]}; out, inn = {}, {}
     thunk = {int(r['addr'], 16) for r in C.rows('functions.tsv') if r['thunk'] == 'true'}
     for r in C.rows('calls_game.tsv'):
@@ -39,8 +39,8 @@ def render():
     L += ['', 'Library code (Lua, CRT, STL, DirectX, FMOD, zlib) and functions that only the compiler made are excluded.', '']
     w = [(k, r) for k, r in led.items() if r['status'] not in ('MATCHED', 'DONE')]
     if w:
-        L += ['## In work and parked', '', '| Function | Name | State | Best | Tries | Last reason / note |', '|---|---|---|---:|---:|---|']
-        for k, r in sorted(w): a = att.get(k, {}); L.append('| %s | `%s` | %s | %.1f %% | %d | %s |' % (k, r['name'], state(k, led, att), a.get('best', 0), a.get('tries', 0), (a.get('note') or a.get('why', '')).replace('|', '/')[:140]))
+        L += ['## In work and parked', '', '| Function | Name | State | Now | Best | Tries | Last reason / note |', '|---|---|---|---:|---:|---:|---|']
+        for k, r in sorted(w): a = att.get(k, {}); L.append('| %s | `%s` | %s | %.1f %% | %.1f %% | %d | %s |' % (k, r['name'], state(k, led, att), a.get('now', 0), a.get('best', 0), a.get('tries', 0), (a.get('note') or a.get('why', '')).replace('|', '/')[:140]))
         L.append('')
     j = C.P('docs', 'journal.jsonl')
     if os.path.exists(j):

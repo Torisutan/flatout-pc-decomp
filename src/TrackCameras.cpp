@@ -13,9 +13,8 @@ int CameraScript::GetCurrent()
 
 // FUNCTION: FLATOUT 0x00489290
 // name: inferred - constructor, stores the vtable 0x662c58
-CameraScript::CameraScript(const char *fileName, PointerList<Camera *> *cameras) : m_templateScript("unnamed"), m_cameras(cameras), m_fileName(fileName)
+CameraScript::CameraScript(const char *fileName, PointerList<Camera *> *cameras) : m_templateScript("unnamed"), m_cameras(cameras), m_fileName(fileName), m_saving(false)
 {
-	m_saving = false;
 	m_script = new LuaState("unnamed");
 	m_script->RunFile(fileName, 0);
 	LuaStackGuard guard(m_script->m_state);
@@ -37,7 +36,7 @@ CameraScript::~CameraScript()
 void CameraScript::Load()
 {
 	LuaStackGuard guard(m_script->m_state);
-	LoadCamera(LuaValue(guard.m_state, LUA_GLOBALSINDEX)["Cameras"][m_current + 1]);
+	LoadCamera(m_script->GetGlobal("Cameras")[m_current + 1]);
 }
 
 // FUNCTION: FLATOUT 0x004895d0
@@ -136,7 +135,7 @@ int CameraScript::AddFromTemplate(int index)
 {
 	int camera = AddCamera();
 	Select(camera);
-	LuaValue value = m_templateScript.GetGlobal("Templates")[index + 1];
+	LuaValue value = m_templateScript["Templates"][index + 1];
 	LoadCamera(value["Camera"]);
 	LuaValue convertTo = value["ConvertTo"];
 	if (!convertTo.IsNil())
@@ -180,15 +179,22 @@ void CameraScript::LoadCamera(const LuaValue &value)
 		properties.m_trackerType = 1;
 
 	int numFrames = value["PositionFrames"].GetCount();
-	LoadAnimationFrames(numFrames, properties.m_animationType, value["AnimationFrames"]);
-	LoadPositionFrames(numFrames, properties.m_positionType, value["PositionFrames"]);
+	LuaValue table = value["AnimationFrames"];
+	LoadAnimationFrames(numFrames, properties.m_animationType, table);
+	table = value["PositionFrames"];
+	LoadPositionFrames(numFrames, properties.m_positionType, table);
 	if (properties.m_targetType != -1)
-		LoadTargetFrames(numFrames, properties.m_targetType, value["TargetFrames"]);
-	LoadZoomFrames(numFrames, properties.m_zoomType, value["ZoomFrames"]);
-	LoadTracker(properties.m_trackerType, value["TrackerData"]);
-	LuaValue area = value["Area"];
-	if (!area.IsNil())
-		LoadArea(area);
+	{
+		table = value["TargetFrames"];
+		LoadTargetFrames(numFrames, properties.m_targetType, table);
+	}
+	table = value["ZoomFrames"];
+	LoadZoomFrames(numFrames, properties.m_zoomType, table);
+	table = value["TrackerData"];
+	LoadTracker(properties.m_trackerType, table);
+	table = value["Area"];
+	if (!table.IsNil())
+		LoadArea(table);
 
 	m_camera->m_enabled = true;
 }
@@ -245,16 +251,20 @@ void CameraScript::LoadTargetFrames(int numFrames, int type, const LuaValue &fra
 	case 1:
 		for (int i = 0; i < numFrames; i++)
 		{
+			Vector3 position;
+			position = frames[i + 1]["Position"].ToVector3();
 			TargetFrame1 frame;
-			frame = TargetFrame1(frames[i + 1]["Position"].ToVector3());
+			frame = TargetFrame1(position);
 			SetTargetFrame1(i, frame);
 		}
 		break;
 	case 2:
 		for (int i = 0; i < numFrames; i++)
 		{
+			Vector3 offset;
+			offset = frames[i + 1]["Offset"].ToVector3();
 			TargetFrame2 frame;
-			frame = TargetFrame2(frames[i + 1]["Offset"].ToVector3());
+			frame = TargetFrame2(offset);
 			SetTargetFrame2(i, frame);
 		}
 		break;
@@ -283,7 +293,8 @@ void CameraScript::LoadZoomFrames(int numFrames, int type, const LuaValue &frame
 		for (int i = 0; i < numFrames; i++)
 		{
 			ZoomFrame2 frame;
-			frame = ZoomFrame2(frames[i + 1]["FOV"].ToFloat(), frames[i + 1]["VirtualDistance"].ToFloat());
+			frame.m_fov = frames[i + 1]["FOV"].ToFloat();
+			frame.m_virtualDistance = frames[i + 1]["VirtualDistance"].ToFloat();
 			SetZoomFrame2(i, frame);
 		}
 		break;
@@ -418,28 +429,28 @@ void CameraScript::SavePositionFrames(int type)
 			{
 				PositionFrame1 frame;
 				GetPositionFrame1(i, frame);
-				Print("\t\t\t\tPosition={%f, %f, %f},", frame.m_position.x, frame.m_position.y, frame.m_position.z);
+				Print("\t\t\t\tPosition={%f, %f, %f},", frame.m_position[0], frame.m_position[1], frame.m_position[2]);
 			}
 			break;
 		case 2:
 			{
 				PositionFrame2 frame;
 				GetPositionFrame2(i, frame);
-				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset.x, frame.m_offset.y, frame.m_offset.z);
+				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset[0], frame.m_offset[1], frame.m_offset[2]);
 			}
 			break;
 		case 3:
 			{
 				PositionFrame3 frame;
 				GetPositionFrame3(i, frame);
-				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset.x, frame.m_offset.y, frame.m_offset.z);
+				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset[0], frame.m_offset[1], frame.m_offset[2]);
 			}
 			break;
 		case 4:
 			{
 				PositionFrame4 frame;
 				GetPositionFrame4(i, frame);
-				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset.x, frame.m_offset.y, frame.m_offset.z);
+				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset[0], frame.m_offset[1], frame.m_offset[2]);
 			}
 			break;
 		}
@@ -466,14 +477,14 @@ void CameraScript::SaveTargetFrames(int type)
 			{
 				TargetFrame1 frame;
 				GetTargetFrame1(i, frame);
-				Print("\t\t\t\tPosition={%f, %f, %f},", frame.m_position.x, frame.m_position.y, frame.m_position.z);
+				Print("\t\t\t\tPosition={%f, %f, %f},", frame.m_position[0], frame.m_position[1], frame.m_position[2]);
 			}
 			break;
 		case 2:
 			{
 				TargetFrame2 frame;
 				GetTargetFrame2(i, frame);
-				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset.x, frame.m_offset.y, frame.m_offset.z);
+				Print("\t\t\t\tOffset={%f, %f, %f},", frame.m_offset[0], frame.m_offset[1], frame.m_offset[2]);
 			}
 			break;
 		}
@@ -533,7 +544,7 @@ void CameraScript::SaveAnimationFrames(int type)
 			{
 				AnimationFrame2 frame;
 				GetAnimationFrame2(i, frame);
-				Print("\t\t\t\tCarPosition={%f, %f, %f},", frame.m_carPosition.x, frame.m_carPosition.y, frame.m_carPosition.z);
+				Print("\t\t\t\tCarPosition={%f, %f, %f},", frame.m_carPosition[0], frame.m_carPosition[1], frame.m_carPosition[2]);
 			}
 			break;
 		case 3:
@@ -559,7 +570,7 @@ void CameraScript::SaveTracker(int type)
 		GetTrackerData(data);
 		Print("\t\tTrackerData=");
 		Print("\t\t{");
-		Print("\t\t\tStiffness={%f, %f, %f},", data.m_stiffness.x, data.m_stiffness.y, data.m_stiffness.z);
+		Print("\t\t\tStiffness={%f, %f, %f},", data.m_stiffness[0], data.m_stiffness[1], data.m_stiffness[2]);
 		Print("\t\t\tMinGround=%f,", data.m_minGround);
 		Print("\t\t\tClampGround=%f,", data.m_clampGround);
 		Print("\t\t},");
@@ -605,7 +616,7 @@ void CameraScript::LoadTemplates()
 	m_templates.Reserve(count);
 	for (int i = 0; i < count; i++)
 	{
-		LuaValue value = m_templateScript.GetGlobal("Templates")[i + 1];
+		LuaValue value = m_templateScript["Templates"][i + 1];
 		m_templates.Add(new String(value.GetString("Name")));
 	}
 }

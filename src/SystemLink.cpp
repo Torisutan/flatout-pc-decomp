@@ -33,6 +33,7 @@ SystemLinkSessionList::SystemLinkSessionList()
 	m_refreshCompleted = true;
 }
 
+// INSTANCE: FLATOUT 0x0049c880 ??_GSystemLinkSessionList@@UAEPAXI@Z
 // FUNCTION: FLATOUT 0x0049c890
 // name: inferred - destructor
 SystemLinkSessionList::~SystemLinkSessionList()

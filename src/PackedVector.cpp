@@ -11,25 +11,31 @@ void PackedDirection::Pack(const Vector3 &direction)
 	float z = direction.z;
 	if (x < 0.0f)
 	{
-		SetBits<0, 1>(m_bytes, 1);
+		SET_BITS(m_bytes, 0, 1, 1)
 		x = -x;
 	}
 	else
-		SetBits<0, 1>(m_bytes, 0);
+	{
+		SET_BITS(m_bytes, 0, 1, 0)
+	}
 	if (y < 0.0f)
 	{
-		SetBits<1, 1>(m_bytes, 1);
+		SET_BITS(m_bytes, 1, 1, 1)
 		y = -y;
 	}
 	else
-		SetBits<1, 1>(m_bytes, 0);
+	{
+		SET_BITS(m_bytes, 1, 1, 0)
+	}
 	if (z < 0.0f)
 	{
-		SetBits<2, 1>(m_bytes, 1);
+		SET_BITS(m_bytes, 2, 1, 1)
 		z = -z;
 	}
 	else
-		SetBits<2, 1>(m_bytes, 0);
+	{
+		SET_BITS(m_bytes, 2, 1, 0)
+	}
 	float scale = 2046.0f / (x + y + z);
 	unsigned int packedX = (unsigned int)(x * scale);
 	unsigned int packedY = (unsigned int)(y * scale);
@@ -38,8 +44,8 @@ void PackedDirection::Pack(const Vector3 &direction)
 		packedX = 2047 - packedX;
 		packedY = 2047 - packedY;
 	}
-	SetBits<3, 11>(m_bytes, packedX);
-	SetBits<14, 10>(m_bytes, packedY);
+	SET_BITS(m_bytes, 3, 11, packedX)
+	SET_BITS(m_bytes, 14, 10, packedY)
 }
 
 // FUNCTION: FLATOUT 0x00417060

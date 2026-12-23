@@ -1,10 +1,11 @@
-// Lights and the buffers for the shadows that they make.
+// Lights and the memory for what is drawn in a viewport.
 // File name: inferred (functions 0x4f3320..0x4f3800).
 #ifndef LIGHT_H
 #define LIGHT_H
 
 #include <stdlib.h>
 #include "DynamicObject.h"
+#include "LineBatch.h"
 #include "Memory.h"
 #include "VectorMath.h"
 
@@ -35,42 +36,32 @@ public:
 	float m_unk14C;				// +0x14C
 };
 
-// name: inferred - memory that is filled from the start to the end
-struct ShadowBuffer
+enum
 {
-	ShadowBuffer() : m_begin(NULL), m_current(NULL), m_end(NULL) {}
-	~ShadowBuffer() { free(m_begin); }		// 0x004f37e0
-
-	void Allocate(unsigned int size)
-	{
-		m_begin = (char *)malloc(size);
-		m_current = m_begin;
-		m_end = m_begin + size;
-	}
-
-	char *m_begin;				// +0x0
-	char *m_current;			// +0x4
-	char *m_end;				// +0x8
-	int m_unkC;					// +0xC
+	NUM_DRAW_LAYERS = 20,		// name: inferred - number of lists in 0x4f37f0 and 0x4f38a0
+	MAX_SORTED_MATERIALS = 1024	// name: inferred - materials with a number of their own in 0x4f38c0, 10 bits of the key
 };
 
-// name: inferred - what the shadows of one viewport need
-class ShadowBuffers
+// name: inferred - what is drawn in one viewport, a list for each m_layer of the parts
+class DrawLists
 {
 public:
-	ShadowBuffers();			// 0x004f37f0
+	DrawLists();			// 0x004f37f0
 
-	static void SetDetail(int detail);	// 0x004f3460
+	void Clear();				// 0x004f38a0
+	void DrawLayer(int layer);	// 0x004f38c0
+	void DrawLayer2(int layer);	// 0x004f3c30
+	void DrawSkins(int layer);	// 0x004f59e0
+	void DrawWithMaterials(int layer, Material *materials);	// 0x004f5d50
+	void DrawWithTextures(int layer, Material *materials);	// 0x004f5f80
+	void DrawEntries(Material *material);		// 0x004f6c10
+	void DrawSkinEntries(Material *material);	// 0x004f6cf0
+	void DrawEntries2(Material *material);		// 0x004f6da0
 
-	ShadowBuffer m_buffers[20];	// +0x000
-	PointerArray m_unk140;		// +0x140
-	int m_unk14C[3];			// +0x14C
-
-	// name: inferred - the alpha of a shadow goes from 255 to 0 between start and end, the scale is 255 / (end - start)
-	static float s_unk694660[2];	// 0x00694660
-	static float s_fadeEnd[2];		// 0x00694668
-	static float s_fadeStart[2];	// 0x00694670
-	static float s_fadeScale[2];	// 0x00694678
+	DrawList m_lists[NUM_DRAW_LAYERS];	// +0x000
+	PointerList<DrawEntry *> m_entries;	// +0x140, entries that are drawn with the same material
+	const void *m_place;		// +0x14C, of the last entry; the address of the object itself: none yet
+	int m_unk150[2];			// +0x150
 };
 
 #endif

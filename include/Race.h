@@ -135,6 +135,7 @@ public:
 	Player *GetLocalPlayer(int index) const;
 	int GetNumPlayers() const;
 	Player *GetPlayer(int index) const;
+	int GetTime() const { return m_unk1E24C; }
 	void StartSounds();						// 0x0044b910
 	void StopSounds();						// 0x0044b990
 	void UpdateSounds(int numViews, const CameraView *const *views, int time);	// 0x0044ba20

@@ -27,16 +27,6 @@ extern WindowManager *g_windowManager;	// 0x006c5248
 // name: inferred - expanded in 0x4e26f0
 inline float Min(float a, float b) { return a < b ? a : b; }
 
-// name: inferred - 0x4ee0a0 mixes the colors of a progress bar this way
-inline Color BlendColors(const Color &from, const Color &to, float amount)
-{
-	unsigned int a = from.m_value;
-	unsigned int b = to.m_value;
-	float rest = 1.0f - amount;
-	return Color((unsigned int)(((a >> 16) & 0xFF) * rest + ((b >> 16) & 0xFF) * amount), (unsigned int)(((a >> 8) & 0xFF) * rest + ((b >> 8) & 0xFF) * amount),
-		(unsigned int)((a & 0xFF) * rest + (b & 0xFF) * amount), (unsigned int)((a >> 24) * rest + (b >> 24) * amount));
-}
-
 // name: inferred - +0xE4 of a window. 0x4e4450 copies the fields one by one, which shows their widths and signs.
 struct WindowFlags
 {
@@ -671,9 +661,17 @@ public:
 	virtual void SetSelected(Window *child);	// 0x004e80e0, same code as the one of ButtonGroup
 	virtual void Draw(unsigned int layer);
 
+	// name: inferred - number of children that show a row
+	int GetNumVisible() const
+	{
+		int count = m_children.GetCount();
+		if (count < m_numRows)
+			return count;
+		return m_numRows;
+	}
 	int GetCurrentIndex() const
 	{
-		if (m_children.End() == m_children.Begin())
+		if (m_children.IsEmpty())
 			return -1;
 		return m_current - m_children.Begin();
 	}
@@ -1106,7 +1104,7 @@ public:
 	void AttachResource(Window *window, void *resource);	// 0x004ddb00
 	void HandleEvent(Event *event, int unk);	// 0x004ddd00
 	static WindowManager *Get();
-	void PostEvent(Event *event, Window *window, int unk = 0);
+	void PostEvent(Window *window, Event *event, int unk = 0);
 
 	void RemoveWindow(Window *window);			// 0x004dd9a0
 	Window *GetWindowByName(const char *name);	// 0x004dda00
@@ -1300,7 +1298,7 @@ inline void WindowManager::Create()
 
 // FUNCTION: FLATOUT 0x004de0b0
 // name: inferred - puts an event for a window into the queue
-inline void WindowManager::PostEvent(Event *event, Window *window, int unk)
+inline void WindowManager::PostEvent(Window *window, Event *event, int unk)
 {
 	event->m_window = window;
 	event->m_unk14 = unk;

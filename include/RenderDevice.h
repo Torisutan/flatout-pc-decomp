@@ -17,6 +17,8 @@
 #include "VectorMath.h"
 #include "ViewVolume.h"
 
+class Image;
+class Light;
 class Shader;
 
 // VTABLE: FLATOUT 0x00667bfc
@@ -85,6 +87,18 @@ enum
 	SHADER_SPRITE = 15			// name: inferred - used in 0x5073b0 for a material without shader
 };
 
+extern IDirect3D9 *g_direct3D;				// 0x006c00d4
+extern D3DPRESENT_PARAMETERS g_presentParameters;	// 0x006bfed8
+
+// name: inferred - flags of RenderDevice::Open
+enum
+{
+	OPEN_TRIPLE_BUFFER = 1,
+	OPEN_WINDOWED = 4,
+	OPEN_PIXEL_SHADERS = 8,
+	OPEN_WITHOUT_FRAME = 0x20
+};
+
 // VTABLE: FLATOUT 0x00666eb0
 // name: inferred - all functions of the device, only the destructor has a body
 // INSTANCE: FLATOUT 0x004ef700 ??_GRenderInterface@@UAEPAXI@Z
@@ -103,7 +117,7 @@ public:
 	virtual void GetAspectRatio(float *width, float *height) = 0;
 	virtual void SetViewport(int x, int y, int width, int height, int unused) = 0;
 	virtual void GetViewport(int *x, int *y, int *width, int *height) = 0;
-	virtual void Unk30() = 0;
+	virtual void SaveScreen(const char *fileName) = 0;
 	virtual void Clear(Color color, float depth, int flags) = 0;
 	virtual int BeginFrame(float time) = 0;
 	virtual void EndFrame() = 0;
@@ -125,7 +139,7 @@ public:
 	virtual void SetUnk6C4960(Shader *value) = 0;
 	virtual void Unk80() = 0;
 	virtual void Unk84(int a) = 0;
-	virtual void Unk88(void *camera, int unused) = 0;
+	virtual void SetSun(const Light *light, int unused) = 0;
 	virtual void SetLight(const Vector4 &a, const Vector4 &b) = 0;
 	virtual void SetUnk6C4B40(const Vector4 &value) = 0;
 	virtual void ResetWorldMatrix() = 0;
@@ -154,7 +168,7 @@ public:
 	virtual Texture *LoadTexture(const char *name, int flags) = 0;
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags) = 0;
 	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags) = 0;
-	virtual void UnkFC() = 0;
+	virtual Texture *LoadTextureFromImage(Texture *texture, const Image *image, int flags) = 0;
 	virtual Texture *CreateCubeTexture(Texture *texture, unsigned int edge, int numLevels, int usage, int format, int pool) = 0;
 	virtual Texture *Unk104(int a, int b, int c, int d) = 0;
 	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool,
@@ -186,7 +200,7 @@ public:
 	virtual void GetAspectRatio(float *width, float *height);
 	virtual void SetViewport(int x, int y, int width, int height, int unused);
 	virtual void GetViewport(int *x, int *y, int *width, int *height);
-	virtual void Unk30();	// 0x00506bd0
+	virtual void SaveScreen(const char *fileName);	// 0x00506bd0
 	virtual void Clear(Color color, float depth, int flags);
 	virtual int BeginFrame(float time);
 	virtual void EndFrame();
@@ -208,7 +222,7 @@ public:
 	virtual void SetUnk6C4960(Shader *value);
 	virtual void Unk80();
 	virtual void Unk84(int a);	// 0x005df660
-	virtual void Unk88(void *camera, int unused);	// 0x00507460
+	virtual void SetSun(const Light *light, int unused);	// 0x00507460
 	virtual void SetLight(const Vector4 &a, const Vector4 &b);
 	virtual void SetUnk6C4B40(const Vector4 &value);
 	virtual void ResetWorldMatrix();
@@ -238,7 +252,7 @@ public:
 	virtual Texture *LoadTexture(const char *name, int flags);
 	virtual Texture *ReloadTexture(Texture *texture, const char *name, int flags);	// 0x0050b060
 	virtual Texture *LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags);	// 0x0050b410
-	virtual void UnkFC();	// 0x0050b660
+	virtual Texture *LoadTextureFromImage(Texture *texture, const Image *image, int flags);	// 0x0050b660
 	virtual Texture *CreateCubeTexture(Texture *texture, unsigned int edge, int numLevels, int usage, int format, int pool);
 	virtual Texture *Unk104(int a, int b, int c, int d);
 	virtual Texture *CreateTexture(Texture *texture, unsigned int width, unsigned int height, int numLevels, int usage, int format, int pool, int flags);
@@ -265,12 +279,17 @@ public:
 	void FreeBuffers();
 	HRESULT ResetDevice();
 	void FreeLostObjects();
-	void InitStates();			// 0x005056b0
+	HRESULT InitStates();			// 0x005056b0
+	HRESULT CreateDevice();			// 0x00505de0
+	void FindDepthFormat(int trueColor);	// 0x00505f50
+	static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);	// 0x00505600
 
-	int m_unk4;						// +0x04
+	IDirect3DDevice9 *m_device;		// +0x04
 	int m_width;					// +0x08
 	int m_height;					// +0x0C
-	int m_unk10[5];					// +0x10, the third counts the calls of Present
+	int m_unk10[2];					// +0x10
+	int m_numFrames;				// +0x18, calls of Present
+	int m_unk1C[2];					// +0x1C
 	Array<DisplayMode *> m_modes;	// +0x24
 	int m_unk30;					// +0x30
 	GUID m_identifier;				// +0x34
@@ -292,7 +311,6 @@ public:
 
 extern RenderDevice *g_renderDevice;	// 0x006c0098
 
-extern IDirect3D9 *g_direct3D;				// 0x006c00d4
 extern IDirect3DDevice9 *g_direct3DDevice;	// 0x006c00d8
 extern HWND g_renderWindow;					// 0x006c00ec
 extern RenderDevice *g_openDevice;			// 0x006c00e8
@@ -300,7 +318,6 @@ extern HINSTANCE g_renderInstance;			// 0x006bfda4
 extern float g_counters[NUM_COUNTERS];		// 0x006bfd3c
 extern int g_unk6C00F4;						// 0x006c00f4
 extern D3DCAPS9 g_deviceCaps;				// 0x006bfda8
-extern D3DPRESENT_PARAMETERS g_presentParameters;	// 0x006bfed8
 extern UINT g_adapter;						// 0x006c00e4
 extern int g_unk6C0104;						// 0x006c0104
 extern IDirect3DVertexDeclaration9 *g_vertexDeclaration;	// 0x006c0108
@@ -357,5 +374,11 @@ extern int g_unk6C4934;						// 0x006c4934, state 7
 extern Array<VertexBuffer *> g_dynamicVertexBuffers;	// 0x006c5080
 extern IndexBuffer *g_dynamicIndices;		// 0x006c00cc
 extern IndexBuffer *g_quadIndices;			// 0x006c00d0
+extern DeviceDisplayMode *g_displayMode;	// 0x006c00f0, given to Open
+extern int g_openFlags;						// 0x006bfd38, OPEN_ values
+extern int g_unk6C4900;						// 0x006c4900
+extern Vector3 g_unk6C4968;					// 0x006c4968
+extern Vector4 g_unk6C49B0;					// 0x006c49b0
+extern Vector3 g_lightDirection;			// 0x006c49c0, set by 0x507460
 
 #endif

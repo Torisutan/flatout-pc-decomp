@@ -192,25 +192,35 @@ class DrawnObject
 {
 public:
 	virtual ~DrawnObject() {}
-	virtual void Draw(int a, int b, int c) {}	// 0x00484c50
+	virtual void Draw(const CameraView *view, int a, DrawList *lists) {}	// 0x00484c50
+};
+
+// INSTANCE: FLATOUT 0x00666e98 ??_7SceneNode@@6B@
+// INSTANCE: FLATOUT 0x004ef4c0 ??_GSceneNode@@UAEPAXI@Z
+// name: inferred - base of Dummy and of a class of the track with 0x4C bytes (constructor 0x4f9280, own members from +0x14 on, its destructor
+// 0x4f92b0 goes on in 0x4ef4e0, which takes the node out of the list of the nodes with flag 1)
+class SceneNode : public DrawnObject
+{
+public:
+	SceneNode() {}
+	virtual ~SceneNode();		// 0x004ef4e0
+
+	int m_unk4;					// +0x04, 1 for a node with models
+	NodePlace *m_place;			// +0x08
+	int m_unkC;					// +0x0C
+	unsigned int m_flags;		// +0x10
 };
 
 // INSTANCE: FLATOUT 0x00666fd4 ??_7Dummy@@6B@
 // INSTANCE: FLATOUT 0x004c4910 ??_EDummy@@UAEPAXI@Z
-// name: inferred - element of the tree of drawn things: named place in a model, "dummy_%s" is the text 0x4d4eb0 looks for.
-// The members up to +0xCC belong to a base of their own (vtable 0x666e98, destructor 0x4ef4e0). With our aligned Matrix that base
-// would end at +0xD0, so its members stand here until the type of the matrix is known.
-class Dummy : public DrawnObject
+// name: inferred - element of the tree of drawn things: named place in a model, "dummy_%s" is the text 0x4d4eb0 looks for
+class Dummy : public SceneNode
 {
 public:
 	Dummy();					// 0x004ef720
 	virtual ~Dummy();			// 0x004ef820
 	virtual void Unk8() {}		// 0x0044b5a0
 
-	int m_unk4;					// +0x04, 1 for a node with models
-	NodePlace *m_place;			// +0x08
-	int m_unkC;					// +0x0C
-	unsigned int m_flags;		// +0x10
 	Vector3 m_boxMin;			// +0x14
 	Vector3 m_boxMax;			// +0x20
 	Vector3 m_center;			// +0x2C
@@ -237,7 +247,7 @@ public:
 		m_bones.m_count = 0;
 		m_bones.m_matrices = NULL;
 	}
-	virtual void Draw(int a, int b, int c);	// 0x004ef570
+	virtual void Draw(const CameraView *view, int a, DrawList *lists);	// 0x004ef570
 
 	void Detach();
 
@@ -564,6 +574,7 @@ public:
 	void SetFolders(const char *a, const char *b, const char *c);
 	void LoadCollision();
 	void UpdateWires();
+	void DrawSky(CameraView *view, int time);	// 0x004c68b0
 
 	int m_weather;				// +0x0FD0, name: inferred - number of the weather in the names "shadowmap_w%i.dat" and "vertexcolors_w%i.w32", which start with 1
 	int m_unkFD4[11];			// +0x0FD4

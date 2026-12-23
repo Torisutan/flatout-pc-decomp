@@ -189,7 +189,7 @@ public:
 	virtual void Unk20(PhysicsWorld *world, int b);	// 0x00406ca0
 	virtual void Unk28();				// 0x00406cd0
 	virtual int Unk34(int a);			// 0x00407030
-	virtual void Unk38(int a);			// 0x00406f20
+	virtual void Unk38(RaceLoop *loop);			// 0x00406f20
 
 	void SetMode(int mode)
 	{

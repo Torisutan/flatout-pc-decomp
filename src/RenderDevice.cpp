@@ -1,7 +1,9 @@
 // File name: inferred, see RenderDevice.h.
 #include "RenderDevice.h"
 #include "DeviceTexture.h"
+#include "Application.h"
 #include "File.h"
+#include "Light.h"
 #include "LuaTable.h"
 #include "Setup.h"
 #include "Shader.h"
@@ -70,14 +72,20 @@ int g_unk6C4934;
 Array<VertexBuffer *> g_dynamicVertexBuffers;
 IndexBuffer *g_dynamicIndices;
 IndexBuffer *g_quadIndices;
+DeviceDisplayMode *g_displayMode;
+int g_openFlags;
+int g_unk6C4900;
+Vector3 g_unk6C4968;
+Vector4 g_unk6C49B0;
+Vector3 g_lightDirection;
 
 // FUNCTION: FLATOUT 0x00504980
 // name: inferred - no display is open yet
 RenderDevice::RenderDevice()
 {
-	m_unk10[3] = 0;
-	m_unk10[4] = 0;
-	m_unk10[2] = 0;
+	m_unk1C[0] = 0;
+	m_unk1C[1] = 0;
+	m_numFrames = 0;
 	m_unk10[1] = 0;
 	memset(g_counters, 0, sizeof(g_counters));
 	m_sprites = NULL;
@@ -176,12 +184,139 @@ void RenderDeviceList::RemoveDevices()
 	Clear();
 }
 
+// FUNCTION: FLATOUT 0x00504de0
+// name: inferred - makes the window and the device, returns the window or NULL
+HWND RenderDevice::Open(HWND parent, HINSTANCE instance, const char *title, HICON icon, HCURSOR cursor, DisplayMode *mode, int refreshRate, int multisample, int flags)
+{
+	memset(g_vertexConstants, 0, sizeof(g_vertexConstants));
+	memset(g_pixelConstants, 0, sizeof(g_pixelConstants));
+	if (!g_direct3D)
+	{
+		g_direct3D = Direct3DCreate9(D3D_SDK_VERSION);
+		if (!g_direct3D)
+			return NULL;
+	}
+	SetTextureQuality(4);
+	g_renderInstance = instance;
+	g_openFlags = flags;
+	DeviceDisplayMode *deviceMode = (DeviceDisplayMode *)mode;
+	D3DDISPLAYMODE displayMode = deviceMode->m_displayMode;
+	g_identity.SetIdentity();
+	g_hasPixelShaders = (flags & OPEN_PIXEL_SHADERS) != 0;
+	g_transformChanged = 1;
+	g_renderDevice = this;
+	g_displayMode = deviceMode;
+	g_openDevice = this;
+	g_adapter = m_adapter;
+	m_windowed = 0;
+	DWORD style = WS_POPUP | WS_VISIBLE | WS_SYSMENU;
+	int width;
+	int height;
+	if (flags & OPEN_WINDOWED)
+	{
+		style = (flags & OPEN_WITHOUT_FRAME) ? 0 : WS_OVERLAPPEDWINDOW;
+		if (parent)
+			style |= WS_CHILD;
+		refreshRate = 0;
+		m_windowed = 1;
+		g_direct3D->GetAdapterDisplayMode(m_adapter, &displayMode);
+		width = GetSystemMetrics(SM_CXEDGE) + GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXBORDER);
+		height = GetSystemMetrics(SM_CYEDGE) + GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYBORDER);
+		RECT frame;
+		frame.left = 0;
+		frame.top = 0;
+		frame.right = mode->m_width + 2 * width;
+		frame.bottom = GetSystemMetrics(SM_CYSIZE) + mode->m_height + 2 * height + 1;
+		width = frame.right - frame.left;
+		height = frame.bottom - frame.top;
+	}
+	else
+	{
+		width = mode->m_width;
+		height = mode->m_height;
+	}
+	WNDCLASSA windowClass;
+	windowClass.style = 0;
+	windowClass.lpfnWndProc = WindowProc;
+	windowClass.cbClsExtra = 0;
+	windowClass.cbWndExtra = 0;
+	windowClass.hInstance = instance;
+	windowClass.hIcon = icon;
+	windowClass.hCursor = cursor;
+	windowClass.hbrBackground = (HBRUSH)GetStockObject(NULL_BRUSH);
+	windowClass.lpszMenuName = NULL;
+	windowClass.lpszClassName = "BDX9 Render Window";
+	RegisterClassA(&windowClass);
+	int withoutFrame = flags & OPEN_WITHOUT_FRAME;
+	if (withoutFrame)
+		g_renderWindow = CreateWindowExA(0, "BDX9 Render Window", title, style, 0, 0, width, height, parent, NULL, instance, NULL);
+	else
+		g_renderWindow = CreateWindowExA(0, "BDX9 Render Window", title, style, CW_USEDEFAULT, CW_USEDEFAULT, width, height, parent,
+			NULL, instance, NULL);
+	if (!g_renderWindow)
+		return NULL;
+	m_unk1A0 = ShowCursor(m_windowed);
+	ShowWindow(g_renderWindow, SW_SHOWNORMAL);
+	EnableWindow(g_renderWindow, TRUE);
+	UpdateWindow(g_renderWindow);
+	SetFocus(g_renderWindow);
+	if (withoutFrame)
+	{
+		g_presentParameters.BackBufferWidth = displayMode.Width;
+		g_presentParameters.BackBufferHeight = displayMode.Height;
+	}
+	else
+	{
+		g_presentParameters.BackBufferWidth = g_displayMode->m_displayMode.Width;
+		g_presentParameters.BackBufferHeight = g_displayMode->m_displayMode.Height;
+	}
+	g_presentParameters.BackBufferFormat = displayMode.Format;
+	g_presentParameters.BackBufferCount = (flags & OPEN_TRIPLE_BUFFER) ? 2 : 1;
+	g_presentParameters.MultiSampleType = (D3DMULTISAMPLE_TYPE)multisample;
+	g_presentParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
+	g_presentParameters.hDeviceWindow = g_renderWindow;
+	g_presentParameters.Windowed = m_windowed;
+	g_presentParameters.EnableAutoDepthStencil = TRUE;
+	if (refreshRate == 0)
+		refreshRate = D3DPRESENT_RATE_DEFAULT;
+	g_presentParameters.FullScreen_RefreshRateInHz = refreshRate;
+	g_presentParameters.PresentationInterval = D3DPRESENT_INTERVAL_DEFAULT;
+	g_presentParameters.Flags = 0;
+	FindDepthFormat(g_displayMode->m_colorDepth > 16);
+	g_worldMatrix.SetIdentity();
+	g_unk6C5130.SetIdentity();
+	g_unk6C5170.SetIdentity();
+	g_projection.SetIdentity();
+	g_projection.m[2][2] = 1.0f / 99.0f;
+	g_projection.m[2][3] = 1.0f;
+	g_projection.m[3][2] = 100.0f / 99.0f;
+	g_projection.m[3][3] = 0.0f;
+	AllocateSprites();
+	if (FAILED(CreateDevice()))
+		return NULL;
+	m_unk10[4] = 1;
+	m_unk10[3] = 1;
+	m_width = width = mode->m_width;
+	m_height = height = mode->m_height;
+	m_unk10[0] = mode->m_colorDepth;
+	g_direct3DDevice->SetTransform(D3DTS_WORLD, (const D3DMATRIX *)&g_worldMatrix);
+	g_direct3DDevice->SetTransform(D3DTS_VIEW, (const D3DMATRIX *)&g_worldMatrix);
+	g_direct3DDevice->SetTransform(D3DTS_TEXTURE0, (const D3DMATRIX *)&g_worldMatrix);
+	g_direct3DDevice->SetTransform(D3DTS_TEXTURE1, (const D3DMATRIX *)&g_worldMatrix);
+	SetViewport(0, 0, width, height, -1);
+	CheckTextureFormats();
+	SetLight(Vector4(0.0f, 0.0f, 0.0f, 0.0f), Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+	Clear(Color(0, 0, 0, 0), 1.0f, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER);
+	g_direct3DDevice->SetRenderState(D3DRS_AMBIENT, 0);
+	return g_renderWindow;
+}
+
 // FUNCTION: FLATOUT 0x00505440
 // name: inferred - frees everything made with Direct3D and closes the window
 void RenderDevice::Close()
 {
-	m_unk10[3] = 0;
-	m_unk10[4] = 0;
+	m_unk1C[0] = 0;
+	m_unk1C[1] = 0;
 	DeleteShaders();
 	ReleaseTextures();
 	FreeBuffers();
@@ -223,7 +358,7 @@ int RenderDevice::Present()
 		g_dynamicIndices->Reset();
 	for (unsigned int i = 0; i < g_dynamicVertexBuffers.GetCount(); i++)
 		g_dynamicVertexBuffers[i]->Reset();
-	m_unk10[2]++;
+	m_numFrames++;
 	return 1;
 }
 
@@ -244,6 +379,237 @@ HRESULT RenderDevice::ResetDevice()
 		return D3D_OK;
 	}
 	return D3DERR_DEVICENOTRESET;
+}
+
+// FUNCTION: FLATOUT 0x00505600
+// name: inferred - procedure of the window class, the application handles the messages
+LRESULT CALLBACK RenderDevice::WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	return g_application->HandleMessage(window, message, wParam, lParam);
+}
+
+// FUNCTION: FLATOUT 0x005056b0
+// name: inferred - all states of a new device or after a reset
+HRESULT RenderDevice::InitStates()
+{
+	float constants[4];
+	constants[0] = 0.0f;
+	constants[1] = 0.5f;
+	constants[2] = 1.0f;
+	constants[3] = 2.0f;
+	g_direct3DDevice->SetVertexShaderConstantF(15, constants, 1);
+	constants[0] = constants[1] = constants[2] = 0.5f;
+	constants[3] = 0.0f;
+	if (g_hasPixelShaders)
+		g_direct3DDevice->SetPixelShaderConstantF(0, constants, 1);
+	CreateDynamicBuffers();
+	g_direct3D->GetDeviceCaps(m_adapter, D3DDEVTYPE_HAL, &g_deviceCaps);
+	g_unk6C4900 = 0;
+	g_sourceBlend = D3DBLEND_ONE;
+	g_destinationBlend = D3DBLEND_ZERO;
+	g_depthWrite = g_unk6C4950;
+	g_cullMode = g_unk6C4954;
+	g_depthFunction = g_unk6C4958;
+	g_alphaFunction = g_unk6C495C;
+	g_materialFlags = 0;
+	g_shader = NULL;
+	g_unk6C493C = 0;
+	g_spriteDepth = 0;
+	g_unk6C5074 = 0;
+	g_transformChanged = 1;
+	g_lightChanged = 1;
+	g_direct3DDevice->SetRenderState(D3DRS_ALPHATESTENABLE, g_alphaTest);
+	g_direct3DDevice->SetRenderState(D3DRS_ALPHAREF, g_alphaReference);
+	g_direct3DDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, g_alphaBlend);
+	g_direct3DDevice->SetRenderState(D3DRS_SRCBLEND, g_sourceBlend);
+	g_direct3DDevice->SetRenderState(D3DRS_DESTBLEND, g_destinationBlend);
+	g_direct3DDevice->SetRenderState(D3DRS_DEPTHBIAS, 0);
+	g_direct3DDevice->SetRenderState(D3DRS_SLOPESCALEDEPTHBIAS, 0);
+	g_direct3DDevice->SetRenderState(D3DRS_ZWRITEENABLE, g_depthWrite);
+	g_direct3DDevice->SetRenderState(D3DRS_CULLMODE, g_cullMode);
+	g_direct3DDevice->SetRenderState(D3DRS_ALPHAFUNC, g_alphaFunction);
+	g_direct3DDevice->SetRenderState(D3DRS_ZFUNC, g_depthFunction);
+	g_direct3DDevice->SetRenderState(D3DRS_AMBIENTMATERIALSOURCE, D3DMCS_MATERIAL);
+	g_direct3DDevice->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
+	g_direct3DDevice->SetRenderState(D3DRS_SPECULARMATERIALSOURCE, D3DMCS_MATERIAL);
+	g_direct3DDevice->SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, D3DMCS_MATERIAL);
+	g_direct3DDevice->SetRenderState(D3DRS_TEXTUREFACTOR, g_textureFactor);
+	D3DMATERIAL9 material;
+	material.Diffuse.r = 1.0f;
+	material.Diffuse.g = 1.0f;
+	material.Diffuse.b = 1.0f;
+	material.Diffuse.a = 1.0f;
+	material.Ambient.r = 1.0f;
+	material.Ambient.g = 1.0f;
+	material.Ambient.b = 1.0f;
+	material.Ambient.a = 1.0f;
+	material.Emissive.r = 0.0f;
+	material.Emissive.g = 0.0f;
+	material.Emissive.b = 0.0f;
+	material.Emissive.a = 0.0f;
+	material.Specular.r = 0.0f;
+	material.Specular.g = 0.0f;
+	material.Specular.b = 0.0f;
+	material.Specular.a = 0.0f;
+	material.Power = 0.0f;
+	g_direct3DDevice->SetMaterial(&material);
+	g_direct3DDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
+	g_lightChanged = 1;
+	g_shaderLight = 0xFFFF0000;
+	unsigned int flags = g_materialFlags;
+	g_direct3DDevice->SetSamplerState(0, D3DSAMP_ADDRESSU, ((flags & 4) | 2) >> 1);
+	g_direct3DDevice->SetSamplerState(0, D3DSAMP_ADDRESSV, ((flags & 8) | 4) >> 2);
+	g_direct3DDevice->SetSamplerState(1, D3DSAMP_ADDRESSU, ((flags & 4) | 2) >> 1);
+	g_direct3DDevice->SetSamplerState(1, D3DSAMP_ADDRESSV, ((flags & 8) | 4) >> 2);
+	g_direct3DDevice->SetSamplerState(0, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+	g_direct3DDevice->SetSamplerState(1, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+	g_direct3DDevice->SetSamplerState(2, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+	g_direct3DDevice->SetSamplerState(3, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+	g_direct3DDevice->SetRenderState(D3DRS_CLIPPING, TRUE);
+	g_direct3DDevice->SetRenderState(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
+	g_direct3DDevice->SetRenderState(D3DRS_DITHERENABLE, TRUE);
+	g_direct3DDevice->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
+	g_direct3DDevice->SetRenderState(D3DRS_LOCALVIEWER, FALSE);
+	g_direct3DDevice->SetRenderState(D3DRS_SPECULARENABLE, FALSE);
+	g_direct3DDevice->SetRenderState(D3DRS_NORMALIZENORMALS, FALSE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_TEXCOORDINDEX, 2);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_COLORARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(2, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_TEXCOORDINDEX, 3);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_COLORARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	g_direct3DDevice->SetTextureStageState(3, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+	g_direct3DDevice->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+	SetState(5, g_unk6C492C);
+	SetState(6, g_unk6C4930);
+	SetState(7, g_unk6C4934);
+	g_streamSource = NULL;
+	g_streamStride = 0;
+	g_unk6C0104 = 0;
+	g_indices = NULL;
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, g_presentParameters.BackBufferFormat, D3DUSAGE_RENDERTARGET,
+		D3DRTYPE_TEXTURE, g_presentParameters.BackBufferFormat)))
+		m_adapterCaps.m_flags |= ADAPTER_UNK4;
+	g_stencilActive = g_hasStencil;
+	return D3D_OK;
+}
+
+// FUNCTION: FLATOUT 0x00505de0
+// name: inferred - start values of the states, then IDirect3D9::CreateDevice
+HRESULT RenderDevice::CreateDevice()
+{
+	g_unk6C4950 = 1;
+	g_unk6C4954 = D3DCULL_NONE;
+	g_unk6C4958 = D3DCMP_LESSEQUAL;
+	g_unk6C495C = D3DCMP_GREATER;
+	g_unk6C4960 = NULL;
+	g_unk6C4968 = Vector3(1.0f, 0.0f, 0.0f);
+	g_light[0].Set(0.0f, 0.0f, 0.0f, 0.0f);
+	g_light[1].Set(0.0f, 0.0f, 0.0f, 0.0f);
+	g_unk6C49A0.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	g_unk6C49B0.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	g_lightDirection = Vector3(1.0f, 0.0f, 0.0f);
+	g_alphaTest = 0;
+	g_alphaReference = 0;
+	g_alphaBlend = 0;
+	g_textureFactor = 0xFFFFFFFF;
+	g_unk6C4934 = 1;
+	g_unk6C492C = 1;
+	g_unk6C4930 = 1;
+	g_bufferUsage = 0;
+	DWORD behavior;
+	if (m_caps.VertexShaderVersion < D3DVS_VERSION(1, 1))
+	{
+		behavior = D3DCREATE_SOFTWARE_VERTEXPROCESSING;
+		g_bufferUsage = D3DUSAGE_SOFTWAREPROCESSING;
+	}
+	else
+	{
+		behavior = D3DCREATE_HARDWARE_VERTEXPROCESSING;
+		if (m_caps.DevCaps & D3DDEVCAPS_PUREDEVICE)
+			behavior |= D3DCREATE_PUREDEVICE;
+	}
+	HRESULT result = g_direct3D->CreateDevice(m_adapter, D3DDEVTYPE_HAL, g_renderWindow, behavior, &g_presentParameters, &g_direct3DDevice);
+	if (FAILED(result))
+		return result;
+	m_device = g_direct3DDevice;
+	m_unk10[1] = g_direct3DDevice->GetAvailableTextureMem() >> 20;
+	return InitStates();
+}
+
+// FUNCTION: FLATOUT 0x00505f50
+// name: inferred - the first format for depth and stencil that the adapter can do, 16 bits first with a display of 16 bits
+void RenderDevice::FindDepthFormat(int trueColor)
+{
+	D3DFORMAT displayFormat = g_presentParameters.BackBufferFormat;
+	g_hasStencil = 0;
+	if (!trueColor)
+	{
+		if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D16)))
+		{
+			g_presentParameters.AutoDepthStencilFormat = D3DFMT_D16;
+			return;
+		}
+		if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D15S1)))
+		{
+			g_presentParameters.AutoDepthStencilFormat = D3DFMT_D15S1;
+			g_hasStencil = 1;
+			return;
+		}
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D32)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D32;
+		return;
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24X8)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D24X8;
+		return;
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24S8)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D24S8;
+		g_hasStencil = 1;
+		return;
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24X4S4)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D24X4S4;
+		g_hasStencil = 1;
+		return;
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D16)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D16;
+		return;
+	}
+	if (SUCCEEDED(g_direct3D->CheckDeviceFormat(m_adapter, D3DDEVTYPE_HAL, displayFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D15S1)))
+	{
+		g_presentParameters.AutoDepthStencilFormat = D3DFMT_D15S1;
+		g_hasStencil = 1;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00505610
@@ -546,6 +912,44 @@ int RenderDevice::GetBufferMemory()
 	return g_bufferMemory;
 }
 
+// FUNCTION: FLATOUT 0x00506bd0
+// name: inferred - writes the screen to a bitmap, in a window only what is inside the frame
+void RenderDevice::SaveScreen(const char *fileName)
+{
+	D3DDISPLAYMODE mode;
+	if (SUCCEEDED(g_direct3DDevice->GetDisplayMode(0, &mode)))
+	{
+		IDirect3DSurface9 *surface;
+		if (SUCCEEDED(g_direct3DDevice->CreateOffscreenPlainSurface(mode.Width, mode.Height, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM,
+			&surface, NULL)))
+		{
+			if (SUCCEEDED(g_direct3DDevice->GetFrontBufferData(0, surface)))
+			{
+				if (m_windowed)
+				{
+					RECT rect;
+					GetWindowRect(g_renderWindow, &rect);
+					TITLEBARINFO titleBar;
+					titleBar.cbSize = sizeof(titleBar);
+					GetTitleBarInfo(g_renderWindow, &titleBar);
+					int titleHeight = titleBar.rcTitleBar.bottom - titleBar.rcTitleBar.top;
+					rect.top += titleHeight;
+					int frameWidth = GetSystemMetrics(SM_CXEDGE) + GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXBORDER);
+					int frameHeight = GetSystemMetrics(SM_CYEDGE) + GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYBORDER);
+					rect.left += frameWidth;
+					rect.top += frameHeight;
+					rect.right -= frameWidth;
+					rect.bottom -= frameHeight;
+					D3DXSaveSurfaceToFileA(fileName, D3DXIFF_BMP, surface, NULL, &rect);
+				}
+				else
+					D3DXSaveSurfaceToFileA(fileName, D3DXIFF_BMP, surface, NULL, NULL);
+			}
+			surface->Release();
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x00506f50
 // name: inferred - room for the vertices of 256 sprites, called when the display is opened
 void RenderDevice::AllocateSprites()
@@ -693,6 +1097,28 @@ void RenderDevice::SetMaterial(Material *material)
 void RenderDevice::SetUnk6C4960(Shader *value)
 {
 	g_unk6C4960 = value;
+}
+
+// FUNCTION: FLATOUT 0x00507460
+// name: inferred - colour and direction of the light for the shaders
+void RenderDevice::SetSun(const Light *light, int unused)
+{
+	D3DLIGHT9 values;
+	values.Diffuse.r = light->m_diffuse.x * light->m_unk14C;
+	values.Diffuse.g = light->m_diffuse.y * light->m_unk14C;
+	values.Diffuse.b = light->m_diffuse.z * light->m_unk14C;
+	g_unk6C49A0.Set(values.Diffuse.r, values.Diffuse.g, values.Diffuse.b, 1.0f);
+	values.Direction.x = light->m_worldMatrix.m[2][0];
+	values.Direction.y = light->m_worldMatrix.m[2][1];
+	values.Direction.z = light->m_worldMatrix.m[2][2];
+	g_lightDirection = Vector3(values.Direction.x, values.Direction.y, values.Direction.z);
+	g_vertexConstants[20].x = -g_lightDirection.x;
+	g_vertexConstants[20].y = -g_lightDirection.y;
+	g_vertexConstants[20].z = -g_lightDirection.z;
+	g_pixelConstants[1].x = -g_lightDirection.x;
+	g_pixelConstants[1].y = -g_lightDirection.y;
+	g_pixelConstants[1].z = -g_lightDirection.z;
+	g_lightChanged = 1;
 }
 
 // FUNCTION: FLATOUT 0x00507530

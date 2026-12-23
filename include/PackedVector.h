@@ -19,6 +19,23 @@ template <int position, int count> inline void SetBits(unsigned char *bytes, uns
 	p[3] = (unsigned char)((p[3] & mask) | value);
 }
 
+// name: inferred - SetBits as a macro, for the functions that expand it more often than the compiler expands an inline function (0x428ee0, 0x433fd0).
+// Position and count are variables: 0x416ee0 writes the unchanged bytes in both branches, with constants the compiler joins them
+#define SET_BITS(bytes, position, count, value) \
+	{ \
+		int first = (position); \
+		int length = (count); \
+		unsigned int bits = (value); \
+		int shift = 32 - length - (first & 7); \
+		unsigned int mask = ~(((1 << length) - 1) << shift); \
+		unsigned char *p = (bytes) + (first >> 3); \
+		bits <<= shift; \
+		p[0] = (unsigned char)((p[0] & (mask >> 24)) | (bits >> 24)); \
+		p[1] = (unsigned char)((p[1] & (mask >> 16)) | (bits >> 16)); \
+		p[2] = (unsigned char)((p[2] & (mask >> 8)) | (bits >> 8)); \
+		p[3] = (unsigned char)((p[3] & mask) | bits); \
+	}
+
 // name: inferred - the opposite of SetBits, expanded in 0x415580
 template <int position, int count> inline unsigned int GetBits(const unsigned char *bytes)
 {
@@ -36,15 +53,9 @@ struct PackedDirection
 	unsigned char m_bytes[4];	// +0x0, the first one is the highest
 };
 
-// name: inferred - the limit where a value does not fit into its bits, expanded in 0x428ee0 and 0x433fd0
-inline unsigned int LimitToBits(float value, float largest)
-{
-	if (value < 0.0f)
-		value = 0.0f;
-	else if (value > largest)
-		value = largest;
-	return (unsigned int)value;
-}
+// name: inferred - the limit where a value does not fit into its bits. A macro: 0x428ee0 and 0x433fd0 expand it 47 times, far more often than the
+// compiler expands an inline function there
+#define LIMIT_TO_BITS(value, largest) ((unsigned int)((value) < 0.0f ? 0.0f : (value) > (largest) ? (largest) : (value)))
 
 // name: inferred - bits as 0 to 1, expanded in 0x415580, 0x429d90 and 0x433fd0
 template <int count> inline float BitsToUnit(unsigned int value)
@@ -53,10 +64,7 @@ template <int count> inline float BitsToUnit(unsigned int value)
 }
 
 // name: inferred - from a range to 0 to 1 and back, expanded in the same functions
-inline float RangeToUnit(float value, float low, float high)
-{
-	return (value - low) * (1.0f / (high - low));
-}
+#define RANGE_TO_UNIT(value, low, high) (((value) - (low)) * (1.0f / ((high) - (low))))
 inline float UnitToRange(float value, float low, float high)
 {
 	return value * (high - low) + low;

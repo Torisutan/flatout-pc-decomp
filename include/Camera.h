@@ -3,6 +3,7 @@
 #ifndef CAMERA_H
 #define CAMERA_H
 
+#include <math.h>
 #include "Array.h"
 #include "DynamicObject.h"
 #include "File.h"
@@ -94,17 +95,23 @@ public:
 	Array<T> *m_array;	// +0x08
 };
 
-// The types of frames. The names follow the keys of the scripts ("AnimationFrames", "PositionFrames", "TargetFrames", "ZoomFrames") and the value of the
+// The types of frames hold plain floats: 0x4858b0, 0x4862c0 and 0x486520 copy a frame as a block, not coordinate by coordinate like a Vector3. The names follow the keys of the scripts ("AnimationFrames", "PositionFrames", "TargetFrames", "ZoomFrames") and the value of the
 // matching type ("AnimationType", ...) for which 0x48a600, 0x489f50, 0x48a2b0 and 0x48a490 read them.
 
 // name: string - "AnimationFrames" 0x6630a4 with "CarPosition" 0x66304c
 struct AnimationFrame2
 {
 	AnimationFrame2() {}
-	AnimationFrame2(const Vector3 &carPosition) : m_carPosition(carPosition) {}
+	AnimationFrame2(const Vector3 &carPosition)
+	{
+		m_carPosition[0] = carPosition.x;
+		m_carPosition[1] = carPosition.y;
+		m_carPosition[2] = carPosition.z;
+	}
 
+	Vector3 GetCarPosition() const { return Vector3(m_carPosition[0], m_carPosition[1], m_carPosition[2]); }
 
-	Vector3 m_carPosition;	// +0x00
+	float m_carPosition[3];	// +0x00
 };
 
 // name: string - "AnimationFrames" 0x6630a4 with "Time" 0x663044
@@ -120,58 +127,96 @@ struct AnimationFrame3
 struct PositionFrame1
 {
 	PositionFrame1() {}
-	PositionFrame1(const Vector3 &position) : m_position(position) {}
+	PositionFrame1(const Vector3 &position)
+	{
+		m_position[0] = position.x;
+		m_position[1] = position.y;
+		m_position[2] = position.z;
+	}
 
+	Vector3 GetPosition() const { return Vector3(m_position[0], m_position[1], m_position[2]); }
 
-	Vector3 m_position;	// +0x00
+	float m_position[3];	// +0x00
 };
 
 // name: string - "PositionFrames" 0x6630b4 with "Offset" 0x66306c
 struct PositionFrame2
 {
 	PositionFrame2() {}
-	PositionFrame2(const Vector3 &offset) : m_offset(offset) {}
+	PositionFrame2(const Vector3 &offset)
+	{
+		m_offset[0] = offset.x;
+		m_offset[1] = offset.y;
+		m_offset[2] = offset.z;
+	}
 
+	Vector3 GetOffset() const { return Vector3(m_offset[0], m_offset[1], m_offset[2]); }
 
-	Vector3 m_offset;	// +0x00
+	float m_offset[3];	// +0x00
 };
 
 // name: string - as PositionFrame2
 struct PositionFrame3
 {
 	PositionFrame3() {}
-	PositionFrame3(const Vector3 &offset) : m_offset(offset) {}
+	PositionFrame3(const Vector3 &offset)
+	{
+		m_offset[0] = offset.x;
+		m_offset[1] = offset.y;
+		m_offset[2] = offset.z;
+	}
 
+	Vector3 GetOffset() const { return Vector3(m_offset[0], m_offset[1], m_offset[2]); }
 
-	Vector3 m_offset;	// +0x00
+	float m_offset[3];	// +0x00
 };
 
 // name: string - as PositionFrame2
 struct PositionFrame4
 {
 	PositionFrame4() {}
-	PositionFrame4(const Vector3 &offset) : m_offset(offset) {}
+	PositionFrame4(const Vector3 &offset)
+	{
+		m_offset[0] = offset.x;
+		m_offset[1] = offset.y;
+		m_offset[2] = offset.z;
+	}
 
+	Vector3 GetOffset() const { return Vector3(m_offset[0], m_offset[1], m_offset[2]); }
 
-	Vector3 m_offset;	// +0x00
+	float m_offset[3];	// +0x00
 };
 
 // name: string - "TargetFrames" 0x663094 with "Position" 0x65e16c
 struct TargetFrame1
 {
 	TargetFrame1() {}
-	TargetFrame1(const Vector3 &position) : m_position(position) {}
+	TargetFrame1(const Vector3 &position)
+	{
+		m_position[0] = position.x;
+		m_position[1] = position.y;
+		m_position[2] = position.z;
+	}
 
-	Vector3 m_position;	// +0x00
+	Vector3 GetPosition() const { return Vector3(m_position[0], m_position[1], m_position[2]); }
+
+	float m_position[3];	// +0x00
 };
 
 // name: string - "TargetFrames" 0x663094 with "Offset" 0x66306c
 struct TargetFrame2
 {
 	TargetFrame2() {}
-	TargetFrame2(const Vector3 &offset) : m_offset(offset) {}
+	TargetFrame2(const Vector3 &offset)
+	{
+		m_offset[0] = offset.x;
+		m_offset[1] = offset.y;
+		m_offset[2] = offset.z;
+	}
 
-	Vector3 m_offset;	// +0x00
+	Vector3 GetOffset() const { return Vector3(m_offset[0], m_offset[1], m_offset[2]); }
+
+	float m_offset[3];	// +0x00
 };
 
 // name: string - "ZoomFrames" 0x663088 with "FOV" 0x663068
@@ -197,9 +242,15 @@ struct ZoomFrame2
 struct CameraTrackerData
 {
 	CameraTrackerData() {}
-	CameraTrackerData(const Vector3 &stiffness, float minGround, float clampGround) : m_stiffness(stiffness), m_minGround(minGround), m_clampGround(clampGround) {}
+	// name: inferred - 0x48a7e0 copies the vector as a block
+	CameraTrackerData(const Vector3 &stiffness, float minGround, float clampGround)
+	{
+		memcpy(m_stiffness, &stiffness, sizeof(m_stiffness));
+		m_minGround = minGround;
+		m_clampGround = clampGround;
+	}
 
-	Vector3 m_stiffness;	// +0x00
+	float m_stiffness[3];	// +0x00
 	float m_minGround;		// +0x0C
 	float m_clampGround;	// +0x10
 };
@@ -267,15 +318,18 @@ public:
 
 	void SetFrame(int index, const AnimationFrame2 &frame)
 	{
-		Vector3 position = frame.m_carPosition;
-		m_heights[index] = position.y;
-		m_spline.SetPoint(index, Vector2(position.x, position.z));
+		m_heights[index] = frame.m_carPosition[1];
+		m_spline.SetPoint(index, Vector2(frame.m_carPosition[0], frame.m_carPosition[2]));
 		Restart();
 	}
-	Vector3 GetPoint(int index)
+	AnimationFrame2 GetFrame(int index)
 	{
+		AnimationFrame2 frame;
 		const Vector2 &point = m_spline.m_points[index];
-		return Vector3(point.x, m_heights[index], point.y);
+		frame.m_carPosition[0] = point.x;
+		frame.m_carPosition[1] = m_heights[index];
+		frame.m_carPosition[2] = point.y;
+		return frame;
 	}
 
 	SharedArray<AnimationFrame2> m_frames;	// +0x04
@@ -374,7 +428,7 @@ public:
 
 	void SetFrame(int index, const PositionFrame1 &frame)
 	{
-		m_spline.SetPoint(index, frame.m_position);
+		m_spline.SetPoint(index, frame.GetPosition());
 		m_spline.UpdateLengths(500);
 	}
 
@@ -449,7 +503,7 @@ public:
 	{
 		PositionFrame4 frame;
 		GetFrame(m_frame, frame);
-		offset = frame.m_offset;
+		offset = frame.GetOffset();
 		return offset;
 	}
 	virtual bool HasMatrix() { return true; }
@@ -591,6 +645,18 @@ public:
 	SharedArray<ZoomFrame2> m_frames;	// +0x18
 };
 
+// name: inferred - four times in 0x482560, the scripts give the field of view in degrees
+inline float DegreesToRadians(float degrees)
+{
+	return degrees * (3.1415927f / 180.0f);
+}
+
+// name: inferred - angle at which the picture of a frame from its "VirtualDistance" is seen from another distance, four times in 0x4826a0
+inline float GetViewAngle(const ZoomFrame2 &frame, float distance)
+{
+	return atanf(tanf(DegreesToRadians(frame.m_fov) * 0.5f) * frame.m_virtualDistance / distance);
+}
+
 // name: inferred - expanded in 0x4829a0
 inline float MinFloat(float a, float b)
 {
@@ -609,6 +675,7 @@ class CameraArea : public CameraObject
 public:
 	CameraArea() {}
 	CameraArea(const CameraArea &area);
+	virtual ~CameraArea() {}	// 0x480230 stores the virtual table of the class first
 
 	virtual CameraArea *Clone();
 
@@ -641,7 +708,7 @@ public:
 	float m_nearClipping;		// +0x10C
 	float m_farClipping;		// +0x110
 	float m_fov;				// +0x114
-	int m_unk118;				// +0x118
+	float m_aspectRatio;		// +0x118, 0x4c8a80 divides 1 by it
 	float m_unk11C;				// +0x11C, 1 in the constructor
 	Vector3 m_velocity;			// +0x120, change of the position in a second
 	int m_unk12C;				// +0x12C
@@ -691,12 +758,8 @@ public:
 
 	CameraTrackerData &GetData() { return m_data; }
 
-	float m_unk8;				// +0x08
-	float m_unkC;				// +0x0C
-	float m_unk10;				// +0x10
-	float m_unk14;				// +0x14
-	float m_unk18;				// +0x18
-	float m_unk1C;				// +0x1C
+	Vector3 m_unk8;				// +0x08, offset of the camera with x and z negated, as in CameraTracker3
+	Vector3 m_unk14;			// +0x14, angles, y is the direction of the target
 	float m_unk20;				// +0x20
 	CameraTrackerData m_data;	// +0x24
 };

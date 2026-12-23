@@ -5,6 +5,20 @@
 
 #include "TrackCollision.h"
 
+// name: inferred - expanded in 0x4a9d60, the part that turns without signs
+inline void GetAbsolute(const Matrix &matrix, Matrix *result)
+{
+	result->m[0][0] = fabsf(matrix.m[0][0]);
+	result->m[0][1] = fabsf(matrix.m[0][1]);
+	result->m[0][2] = fabsf(matrix.m[0][2]);
+	result->m[1][0] = fabsf(matrix.m[1][0]);
+	result->m[1][1] = fabsf(matrix.m[1][1]);
+	result->m[1][2] = fabsf(matrix.m[1][2]);
+	result->m[2][0] = fabsf(matrix.m[2][0]);
+	result->m[2][1] = fabsf(matrix.m[2][1]);
+	result->m[2][2] = fabsf(matrix.m[2][2]);
+}
+
 // name: inferred - a box and the list for the triangles that are found
 class CollisionQuery
 {
@@ -29,14 +43,14 @@ private:
 	void SetBox(const CenterBox &box, const Matrix &matrix);	// 0x004a9d60
 
 	// name: inferred - expanded in 0x4a78e0 and 0x4a9d60
-	static void SetLimits(const CenterBox &box)
+	static void SetLimits(const Vector3 &center, const Vector3 &halfSize)
 	{
-		s_low.x = box.m_center.x - box.m_halfSize.x;
-		s_low.y = box.m_center.y - box.m_halfSize.y;
-		s_low.z = box.m_center.z - box.m_halfSize.z;
-		s_high.x = box.m_halfSize.x + box.m_center.x;
-		s_high.y = box.m_halfSize.y + box.m_center.y;
-		s_high.z = box.m_halfSize.z + box.m_center.z;
+		s_low.x = center.x - halfSize.x;
+		s_low.y = center.y - halfSize.y;
+		s_low.z = center.z - halfSize.z;
+		s_high.x = halfSize.x + center.x;
+		s_high.y = halfSize.y + center.y;
+		s_high.z = halfSize.z + center.z;
 	}
 
 public:

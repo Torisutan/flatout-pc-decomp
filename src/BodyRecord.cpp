@@ -152,26 +152,26 @@ void BodyRecord::FindNodes(const CenterBox &box, const TrackCollision *track, in
 const TrackCollisionNode *BodyRecord::FindNode(const TrackCollisionNode *node, const FixedBox &box, int *depth)
 {
 	int count = 0;
-	if ((node->m_flags & s_categories) && node->Test(box) < 0)
+	if ((node->m_flags & s_categories) && (node->Test(box) & 0x80000000))
 	{
 		while (!(node->m_flags & TrackCollisionNode::LEAF))
 		{
 			const TrackCollisionNode *first = node->GetChildren();
 			const TrackCollisionNode *second = first + 1;
-			if ((first->m_flags & s_categories) && first->Test(box) < 0)
+			if ((first->m_flags & s_categories) && (first->Test(box) & 0x80000000))
 			{
-				if ((second->m_flags & s_categories) && second->Test(box) < 0)
+				if ((second->m_flags & s_categories) && (second->Test(box) & 0x80000000))
 				{
 					const TrackCollisionNode *children;
 					if (!(first->m_flags & TrackCollisionNode::LEAF)
-						&& (children = first->GetChildren(), children[0].Test(box) >= 0 && children[1].Test(box) >= 0))
+						&& (children = first->GetChildren(), !(children[0].Test(box) & 0x80000000) && !(children[1].Test(box) & 0x80000000)))
 						node = second;
 					else
 					{
 						if (second->m_flags & TrackCollisionNode::LEAF)
 							break;
 						children = second->GetChildren();
-						if (children[0].Test(box) < 0 || children[1].Test(box) < 0)
+						if ((children[0].Test(box) & 0x80000000) || (children[1].Test(box) & 0x80000000))
 							break;
 						node = first;
 					}
@@ -179,7 +179,7 @@ const TrackCollisionNode *BodyRecord::FindNode(const TrackCollisionNode *node, c
 				else
 					node = first;
 			}
-			else if ((second->m_flags & s_categories) && second->Test(box) < 0)
+			else if ((second->m_flags & s_categories) && (second->Test(box) & 0x80000000))
 				node = second;
 			else
 			{

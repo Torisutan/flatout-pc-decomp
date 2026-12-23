@@ -3,6 +3,7 @@
 #ifndef LINEBATCH_H
 #define LINEBATCH_H
 
+#include <stdlib.h>
 #include <windows.h>
 #include <d3d9.h>
 #include "VectorMath.h"
@@ -36,6 +37,25 @@ struct DrawCall
 {
 	DrawCall();
 	void Copy(const DrawCall &call);
+	// name: inferred - triangles in the memory of the program, expanded twice in 0x4739d0
+	void Allocate(Material *material, int numVertices, int vertexSize, int numIndices, DWORD format)
+	{
+		m_material = material;
+		m_memory = new char[numVertices * vertexSize];
+		m_indices = new unsigned short[numIndices];
+		m_vertexSize = vertexSize;
+		m_format = format;
+		m_primitiveType = D3DPT_TRIANGLELIST;
+	}
+	// name: inferred - nothing to draw yet, every vertex is used once in its order; expanded twice in 0x4739d0
+	void NumberIndices(int count)
+	{
+		m_numIndices = 0;
+		m_numPrimitives = 0;
+		m_numVertices = 0;
+		for (int i = 0; i < count; i++)
+			m_indices[i] = i;
+	}
 	~DrawCall() {}	// evidence: 0x4c9100 and 0x4b9000 free arrays 4 bytes in front of them, so there is a destructor
 
 	Material *m_material;	// +0x00, 0x476cd0 gives it to BeginMaterial
@@ -63,6 +83,43 @@ struct DrawCall
 	IndexBuffer *m_indexBuffer;	// +0x28
 	char *m_memory;		// +0x2C, see BUFFER_MEMORY
 	unsigned short *m_indices;		// +0x30, in the memory of the program like m_memory
+};
+
+// name: inferred - what is drawn with one call, 0x473bb0 adds two of them, 0x4ef570 one for each part of a model
+struct DrawEntry
+{
+	DrawCall *m_call;			// +0x00
+	const void *m_place;		// +0x04, matrix of the node or its BoneMatrices, 0x4ef570
+	float m_distance;			// +0x08, along the view direction
+	int m_unkC;					// +0x0C
+};
+
+// name: inferred - the entries with the same m_layer, 0x4ef570 finds the list with it
+struct DrawList
+{
+	DrawList() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
+	~DrawList() { free(m_begin); }		// 0x004f37e0
+
+	void Allocate(int count)
+	{
+		m_begin = (DrawEntry *)malloc(count * sizeof(DrawEntry));
+		m_end = m_begin;
+		m_storageEnd = m_begin + count;
+	}
+
+	void Clear() { m_end = m_begin; }	// expanded in 0x4f38a0
+	// name: inferred - expanded twice in 0x473bb0 and in 0x4ef570, no test for the end of the storage
+	void Add(const DrawEntry &entry) { *m_end++ = entry; }
+
+	DrawEntry *m_begin;			// +0x00
+	DrawEntry *m_end;			// +0x04
+	DrawEntry *m_storageEnd;	// +0x08
+	int m_unkC;					// +0x0C
+};
+
+enum
+{
+	SKIN_LAYER = 17		// name: inferred - parts with matrices of bones, 0x4ef570
 };
 
 // name: inferred - lines, two vertices for each

@@ -61,7 +61,7 @@ public:
 	float m_brakeHealth;			// +0x174, 1 is new, half of the torque is left at 0
 	float m_unk178;					// +0x178, 1 is new
 	int m_index;					// +0x17C, the lowest bit is the side of the axle
-	int m_unk180;					// +0x180
+	float m_unk180;					// +0x180, load of the wheel for the sounds, see 0x414220
 	WheelSurface *m_surface;		// +0x184
 	Vector3 m_unk188;				// +0x188
 	Vector3 m_unk194;				// +0x194
@@ -442,7 +442,7 @@ public:
 	CarNodes *m_driverNodes;		// +0x1C8C, only for a local player
 	Material m_shadowMaterial;		// +0x1C90, 0x41e400 gives it "shadow.tga"
 	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
-	ParticleSystem *m_unk1D34;		// +0x1D34, a WaterParticleSystem
+	WaterParticleSystem *m_unk1D34;	// +0x1D34
 	ParticleSystem *m_unk1D38;		// +0x1D38, a SurfaceParticleSystem
 	DebrisParticleSystem *m_debris;	// +0x1D3C, name: inferred - see 0x46ca80
 	DirtParticleSystem m_dirt;		// +0x1D40

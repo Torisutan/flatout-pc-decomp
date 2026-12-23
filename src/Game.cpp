@@ -919,7 +919,8 @@ void Game::UpdateStuntHits()
 				int index = contact->m_body->m_bonusType - 100;
 				if (index >= 10 && index <= 70)
 				{
-					float distance = contact->m_position.LengthSquared();
+					const Vector3 &position = contact->m_position;
+					float distance = position.x * position.x + position.y * position.y + position.z * position.z;
 					if (distance < nearest)
 					{
 						nearest = distance;

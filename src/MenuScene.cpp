@@ -417,7 +417,7 @@ static int MoveCameraTargetOffset(lua_State *L)
 static int SetCameraTarget(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Matrix matrix;
 	matrix.SetIdentity();
 	Vector3 position;
@@ -444,7 +444,6 @@ static int SetCameraTarget(lua_State *L)
 	scene->m_newTargetPosition = position;
 	scene->m_newTargetMatrix = matrix;
 	scene->m_newTargetMatrix.SetPosition(position);
-	lua_settop(L, top);
 	return 0;
 }
 
@@ -496,7 +495,7 @@ static int LoadCar(lua_State *L)
 static int ResetCar(lua_State *L)
 {
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
-	int top = lua_gettop(L);
+	LuaStackGuard guard(L);
 	Vector3 position;
 	position.x = LuaValue(L, 2)[1].ToFloat();
 	position.y = LuaValue(L, 2)[2].ToFloat();
@@ -516,7 +515,6 @@ static int ResetCar(lua_State *L)
 	scene->m_newCarPosition = position;
 	scene->m_newCarMatrix = matrix;
 	scene->m_newCarMatrix.SetPosition(position);
-	lua_settop(L, top);
 	return 0;
 }
 

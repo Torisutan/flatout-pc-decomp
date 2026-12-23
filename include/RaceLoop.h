@@ -7,6 +7,7 @@
 #include "Camera.h"
 #include "Material.h"
 #include "Memory.h"
+#include "Network.h"
 #include "Player.h"
 
 class IngameMenu;
@@ -51,6 +52,15 @@ public:
 		{
 			m_targetMatrix = matrix;
 			TargetMatrixChanged();
+		}
+	}
+	// name: inferred - expanded in 0x4874e0, two times
+	void ResetCamera(const Matrix *matrix)
+	{
+		if (m_carMatrix == matrix || m_targetMatrix == matrix)
+		{
+			if (GetCamera())
+				GetCamera()->Reset(m_view, m_carMatrix, m_targetMatrix);
 		}
 	}
 
@@ -117,6 +127,8 @@ class RaceScreen
 public:
 	RaceScreen();					// 0x00486e90
 	~RaceScreen();					// 0x00486f30
+	// name: inferred - expanded in 0x452470, a replay starts with the cameras at the track
+	void SetTrackCameras(int enable) { m_unk340 = enable ? (ViewSelection *)m_unk348 : m_unk344; }
 
 	int m_unk0[4];					// +0x000
 	CameraView m_view;				// +0x010
@@ -139,6 +151,7 @@ public:
 	void LoadCameras(Player *player);	// 0x004872a0
 	void LoadTrackCameras();		// 0x00487380
 	void Update(float time);		// 0x00487430
+	void ResetCameras(const Matrix *matrix);	// 0x004874e0
 
 	PointerList<RaceScreen *> m_screens;	// +0x04, one for each part of the screen
 	PointerList<Camera *> *m_cameras;	// +0x10, those of the player that 0x4872a0 loaded last
@@ -174,18 +187,69 @@ inline void ReleaseRaceScreens()
 }
 extern int g_unk6BFFF0;				// 0x006bfff0, 0 when a race is loaded
 extern Texture *g_flareTexture;		// 0x00694f30, name: string - "data/cars/shared/flares.tga"
+extern unsigned int g_frameTime;		// 0x0068b7d0, name: inferred - only stored in 0x452470
+extern int g_songStartTime;			// 0x006bffec, name: inferred - only read, 0x452470 shows the song for 5 seconds after it
+extern int g_numScreenshots;		// 0x006bfff4, name: inferred - number in "Screenshots/shot_%i.bmp"
 extern int g_unk6C029C;				// 0x006c029c, the camera that the player has chosen
 
-// name: inferred - time of the frames, on the stack of 0x452470
-class RaceClock
+// name: inferred - average of the last values that keeps the rest of the division, see TimeAverage
+class FrameTimeAverage
 {
 public:
-	void Reset();			// 0x00451ad0
+	void Clear()
+	{
+		for (int i = 0; i < 8; i++)
+			m_values[i] = 0;
+		m_count = 0;
+		m_index = 0;
+		m_sum = 0;
+		m_rest = 0;
+	}
+	// name: inferred - expanded two times in 0x452470, gives the value itself until there are enough
+	unsigned int Add(unsigned int value)
+	{
+		unsigned int oldValue = m_values[m_index];
+		m_values[m_index] = value;
+		m_index = (m_index + 1) % 8;
+		m_sum = m_sum - oldValue + value;
+		if (m_count < 8)
+		{
+			m_count++;
+			return value;
+		}
+		unsigned int sum = m_sum + m_rest;
+		m_rest = sum % 8;
+		return sum / 8;
+	}
 
-	int m_unk0;				// +0x00, time of the network clock
-	int m_unk4;				// +0x04, the same
-	int m_unk8[3];			// +0x08
-	int m_unk14[12];		// +0x14
+	unsigned int m_values[8];	// +0x00
+	unsigned int m_count;		// +0x20
+	unsigned int m_index;		// +0x24
+	unsigned int m_sum;			// +0x28
+	unsigned int m_rest;		// +0x2C
+};
+
+// name: inferred - time of the frames, on the stack of 0x452470
+class RaceClock : public NetworkTimer
+{
+public:
+	RaceClock() { Reset(); }
+	void Reset();			// 0x00451ad0
+	// name: inferred - expanded two times in 0x452470
+	unsigned int GetNextFrameTime()
+	{
+		Update();
+		return m_average.Add(m_frameTime);
+	}
+
+	FrameTimeAverage m_average;	// +0x14
+};
+
+// name: inferred - a sound that 0x452470 plays while the race runs. Nobody is known who makes one
+class RaceSound : public RefCounted
+{
+public:
+	unsigned int m_sample;	// +0x08
 };
 
 // name: inferred - 0x43ed70 has it inside the game, incomplete
@@ -193,13 +257,15 @@ class RaceLoop
 {
 public:
 	int Run(Race *race);						// 0x00451ba0
-	int Drive(SceneRenderer *renderer, int restarted);	// 0x00452470, name: inferred - returns when the race ends or starts again
+	int Drive(SceneRenderer *renderer, int isReplay);	// 0x00452470, name: inferred - returns when the race ends or starts again
 	void LoadSongPicture();						// 0x00451b50
 	void DrawSong(int time, int duration);		// 0x00453910
 	void UpdateCameraButtons();					// 0x00453ad0
 
-	int m_unk0[3];			// +0x00
-	Texture *m_unkC;		// +0x0C, 0x451ba0 releases these three
+	bool m_paused;			// +0x00
+	int m_unk4;				// +0x04, set while the button 2 makes the time run four times as fast after the finish
+	int m_unk8;				// +0x08
+	RaceSound *m_unkC;		// +0x0C, 0x451ba0 releases these three
 	Texture *m_unk10;		// +0x10
 	Texture *m_unk14;		// +0x14
 	Race *m_race;			// +0x18
@@ -208,7 +274,7 @@ public:
 	char m_pad24[0xC];		// +0x24
 	Material m_songMaterial;	// +0x30
 	int m_watchedPlayer;	// +0xD0, an action of the keyboard goes to the next one
-	int m_unkD4;			// +0xD4
+	int m_unkD4;			// +0xD4, set while a replay runs
 };
 
 #endif

@@ -121,7 +121,7 @@ void VirtualKeyboard::HandleKey(int key)
 	{
 	case BUTTON_SELECT:
 		StartMenuSound(2);
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onEscape", 0));
 		break;
 	case BUTTON_START:
 		StartMenuSound(1);
@@ -192,7 +192,7 @@ void VirtualKeyboard::PressKey(int row, int column)
 		break;
 	case KEY_DONE:
 		WindowManager::Get()->m_textInput = m_text;
-		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0), this);
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
 		break;
 	default:
 		if (m_length < MAX_KEYBOARD_TEXT)
