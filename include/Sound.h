@@ -80,10 +80,6 @@ struct SampleBankEntry
 	int m_index;				// +0x30
 };
 
-extern int g_interfaceMusicVolume;	// 0x006c02e0
-extern int g_interfaceSfxVolume;	// 0x006c02e4
-extern int g_ingameMusicVolume;	// 0x006c02e8
-extern int g_ingameSfxVolume;	// 0x006c02f0
 extern int g_sfxMasterVolume;	// 0x0068b6a4
 extern bool g_sfxMuted;	// 0x006bff70
 extern int g_numListeners;	// 0x006bff74

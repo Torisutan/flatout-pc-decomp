@@ -101,6 +101,7 @@ public:
 	void Load();
 	void ChangeToGear(int gear);
 	void ShiftGear(int gear);
+	int GetGearForSpeed() const;		// 0x00433880
 
 	int m_gear;						// +0x40
 	int m_unk44;					// +0x44
@@ -110,7 +111,7 @@ public:
 	int m_numGears;					// +0x54
 	float m_gearRatios[8];			// +0x58
 	float m_gearInertias[8];		// +0x78
-	float m_unk98[8];				// +0x98
+	float m_unk98[8];				// +0x98, up to which speed in km/h the gear before is used, see 0x433880
 	float m_clutchEngageTime;		// +0xB8
 	float m_clutchReleaseTime;		// +0xBC
 };

@@ -32,6 +32,20 @@ inline void SetNumber(lua_State *L, int table, const char *name, lua_Number valu
 	lua_settable(L, table);
 }
 
+inline void SetInteger(lua_State *L, int table, const char *name, int value)
+{
+	lua_pushstring(L, name);
+	lua_pushnumber(L, (lua_Number)value);
+	lua_settable(L, table);
+}
+
+inline void SetBoolean(lua_State *L, int table, const char *name, bool value)
+{
+	lua_pushstring(L, name);
+	lua_pushboolean(L, value);
+	lua_settable(L, table);
+}
+
 inline void SetString(lua_State *L, int table, const char *name, const char *value)
 {
 	lua_pushstring(L, name);

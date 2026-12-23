@@ -1,6 +1,7 @@
 // File name: inferred (functions 0x410c80..0x4113f0 in address order).
 #include <stdlib.h>
 #include "Music.h"
+#include "Settings.h"
 #include "Sound.h"
 
 int g_currentSong = SONG_NONE;
@@ -17,8 +18,8 @@ Array<Song> g_playlist;
 int GetMusicVolume()
 {
 	if (g_musicType == MUSIC_TITLE)
-		return g_interfaceMusicVolume * 255 / 100;
-	return g_ingameMusicVolume * 255 / 100;
+		return g_settings.m_interfaceMusicVolume * 255 / 100;
+	return g_settings.m_ingameMusicVolume * 255 / 100;
 }
 
 // FUNCTION: FLATOUT 0x00411210

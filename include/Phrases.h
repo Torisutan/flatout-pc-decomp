@@ -1,5 +1,5 @@
 // The texts shown to the player, by number.
-// File name: inferred (0x4420a0 is registered as the script function "GetPhrase").
+// File name: inferred (0x43aae0 and 0x4420a0 are registered as the script function "GetPhrase").
 #ifndef PHRASES_H
 #define PHRASES_H
 
@@ -17,6 +17,14 @@ struct PhraseTable
 	Phrase m_phrases[1];	// +0x04
 };
 
+// name: inferred - texts that code asks for by number, named after their use there
+enum
+{
+	PHRASE_EMPTY_SLOT = 0x101,	// name of a slot without a saved game (0x4458c0)
+	PHRASE_METERS = 0x30F,
+	PHRASE_POINTS = 0x310
+};
+
 extern PhraseTable *g_phrases;			// 0x006bffcc
 extern const wchar_t *g_missingPhrase;	// 0x0068bbdc
 
@@ -28,5 +36,7 @@ inline const wchar_t *GetPhrase(unsigned int index)
 		return g_phrases->m_phrases[index].m_text;
 	return g_missingPhrase;
 }
+
+void RegisterPhraseFunctions();	// 0x0043a850
 
 #endif

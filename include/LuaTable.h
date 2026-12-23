@@ -6,6 +6,7 @@
 #include "LuaScript.h"
 #include "VectorMath.h"
 #include "FloatToInt.h"
+#include "GameString.h"
 
 // name: inferred - a value on the Lua stack: state and absolute stack index (0x4d6280, 0x4d62d0 read both, index is the result of lua_gettop)
 class LuaValue
@@ -32,6 +33,10 @@ public:
 	int ToInt() const;	// 0x004035d0
 	int ToBool() const;	// 0x00443d10
 	bool IsNil() const { return lua_type(m_state, m_index) == LUA_TNIL; }
+	bool IsNumber() const { return lua_type(m_state, m_index) == LUA_TNUMBER; }
+	bool IsString() const { return lua_isstring(m_state, m_index) != 0; }	// 0x004e2040
+	bool IsTable() const { return lua_type(m_state, m_index) == LUA_TTABLE; }	// 0x00443d70
+	bool IsUserData() const { return lua_isuserdata(m_state, m_index) != 0; }	// 0x0049bc10
 	void *ToUserData() const { return lua_touserdata(m_state, m_index); }
 
 	Vector2 ToVector2() const;
@@ -43,6 +48,7 @@ public:
 	int GetInt(const char *key) const;			// 0x004d62d0
 	const char *GetString(const char *key) const;	// 0x004d6360
 	void *GetUserData(const char *key) const;	// 0x004d63b0
+	void SetString(const char *key, const WideString &value) const;	// 0x004d6220
 	Vector2 GetVector2(const char *key) const;	// 0x004d6610
 	Vector3 GetVector3(const char *key) const;	// 0x004d66b0
 	Vector4 GetVector4(const char *key) const;	// 0x004d6770
@@ -85,10 +91,31 @@ inline int LuaValue::ToBool() const
 	return lua_toboolean(L, index);
 }
 
+// name: inferred - puts the Lua stack back when it goes out of scope, 0x4e4670 does so at every return
+class LuaStackGuard
+{
+public:
+	explicit LuaStackGuard(lua_State *state)
+	{
+		m_state = state;
+		m_top = lua_gettop(state);
+	}
+	~LuaStackGuard() { lua_settop(m_state, m_top); }
+
+	lua_State *m_state;		// +0x00
+	int m_top;				// +0x04
+};
+
 // name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
 class LuaState
 {
 public:
+	explicit LuaState(lua_State *state)
+	{
+		m_name = "";
+		m_state = state;
+		m_unk8 = 0;
+	}
 	LuaValue operator[](const char *name) const
 	{
 		lua_pushstring(m_state, name);
@@ -105,6 +132,10 @@ public:
 	{
 		return LuaValue(m_state, LUA_GLOBALSINDEX)[name];
 	}
+
+	int RunFile(const char *name, int flags);	// 0x004d5ad0
+	int RunString(const char *text);			// 0x004d5b60
+	int LoadBuffer(const char *text, int length, const char *name);	// 0x004d5e40
 
 	// values of global variables, each of these leaves the Lua stack as it was
 	int GetInt(const char *name) const;			// 0x004d6030

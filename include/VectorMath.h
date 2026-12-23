@@ -3,6 +3,8 @@
 #ifndef VECTORMATH_H
 #define VECTORMATH_H
 
+#include <math.h>
+
 // name: inferred - two consecutive floats, read as a pair by 0x4d6400
 struct Vector2
 {
@@ -31,7 +33,12 @@ struct Vector3
 	Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
 	// name: inferred - inlined in 0x4288f0 and 0x417180, both store z first
 	void Clear() { x = y = z = 0.0f; }
+	Vector3 &operator+=(const Vector3 &v) { x += v.x; y += v.y; z += v.z; return *this; }
+	Vector3 &operator-=(const Vector3 &v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
 	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
+
+	float LengthSquared() const { return Dot(*this); }
+	float Length() const { return sqrtf(Dot(*this)); }
 
 	float x;	// +0x0
 	float y;	// +0x4

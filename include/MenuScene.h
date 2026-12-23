@@ -14,6 +14,7 @@ class MenuScene
 public:
 	static const char *s_className;	// 0x006c5264
 
+	void Register(lua_State *L);	// 0x00464f90
 	void StartFadeOff();
 	void StartFadeOn();
 	void SetSplinePoint(int point, const Vector3 &position)

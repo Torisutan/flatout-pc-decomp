@@ -4,23 +4,11 @@
 #define PLAYER_H
 
 #include "GameString.h"
+#include "Track.h"
 #include "VectorMath.h"
 
 class Car;
 struct RaceWorld;
-
-// name: inferred - piece of the track, 0x408360 follows the pointer at +0x04 twice, 0x408160 the one at +0x00
-struct TrackSection
-{
-	TrackSection *m_previous;	// +0x00
-	TrackSection *m_next;	// +0x04
-	Vector3 m_unk8;			// +0x08
-	Vector3 m_unk14;		// +0x14
-	char m_pad20[0x24];		// +0x20
-	Vector3 m_unk44;		// +0x44
-	char m_pad50[0x38];		// +0x50
-	int m_unk88;			// +0x88
-};
 
 // name: inferred - where on the track a driver is
 struct TrackPosition
@@ -42,13 +30,21 @@ struct DriverMotion
 		result.z = m_unk3C.z * time + m_position.z;
 	}
 
+	// name: inferred - inlined in 0x4039e0
+	void GetPointInFront(Vector3 &result, float distance) const
+	{
+		result.x = m_unkC.x * distance + m_position.x;
+		result.y = m_unkC.y * distance + m_position.y;
+		result.z = m_unkC.z * distance + m_position.z;
+	}
+
 	Vector3 m_position;		// +0x00
 	Vector3 m_unkC;			// +0x0C
 	Vector3 m_unk18;		// +0x18
 	Vector3 m_unk24;		// +0x24
 	int m_unk30[3];			// +0x30
 	Vector3 m_unk3C;		// +0x3C, 0x405f10 adds it to the position to aim ahead
-	int m_unk48[3];			// +0x48
+	Vector3 m_unk48;		// +0x48, change of the vector at +0x3C, see 0x409750
 	float m_unk54;			// +0x54
 };
 
@@ -59,7 +55,7 @@ class Player
 public:
 	Player(int index);			// 0x00447680
 	virtual ~Player();			// 0x00447770
-	virtual void Unk4(int a);	// 0x00449cf0
+	virtual void Unk4(float time);	// 0x00449cf0
 	virtual void Unk8();		// 0x00449a50
 	virtual void UnkC();		// 0x00449920
 	virtual void Unk10(int a, int b);	// 0x00448600
@@ -74,7 +70,7 @@ public:
 	virtual int Unk34(int a);	// 0x00449280
 
 	char m_pad4[0x18];		// +0x004
-	int m_unk1C;			// +0x01C
+	float m_unk1C;			// +0x01C, distance along the track, 0x4092d0 subtracts it from the one of a section
 	char m_pad20[0x2A0];	// +0x020
 	Car *m_car;				// +0x2C0
 	int m_unk2C4;			// +0x2C4, position in the script table "Players", counted from 0
@@ -101,9 +97,15 @@ public:
 	float m_unk3C8;			// +0x3C8
 	char m_pad3CC[8];		// +0x3CC
 	int m_unk3D4;			// +0x3D4
-	char m_pad3D8[0x14];	// +0x3D8
+	int m_unk3D8;			// +0x3D8
+	float m_unk3DC;			// +0x3DC
+	char m_pad3E0[0xC];		// +0x3E0
 	DriverMotion m_motion;	// +0x3EC
-	char m_pad444[0x8C];	// +0x444
+	char m_pad444[0x5C];	// +0x444
+	int m_unk4A0;			// +0x4A0, bit 0 full brake, bit 1 neutral gear, see 0x406cf0
+	float m_unk4A4;			// +0x4A4, time until the next higher gear is allowed
+	float m_unk4A8;			// +0x4A8, time until the next lower gear is allowed
+	char m_pad4AC[0x24];	// +0x4AC
 };
 
 // FUNCTION: FLATOUT 0x00406410
@@ -117,7 +119,7 @@ inline TrackSection *Player::GetSection()
 struct RaceWorld
 {
 	char m_pad0[0x1E120];	// +0x00000
-	int m_unk1E120;			// +0x1E120
+	float m_unk1E120;		// +0x1E120, time since the last update, see 0x406cf0
 	int m_unk1E124;			// +0x1E124
 	int m_unk1E128;			// +0x1E128
 };
@@ -127,7 +129,12 @@ struct DriverList
 {
 	int GetCount() const { return m_end - m_first; }
 
-	char m_pad0[0x9C14];	// +0x0000
+	TrackSection *FindSection(const Vector3 &point, TrackSection *start, float distance);	// 0x00402bc0
+
+	char m_pad0[0x10];		// +0x0000
+	TrackSection m_unk10;	// +0x0010, 0x402bc0 starts here when it gets no section
+	char m_padA4[0x9B6C];	// +0x00A4
+	float m_length;			// +0x9C10, of the whole track, see 0x4092d0
 	float m_unk9C14;		// +0x9C14
 	int m_unk9C18;			// +0x9C18
 	Player **m_first;		// +0x9C1C

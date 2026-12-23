@@ -1,6 +1,51 @@
 // File name: inferred (functions 0x4d6030..0x4d6860 in address order).
+#include <string.h>
 #include "LuaTable.h"
 #include "FloatToInt.h"
+#include "Memory.h"
+
+// FUNCTION: FLATOUT 0x004d5b60
+// name: inferred - "(string)" is the name it gives to the script
+int LuaState::RunString(const char *text)
+{
+	int length = strlen(text);
+	lua_State *L = m_state;
+	int top = lua_gettop(L);
+	int result = LoadBuffer(text, length, "(string)");
+	if (!result)
+		lua_pcall(m_state, 0, LUA_MULTRET, 0);
+	lua_settop(L, top);
+	return result;
+}
+
+// FUNCTION: FLATOUT 0x004d5e40
+// name: inferred - compiles a script from memory
+int LuaState::LoadBuffer(const char *text, int length, const char *name)
+{
+	bool retry = true;
+	int result = LUA_ERRRUN;
+	while (result && retry)
+	{
+		result = luaL_loadbuffer(m_state, text, length, name);
+		switch (result)
+		{
+		case 0:
+			lua_setgcthreshold(m_state, lua_getgccount(m_state) + 20);
+			return 0;
+		case LUA_ERRSYNTAX:
+			LuaValue(m_state).ToString();
+			FatalError("Load error");
+			retry = false;
+			break;
+		case LUA_ERRMEM:
+			return LUA_ERRMEM;
+		default:
+			retry = false;
+			break;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: FLATOUT 0x004d6030
 // name: inferred - global variable as int
@@ -40,6 +85,19 @@ Vector4 LuaState::GetVector4(const char *name) const
 	Vector4 value = LuaValue(m_state, LUA_GLOBALSINDEX).GetVector4(name);
 	lua_settop(m_state, top);
 	return value;
+}
+
+// FUNCTION: FLATOUT 0x004d6220
+// name: inferred - stores a wide string as bytes with the final 0 under the key
+void LuaValue::SetString(const char *key, const WideString &value) const
+{
+	size_t size = 0;
+	const wchar_t *text = value.c_str();
+	for (int i = 0; text[i]; i++)
+		size += sizeof(wchar_t);
+	lua_pushstring(m_state, key);
+	lua_pushlstring(m_state, (const char *)text, size + sizeof(wchar_t));
+	lua_settable(m_state, m_index);
 }
 
 // FUNCTION: FLATOUT 0x004d6280

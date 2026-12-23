@@ -17,11 +17,29 @@ inline float Clamp(float value, float low, float high)
 	return Minimum(Maximum(value, low), high);
 }
 
+// name: inferred - expanded four times in 0x405930
+inline int MinimumInt(int a, int b) { return a > b ? b : a; }
+inline int MaximumInt(int a, int b) { return a < b ? b : a; }
+inline int ClampInt(int value, int low, int high)
+{
+	value = MaximumInt(value, low);
+	return MinimumInt(value, high);
+}
+
+// name: inferred - approximation of a square root on the bits of the float, expanded in 0x4092d0
+inline float FastSqrt(float value)
+{
+	int bits = *(int *)&value;
+	bits -= 0x3F800000;
+	bits = 0x3F800000 - (int)(bits * -0.5f);
+	return *(float *)&bits;
+}
+
 // name: inferred - nine entries, 0x406390 takes the difference of the position of the first one and the position of the driver
 struct AIManoeuvrePoint
 {
 	Vector3 m_position;		// +0x00
-	int m_unkC;				// +0x0C
+	Player *m_driver;		// +0x0C, 0x405930 sets it to a driver in this part of the 3 x 3 grid around the car
 };
 
 // name: inferred - part of the driver at +0x6D4 that holds the current manoeuvre, 0x403750 sets the defaults
@@ -53,6 +71,7 @@ public:
 	void Unk405400();				// 0x00405400
 	void UpdateTarget();			// 0x00405f10
 	void UpdateState6();			// 0x00406030
+	TrackSection *Unk403b60(float distance, Vector3 *result, float *t);	// 0x00403b60
 	void UpdateState1();			// 0x004039e0
 	void UpdateState2();			// 0x004042c0
 	void UpdateState3();			// 0x004047c0
@@ -93,7 +112,18 @@ struct AIDriverEntry
 	int m_unk4;				// +0x04
 	int m_unk8;				// +0x08
 	int m_unkC;				// +0x0C
-	int m_unk10[26];		// +0x10
+	int m_unk10[11];		// +0x10
+	float m_unk3C;			// +0x3C, how far the target is ahead when the car stands
+	float m_unk40;			// +0x40, at most
+	float m_unk44;			// +0x44, added for every metre per second
+	int m_unk48[4];			// +0x48
+	float m_unk58;			// +0x58, how many seconds 0x4092d0 looks ahead
+	float m_unk5C;			// +0x5C
+	float m_unk60;			// +0x60
+	float m_unk64;			// +0x64
+	float m_unk68;			// +0x68
+	float m_unk6C;			// +0x6C
+	int m_unk70[2];			// +0x70
 };
 
 // name: inferred - 0x406f20 and 0x407a80 clear all of it
@@ -135,7 +165,7 @@ class AIDriver : public Player
 public:
 	AIDriver(int index, int a, int b);
 	virtual ~AIDriver() {}
-	virtual void Unk4(int a);			// 0x00406cf0
+	virtual void Unk4(float time);		// 0x00406cf0
 	virtual void Unk10(int a, int b);	// 0x00406c00
 	virtual void Unk14(int a, int b);	// 0x00406c20
 	virtual void Unk18(int a, int b);	// 0x00406c40

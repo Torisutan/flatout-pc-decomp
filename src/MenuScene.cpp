@@ -1,9 +1,22 @@
 // Script functions of the MenuScene object.
 // File name: string - class name "MenuScene" 0x661eb8.
 #include "MenuScene.h"
+#include "LuaObject.h"
 #include "LuaTable.h"
 
 const char *MenuScene::s_className;
+
+// FUNCTION: FLATOUT 0x00464f90
+// name: inferred - registers the class "MenuScene" 0x661eb8 and its two constants
+void MenuScene::Register(lua_State *L)
+{
+	RegisterObject(L, "MenuScene", this);
+	AddClassFunctions(L, s_className, g_menuSceneFunctions);
+	lua_pushnumber(L, 0);
+	lua_setglobal(L, "CAMERARELATIVE");
+	lua_pushnumber(L, 1);
+	lua_setglobal(L, "CAMERAWORLD");
+}
 
 // FUNCTION: FLATOUT 0x004666f0
 // name: inferred - inlined in the script function FadeOff

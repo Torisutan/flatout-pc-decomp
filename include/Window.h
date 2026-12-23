@@ -4,14 +4,22 @@
 #define WINDOW_H
 
 #include "GameString.h"
+#include "KeyInput.h"
 #include "LuaObject.h"
 #include "LuaTable.h"
 #include "Memory.h"
+#include "Phrases.h"
+#include "Timer.h"
 #include "VectorMath.h"
 #include <deque>
+#include <stdio.h>
 #include <string>
 
 class Window;
+class Resource;
+class WindowManager;
+
+extern WindowManager *g_windowManager;	// 0x006c5248
 
 // name: inferred - 0x4e7910 stores the four bytes one by one, 0x4e4bf0 builds the whole value
 class Color
@@ -62,7 +70,7 @@ struct WindowFlags
 	int m_unk7 : 1;
 	int m_unk8 : 1;
 	int m_unk9 : 1;
-	int m_unk10 : 1;
+	int m_wordWrap : 1;
 	unsigned int m_layer : 3;
 	unsigned int m_titleCentering : 2;
 };
@@ -80,7 +88,8 @@ enum WindowType
 	WINDOW_SLIDER = 9,
 	WINDOW_STATICTEXT = 10,
 	WINDOW_BUTTONGROUP = 11,
-	WINDOW_LISTBOX = 15
+	WINDOW_LISTBOX = 15,
+	WINDOW_INPUTHANDLER = 16
 };
 
 // name: inferred - first argument of SetProperty (slot 0xB4) in the script functions of these names
@@ -99,20 +108,41 @@ enum WindowProperty
 // name: inferred - type of an event, from the script functions that send them
 enum WindowEventType
 {
+	EVENT_MOUSE_1 = 1,		// 1 to 5 go to the slots 0x64 to 0x74
+	EVENT_MOUSE_2 = 2,
+	EVENT_MOUSE_3 = 3,
+	EVENT_MOUSE_4 = 4,
+	EVENT_MOUSE_5 = 5,
+	EVENT_KEY_PRESSED = 6,
+	EVENT_KEY_RELEASED = 7,
+	EVENT_EXECUTE_ACTION = 8,	// calls the script function "ExecuteAction" with the name of a window
+	EVENT_CALL_AND_QUIT = 9,	// calls a script function with a text, then ends the menu
+	EVENT_SET_CURSOR = 0x0A,	// the data is a resource
+	EVENT_TOOL_TIP = 0x0B,		// the data is the text
 	EVENT_STATUS_TEXT = 0x0C,	// the data is the text
+	EVENT_QUIT_MENU = 0x0D,		// the data points to the result
+	EVENT_CHILD_ACTION = 0x0E,
 	EVENT_CALL_SCRIPT = 0x0F,	// the data is the name of a script function, for example "onChange"
 	EVENT_SET_FOCUS = 0x10,
 	EVENT_SHOW_WINDOW = 0x11,
 	EVENT_HIDE_WINDOW = 0x12,
-	EVENT_ATTACH_RESOURCE = 0x13
+	EVENT_ATTACH_RESOURCE = 0x13,
+	EVENT_FREE_RESOURCE = 0x14,
+	EVENT_SOUND_1 = 0x15,		// both go to the sound callback of the window manager
+	EVENT_SOUND_0 = 0x16
 };
 
 // name: inferred - the 12 bytes that 0x4de570 copies as one piece
-struct EventData
+union EventData
 {
-	const void *m_data;	// +0x00, a resource or the name of a script function
-	int m_unk4;			// +0x04
-	int m_unk8;			// +0x08
+	struct
+	{
+		const void *m_data;	// +0x00, a resource or the name of a script function
+		int m_unk4;			// +0x04
+		int m_unk8;			// +0x08
+	};
+	KeyInput m_key;			// +0x00
+	float m_position[2];	// +0x00, of the mouse
 };
 
 // VTABLE: FLATOUT 0x00665b0c
@@ -134,12 +164,21 @@ public:
 	int m_type;			// +0x18
 };
 
-// name: inferred - 0x4ddc80 compares the string at +0x00 with the name given to SetWindowStyle
-// Incomplete: only the name is known.
+// name: script - "wmNewWindowStyle" 0x665b3c creates one, 0x4ddc80 looks for its name
 struct WindowStyle
 {
-	const char *m_name;	// +0x00
+	WindowStyle(const char *name);	// 0x004e5b30
+	~WindowStyle();					// 0x004e5c40
+
+	char *m_name;				// +0x00
+	Color m_color;				// +0x04
+	Color m_unk8;				// +0x08
+	bool m_unkC;				// +0x0C
+	Resource *m_images[9];		// +0x10, eight pieces of the border and the background
+	bool m_unk34;				// +0x34
+	Resource *m_unk38[8];		// +0x38
 };
+
 
 // VTABLE: FLATOUT 0x0066528c
 // name: inferred - part of every window at +0xCC, it has a virtual destructor of its own (table 0x66528c)
@@ -154,6 +193,32 @@ public:
 	Vector2 m_position;	// +0x04
 	Vector2 m_size;		// +0x0C
 };
+
+// name: script - "BITMAP" and the others are constants for the types of resources, set in 0x4e2060; the prefix is ours
+enum ResourceType
+{
+	RESOURCE_BITMAP = 0,
+	RESOURCE_BITMAP_ACTIVE = 1,
+	RESOURCE_BITMAP_INACTIVE = 2,
+	RESOURCE_BITMAP_LARGE = 3,
+	RESOURCE_COLOR = 4,
+	RESOURCE_FONT = 6,
+	RESOURCE_SUBBITMAP = 8
+};
+
+void RegisterResourceTypes();	// 0x004e2060
+
+// name: script - constants for SetTitleCentering, set in 0x4dd820
+enum TitleCentering
+{
+	TITLE_CENTER_NONE = 0,
+	TITLE_CENTER_X = 1,
+	TITLE_CENTER_Y = 2,
+	TITLE_CENTER_XY = 3
+};
+
+// name: inferred - called by UpdateMouseOver 0x4e39c0, returns whether the point is over the window
+typedef bool (*MouseOverCallback)(const Vector2 &position, Window *window, void *data);
 
 // name: inferred - called by Window::Draw 0x4e3cd0
 typedef void (*DrawCallback)(Vector2 *position, Window *window, void *data);
@@ -188,27 +253,27 @@ public:
 	virtual void RemoveChild(Window *child);	// slot 0x2C
 	virtual int HasChild(Window *child);	// slot 0x30
 	virtual void RemoveAllChildren();	// slot 0x34
-	virtual void Unk38();	// slot 0x38
-	virtual void Unk3C();	// slot 0x3C
-	virtual void Unk40();	// slot 0x40
-	virtual void FreeResource(void *resource);	// slot 0x44
+	virtual int Unk38() { return 0; }	// slot 0x38
+	virtual int UpdateMouseOver(const Vector2 &position);	// slot 0x3C
+	virtual void AttachResource(Resource *resource) {}	// slot 0x40
+	virtual void FreeResource(Resource *resource) {}	// slot 0x44
 	virtual int HandleEvent(Event *event, int unk);	// slot 0x48
 	virtual int SendToChildren(Event *event, int unk);	// slot 0x4C
-	virtual void Unk50();	// slot 0x50
+	virtual int DrawBackground(unsigned int layer);	// slot 0x50
 	virtual void Draw(unsigned int layer);	// slot 0x54
-	virtual void Unk58();	// slot 0x58
-	virtual void Unk5C();	// slot 0x5C
-	virtual void Unk60();	// slot 0x60
-	virtual void Unk64();	// slot 0x64
-	virtual void Unk68();	// slot 0x68
-	virtual void Unk6C();	// slot 0x6C
-	virtual void Unk70();	// slot 0x70
-	virtual void Unk74();	// slot 0x74
+	virtual void Unk58() {}	// slot 0x58
+	virtual bool OnKeyPressed(int character, int key, int flags) { return false; }	// slot 0x5C
+	virtual bool OnKeyReleased(int character, int key, int flags) { return false; }	// slot 0x60
+	virtual void OnMouse1(unsigned int x, unsigned int y) {}	// slot 0x64
+	virtual void OnMouse2(unsigned int x, unsigned int y);	// slot 0x68
+	virtual void OnMouse4(unsigned int x, unsigned int y) {}	// slot 0x6C
+	virtual void OnMouse3(unsigned int x, unsigned int y) {}	// slot 0x70
+	virtual void OnMouse5(unsigned int x, unsigned int y) {}	// slot 0x74
 	virtual void OnFocus() { m_focused = true; }	// slot 0x78
 	virtual void OnFocusLost() { m_focused = false; }	// slot 0x7C
 	virtual void Show();	// slot 0x80
 	virtual void Hide();	// slot 0x84
-	virtual void Unk88();	// slot 0x88
+	virtual void OnChildAction(const void *child) {}	// slot 0x88
 	virtual void OnSelected();	// slot 0x8C
 	virtual void OnDeselected();	// slot 0x90
 	virtual void OnInit();	// slot 0x94
@@ -228,16 +293,28 @@ public:
 	virtual int GetProperty(int property);	// slot 0xB8
 	virtual void SetCallback0(void *callback, void *data);	// slot 0xBC
 	virtual void SetCallback1(void *callback, void *data);	// slot 0xC0
-	virtual void SetMouseOverCallback(void *callback, void *data);	// slot 0xC4
+	virtual void SetMouseOverCallback(MouseOverCallback callback, void *data);	// slot 0xC4
 	virtual void SetDrawCallback(void *callback, void *data);	// slot 0xC8
 	virtual void Init(lua_State *L);	// slot 0xCC
-	virtual void UnkD0();	// slot 0xD0
+	virtual int SetField(const char *key, const LuaValue &value);	// slot 0xD0
 	virtual int CreateClone(lua_State *L);	// slot 0xD4
 
 	Window(int type);
 
 	WindowArea GetArea() const { return m_area; }
 	void CopyFlags(const WindowFlags &flags);	// 0x004e4450
+	void SetFields(const LuaValue &table);		// 0x004e4590
+	void DrawResource(Resource *resource, const Color *color, int unk, float scaleX, float scaleY);	// 0x004e26f0
+	void SetName(const char *name)
+	{
+		strcpy(m_name, name);
+		m_nameHash = Crc32(m_name, strlen(m_name), NULL);
+	}
+	bool IsInside(const Vector2 &point)
+	{
+		Vector2 position = Window::GetScreenPosition();
+		return point.x >= position.x && point.y >= position.y && position.x + m_area.m_size.x >= point.x && position.y + m_area.m_size.y >= point.y;
+	}
 
 	static unsigned int s_nextHandle;	// 0x006c0070
 
@@ -258,7 +335,7 @@ public:
 	WindowArea m_area;				// +0xCC
 	int m_unkE0 : 1;				// first bit at +0xE0
 	int m_visible : 1;
-	int m_showPending : 1;
+	int m_mouseOver : 1;
 	int m_focused : 1;
 	int m_isSelected : 1;
 	int m_unkE0_5 : 1;
@@ -266,7 +343,7 @@ public:
 	WindowStyle *m_style;			// +0xE8
 	int m_unkEC;					// +0xEC
 	void *m_callback0;				// +0xF0
-	void *m_mouseOverCallback;		// +0xF4
+	MouseOverCallback m_mouseOverCallback;	// +0xF4
 	DrawCallback m_drawCallback;	// +0xF8
 	void *m_callback1;				// +0xFC
 	void *m_callbackData0;			// +0x100
@@ -312,6 +389,7 @@ public:
 	static int GetHandle(lua_State *L);
 };
 
+extern const char *g_borderImages[9];	// 0x006943a0
 extern float g_textScaleX;	// 0x00694398
 extern float g_textScaleY;	// 0x0069439c
 
@@ -705,12 +783,62 @@ public:
 	static int GetTextBufferUnicode(lua_State *L);
 };
 
-// name: inferred - 0x4ddd00 calls its second virtual function with 0 before every event
-class UnkA4
+// VTABLE: FLATOUT 0x00665c18
+// name: string - 0x4e6160 gives it the name "Root" 0x665cf4
+class RootWindow : public Window
 {
 public:
-	virtual void Unk00();
-	virtual void Unk04(int unk);
+	RootWindow();			// 0x004e6160
+
+	virtual int UpdateMouseOver(const Vector2 &position);
+	virtual void AttachResource(Resource *resource);
+	virtual void FreeResource(Resource *resource);
+	virtual void Draw(unsigned int layer);
+
+	int m_mouseOverChild : 1;	// first bit at +0x128
+	Resource *m_background;		// +0x12C
+};
+
+// VTABLE: FLATOUT 0x00666e38
+// name: inferred - base of the four objects that 0x4dd0e0 creates for the window manager, each takes some of the event types
+class EventHandler
+{
+public:
+	virtual ~EventHandler() {}
+	virtual int HandleEvent(Window *window, Event *event) = 0;
+};
+
+// VTABLE: FLATOUT 0x00665b10
+// name: inferred - events of the window manager itself
+class SystemEventHandler : public EventHandler
+{
+public:
+	virtual int HandleEvent(Window *window, Event *event);	// 0x004e56e0
+};
+
+// VTABLE: FLATOUT 0x00665b28
+// name: inferred - key events
+class KeyEventHandler : public EventHandler
+{
+public:
+	virtual int HandleEvent(Window *window, Event *event);	// 0x004e58a0
+};
+
+// VTABLE: FLATOUT 0x00665b30
+// name: inferred - mouse events
+class MouseEventHandler : public EventHandler
+{
+public:
+	virtual int HandleEvent(Window *window, Event *event);	// 0x004e58f0
+};
+
+// VTABLE: FLATOUT 0x00665b38
+// name: inferred - events that change a window. Its table has only the destructor, so it does not share the base class.
+class WindowEventHandler
+{
+public:
+	virtual ~WindowEventHandler() {}
+	int HandleEvent(Window *window, Event *event);			// 0x004e5a30
 };
 
 // name: inferred - the scripts call it "wm" (0x65b018), 0x4e5230 queues events in it
@@ -718,6 +846,11 @@ public:
 class WindowManager
 {
 public:
+	WindowManager();							// 0x004dd0e0
+	virtual ~WindowManager();					// 0x004dd2c0
+
+	static void Create();						// 0x00464e40
+
 	WindowStyle *FindStyle(const char *name);	// 0x004ddc80
 	void AttachResource(Window *window, void *resource);	// 0x004ddb00
 	void HandleEvent(Event *event, int unk);	// 0x004ddd00
@@ -732,6 +865,8 @@ public:
 	void ActivateWindow(Window *window);		// 0x004de070
 	void RemoveEvents(Window *window);			// 0x004de2e0
 	void RepostEvent();							// 0x004de570
+	void PostKeyEvent(int character, int key, int flags);	// 0x004ddd60
+	void RegisterClasses();						// 0x004dd820
 
 	void AddResource(Resource *resource)
 	{
@@ -744,6 +879,19 @@ public:
 		m_menuResult = 0;
 		m_menuFinished = 0;
 	}
+	void SetToolTip(const char *text, const Vector2 &position);	// 0x004dd960
+	const char *CreateWindowName()
+	{
+		static char name[32];	// size: inferred
+		sprintf(name, "win%05d", ++m_numCreated);
+		return name;
+	}
+	void AddWindow(Window *window)
+	{
+		if (!GetWindowByName(window->m_name))
+			m_windows.Add(window);
+	}
+	void SetStatusText(const char *text) { m_statusText = text; }	// 0x004df680
 	void QuitMenu(int result)
 	{
 		m_menuResult = result;
@@ -764,41 +912,54 @@ public:
 	bool HasWindow(Window *const &window) const { return FindInList(m_windows, window) != m_windows.End(); }
 	void ResetFocus()
 	{
-		if (HasWindow(m_focus))
-			m_focus->OnFocusLost();
+		Window *focus = m_focus;
+		if (HasWindow(focus))
+			focus->OnFocusLost();
 		m_focus = m_rootWindow;
 	}
 
-	int m_unk0[3];						// +0x000
+	static const char *s_className;	// 0x006c52bc
+	static int s_numUsers;				// 0x006c5260
+
+	int m_unk8;							// +0x008, the scripts get the address of the byte at +0x09 as "wm"
 	int m_menuResult;					// +0x00C
 	int m_menuFinished;					// +0x010
 	int m_unk14;						// +0x014
 	int m_numCreated;					// +0x018, number in the names of windows without a name
 	lua_State *m_L;						// +0x01C
 	int m_menuActive;					// +0x020
-	int m_unk24[4];						// +0x024
+	int m_unk24;						// +0x024
+	int m_showToolTip;					// +0x028
+	int m_unk2C;						// +0x02C, not 0: only the first classes are registered
+	int m_unk30;						// +0x030
 	PointerList<Resource *> m_resources;		// +0x034
 	PointerList<Window *> m_windows;			// +0x040
 	PointerList<WindowStyle *> m_styles;		// +0x04C
 	Window *m_focus;					// +0x058
 	Window *m_exclusive;				// +0x05C
-	int m_unk60;						// +0x060
+	DrawCallback m_soundCallback;		// +0x060, gets the events 0x15 and 0x16
 	Window *m_rootWindow;				// +0x064
-	int m_unk68;						// +0x068
+	const Resource *m_cursor;			// +0x068
 	Resource *m_font;					// +0x06C, its height is the height of the status bar 0x4edc90
-	int m_unk70[12];					// +0x070
+	int m_unk70;						// +0x070
+	String m_toolTip;				// +0x074
+	Vector2 m_toolTipPosition;			// +0x090
+	Vector2 m_cursorOffset;				// +0x098, subtracted from the position of the mouse in 0x4dde70
 	WindowStyle *m_defaultStyle;		// +0x0A0
-	UnkA4 *m_unkA4;						// +0x0A4
-	int m_unkA8[4];						// +0x0A8
-	const void *m_unkB8;				// +0x0B8, data of the last event of the types 1 to 5
-	int m_unkBC;						// +0x0BC
-	int m_unkC0[10];					// +0x0C0
-	unsigned int m_time;				// +0x0E8, in milliseconds
-	int m_unkEC[3];						// +0x0EC
+	SystemEventHandler *m_systemHandler;	// +0x0A4
+	KeyEventHandler *m_keyHandler;		// +0x0A8
+	MouseEventHandler *m_mouseHandler;	// +0x0AC
+	WindowEventHandler *m_windowHandler;	// +0x0B0
+	WindowArea m_cursorArea;			// +0x0B4, the position is the one of the last mouse event
+	int m_unkC8[2];						// +0x0C8
+	int m_unkD0;						// +0x0D0
+	int m_unkD4;						// +0x0D4
+	Timer m_timer;						// +0x0D8
 	WideString m_textInput;			// +0x0F8
 	std::deque<Event *> m_events;		// +0x114
 	std::deque<Event *> m_repostedEvents;	// +0x128
 	Event *m_currentEvent;				// +0x13C
+	String m_statusText;				// +0x140
 
 	// called by scripts
 	static int SetFocus(lua_State *L);
@@ -828,24 +989,7 @@ public:
 	static int RepostEvent(lua_State *L);
 };
 
-// name: inferred - 0x4e4e40 takes entries of 8 bytes
-struct StringTableEntry
-{
-	const wchar_t *m_text;	// +0x00
-	int m_unk4;				// +0x04
-};
-
-// name: inferred - texts by number, 0x4e4e40 takes entries of 8 bytes behind the count
-struct StringTable
-{
-	unsigned int m_count;		// +0x00
-	StringTableEntry m_entries[1];			// +0x04
-};
-
-extern WindowManager *g_windowManager;	// 0x006c5248
 extern MemoryPool g_eventPool;			// 0x0069507c
-extern StringTable *g_stringTable;		// 0x006bffcc
-extern const wchar_t *g_missingText;	// 0x0068bbdc
 
 // INSTANCE: FLATOUT 0x004df380 ?push_back@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@QAEXABQAVEvent@@@Z
 // INSTANCE: FLATOUT 0x004df470 ?_Growmap@?$deque@PAVEvent@@V?$allocator@PAVEvent@@@std@@@std@@IAEXI@Z
@@ -855,9 +999,9 @@ extern const wchar_t *g_missingText;	// 0x0068bbdc
 // INSTANCE: FLATOUT 0x00477c40 ?erase@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@II@Z
 // INSTANCE: FLATOUT 0x00477cc0 ?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@IAEXII@Z
 
-Event *CreateEvent(int type, const void *data, int unk8);	// 0x004e5690
+Event *MakeEvent(int type, const void *data, int unk8);	// 0x004e5690
 
-// name: inferred - the same steps are expanded in OnInit 0x4e3da0, Hide 0x4e3f30 and others, while Show 0x4e3ec0 calls CreateEvent
+// name: inferred - the same steps are expanded in OnInit 0x4e3da0, Hide 0x4e3f30 and others, while Show 0x4e3ec0 calls MakeEvent
 inline Event *NewEvent(int type, const void *data, int unk8)
 {
 	Event *event = (Event *)g_eventPool.Alloc();
@@ -867,18 +1011,31 @@ inline Event *NewEvent(int type, const void *data, int unk8)
 	return event;
 }
 
+// name: inferred - the same for a key event, expanded twice in 0x4ddd60
+inline Event *NewKeyEvent(int type, int character, int key, int flags)
+{
+	Event *event = (Event *)g_eventPool.Alloc();
+	event->m_type = type;
+	event->m_data.m_key.m_character = character;
+	event->m_data.m_key.m_key = key;
+	event->m_data.m_key.m_flags = flags;
+	return event;
+}
+
 // name: inferred - the userdata of a window holds a pointer to it
 inline Window *GetWindow(lua_State *L, int index) { return *(Window **)lua_touserdata(L, index); }
 
-inline const wchar_t *GetString(unsigned int index)
-{
-	if (g_stringTable && index < g_stringTable->m_count)
-		return g_stringTable->m_entries[index].m_text;
-	return g_missingText;
-}
-
 // name: inferred - inlined in SetFocus, ShowWindow, HideWindow and the functions that send script events
 inline WindowManager *WindowManager::Get() { return g_windowManager; }
+
+// FUNCTION: FLATOUT 0x00464e40
+// name: inferred - counts its users, the first one creates the object
+inline void WindowManager::Create()
+{
+	if (!g_windowManager && s_numUsers == 0)
+		g_windowManager = new WindowManager;
+	s_numUsers++;
+}
 
 inline void WindowManager::PostEvent(Event *event, Window *window)
 {

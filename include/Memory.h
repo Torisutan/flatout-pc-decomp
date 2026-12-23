@@ -63,7 +63,13 @@ public:
 	T *Begin() const { return (T *)m_begin; }
 	T *End() const { return (T *)m_end; }
 	T &operator[](int index) { return Begin()[index]; }
-	void Add(T item) { PointerArray::Add(item); }
+	void Add(const T &item)
+	{
+		if (m_capacity == m_end)
+			Grow();
+		*End() = item;
+		m_end++;
+	}
 	void Erase(T *item) { PointerArray::Erase((void **)item); }
 };
 

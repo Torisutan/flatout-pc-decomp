@@ -1,5 +1,7 @@
 // File name: inferred, the functions 0x403750..0x406390 work on this class and lie before those of AIDriver.
 #include "AIDriver.h"
+#include "Car.h"
+#include "Race.h"
 #include "Random.h"
 #include <math.h>
 
@@ -17,7 +19,7 @@ void AIManoeuvre::Init(AIDriver *driver)
 	m_unk38 = 0.5f;
 	m_unk3C = 0.5f;
 	for (int i = 0; i < 9; i++)
-		m_unk60[i].m_unkC = 0;
+		m_unk60[i].m_driver = 0;
 	m_unk50 = 0;
 	m_unk4C = 0;
 }
@@ -123,6 +125,36 @@ void AIManoeuvre::FollowTrack()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004039e0
+// name: inferred - follows the track at the chosen side, state 2 begins on another part of the track or when the time is over
+void AIManoeuvre::UpdateState1()
+{
+	const AIDriver *driver = m_driver;
+	if (driver->m_trackPosition.m_section)
+	{
+		const Car *car = driver->m_car;
+		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float speed = Maximum(car->m_body.GetForwardSpeed(), 0.0f);
+		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		if (m_unk40)
+			distance += fabsf(driver->m_unk3DC);
+		if (distance > entry.m_unk40)
+			distance = entry.m_unk40;
+		Vector3 point;
+		const TrackSection *section = Unk403b60(distance, &point, &distance);
+		m_unk54 = section->GetPoint(distance, m_unk48);
+	}
+	else
+		driver->m_motion.GetPointInFront(m_unk54, 10.0f);
+
+	int changed = 0;
+	const TrackSection *section = driver->m_trackPosition.m_section;
+	if (!section || (section->m_next->m_unk88 && section->m_next->m_unk88 != m_unk2C))
+		changed = 1;
+	if (m_unk20 >= m_unk24 || changed)
+		SetState(2);
+}
+
 // FUNCTION: FLATOUT 0x00404bb0
 // name: inferred - full speed and a target that lies 0.25 to one side, limited to 0..1
 void AIManoeuvre::SteerToSide()
@@ -146,6 +178,50 @@ void AIManoeuvre::SteerToSide()
 	m_unk44 = m_unk48;
 	m_unk38 = 1.0f;
 	m_unk3C = 1.0f;
+}
+
+// FUNCTION: FLATOUT 0x00405930
+// name: inferred - enters the drivers within 6 metres into the 3 x 3 grid around the car, one bit for every used field
+int AIManoeuvre::UpdateFollow()
+{
+	for (int i = 0; i < 9; i++)
+		m_unk60[i].m_driver = 0;
+
+	int count = g_race->GetNumPlayers();
+	const DriverMotion &motion = m_driver->m_motion;
+	for (int i = 0; i < count; i++)
+	{
+		Player *driver = g_race->GetPlayer(i);
+		if (driver == m_driver)
+			continue;
+		Vector3 d = driver->m_motion.m_position - motion.m_position;
+		float side = d.Dot(motion.m_unk18);
+		float front = d.Dot(motion.m_unkC);
+		if (fabsf(side) <= 6.0f && fabsf(front) <= 6.0f)
+		{
+			int right = (int)((side + 6.0f + 1.5f) * 0.25f);
+			int back = (int)((front + 6.0f - 1.5f) * 0.25f);
+			int ahead = (int)((front + 6.0f + 1.5f) * 0.25f);
+			int left = (int)((side + 6.0f - 1.5f) * 0.25f);
+			int minColumn = ClampInt(left, 0, 2);
+			int maxColumn = ClampInt(right, 0, 2);
+			int minRow = ClampInt(back, 0, 2);
+			int maxRow = ClampInt(ahead, 0, 2);
+			for (int row = 2 - maxRow; row <= 2 - minRow; row++)
+			{
+				for (int column = minColumn; column <= maxColumn; column++)
+					m_unk60[row * 3 + column].m_driver = driver;
+			}
+		}
+	}
+
+	int flags = 0;
+	for (int i = 0; i < 9; i++)
+	{
+		if (m_unk60[i].m_driver)
+			flags |= 1 << i;
+	}
+	return flags;
 }
 
 // FUNCTION: FLATOUT 0x00405c10
@@ -267,7 +343,7 @@ void AIManoeuvre::UpdateState6()
 	}
 	int flags = UpdateFollow();
 	if (m_unk20 > m_unk24 || m_unk50->m_unk33C
-		|| sqrtf(m_unk50->m_motion.m_position.Dot(m_unk50->m_motion.m_position)) > g_driverList->m_unk9C14 - 2.0f)
+		|| m_unk50->m_motion.m_position.Length() > g_driverList->m_unk9C14 - 2.0f)
 	{
 		float distance = 30.0f;
 		if (m_driver->m_motion.m_unk54 >= 20.0f)
@@ -308,6 +384,38 @@ void AIManoeuvre::UpdateState7()
 	if (m_driver->m_motion.m_unk54 < 7.0f || m_unk50->m_unk33C)
 		state = 6;
 	SetState(state);
+}
+
+// FUNCTION: FLATOUT 0x00406200
+// name: inferred - chooses a target up to 30 metres away in a direction without other drivers
+void AIManoeuvre::Unk406200()
+{
+	int flags = UpdateFollow();
+	const Player *driver = m_driver;
+	float distance = g_driverList->m_unk9C14 - driver->m_motion.m_position.Length();
+	if (distance < 20.0f)
+	{
+		m_unk60[0].m_position.Clear();
+		return;
+	}
+	distance = Minimum(distance, 30.0f);
+	Vector3 position = driver->m_motion.m_position;
+	Vector3 front = driver->m_motion.m_unkC * distance;
+	Vector3 side = driver->m_motion.m_unk18 * distance;
+	if (!(flags & 0xAA))
+		position += front;
+	else
+	{
+		if (flags & 2)
+			position -= front;
+		if (flags & 0x80)
+			position += front;
+		if (flags & 8)
+			position += side;
+		if (flags & 0x20)
+			position -= side;
+	}
+	m_unk60[0].m_position = position;
 }
 
 // FUNCTION: FLATOUT 0x00406390

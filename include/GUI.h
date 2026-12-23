@@ -4,37 +4,13 @@
 #define GUI_H
 
 #include "LuaScript.h"
+#include "Timer.h"
 #include <windows.h>
 #include <string>
 
 enum
 {
 	MAX_CONTROLLERS = 4		// name: inferred - number of flags cleared in 0x4641d0
-};
-
-// name: inferred - measures the time between two calls in milliseconds, 0x4ef390 and 0x4ef2d0 work on the same layout
-class Timer
-{
-public:
-	void Reset()
-	{
-		if (s_frequency)
-			QueryPerformanceCounter((LARGE_INTEGER *)&m_lastCount);
-		else
-			m_lastCount = timeGetTime();
-		m_remainder = 0;
-		m_time = 0;
-		m_frameTime = 0;
-		m_frameSeconds = 0.0f;
-	}
-
-	static unsigned __int64 s_frequency;	// 0x006c0090
-
-	unsigned __int64 m_lastCount;	// +0x00
-	unsigned __int64 m_remainder;	// +0x08
-	unsigned int m_time;			// +0x10
-	unsigned int m_frameTime;		// +0x14
-	float m_frameSeconds;			// +0x18
 };
 
 // name: string - "GUI" 0x66195c, registered in 0x461690
@@ -44,6 +20,7 @@ class GUI
 public:
 	static const char *s_className;	// 0x006c525c
 
+	void Register();		// 0x00461690
 	void InitMenuLoop();
 	void ResetMenuTimer();
 	void StartFadeOff();

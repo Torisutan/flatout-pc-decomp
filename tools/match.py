@@ -63,7 +63,7 @@ def declared(files):
 
 def build(src, inc, out=None, extra=()):
     out = out or BUILD; os.makedirs(out, exist_ok=True)
-    hh = hashlib.sha1(repr([x for x in C.CFLAGS if not x.startswith('/I')]).encode()); own = {}; store = C.A('build', 'objects'); os.makedirs(store, exist_ok=True)
+    hh = lambda f: hashlib.sha1(repr([x for x in C.cflags(f) if not x.startswith('/I')]).encode()); own = {}; store = C.A('build', 'objects'); os.makedirs(store, exist_ok=True)
     for f in sorted(inc): own.setdefault(os.path.basename(f).lower(), []).append(f)
     def uses(f, seen):
         """Our headers that f includes, directly or not, also under #if. Only a change in these recompiles f."""
@@ -72,11 +72,11 @@ def build(src, inc, out=None, extra=()):
                 if h not in seen: seen.add(h); uses(h, seen)
         return seen
     def one(f):
-        o = os.path.join(out, re.sub(r'\W', '_', os.path.relpath(f, C.ROOT)) + '.obj'); key = hashlib.sha1(hh.digest() + b''.join(os.path.basename(h).encode() + open(h, 'rb').read() for h in sorted(uses(f, set()), key=os.path.basename)) + os.path.basename(f).encode() + open(f, 'rb').read()).hexdigest()
+        o = os.path.join(out, re.sub(r'\W', '_', os.path.relpath(f, C.ROOT)) + '.obj'); key = hashlib.sha1(hh(f).digest() + b''.join(os.path.basename(h).encode() + open(h, 'rb').read() for h in sorted(uses(f, set()), key=os.path.basename)) + os.path.basename(f).encode() + open(f, 'rb').read()).hexdigest()
         if os.path.exists(o) and os.path.exists(o + '.key') and open(o + '.key').read() == key: return o, ''
         kept = os.path.join(store, key + '.obj')        # shared by all work copies: same flags, source and headers = same object
         if os.path.exists(kept): shutil.copyfile(kept, o); open(o + '.key', 'w').write(key); return o, ''
-        rc, t = C.tool('cl.exe', *C.CFLAGS, '/Fo' + o, f)
+        rc, t = C.tool('cl.exe', *C.cflags(f), '/Fo' + o, f)
         if rc: return None, t
         part = '%s.%d' % (kept, os.getpid()); shutil.copyfile(o, part)
         try: os.replace(part, kept)
@@ -147,14 +147,17 @@ class Checker:
             if i.mnemonic[0] == 'j' and i.op_str.startswith('0x'): jumps.append(int(i.op_str, 16))
         jumps += [struct.unpack_from('<I', a, p)[0] for p in range(stop, len(a) - 3) if x + p in rel]
         return list(C.cs.disasm(a, x)) if stop < len(a) and any(inside(v) and v - x >= stop for v in jumps) else out
-    def target(self, t, rt, size, src, ret, n, refs=()):
+    def target(self, t, rt, size, src, ret, n, refs=(), starts=()):
         """Does our address t mean retail address rt? None = yes, otherwise the reason. Prefix '?' = unverified.
-        refs: for the constant of a cmp, the addresses the function uses."""
+        refs, starts: for the constant of a cmp, the addresses the function uses and those it loads as constants."""
         if src <= t < src + n: return None if rt - ret == t - src else 'jumps to +%x, retail +%x' % (t - src, rt - ret)
         k = bisect.bisect_right(self.i.addrs, t) - 1; b = self.i.addrs[k]; off = t - b; ns = self.i.syms[b]; nm = ns[0]
         if off == 0 and k and refs:     # loop bound `p < &array[N]`: one past the end is the address of whatever our linker put behind the array
             q = self.i.addrs[k - 1]
             if rt - (t - q) in self.known.get(q, ()) and any(q <= r < t for r in refs): return None
+        for r in starts:                # the same bound for a loop over `array[i].member`: start and end lie equally far behind the array's start and end
+            j = bisect.bisect_right(self.i.addrs, r) - 1; q = self.i.addrs[j]
+            if r > q and j + 1 < len(self.i.addrs) and t - (r - q) == self.i.addrs[j + 1] and rt - (t - q) in self.known.get(q, ()): return None
         im = self.imported(t, rt)
         if im and im[0]: return None if im[0] == im[1] else 'import %s, retail %s' % tuple('%s!%s' % x if x else 'no import' for x in im)
         if im: return '%s %s, retail import %s!%s' % ('?operand' if any(s in self.stubs for s in ns) else 'operand', nm, *im[1])
@@ -178,7 +181,7 @@ class Checker:
     def compare(self, x, va):
         a = self.ours(x); n = self.end(va) - va; b = C.retail(va, n); why = []; unk = []
         if len(a) != n: why.append('length %d, retail %d' % (len(a), n))
-        fields = {}; bounds = set()
+        fields = {}; bounds = set(); loads = set()
         for i in self.code(a, x, self.i.rel):
             o = i.address - x; r = bytes(i.bytes)
             if (r[0] in (0xE8, 0xE9) and i.size == 5) or (r[0] == 0x0F and i.size == 6 and 0x80 <= r[1] <= 0x8F):
@@ -189,6 +192,7 @@ class Checker:
                     s = next((q.size for q in i.operands if q.type == 3), 4) if i.disp_offset and p == o + i.disp_offset else 0
                     fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', s)
                     if i.mnemonic == 'cmp' and i.imm_offset and p == o + i.imm_offset: bounds.add(p)
+                    if i.mnemonic == 'mov' and i.imm_offset and p == o + i.imm_offset and i.operands[0].type == 1: loads.add(p)
         for p in range(len(a) - 3):                                  # jump tables after the code
             if x + p in self.i.rel and p not in fields: fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', 0)
         mask = {q + k for q in fields for k in range(4)}
@@ -196,9 +200,10 @@ class Checker:
         if bad: why.append('%d bytes differ, first at +%x' % (len(bad), bad[0]))
         if not why:
             refs = [t for p, (t, kind, _) in fields.items() if kind == 'abs' and p not in bounds]
+            starts = [fields[p][0] for p in loads]
             for p, (t, kind, s) in sorted(fields.items()):
                 v = struct.unpack_from('<I', b, p)[0]; rt = (va + p + 4 + struct.unpack_from('<i', b, p)[0]) if kind == 'rel' else v
-                e = self.target(t, rt, s, x, va, len(a), refs if p in bounds else ())
+                e = self.target(t, rt, s, x, va, len(a), *((refs, starts) if p in bounds else ()))
                 if e: (unk if e[0] == '?' else why).append('+%x: %s' % (p, e.lstrip('?')))
         same = max(0.0, 1 - (len(bad) + abs(len(a) - n)) / max(n, 1))
         return ('DIFF' if why else 'CANDIDATE' if unk else 'MATCHED'), why or unk, n, same
@@ -360,7 +365,8 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
     b = C.retail(0x4413D0, 136); rel = {0x4413D0 + 0x14} | {0x441448 + 4 * j for j in range(4)}; last = lambda b: max(i.address for i in Checker.code(b, 0x4413D0, rel))
     far = b[:0x7C] + struct.pack('<I', 0x441454) + b[0x80:]; D = [(n, a) for n, a, _, _ in declared([os.path.abspath(__file__)]) if n.startswith('operator new')]
     for tag, got, want in (('end of the array', ok(t, end, 4, 0, 0, 0, [q]), True), ('end without the array in use', ok(t, end, 4, 0, 0, 0, [t]), False), ('end outside a comparison', ok(t, end, 4, 0, 0, 0), False),
-                           ('wrong end', ok(t, end + 4, 4, 0, 0, 0, [q]), False), ('neighbour itself', ok(t, 0x6C0090, 4, 0, 0, 0, [q]), True), ('wrong switch target', ok(0x1008, 0x200C, 0, 0x1000, 0x2000, 64), False),
+                           ('wrong end', ok(t, end + 4, 4, 0, 0, 0, [q]), False), ('end of a member loop', ok(t + 4, end + 4, 4, 0, 0, 0, [q], [q + 4]), True), ('member loop from another offset', ok(t + 4, end + 4, 4, 0, 0, 0, [q], [q]), False),
+                           ('member loop, wrong end', ok(t + 4, end + 8, 4, 0, 0, 0, [q], [q + 4]), False), ('neighbour itself', ok(t, 0x6C0090, 4, 0, 0, 0, [q]), True), ('wrong switch target', ok(0x1008, 0x200C, 0, 0x1000, 0x2000, 64), False),
                            ('switch table is no code', last(b) < 0x441448, True), ('code behind a table is read', last(far) >= 0x441448, True),
                            ('operator new[]', bool(re.search(pattern('operator new[]'), '??_U@YAPAXI@Z')) and not re.search(pattern('operator new[]'), '??2@YAPAXI@Z') and ('operator new[]', 0x4D86A0) in D, True),
                            ('library names', [sorted(c.lib.get(n, ())) for n in ('_memcpy', '_memmove', '?_Xran@_String_base@std@@QBEXXZ', '?_Xlen@_String_base@std@@QBEXXZ')], [[0x5EB890], [0x5E62A0], [0x5219C2], [0x521A02]])):

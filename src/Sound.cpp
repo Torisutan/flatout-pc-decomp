@@ -2,12 +2,9 @@
 #include "LuaScript.h"
 #include "Music.h"
 #include "ScriptHost.h"
+#include "Settings.h"
 #include "Sound.h"
 
-int g_interfaceMusicVolume;
-int g_interfaceSfxVolume;
-int g_ingameMusicVolume;
-int g_ingameSfxVolume;
 int g_sfxMasterVolume;
 bool g_sfxMuted;
 int g_menuSoundChannel;
@@ -87,7 +84,7 @@ void SetSampleMinDistance(unsigned int sample, float distance)
 // name: inferred - applies a changed volume setting, then updates the music and FMOD
 void UpdateSound()
 {
-	int volume = g_ingameSfxVolume * 255 / 100;
+	int volume = g_settings.m_ingameSfxVolume * 255 / 100;
 	if (g_sfxMasterVolume != volume)
 	{
 		g_sfxMasterVolume = volume;
@@ -144,7 +141,7 @@ void LoadMenuSamples()
 // name: inferred - plays one of the four menu sounds, the script function PlayMenuSound only passes its argument on
 void StartMenuSound(int sound)
 {
-	int volume = g_interfaceSfxVolume * 255 / 100;
+	int volume = g_settings.m_interfaceSfxVolume * 255 / 100;
 	int channel = StartSample(g_menuSamples[sound]);
 	if (channel)
 	{

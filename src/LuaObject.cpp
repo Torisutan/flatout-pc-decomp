@@ -37,6 +37,27 @@ void RegisterLuaClass(lua_State *L, const char *name, lua_CFunction create, lua_
 	}
 }
 
+// FUNCTION: FLATOUT 0x0044f6b0
+// name: inferred - "Class name not given!" 0x65efd4, called when the window manager ends
+void UnregisterLuaClass(lua_State *L, const char *name)
+{
+	if (!name)
+	{
+		lua_pushstring(L, "Class name not given!");
+		lua_error(L);
+	}
+	lua_pushstring(L, name);
+	lua_pushvalue(L, -1);
+	lua_rawget(L, LUA_REGISTRYINDEX);
+	lua_pushvalue(L, -2);
+	lua_pushnil(L);
+	lua_rawset(L, LUA_REGISTRYINDEX);
+	lua_pushnil(L);
+	lua_rawset(L, LUA_REGISTRYINDEX);
+	lua_pushnil(L);
+	lua_rawset(L, LUA_GLOBALSINDEX);
+}
+
 // FUNCTION: FLATOUT 0x004d7b70
 // name: inferred - "ClassBind" 0x664cb4
 void BindObject(lua_State *L, int index, void *object)

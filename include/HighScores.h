@@ -9,7 +9,7 @@
 struct HighScore
 {
 	wchar_t m_name[16];		// +0x00, length not proven
-	unsigned char m_car;	// +0x20, script number of the car, counted from 1 (0x454920)
+	char m_car;				// +0x20, script number of the car, counted from 1 (0x454920)
 	int m_time;				// +0x24, 0 is an empty entry
 	int m_score;			// +0x28, for stunt events
 	int m_unk2C;			// +0x2C

@@ -117,6 +117,19 @@ public:
 		OpenDevices();
 	}
 	void Reset();
+	// name: inferred - expanded in 0x4fd920
+	unsigned char IsButtonDown(int joystick, int button)
+	{
+		const DIJOYSTATE2 &state = m_state[joystick];
+		return state.rgbButtons[button] & 0x80;
+	}
+	// name: inferred - down now and not at the previous reading, expanded in 0x4fd9f0
+	bool IsButtonPressed(int joystick, int button)
+	{
+		const DIJOYSTATE2 &state = m_state[joystick];
+		const DIJOYSTATE2 &previous = m_unk2460[joystick];
+		return !(previous.rgbButtons[button] & 0x80) && (state.rgbButtons[button] & 0x80);
+	}
 	HRESULT OpenDevices();
 	BOOL AddDevice(const DIDEVICEINSTANCE *instance);
 	HRESULT Read(int joystick);
@@ -235,15 +248,37 @@ public:
 	int m_periodic[MAX_JOYSTICKS][3];			// +0x5080
 };
 
+// name: inferred - counterpart of KeyboardController::IsKeyPressed, expanded in 0x4fd920 and 0x4fed80
+inline int IsKeyDown(int key) { return key ? KeyboardController::s_keys[key] & 0x80 : 0; }
+
+// name: inferred - limits a value to 0..1 by comparing the bits of the float, expanded twice in 0x4fdd10
+inline void ClampToOne(float &value)
+{
+	int &bits = *(int *)&value;
+	if (bits < 0)
+		bits = 0;
+	else if (bits > 0x3f800000)
+		bits = 0x3f800000;
+}
+
 // name: inferred - a player's joystick, vtable 0x667578, constructor 0x4fd480
-// Incomplete: only the virtual functions written so far are declared, so their slots differ from the original.
+// INSTANCE: FLATOUT 0x004fd550 ??_GJoystickController@@UAEPAXI@Z
 class JoystickController : public Controller
 {
 public:
 	JoystickController(ForceFeedback *forceFeedback, int joystick);
 	virtual ~JoystickController() { Release(); }
-	virtual int IsMenuButtonPressed(int button);	// 0x004fdad0
-	virtual int IsMenuButtonDown(int button);		// 0x004fdb50
+	virtual void ClearPressed();
+	virtual int Poll();
+	virtual unsigned char IsActionPressed(int action);
+	virtual int IsActionDown(int action);
+	virtual int IsMenuButtonPressed(int button);
+	virtual int IsMenuButtonDown(int button);
+	virtual int GetAxis(int axis, float *value);
+	virtual float Unk44();
+	virtual float Unk48();
+	virtual float Unk4C();
+	virtual void RemapBegin(int action);
 	virtual int Init(int index);					// 0x004fd5a0
 	virtual void SetGain(DWORD percent);
 	virtual void SetAutoCenter(int enable);
@@ -261,13 +296,28 @@ public:
 	virtual void StopSurfaces();
 	virtual void StopSurface0();
 	virtual int IsPaused();
+	virtual int UnkC8();
 	virtual void Release();
+
+	float GetBindingValue(const ActionBinding &binding);
+	// name: inferred - expanded in 0x4fd920, 0x4fd9f0, 0x4fdad0 and 0x4fdb50
+	bool IsKeyBound(int key)
+	{
+		for (int i = 0; i < MAX_ACTIONS; i++)
+		{
+			if (m_actionMap[i].m_type == BINDING_KEY && m_actionMap[i].m_code == key)
+				return true;
+		}
+		return false;
+	}
 
 	ForceFeedback *m_forceFeedback;		// +0x79C
 	int m_joystick;						// +0x7A0
-	int m_unk7A4[69];					// +0x7A4
+	DIJOYSTATE2 m_remapState;			// +0x7A4, positions when the binding of an action begins
+	int m_unk8B4;						// +0x8B4
 	int m_forcesEnabled;				// +0x8B8
-	int m_unk8BC[10];					// +0x8BC
+	bool m_axisDown[MAX_ACTIONS];		// +0x8BC, axis of an action is more than half way
+	bool m_axisPressed[MAX_ACTIONS];	// +0x8D0, the same, only until ClearPressed
 	int m_unk8E4;						// +0x8E4
 };
 

@@ -1,6 +1,26 @@
-// File name: inferred (functions 0x4eeda0..0x4eee50).
-#include "Bfs.h"
+// File name: inferred (functions 0x4eed50..0x4ef1a0).
+#include "File.h"
+#include "Bzf.h"
 #include <ctype.h>
+#include <string.h>
+#include <sys/stat.h>
+
+char *g_searchPaths[10];
+int g_numSearchPaths;
+int g_fileFound;
+const char *g_foundPath;
+char g_fullPath[MAX_PATH];
+
+// FUNCTION: FLATOUT 0x004eed50
+// name: inferred - puts a search path in front of a name
+const char *GetFullPath(const char *name, int index)
+{
+	const char *path = g_searchPaths[index];
+	int length = strlen(path);
+	memcpy(g_fullPath, path, length);
+	strcpy(&g_fullPath[length], name);
+	return g_fullPath;
+}
 
 // FUNCTION: FLATOUT 0x004eeda0
 // name: inferred - lower case with one kind of slashes, returns the length
@@ -53,4 +73,58 @@ void OpenBfsArchive(const char *name)
 		delete g_bfsManager;
 		g_bfsManager = NULL;
 	}
+}
+
+// FUNCTION: FLATOUT 0x004eeec0
+// name: inferred - closes the archives of both kinds and frees the search paths
+void CloseArchives()
+{
+	delete g_bfsManager;
+	CloseBzfArchives();
+	if (g_numSearchPaths > 0)
+	{
+		for (int i = 0; i < g_numSearchPaths; i++)
+			free(g_searchPaths[i]);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004ef1a0
+// name: inferred - looks in the archives, then on the disk and in the search paths, and keeps the path it found
+bool FileExists(const char *name, int flags)
+{
+	char path[MAX_PATH];
+	if (!(flags & FILE_NOT_IN_ARCHIVE) && g_bfsManager)
+	{
+		BfsFile file;
+		return g_bfsManager->FindFile(name, file);
+	}
+	NormalizePath(path, name, 0);
+	if (!(flags & FILE_NOT_IN_ARCHIVE) && IsInBzfArchive(path))
+		return true;
+	bool found = false;
+	g_foundPath = NULL;
+	NormalizePath(path, name, 1);
+	struct _stat status;
+	if (_stat(path, &status) == 0)
+	{
+		found = true;
+		strcpy(g_fullPath, path);
+		g_foundPath = g_fullPath;
+	}
+	else if (g_numSearchPaths > 0)
+	{
+		NormalizePath(path, name, 0);
+		for (int i = 0; i < g_numSearchPaths; i++)
+		{
+			const char *fullPath = GetFullPath(path, i);
+			if (_stat(fullPath, &status) == 0)
+			{
+				found = true;
+				g_foundPath = fullPath;
+				break;
+			}
+		}
+	}
+	g_fileFound = found;
+	return found;
 }

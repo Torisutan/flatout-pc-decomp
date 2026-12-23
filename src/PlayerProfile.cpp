@@ -112,6 +112,17 @@ void PlayerProfile::StartCareer()
 	}
 }
 
+// FUNCTION: FLATOUT 0x0044da60
+// name: inferred - expanded in the script function "AddMoney" 0x44db10
+unsigned int PlayerProfile::AddMoney(int money)
+{
+	m_data.m_money += money;
+	m_data.m_totalMoneyCollected += money;
+	if (Unk44F330(0x33BA69D, 0x33BA69D))
+		m_data.m_money = 0;
+	return m_data.m_money;
+}
+
 // FUNCTION: FLATOUT 0x0044daa0
 // name: inferred - copies the data to the saved game, returns the size
 int PlayerProfile::Save(unsigned char *data)
@@ -132,6 +143,16 @@ int PlayerProfile::Load(const unsigned char *data)
 	memcpy(&m_data, data, size);
 	m_data.m_autosaveEnabled = 1;
 	return size;
+}
+
+// FUNCTION: FLATOUT 0x0044db10
+// name: script
+static int AddMoney(lua_State *L)
+{
+	PlayerProfile *profile = *CheckObject<PlayerProfile>(L, 1);
+	int money = (int)luaL_checknumber(L, 2);
+	lua_pushnumber(L, (lua_Number)profile->AddMoney(money));
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x0044dbc0
@@ -632,7 +653,7 @@ static int FinishedClass(lua_State *L)
 	return 1;
 }
 
-// name: inferred - functions of the script class, 0x6598c0. Incomplete: "AddMoney" 0x44db10 uses the check 0x44f330 and is not written
+// name: inferred - functions of the script class, 0x6598c0.
 const luaL_reg g_playerProfileFunctions[] =
 {
 	{ "GetName", GetName },
@@ -651,6 +672,7 @@ const luaL_reg g_playerProfileFunctions[] =
 	{ "SetEasyDifficulty", SetEasyDifficulty },
 	{ "SetMoney", SetMoney },
 	{ "CareerModeCarSelected", CareerModeCarSelected },
+	{ "AddMoney", AddMoney },
 	{ "SubtractMoney", SubtractMoney },
 	{ "Defaults", Reset },
 	{ "EnoughMoney", EnoughMoney },

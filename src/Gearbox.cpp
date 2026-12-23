@@ -34,6 +34,36 @@ void Gearbox::Load()
 	lua_settop(state, top);
 }
 
+// FUNCTION: FLATOUT 0x00433880
+// name: inferred - gear that fits the speed of the car, first gear only when the engine turns fast enough
+int Gearbox::GetGearForSpeed() const
+{
+	float speed = m_performance->m_car->m_body.GetForwardSpeed();
+	if (speed < 0.0f)
+		speed = 0.0f;
+	int gear = m_nextGear;
+	if (gear == -1)
+		gear = 1;
+	else if (gear == 0)
+		return m_performance->m_engine.m_rpm > m_unk98[1] ? 1 : 0;
+	speed *= 3.6f;
+	while (gear > 1)
+	{
+		if (gear != m_numGears && speed > m_unk98[gear + 1])
+			break;
+		if (m_unk98[gear] - 10.0f < speed)
+			break;
+		gear--;
+	}
+	while (gear < m_numGears)
+	{
+		if (speed < m_unk98[gear + 1])
+			break;
+		gear++;
+	}
+	return gear;
+}
+
 // FUNCTION: FLATOUT 0x00433970
 // name: inferred - slot 1 of every drivetrain vtable, back to neutral
 void Gearbox::Reset()

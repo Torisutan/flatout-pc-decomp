@@ -5,6 +5,7 @@
 
 #include <windows.h>
 #include <deque>
+#include "KeyInput.h"
 
 class ForceFeedback;
 
@@ -210,14 +211,6 @@ public:
 	static int s_unk6C00B4;						// 0x006c00b4
 };
 
-// name: inferred - pressed key as the keyboard hook 0x4fb170 reports it
-struct KeyInput
-{
-	int m_character;		// +0x00
-	int m_key;				// +0x04, virtual key code
-	int m_flags;			// +0x08, lParam of the hook
-};
-
 // VTABLE: FLATOUT 0x00667010
 // name: inferred - owns the input devices, filled in 0x4f1360
 class ControllerManager
@@ -230,6 +223,7 @@ public:
 	void Poll();
 	void ClearPressed();
 	void ClearInput();
+	bool IsConnected(int controller) const { return m_controllers[controller]->IsActive() != 0; }
 	int IsMenuActionPressed(int action);
 	int IsActionPressed(int action);
 	void AddKey(KeyInput key);
@@ -247,12 +241,22 @@ public:
 
 extern ControllerManager *g_controllerManager;	// 0x006c5244
 
-// name: inferred - device chosen in 0x4f1360 by comparing GUIDs
+// name: inferred - the chosen input device and its options. 0x4f1360 finds the device by comparing GUIDs, the members from m_guidText on
+// are named after the entries of the category "Control" in the table 0x68b7e8.
 struct SelectedController
 {
-	GUID m_guid;			// +0x00
-	char m_guidText[36];	// +0x10
-	int m_index;			// +0x34
+	GUID m_guid;				// +0x00
+	char m_guidText[33];		// +0x10, "ControllerGuid"
+	int m_index;				// +0x34, "Controller"
+	int m_forceFeedback;		// +0x38
+	int m_forceMagnitude;		// +0x3C, percent
+	int m_sensitivity;			// +0x40, percent
+	int m_deadzone;				// +0x44, percent
+	int m_saturation;			// +0x48, percent
+	int m_layout;				// +0x4C
+	float m_digitalCenteringSpeed;	// +0x50
+	float m_digitalSteeringMaxSpeed;	// +0x54
+	float m_digitalSteeringMinSpeed;	// +0x58
 };
 
 extern SelectedController g_selectedController;	// 0x006bedc8

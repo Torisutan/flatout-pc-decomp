@@ -56,6 +56,7 @@ public:
 	void RegisterScript();
 	void RegisterObject(lua_State *L, const char *name, PlayerProfile *object);
 	void SetLevelCompleted(int level);
+	unsigned int AddMoney(int money);
 	int GetLevelPosition(int level) const;
 	void StartCareer();
 	int Save(unsigned char *data);
@@ -132,6 +133,10 @@ public:
 	int m_unk180;						// +0x180, set by 0x44d760, StartCareer sets the money to 40000
 	int m_unk184;						// +0x184, set by 0x44d760, StartCareer sets m_unkF8
 };
+
+// name: inferred - purpose not proven, takes one constant twice; the money is taken away when it returns something else than 0. It reads the
+// time stamp counter with inline assembly further down, so it is not written.
+int Unk44F330(int a, int b);	// 0x0044f330
 
 extern const luaL_reg g_playerProfileFunctions[];	// 0x006598c0
 

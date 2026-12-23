@@ -44,6 +44,72 @@ void AIDriver::Unk20(RaceWorld *world, int b)
 		Unk4(world->m_unk1E120);
 }
 
+// FUNCTION: FLATOUT 0x00406cf0
+// name: inferred - slot 1 of the vtable, passes the inputs to the car and changes the gears
+void AIDriver::Unk4(float time)
+{
+	Car *car = m_car;
+	if (m_unk33C)
+	{
+		car->m_steering = 0.0f;
+		car->m_throttle = 0.0f;
+		car->m_unk12B4 = 0.2f;
+		car->SetBrake(0.2f);
+		if (car->m_performance.m_gearbox.m_gear != 0)
+			car->m_performance.m_gearbox.ShiftGear(0);
+		return;
+	}
+	car->m_steering = m_behaviour.m_unk14;
+	float throttle = m_behaviour.m_unk18;
+	if (m_mode >= 2 && m_mode <= 5 && throttle > m_unk67C)
+		throttle = m_unk67C;
+	car->SetThrottle(throttle, m_behaviour.m_unk20);
+	car->SetBrake(m_unk4A0 & 1 ? 1.0f : m_behaviour.m_unk1C);
+	Gearbox &gearbox = car->m_performance.m_gearbox;
+	int current = gearbox.m_gear;
+	if (m_unk4A0 & 2)
+	{
+		if (current != 0)
+			gearbox.ShiftGear(0);
+		m_unk4A4 = 0.0f;
+		m_unk4A8 = 0.0f;
+		return;
+	}
+	m_unk4A4 -= time;
+	m_unk4A8 -= time;
+	int turning = m_behaviour.m_unk0;
+	if (turning && car->m_body.m_speed.LengthSquared() < 100.0f)
+	{
+		gearbox.ShiftGear(-1);
+		m_unk4A4 = 0.0f;
+		m_unk4A8 = 0.0f;
+	}
+	if (!turning)
+	{
+		int gear = gearbox.GetGearForSpeed();
+		if (gear != current)
+		{
+			if (gear > current)
+			{
+				if (m_unk4A4 <= 0.0f)
+				{
+					gearbox.ShiftGear(gear);
+					m_unk4A8 = 1.2f;
+				}
+			}
+			else if (m_unk4A8 <= 0.0f)
+			{
+				gearbox.ShiftGear(gear);
+				m_unk4A4 = 1.2f;
+			}
+		}
+	}
+	if (m_unk4A4 < 0.0f)
+		m_unk4A4 = 0.0f;
+	if (m_unk4A8 < 0.0f)
+		m_unk4A8 = 0.0f;
+}
+
 // FUNCTION: FLATOUT 0x00406f20
 // name: inferred - slot 14 of the vtable, only this class has it. Sets the driver back to its first state.
 void AIDriver::Unk38(int a)
@@ -51,7 +117,7 @@ void AIDriver::Unk38(int a)
 	m_unk674 = g_game->m_eventType == 1;
 	m_behaviour.Clear();
 	SetMode(0);
-	m_unk1C = 0;
+	m_unk1C = 0.0f;
 	m_unk350 = 0;
 	m_unk340 = 0;
 	m_stuckTime = 0;
@@ -226,7 +292,7 @@ void AIDriver::UpdateMode4()
 {
 	if (m_modeTime > 1500 && m_trackPosition.m_unk8)
 	{
-		m_unk4D4 = m_trackPosition.m_unk8->m_previous->m_previous;
+		m_unk4D4 = m_trackPosition.m_unk8->m_next->m_next;
 		m_unk4D8 = m_unk4D4->m_unk44;
 	}
 	Unk408b80();
@@ -276,8 +342,8 @@ void AIDriver::StartTurn()
 	m_manoeuvre.SetState(2);
 	m_manoeuvre.SetSide(m_unk4F8);
 	TrackSection *section = m_trackPosition.m_section;
-	m_unk4FC = section->m_previous;
-	m_unk4D8 = section->m_next->m_next->m_unk44;
+	m_unk4FC = section->m_next;
+	m_unk4D8 = section->m_previous->m_previous->m_unk44;
 	m_behaviour.m_unk0 = 1;
 }
 
@@ -349,6 +415,166 @@ int AIDriver::IsStuck(int time)
 	return m_stuckTime > time;
 }
 
+// FUNCTION: FLATOUT 0x004092d0
+// name: inferred - throttle and brake, looks at the next ten sections for a curve that is too tight for the speed
+void AIDriver::Unk4092d0()
+{
+	if (m_behaviour.m_unk0)
+		return;
+	const TrackSection *section = m_trackPosition.m_section;
+	if (!section)
+	{
+		m_behaviour.m_unk8 = 0.7f;
+		m_behaviour.m_unkC = 0.0f;
+	}
+	else if (m_motion.m_unk54 > 3.0f)
+	{
+		float skill = m_manoeuvre.m_unk30;
+		float care = m_manoeuvre.m_unk34;
+		int level = m_unk66C;
+		float maxTime = m_unk500[level].m_unk58;
+		if (care > 0.5f)
+			maxTime -= (m_unk500[level].m_unk58 - m_unk500[level].m_unk5C) * (care - 0.5f) * 2.0f;
+		else if (care < 0.5f)
+			maxTime += (m_unk500[level].m_unk60 - m_unk500[level].m_unk58) * (0.5f - care) * 2.0f;
+
+		const Car *car = m_car;
+		float curveGrip = 1.0f;
+		float brakeGrip = 1.0f;
+		float speedGrip = 0.0f;
+		for (int i = 0; i < 4; i++)
+		{
+			if (car->m_wheels[i].m_unk170)
+			{
+				const WheelSurface *surface = car->m_wheels[i].m_surface;
+				if (surface->m_unk38 > curveGrip)
+					curveGrip = surface->m_unk38;
+				if (surface->m_unk30 > brakeGrip)
+					brakeGrip = surface->m_unk30;
+				if (surface->m_unk40 > speedGrip)
+					speedGrip = surface->m_unk40;
+			}
+		}
+
+		float change;
+		if (skill > 0.5f)
+			change = (skill - 0.5f) * m_unk500[level].m_unk6C * 2.0f;
+		else
+			change = (0.5f - skill) * m_unk500[level].m_unk6C * -2.0f;
+		curveGrip *= change + m_unk500[level].m_unk64;
+		brakeGrip *= change + m_unk500[level].m_unk68;
+
+		float speed = fabsf(car->m_body.GetForwardSpeed());
+		float extra = Minimum(1.5f, speedGrip * speed * (1.0f / 21.8f));
+		float curveAcceleration = (extra + curveGrip) * 9.81f;
+		float brakeAcceleration = (brakeGrip + car->m_unk129C) * 9.81f;
+
+		float length = g_driverList->m_length;
+		float factor = 1.0f / speed;
+		float brake = 0.0f;
+		for (int i = 0; i < 10; i++)
+		{
+			float distance = section->m_next->m_distance - m_unk1C;
+			if (distance > length)
+				distance -= length;
+			else if (distance < 0.0f)
+				distance += length;
+			float time = distance * factor;
+			if (time < maxTime)
+			{
+				float maxSpeed = sqrtf(m_unk678 * section->m_unk84 * curveAcceleration);
+				if (section->m_unk80 > 1.0f)
+				{
+					float limit = section->m_unk80 * (1.0f / 3.6f);
+					if (limit < maxSpeed)
+						maxSpeed = limit;
+				}
+				if (maxSpeed < speed)
+				{
+					float needed = (speed - maxSpeed) / (time * brakeAcceleration);
+					if (needed > brake)
+						brake = needed;
+				}
+			}
+			else
+				break;
+			section = section->m_next;
+		}
+		if (brake > 0.2f)
+		{
+			m_behaviour.m_unkC = FastSqrt(brake);
+			if (m_behaviour.m_unkC > 0.75f)
+				m_behaviour.m_unk8 = 1.0f - (m_behaviour.m_unkC - 0.75f) * 2.0f;
+			else
+				m_behaviour.m_unk8 = 1.0f;
+		}
+		else
+		{
+			m_behaviour.m_unk8 = 1.0f;
+			m_behaviour.m_unkC = 0.0f;
+		}
+	}
+	else
+	{
+		m_behaviour.m_unk8 = 1.0f;
+		m_behaviour.m_unkC = 0.0f;
+	}
+	m_behaviour.m_unk10 = 0.0f;
+	if (m_unk670)
+		m_behaviour.m_unk8 *= 0.75f;
+}
+
+// FUNCTION: FLATOUT 0x00409750
+// name: inferred - steers away from the border that the car will be close to in a quarter of a second
+void AIDriver::Unk409750()
+{
+	if (m_behaviour.m_unk0)
+		return;
+	Vector3 ahead;
+	m_motion.GetPositionAhead(ahead, 0.25f);
+	Vector3 point = ahead + m_motion.m_unk48 * (0.5f * 0.25f * 0.25f);
+	point.y = 0.0f;
+	const TrackSection *section = g_driverList->FindSection(point, m_trackPosition.m_section, 100.0f);
+	if (section)
+	{
+		float left = section->m_unk8.Dot(point - section->m_left);
+		float right = section->m_unk14.Dot(point - section->m_right);
+		float amount;
+		if (left < 1.0f)
+		{
+			float side = m_motion.m_unk24.Dot(section->m_unk8);
+			if (side < 0.0f)
+			{
+				Vector3 d = section->m_next->m_left - section->m_left;
+				amount = 1.0f - left;
+				if (d.Dot(m_motion.m_unkC) < 0.0f)
+					m_behaviour.m_unk4 -= amount;
+				else
+					m_behaviour.m_unk4 += amount;
+			}
+		}
+		else if (right < 1.0f)
+		{
+			float side = m_motion.m_unk24.Dot(section->m_unk14);
+			if (side < 0.0f)
+			{
+				Vector3 d = section->m_next->m_right - section->m_right;
+				amount = 1.0f - right;
+				if (d.Dot(m_motion.m_unkC) < 0.0f)
+					m_behaviour.m_unk4 += amount;
+				else
+					m_behaviour.m_unk4 -= amount;
+			}
+		}
+	}
+	else
+	{
+		m_behaviour.m_unkC = 1.0f;
+		m_behaviour.m_unk8 = 0.0f;
+		m_behaviour.m_unk4 = 0.0f;
+	}
+}
+
 // FUNCTION: FLATOUT 0x004099a0
 // name: inferred - turns the car round when it is slow and points away from its target
 void AIDriver::Unk4099a0()
@@ -386,9 +612,9 @@ void AIDriver::Unk4099a0()
 				distance = m_unk3C8;
 				normal = section->m_unk14;
 			}
-			const Matrix &matrix = m_car->m_unk150;
-			float sizeX = fabsf((normal.x * matrix.m[0][0] + normal.y * matrix.m[0][1] + normal.z * matrix.m[0][2]) * m_car->m_unk214.x);
-			float sizeZ = fabsf((normal.x * matrix.m[2][0] + normal.y * matrix.m[2][1] + normal.z * matrix.m[2][2]) * m_car->m_unk214.z);
+			const Matrix &matrix = m_car->m_body.m_matrix;
+			float sizeX = fabsf((normal.x * matrix.m[0][0] + normal.y * matrix.m[0][1] + normal.z * matrix.m[0][2]) * m_car->m_body.m_unkC4.x);
+			float sizeZ = fabsf((normal.x * matrix.m[2][0] + normal.y * matrix.m[2][1] + normal.z * matrix.m[2][2]) * m_car->m_body.m_unkC4.z);
 			if (distance - sizeX - sizeZ < 1.5f)
 				return;
 		}

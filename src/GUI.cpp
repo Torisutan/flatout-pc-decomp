@@ -5,17 +5,28 @@
 #include "Controller.h"
 #include "LuaTable.h"
 #include "ScriptHost.h"
+#include "Window.h"
 #include <wchar.h>
 
 const char *GUI::s_className;
-unsigned __int64 Timer::s_frequency;
+
+// FUNCTION: FLATOUT 0x00461690
+// name: inferred - registers the class "GUI" 0x66195c
+void GUI::Register()
+{
+	LuaStackGuard guard(g_scriptHost->m_lua->m_state);
+	RegisterObject(g_scriptHost->m_lua->m_state, "GUI", this);
+	AddClassFunctions(g_scriptHost->m_lua->m_state, s_className, g_guiFunctions);
+	m_unk16C = 0;
+}
 
 // FUNCTION: FLATOUT 0x00461740
 // name: inferred - only called by the script function InitMenuLoop 0x463990
-// Incomplete: fonts, timer, menu scene and controller reset before the script table are not written yet.
+// Incomplete: start of the window manager, fonts, timer, menu scene and controller reset before the script table are not written yet.
 void GUI::InitMenuLoop()
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
+	WindowManager::Create();
 	lua_newtable(L);
 	int table = lua_gettop(L);
 	lua_pushstring(L, "Input");

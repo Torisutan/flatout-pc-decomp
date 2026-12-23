@@ -8,23 +8,22 @@
 #include "Phrases.h"
 #include "SaveScript.h"
 #include "ScriptHost.h"
+#include "Settings.h"
+#include "Window.h"
 
 Game *g_game;
-int g_numCars;
 Heap g_stringHeap = { 0, 0, 0x10000, 0x4000 };
 Heap g_wideStringHeap = { 0, 0, 0x8000, 0x1000 };
-PhraseTable *g_phrases;
-const wchar_t *g_missingPhrase = L"NO_TEXT";
 const char *g_compileDate = "Version 0.28  build 2004.09.20";	// 0x0068bdf0
 
 // name: script - registered in 0x43d770
 int GetPaletteColor(lua_State *L);
 int GetPartUpgradeString(lua_State *L);
 int SetCarController(lua_State *L);	// 0x00618e80
-int SetStuntModePlayerNameToKeyboard(lua_State *L);	// 0x00441be0
-int SetStuntModePlayerNameFromKeyboard(lua_State *L);	// 0x00441b80
-int GetLevelHighscore(lua_State *L);	// 0x00442300
-int GetPlayerLevelHighscore(lua_State *L);	// 0x00442620
+static int SetStuntModePlayerNameToKeyboard(lua_State *L);
+static int SetStuntModePlayerNameFromKeyboard(lua_State *L);
+static int GetLevelHighscore(lua_State *L);
+static int GetPlayerLevelHighscore(lua_State *L);
 static int GetGameMode(lua_State *L);
 static int SetSubEventType(lua_State *L);
 static int SetEventType(lua_State *L);
@@ -259,6 +258,16 @@ const char *Game::GetLevelName(int level) const
 	return name;
 }
 
+// FUNCTION: FLATOUT 0x00440f20
+// name: inferred - "SetStuntModePlayerNameFromKeyboard" 0x441b80 calls it
+void Game::SetStuntModePlayerName(int player, const wchar_t *name)
+{
+	int i;
+	for (i = 0; name[i] && i < 14; i++)
+		m_stuntModePlayerNames[player][i] = name[i];
+	m_stuntModePlayerNames[player][i] = 0;
+}
+
 // FUNCTION: FLATOUT 0x004412b0
 // name: script - registered in 0x43d770
 static int SetGameMode(lua_State *L)
@@ -484,6 +493,24 @@ static int SetPlayerName(lua_State *L)
 	return 0;
 }
 
+// FUNCTION: FLATOUT 0x00441b80
+// name: script - registered in 0x43d770
+static int SetStuntModePlayerNameFromKeyboard(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	g_game->SetStuntModePlayerName(player - 1, g_windowManager->m_textInput.c_str());
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00441be0
+// name: script - registered in 0x43d770
+static int SetStuntModePlayerNameToKeyboard(lua_State *L)
+{
+	int player = (int)luaL_checknumber(L, 1);
+	g_windowManager->m_textInput = g_game->m_stuntModePlayerNames[player - 1];
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x00441c30
 // name: script - registered in 0x43d770
 static int LocalPlayerIsAI(lua_State *L)
@@ -613,7 +640,7 @@ static int SetPlayerCarSkin(lua_State *L)
 // name: script - registered in 0x43d770
 static int GetNumCars(lua_State *L)
 {
-	lua_pushnumber(L, (lua_Number)g_numCars);
+	lua_pushnumber(L, (lua_Number)g_settings.m_numCars);
 	return 1;
 }
 
@@ -735,6 +762,75 @@ static int SetSplitScreenPlayerAutoTransmission(lua_State *L)
 	int on = lua_toboolean(L, 2);
 	g_game->m_splitScreenPlayers[player].m_autoTransmission = on ? 1 : 0;
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00442300
+// name: script - registered in 0x43d770
+static int GetLevelHighscore(lua_State *L)
+{
+	int level = (int)luaL_checknumber(L, 1);
+	HighScore *highScore = &g_game->m_highScores.m_arcade[level];
+	if (!highScore->m_set)
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_newtable(L);
+	LuaValue table(L);
+	table.SetString("name", highScore->m_name);
+
+	wchar_t text[128];
+	int time = highScore->m_time / 10;
+	swprintf(text, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	table.SetString("time", text);
+
+	int score = highScore->m_score;
+	swprintf(text, L"%d %s", score, GetPhrase(PHRASE_POINTS));
+	table.SetString("points", text);
+	swprintf(text, L"$%d", score);
+	table.SetString("money", text);
+	swprintf(text, L"%d.%d%d %s", score / 100, score / 10 % 10, score % 10, GetPhrase(PHRASE_METERS));
+	table.SetString("meters", text);
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442620
+// name: script - registered in 0x43d770
+static int GetPlayerLevelHighscore(lua_State *L)
+{
+	int level = (int)luaL_checknumber(L, 1);
+	HighScore *highScore = &g_game->m_highScores.m_career[level];
+	if (!highScore->m_set)
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_newtable(L);
+	LuaValue table(L);
+	table.SetString("name", highScore->m_name);
+
+	wchar_t text[128];
+	int time = highScore->m_time / 10;
+	swprintf(text, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	table.SetString("time", text);
+	swprintf(text, L"%d.  %02d'%02d''%02d", highScore->m_car, time / 6000, time / 100 % 60, time % 100);
+	table.SetString("ptime", text);
+
+	int score = highScore->m_score;
+	swprintf(text, L"%d.  %d %s", highScore->m_car, score, GetPhrase(PHRASE_POINTS));
+	table.SetString("ppoints", text);
+	swprintf(text, L"%d %s", score, GetPhrase(PHRASE_POINTS));
+	table.SetString("points", text);
+
+	swprintf(text, L"%d.  %d.%d%d %s", highScore->m_car, score / 100, score / 10 % 10, score % 10, GetPhrase(PHRASE_METERS));
+	table.SetString("pmeters", text);
+	swprintf(text, L"%d.%d%d %s", score / 100, score / 10 % 10, score % 10, GetPhrase(PHRASE_METERS));
+	table.SetString("meters", text);
+	swprintf(text, L"$%d", score);
+	table.SetString("money", text);
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x00442b30

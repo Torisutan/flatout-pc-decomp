@@ -57,9 +57,15 @@ struct SplitScreenPlayer
 struct SaveGameInfo
 {
 	int m_unk0;				// +0x00
-	char m_pad4[0x4C];		// +0x04
-	int m_unk50;			// +0x50
-	char m_pad54[0x10];		// +0x54
+	int m_unk4;				// +0x04
+	wchar_t m_name[32];		// +0x08, length not proven. From here on named after the keys in GetSaveGameInfo 0x4458c0
+	int m_money;			// +0x48
+	int m_car;				// +0x4C
+	int m_unk50;			// +0x50, not 0 when the slot holds a game
+	int m_difficulty;		// +0x54
+	int m_careerCarSelected;	// +0x58
+	int m_racesCompleted;	// +0x5C
+	int m_slot;				// +0x60
 };
 
 // name: inferred - members named by the script functions that read and set them
@@ -96,6 +102,7 @@ public:
 	// name: inferred - several players on one machine do a stunt event one after the other
 	bool IsTakingTurns() const { return m_gameMode == GAMEMODE_SPLITSCREEN && m_eventType == EVENTTYPE_STUNT; }
 
+	void SetStuntModePlayerName(int player, const wchar_t *name);	// 0x00440f20
 	bool IsLevelSelected() const { return m_levelSelected != 0; }
 	void SelectLevel(int level)
 	{
@@ -166,7 +173,5 @@ inline Game *GetGame() { return g_game; }
 
 // name: string - read by the script function "GetPaletteColor", number of entries not proven
 extern unsigned int g_palette[];	// 0x006c44e8
-
-extern int g_numCars;	// 0x006c0298
 
 #endif

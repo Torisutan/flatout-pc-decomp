@@ -1,9 +1,18 @@
 // Script functions of the windows and their controls.
 // File name: string - "Window" and the control names are class names of the menu scripts; address order 0x4ddb00..0x4ee750.
 #include "Window.h"
+#include "InputHandler.h"
+#include "ScriptHost.h"
 #include <stdio.h>
 
 unsigned int Window::s_nextHandle;
+const char *g_borderImages[9] =
+{
+	"border_upleft", "border_up", "border_upright", "border_left", "border_right", "border_downleft", "border_down", "border_downright",
+	"window_background"
+};
+const char *WindowManager::s_className;
+int WindowManager::s_numUsers;
 const char *StaticText::s_className;
 const char *Button::s_className;
 const char *ButtonGroup::s_className;
@@ -16,6 +25,125 @@ const char *CheckBox::s_className;
 const char *EditText::s_className;
 const char *StatusBar::s_className;
 const char *ProgressBar::s_className;
+
+// FUNCTION: FLATOUT 0x004dd0e0
+// name: inferred - constructor, stores the virtual table 0x665290
+WindowManager::WindowManager()
+{
+	m_menuActive = 0;
+	m_cursor = NULL;
+	m_font = NULL;
+	m_unk24 = 1;
+	g_textScaleX = 1.0f;
+	g_textScaleY = 1.0f;
+	m_numCreated = 0;
+	m_unk2C = 0;
+	m_unkD0 = 0;
+	m_unk70 = 0;
+	m_systemHandler = new SystemEventHandler;
+	m_keyHandler = new KeyEventHandler;
+	m_mouseHandler = new MouseEventHandler;
+	m_windowHandler = new WindowEventHandler;
+	m_soundCallback = NULL;
+	m_L = NULL;
+	m_styles.Clear();
+	m_rootWindow = NULL;
+	m_focus = NULL;
+	m_exclusive = NULL;
+	m_defaultStyle = NULL;
+	m_statusText = "Ready.";
+	m_menuFinished = 0;
+	m_menuResult = -1;
+	m_cursorOffset = Vector2(0.0f, 0.0f);
+}
+
+// FUNCTION: FLATOUT 0x004dd2c0
+// name: inferred - destructor
+// Incomplete: the object at +0x70 is not known.
+WindowManager::~WindowManager()
+{
+	if (m_L && s_className)
+	{
+		UnregisterLuaClass(m_L, s_className);
+		lua_pushstring(m_L, s_className);
+		lua_pushnil(m_L);
+		lua_rawset(m_L, LUA_GLOBALSINDEX);
+		s_className = NULL;
+	}
+	delete m_rootWindow;
+	for (WindowStyle **style = m_styles.Begin(); style != m_styles.End(); style++)
+		delete *style;
+	for (Resource **resource = m_resources.Begin(); resource != m_resources.End(); resource++)
+		delete *resource;
+	while (!m_events.empty())
+		m_events.pop_front();
+	m_windows.Clear();
+	m_resources.Clear();
+	m_styles.Clear();
+	if (m_defaultStyle)
+	{
+		delete m_defaultStyle;
+		m_defaultStyle = NULL;
+	}
+	if (m_systemHandler)
+	{
+		delete m_systemHandler;
+		m_systemHandler = NULL;
+	}
+	if (m_keyHandler)
+	{
+		delete m_keyHandler;
+		m_keyHandler = NULL;
+	}
+	if (m_mouseHandler)
+	{
+		delete m_mouseHandler;
+		m_mouseHandler = NULL;
+	}
+	if (m_windowHandler)
+	{
+		delete m_windowHandler;
+		m_windowHandler = NULL;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004dd820
+// name: inferred - registers the script classes of the windows and the constants they use
+void WindowManager::RegisterClasses()
+{
+	RegisterResourceTypes();
+	StaticText::Register(m_L);
+	Button::Register(m_L);
+	ButtonGroup::Register(m_L);
+	Frame::Register(m_L);
+	ListBox::Register(m_L);
+	InputHandler::Register(m_L);
+	lua_State *L = m_L;
+	SetNumber(L, LUA_GLOBALSINDEX, "TITLE_CENTER_NONE", TITLE_CENTER_NONE);
+	SetNumber(L, LUA_GLOBALSINDEX, "TITLE_CENTER_X", TITLE_CENTER_X);
+	SetNumber(L, LUA_GLOBALSINDEX, "TITLE_CENTER_Y", TITLE_CENTER_Y);
+	SetNumber(L, LUA_GLOBALSINDEX, "TITLE_CENTER_XY", TITLE_CENTER_XY);
+	if (!m_unk2C)
+	{
+		// the classes "VirtualKeyboard" (0x4d9eb0) and the function "wmNewWindowStyle" (0x4e6100) are not written yet
+		ColorButton::Register(m_L);
+		List::Register(m_L);
+		Slider::Register(m_L);
+		CheckBox::Register(m_L);
+		EditText::Register(m_L);
+		StatusBar::Register(m_L);
+		ProgressBar::Register(m_L);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004dd960
+// name: inferred - stores the text and the position that 0x4dde70 draws once
+void WindowManager::SetToolTip(const char *text, const Vector2 &position)
+{
+	m_toolTip = text;
+	m_toolTipPosition = position;
+	m_showToolTip = 1;
+}
 
 // FUNCTION: FLATOUT 0x004dd9a0
 // name: inferred - what the script function RemoveWindow calls
@@ -57,7 +185,7 @@ void WindowManager::SetFocus(Window *window)
 	if (window)
 	{
 		m_focus = window;
-		window->OnFocus();
+		m_focus->OnFocus();
 	}
 	else
 		m_focus = m_rootWindow;
@@ -119,16 +247,32 @@ WindowStyle *WindowManager::FindStyle(const char *name)
 // name: inferred - event without a window, it goes to the focus window or to the default one
 void WindowManager::HandleEvent(Event *event, int unk)
 {
-	m_unkA4->Unk04(0);
+	m_systemHandler->HandleEvent(NULL, event);
 	if (event->m_type == 1 || event->m_type == 2 || event->m_type == 4 || event->m_type == 3 || event->m_type == 5)
 	{
-		m_unkB8 = event->m_data.m_data;
-		m_unkBC = event->m_data.m_unk4;
+		m_cursorArea.m_position.x = event->m_data.m_position[0];
+		m_cursorArea.m_position.y = event->m_data.m_position[1];
 	}
 	if (m_exclusive)
 		m_exclusive->HandleEvent(event, unk);
 	else
 		m_rootWindow->HandleEvent(event, unk);
+}
+
+// FUNCTION: FLATOUT 0x004ddd60
+// name: inferred - sends a pressed key to the focus window
+void WindowManager::PostKeyEvent(int character, int key, int flags)
+{
+	if (m_focus)
+	{
+		Event *event = NewKeyEvent(EVENT_KEY_PRESSED, character, key, flags);
+		PostEvent(event, m_focus);
+	}
+	else
+	{
+		Event *event = NewKeyEvent(EVENT_KEY_PRESSED, character, key, flags);
+		PostEvent(event, NULL);
+	}
 }
 
 // FUNCTION: FLATOUT 0x004de070
@@ -138,12 +282,12 @@ void WindowManager::ActivateWindow(Window *window)
 	if (window)
 	{
 		m_rootWindow->AddChild(window);
-		PostEvent(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+		PostEvent(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
 	}
 }
 
 // FUNCTION: FLATOUT 0x004de2e0
-// name: inferred - takes the events of a window out of the queue, the others keep their order
+// name: inferred - takes the events of a window out of both queues, the others keep their order
 void WindowManager::RemoveEvents(Window *window)
 {
 	PointerList<Event *> events;
@@ -156,8 +300,21 @@ void WindowManager::RemoveEvents(Window *window)
 			g_eventPool.Free(event);
 		m_events.pop_front();
 	}
-	for (Event **event = events.Begin(); event != events.End(); event++)
+	Event **event;
+	for (event = events.Begin(); event != events.End(); event++)
 		m_events.push_back(*event);
+	events.Clear();
+	while (!m_repostedEvents.empty())
+	{
+		Event *event = m_repostedEvents.front();
+		if (event->m_window != window)
+			events.Add(event);
+		else
+			delete event;
+		m_repostedEvents.pop_front();
+	}
+	for (event = events.Begin(); event != events.End(); event++)
+		m_repostedEvents.push_back(*event);
 }
 
 // FUNCTION: FLATOUT 0x004de570
@@ -498,7 +655,7 @@ int WindowManager::SetTextInput(lua_State *L)
 	size_t length;
 	const wchar_t *text;
 	if (lua_type(L, 1) == LUA_TNUMBER)
-		text = GetString((unsigned int)lua_tonumber(L, 1));
+		text = GetPhrase((unsigned int)lua_tonumber(L, 1));
 	else
 		text = (const wchar_t *)luaL_checklstring(L, 1, &length);
 	WindowManager::Get()->m_textInput = text;
@@ -535,7 +692,7 @@ int WindowManager::GetTextWidth(lua_State *L)
 {
 	WideString text;
 	if (lua_type(L, 1) == LUA_TNUMBER)
-		text = GetString(LuaValue(L, 1).ToInt());
+		text = GetPhrase(LuaValue(L, 1).ToInt());
 	else
 		text = (const wchar_t *)lua_tostring(L, 1);
 	Resource *font = (Resource *)lua_touserdata(L, 2);
@@ -554,7 +711,7 @@ int WindowManager::SetResourceFade(lua_State *L)
 	{
 		resource->m_fading = fading;
 		if (fading)
-			resource->m_fadeStart = g_windowManager->m_time * 0.001f;
+			resource->m_fadeStart = g_windowManager->m_timer.m_time * 0.001f;
 	}
 	return 0;
 }
@@ -596,6 +753,20 @@ int WindowArea::IsOutside(const WindowArea &other) const
 		|| m_size.y + m_position.y < other.m_position.y
 		|| other.m_position.x + (other.m_size.x + m_position.x) < m_position.x
 		|| other.m_position.y + (other.m_size.y + m_position.y) < m_position.y;
+}
+
+// FUNCTION: FLATOUT 0x004e2060
+// name: inferred - sets the script constants for the types of resources
+void RegisterResourceTypes()
+{
+	lua_State *L = g_windowManager->m_L;
+	SetNumber(L, LUA_GLOBALSINDEX, "BITMAP", RESOURCE_BITMAP);
+	SetNumber(L, LUA_GLOBALSINDEX, "BITMAP_ACTIVE", RESOURCE_BITMAP_ACTIVE);
+	SetNumber(L, LUA_GLOBALSINDEX, "BITMAP_INACTIVE", RESOURCE_BITMAP_INACTIVE);
+	SetNumber(L, LUA_GLOBALSINDEX, "BITMAP_LARGE", RESOURCE_BITMAP_LARGE);
+	SetNumber(L, LUA_GLOBALSINDEX, "SUBBITMAP", RESOURCE_SUBBITMAP);
+	SetNumber(L, LUA_GLOBALSINDEX, "FONT", RESOURCE_FONT);
+	SetNumber(L, LUA_GLOBALSINDEX, "COLOR", RESOURCE_COLOR);
 }
 
 // FUNCTION: FLATOUT 0x004e2320
@@ -656,7 +827,7 @@ Window::Window(int type)
 	ResetFlags();
 	m_visible = true;
 	m_focused = false;
-	m_showPending = false;
+	m_mouseOver = false;
 	m_isSelected = false;
 	m_unkE0_5 = false;
 	m_unkEC = 1;
@@ -669,6 +840,32 @@ Window::Window(int type)
 	m_handle = s_nextHandle++;
 	m_selected = NULL;
 	m_style = g_windowManager->m_defaultStyle;
+}
+
+// FUNCTION: FLATOUT 0x004e32c0
+// name: inferred - last step of every script constructor: takes the fields of the table on top of the stack, gives a name and joins the parent
+void Window::Init(lua_State *L)
+{
+	SetFields(LuaValue(L));
+	if (!m_name[0])
+		SetName(g_windowManager->CreateWindowName());
+	g_windowManager->AddWindow(this);
+	if (m_parent)
+		m_parent->AddChild(this);
+	OnInit();
+}
+
+// FUNCTION: FLATOUT 0x004e33a0
+// name: inferred - destructor, called by the deleting destructors of all window classes
+Window::~Window()
+{
+	if (m_focused)
+		g_windowManager->ResetFocus();
+	RemoveAllChildren();
+	if (m_parent)
+		m_parent->RemoveChild(this);
+	if (m_type)
+		g_windowManager->RemoveWindow(this);
 }
 
 // FUNCTION: FLATOUT 0x004e34a0
@@ -771,7 +968,7 @@ void Window::SetCallback1(void *callback, void *data)
 
 // FUNCTION: FLATOUT 0x004e36b0
 // name: inferred - stores a function and its argument
-void Window::SetMouseOverCallback(void *callback, void *data)
+void Window::SetMouseOverCallback(MouseOverCallback callback, void *data)
 {
 	m_mouseOverCallback = callback;
 	m_mouseOverData = data;
@@ -783,6 +980,30 @@ void Window::SetDrawCallback(void *callback, void *data)
 {
 	m_drawCallback = (DrawCallback)callback;
 	m_drawData = data;
+}
+
+// FUNCTION: FLATOUT 0x004e36f0
+// name: inferred - offers an event to the window itself and then to its children
+int Window::HandleEvent(Event *event, int unk)
+{
+	WindowManager *manager = g_windowManager;
+	int handled = 0;
+	if (m_unkEC & 1)
+	{
+		handled = manager->m_windowHandler->HandleEvent(this, event);
+		if (handled)
+			return 1;
+	}
+	if (!m_visible)
+		return 0;
+	if (m_unkEC & 2)
+		handled = manager->m_mouseHandler->HandleEvent(this, event);
+	if (!handled && (m_unkEC & 4) && m_visible)
+		handled = manager->m_keyHandler->HandleEvent(this, event);
+	if (m_type && unk && HasChild((Window *)unk))
+		return handled;
+	handled |= SendToChildren(event, unk);
+	return handled;
 }
 
 // FUNCTION: FLATOUT 0x004e37b0
@@ -857,6 +1078,57 @@ void Window::RemoveAllChildren()
 	m_children.Clear();
 }
 
+// FUNCTION: FLATOUT 0x004e39c0
+// name: inferred - finds out whether the point is over the window, called for all children too
+int Window::UpdateMouseOver(const Vector2 &position)
+{
+	if (!m_visible)
+		return 0;
+	int before = m_mouseOver;
+	m_mouseOver = false;
+	if (m_mouseOverCallback)
+		m_mouseOver = m_mouseOverCallback(position, this, m_mouseOverData);
+	else if (IsInside(position))
+		m_mouseOver = true;
+	if (m_mouseOver)
+	{
+		if (m_flags.m_hasToolTip)
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0), NULL);
+		if (m_flags.m_hasMouseOverText)
+			g_windowManager->SetToolTip(m_mouseOverText.c_str(), GetScreenPosition());
+		if (m_flags.m_sound && m_mouseOver != before)
+			WindowManager::Get()->HandleEvent(MakeEvent(EVENT_SOUND_1, this, 0), 0);
+	}
+	for (Window **child = m_children.Begin(); child != m_children.End(); child++)
+		m_mouseOver |= (*child)->UpdateMouseOver(position);
+	return m_mouseOver;
+}
+
+// FUNCTION: FLATOUT 0x004e3be0
+// name: inferred - returns 1 if the window has to be drawn in this layer, after its background. The background itself (0x4e5ca0) is not written yet.
+int Window::DrawBackground(unsigned int layer)
+{
+	if (!m_visible)
+		return 0;
+	if (m_parent)
+	{
+		if (m_area.IsOutside(m_parent->GetArea()))
+			return 0;
+		int own = m_flags.m_layer;
+		int parent = m_parent->m_flags.m_layer;
+		if (own >= parent)
+		{
+			if ((int)layer != own)
+				return 0;
+		}
+		else if ((int)layer == own && (int)layer < parent)
+			return 0;
+	}
+	else if (layer != m_flags.m_layer)
+		return 0;
+	return 1;
+}
+
 // FUNCTION: FLATOUT 0x004e3cd0
 // name: inferred - calls the function given to SetDrawCallback and draws the children
 void Window::Draw(unsigned int layer)
@@ -882,6 +1154,21 @@ void Window::OnInit()
 	WindowManager::Get()->PostEvent(event, this);
 }
 
+// FUNCTION: FLATOUT 0x004e3e20
+// name: inferred - mouse event 2, a click: reports the action and asks for the focus
+void Window::OnMouse2(unsigned int x, unsigned int y)
+{
+	if (m_mouseOver)
+	{
+		if (m_flags.m_sound)
+			WindowManager::Get()->HandleEvent(MakeEvent(EVENT_SOUND_0, this, 0), 0);
+		if (m_mouseOver)
+			Unk58();
+	}
+	if (!m_focused && m_mouseOver && m_flags.m_unk3)
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SET_FOCUS, this, 0), this);
+}
+
 // FUNCTION: FLATOUT 0x004e3ec0
 // name: string - "onShow" 0x665960
 void Window::Show()
@@ -889,10 +1176,10 @@ void Window::Show()
 	if (!m_visible)
 	{
 		m_visible = true;
-		m_showPending = false;
+		m_mouseOver = false;
 		m_focused = false;
-		WindowManager::Get()->PostEvent(CreateEvent(EVENT_CALL_SCRIPT, "onShow", 0), this);
-		SendToChildren(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), 0);
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_CALL_SCRIPT, "onShow", 0), this);
+		SendToChildren(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), 0);
 	}
 }
 
@@ -901,7 +1188,7 @@ void Window::Show()
 void Window::Hide()
 {
 	m_visible = false;
-	m_showPending = false;
+	m_mouseOver = false;
 	if (m_focused)
 		WindowManager::Get()->ResetFocus();
 	m_focused = false;
@@ -989,7 +1276,7 @@ void Window::SetProperty(int property, int value)
 		m_flags.m_unk9 = value;
 		break;
 	case 13:
-		m_flags.m_unk10 = value;
+		m_flags.m_wordWrap = value;
 		break;
 	}
 }
@@ -1038,7 +1325,7 @@ int Window::GetProperty(int property)
 		value = m_flags.m_unk9;
 		break;
 	case 13:
-		value = m_flags.m_unk10;
+		value = m_flags.m_wordWrap;
 		break;
 	}
 	return value;
@@ -1055,7 +1342,7 @@ void Window::CopyFlags(const WindowFlags &flags)
 	m_flags.m_callParentOnAction = flags.m_callParentOnAction;
 	m_flags.m_drawBackgroundColor = flags.m_drawBackgroundColor;
 	m_flags.m_sound = flags.m_sound;
-	m_flags.m_unk10 = flags.m_unk10;
+	m_flags.m_wordWrap = flags.m_wordWrap;
 	m_flags.m_unk7 = flags.m_unk7;
 	m_flags.m_unk8 = flags.m_unk8;
 	m_flags.m_unk9 = flags.m_unk9;
@@ -1076,9 +1363,104 @@ void Window::ResetFlags()
 	m_flags.m_unk7 = false;
 	m_flags.m_unk8 = false;
 	m_flags.m_unk9 = false;
-	m_flags.m_unk10 = false;
+	m_flags.m_wordWrap = false;
 	m_flags.m_layer = 3;
 	m_flags.m_titleCentering = 0;
+}
+
+// FUNCTION: FLATOUT 0x004e4590
+// name: inferred - hands every field of the table that a script passes to a constructor to SetField
+void Window::SetFields(const LuaValue &table)
+{
+	lua_State *L = table.m_state;
+	LuaStackGuard guard(L);
+	if (table.IsTable())
+	{
+		lua_pushnil(L);
+		while (lua_next(table.m_state, table.m_index))
+		{
+			LuaValue key(L, lua_gettop(L) - 1);
+			LuaValue value(L, lua_gettop(L));
+			SetField(key.IsString() ? key.ToString() : NULL, value);
+			lua_pop(L, 1);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e4670
+// name: inferred - one field of the table that a script passes to a constructor, returns 0 if the name is unknown
+int Window::SetField(const char *key, const LuaValue &value)
+{
+	if (!key)
+		return 0;
+	LuaStackGuard guard(value.m_state);
+	if (strcmp(key, "Name") == 0)
+	{
+		strncpy(m_name, value.ToString(), sizeof(m_name) - 1);
+		m_name[sizeof(m_name) - 1] = 0;
+		m_nameHash = Crc32(m_name, strlen(m_name), NULL);
+		return 1;
+	}
+	if (strcmp(key, "Title") == 0)
+	{
+		if (value.IsNumber())
+			m_title = GetPhrase(value.ToInt());
+		else if (value.IsString())
+			m_title = (const wchar_t *)value.ToString();
+		return 1;
+	}
+	if (strcmp(key, "Color") == 0)
+	{
+		if (value.IsTable())
+			SetColor(Color(value[1].ToInt(), value[2].ToInt(), value[3].ToInt(), value[4].ToInt()));
+		return 0;
+	}
+	if (strcmp(key, "TitleCentering") == 0)
+	{
+		m_flags.m_titleCentering = value.ToInt();
+		return 1;
+	}
+	if (strcmp(key, "Position") == 0 && value.IsTable())
+	{
+		m_area.m_position.x = value[1].ToFloat();
+		m_area.m_position.y = value[2].ToFloat();
+		return 1;
+	}
+	if (strcmp(key, "Size") == 0 && value.IsTable())
+	{
+		m_area.m_size.x = value[1].ToFloat();
+		m_area.m_size.y = value[2].ToFloat();
+		return 1;
+	}
+	if (strcmp(key, "ShowBorders") == 0)
+	{
+		m_flags.m_borders = value.ToInt() != 0;
+		return 1;
+	}
+	if (strcmp(key, "WordWrap") == 0)
+	{
+		m_flags.m_wordWrap = value.ToInt() != 0;
+		return 1;
+	}
+	if (strcmp(key, "Parent") == 0)
+	{
+		if (value.IsString())
+			m_parent = g_windowManager->GetWindowByName(value.ToString());
+		else if (value.IsUserData())
+			m_parent = *(Window **)value.ToUserData();
+		return 1;
+	}
+	if (strcmp(key, "DrawBackgroundColor") == 0)
+	{
+		m_flags.m_drawBackgroundColor = value.ToInt() != 0;
+		return 1;
+	}
+	if (strcmp(key, "Layer") == 0)
+	{
+		m_flags.m_layer = value.ToInt();
+		return 1;
+	}
+	return 0;
 }
 
 // FUNCTION: FLATOUT 0x004e4b60
@@ -1153,7 +1535,7 @@ int Window::SetFocus(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(CreateEvent(EVENT_SET_FOCUS, NULL, 0), window);
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SET_FOCUS, NULL, 0), window);
 	return 0;
 }
 
@@ -1179,7 +1561,7 @@ int Window::SetTitle(lua_State *L)
 		LuaValue title(L, 2);
 		if (lua_type(L, 2) == LUA_TNUMBER)
 		{
-			const wchar_t *text = GetString(title.ToInt());
+			const wchar_t *text = GetPhrase(title.ToInt());
 			window->SetTitle(text);
 		}
 		else if (lua_isstring(L, 2))
@@ -1307,7 +1689,7 @@ int Window::FreeResource(lua_State *L)
 	Window *window = GetWindow(L, 1);
 	if (lua_isuserdata(L, 2))
 	{
-		void *resource = lua_touserdata(L, 2);
+		Resource *resource = (Resource *)lua_touserdata(L, 2);
 		window->FreeResource(resource);
 	}
 	return 0;
@@ -1346,7 +1728,7 @@ int Window::ShowWindow(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(CreateEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_SHOW_WINDOW, NULL, 0), window);
 	return 0;
 }
 
@@ -1356,7 +1738,7 @@ int Window::HideWindow(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		WindowManager::Get()->PostEvent(CreateEvent(EVENT_HIDE_WINDOW, NULL, 0), window);
+		WindowManager::Get()->PostEvent(MakeEvent(EVENT_HIDE_WINDOW, NULL, 0), window);
 	return 0;
 }
 
@@ -1392,7 +1774,7 @@ int Window::SetMouseOverCallback(lua_State *L)
 	if (GetWindow(L, 1))
 	{
 		Window *window = GetWindow(L, 1);
-		void *callback = lua_touserdata(L, 2);
+		MouseOverCallback callback = (MouseOverCallback)lua_touserdata(L, 2);
 		window->SetMouseOverCallback(callback, lua_touserdata(L, 3));
 	}
 	return 0;
@@ -1510,9 +1892,239 @@ int Window::GetHandle(lua_State *L)
 
 // FUNCTION: FLATOUT 0x004e5690
 // name: inferred - takes an event from the pool and fills in its three arguments
-Event *CreateEvent(int type, const void *data, int unk8)
+Event *MakeEvent(int type, const void *data, int unk8)
 {
 	return NewEvent(type, data, unk8);
+}
+
+// FUNCTION: FLATOUT 0x004e56e0
+// name: inferred - passes the events of the window manager on to the scripts, the cursor, the status text and the sounds
+int SystemEventHandler::HandleEvent(Window *window, Event *event)
+{
+	WindowManager *manager = g_windowManager;
+	lua_State *L = manager->m_L;
+	LuaState state(L);
+	switch (event->m_type)
+	{
+	case EVENT_EXECUTE_ACTION:
+		state["ExecuteAction"];
+		lua_pushstring(L, ((const Window *)event->m_data.m_data)->m_name);
+		lua_call(L, 1, 0);
+		return 1;
+	case EVENT_CALL_AND_QUIT:
+		if (!(const char *)event->m_data.m_unk4)
+			return 1;
+		state[(const char *)event->m_data.m_data];
+		lua_pushstring(L, (const char *)event->m_data.m_unk4);
+		lua_call(L, 1, 0);
+		// the exe goes on with the next case
+	case EVENT_QUIT_MENU:
+		manager->QuitMenu(*(const int *)event->m_data.m_data);
+		return 1;
+	case EVENT_SET_CURSOR:
+		manager->m_cursor = (const Resource *)event->m_data.m_data;
+		return 1;
+	case EVENT_TOOL_TIP:
+	case EVENT_STATUS_TEXT:
+		manager->SetStatusText((const char *)event->m_data.m_data);
+		return 1;
+	case EVENT_SOUND_0:
+		if (manager->m_soundCallback)
+			manager->m_soundCallback(&Vector2(0.0f, 0.0f), (Window *)event->m_data.m_data, NULL);
+		return 1;
+	case EVENT_SOUND_1:
+		if (manager->m_soundCallback)
+			manager->m_soundCallback(&Vector2(1.0f, 0.0f), (Window *)event->m_data.m_data, NULL);
+		return 1;
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e58a0
+// name: inferred - key events
+int KeyEventHandler::HandleEvent(Window *window, Event *event)
+{
+	switch (event->m_type)
+	{
+	case EVENT_KEY_PRESSED:
+		return window->OnKeyPressed(event->m_data.m_key.m_character, event->m_data.m_key.m_key, event->m_data.m_key.m_flags);
+	case EVENT_KEY_RELEASED:
+		return window->OnKeyReleased(event->m_data.m_key.m_character, event->m_data.m_key.m_key, event->m_data.m_key.m_flags);
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e58f0
+// name: inferred - mouse events, the position is rounded to pixels
+int MouseEventHandler::HandleEvent(Window *window, Event *event)
+{
+	switch (event->m_type)
+	{
+	case EVENT_MOUSE_1:
+		window->OnMouse1((unsigned int)event->m_data.m_position[0], (unsigned int)event->m_data.m_position[1]);
+		return 1;
+	case EVENT_MOUSE_2:
+		window->OnMouse2((unsigned int)event->m_data.m_position[0], (unsigned int)event->m_data.m_position[1]);
+		return 1;
+	case EVENT_MOUSE_4:
+		window->OnMouse4((unsigned int)event->m_data.m_position[0], (unsigned int)event->m_data.m_position[1]);
+		return 1;
+	case EVENT_MOUSE_3:
+		window->OnMouse3((unsigned int)event->m_data.m_position[0], (unsigned int)event->m_data.m_position[1]);
+		return 1;
+	case EVENT_MOUSE_5:
+		window->OnMouse5((unsigned int)event->m_data.m_position[0], (unsigned int)event->m_data.m_position[1]);
+		return 1;
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5a30
+// name: inferred - events that change a window
+int WindowEventHandler::HandleEvent(Window *window, Event *event)
+{
+	if (window && g_windowManager->HasWindow(window))
+	{
+		switch (event->m_type)
+		{
+		case EVENT_SET_FOCUS:
+			if (!window->m_visible)
+				return 0;
+			g_windowManager->SetFocus(window);
+			return 1;
+		case EVENT_ATTACH_RESOURCE:
+			window->AttachResource((Resource *)event->m_data.m_data);
+			return 1;
+		case EVENT_FREE_RESOURCE:
+			window->FreeResource((Resource *)event->m_data.m_data);
+			return 1;
+		case EVENT_CHILD_ACTION:
+			window->OnChildAction(event->m_data.m_data);
+			return 1;
+		case EVENT_CALL_SCRIPT:
+			window->CallScript((const char *)event->m_data.m_data, event->m_data.m_unk4);
+			return 1;
+		case EVENT_SHOW_WINDOW:
+			window->Show();
+			return 1;
+		case EVENT_HIDE_WINDOW:
+			window->Hide();
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: FLATOUT 0x004e5b30
+// name: inferred - constructor, loads the images of the border from data/menu
+WindowStyle::WindowStyle(const char *name)
+{
+	m_name = NULL;
+	if (name)
+	{
+		m_name = (char *)malloc(strlen(name) + 1);
+		strcpy(m_name, name);
+	}
+	m_unkC = true;
+	m_unk34 = true;
+	for (int i = 0; i < 9; i++)
+	{
+		char folder[] = "data/menu/";
+		char fileName[128];
+		sprintf(fileName, "%s%s.tga", folder, g_borderImages[i]);
+		m_images[i] = new Resource(g_borderImages[i], RESOURCE_BITMAP, fileName, 2, NULL);
+	}
+	for (int j = 0; j < 8; j++)
+		m_unk38[j] = NULL;
+	m_color.Set(255, 137, 251, 255);
+	m_unk8.Set(69, 255, 55, 255);
+}
+
+// FUNCTION: FLATOUT 0x004e5c40
+// name: inferred - destructor
+WindowStyle::~WindowStyle()
+{
+	if (m_name)
+	{
+		free(m_name);
+		m_name = NULL;
+	}
+	for (int i = 0; i < 9; i++)
+	{
+		if (m_images[i])
+		{
+			delete m_images[i];
+			m_images[i] = NULL;
+		}
+	}
+	for (int j = 0; j < 8; j++)
+	{
+		if (m_unk38[j])
+		{
+			delete m_unk38[j];
+			m_unk38[j] = NULL;
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004e6160
+// name: inferred - constructor, stores the virtual table 0x665c18
+RootWindow::RootWindow() : Window(0)
+{
+	strcpy(m_name, "Root");
+	m_unkEC = 0;
+	SetToolTip(" ");
+	m_flags.m_borders = false;
+	m_flags.m_layer = 0;
+	m_mouseOverChild = false;
+	m_background = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e6200
+// name: inferred - like the one of Window, but whether a child is under the mouse is kept apart
+int RootWindow::UpdateMouseOver(const Vector2 &position)
+{
+	if (!m_visible)
+		return 0;
+	m_mouseOver = false;
+	m_mouseOverChild = false;
+	if (m_mouseOverCallback)
+		m_mouseOver = m_mouseOverCallback(position, this, m_mouseOverData);
+	else if (IsInside(position))
+		m_mouseOver = true;
+	if (m_mouseOver)
+	{
+		if (m_flags.m_hasToolTip)
+			WindowManager::Get()->PostEvent(MakeEvent(EVENT_TOOL_TIP, m_toolTip.c_str(), 0), NULL);
+		for (Window **child = m_children.Begin(); child != m_children.End(); child++)
+			m_mouseOverChild |= (*child)->UpdateMouseOver(position);
+	}
+	return m_mouseOver | m_mouseOverChild;
+}
+
+// FUNCTION: FLATOUT 0x004e63d0
+// name: inferred - the background is an image
+void RootWindow::AttachResource(Resource *resource)
+{
+	if (resource->m_type == RESOURCE_BITMAP_LARGE || resource->m_type == RESOURCE_BITMAP)
+		m_background = resource;
+}
+
+// FUNCTION: FLATOUT 0x004e63f0
+// name: inferred - forgets the background when its resource goes
+void RootWindow::FreeResource(Resource *resource)
+{
+	if (m_background == resource)
+		m_background = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004e6410
+// name: inferred - slot 0x54, draws the background first
+void RootWindow::Draw(unsigned int layer)
+{
+	if (DrawBackground(layer) && m_background)
+		DrawResource(m_background, NULL, 1, 1.0f, 1.0f);
+	Window::Draw(layer);
 }
 
 // FUNCTION: FLATOUT 0x004e6450

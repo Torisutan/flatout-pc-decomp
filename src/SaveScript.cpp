@@ -1,7 +1,7 @@
 // Script functions of the table "Save".
 // File name: inferred (functions 0x4457a0..0x4462af in address order).
-// Not written yet: GetSaveGameInfo 0x4458c0.
 #include "Game.h"
+#include "Phrases.h"
 #include "SaveScript.h"
 #include "ScriptHost.h"
 
@@ -49,6 +49,47 @@ int GetSaveFlowDeviceStatus(lua_State *L)
 int GetSaveGameInfoValid(lua_State *L)
 {
 	lua_pushboolean(L, g_game->IsSaveGameInfoValid());
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004458c0
+// name: script - registered in 0x43d770
+int GetSaveGameInfo(lua_State *L)
+{
+	int slot = LuaValue(L, 1).ToInt();
+	if (!g_game->m_saveGameInfo[slot].m_unk0)
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_newtable(L);
+	LuaValue table(L);
+	if (g_game->m_saveGameInfo[slot].m_unk50)
+	{
+		SetInteger(L, table.m_index, "slot", g_game->m_saveGameInfo[slot].m_slot);
+		if (g_game->m_saveGameInfo[slot].m_slot != -1)
+		{
+			table.SetString("name", g_game->m_saveGameInfo[slot].m_name);
+			SetInteger(L, table.m_index, "money", g_game->m_saveGameInfo[slot].m_money);
+			SetInteger(L, table.m_index, "car", g_game->m_saveGameInfo[slot].m_car);
+			SetInteger(L, table.m_index, "difficulty", g_game->m_saveGameInfo[slot].m_difficulty);
+			SetBoolean(L, table.m_index, "careercarselected", g_game->m_saveGameInfo[slot].m_careerCarSelected != 0);
+			SetInteger(L, table.m_index, "races_completed", g_game->m_saveGameInfo[slot].m_racesCompleted);
+			SetInteger(L, table.m_index, "races_max", 36);
+		}
+		SetBoolean(L, table.m_index, "valid", true);
+	}
+	else
+	{
+		table.SetString("name", GetPhrase(PHRASE_EMPTY_SLOT));
+		SetInteger(L, table.m_index, "money", 0);
+		SetInteger(L, table.m_index, "car", 0);
+		SetInteger(L, table.m_index, "slot", g_game->m_saveGameInfo[slot].m_slot);
+		SetBoolean(L, table.m_index, "careercarselected", false);
+		SetInteger(L, table.m_index, "races_completed", 1);
+		SetInteger(L, table.m_index, "races_max", 1);
+	}
 	return 1;
 }
 

@@ -36,6 +36,234 @@ void JoystickController::Release()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004fd850
+// name: inferred - vtable slot 0x0C, see KeyboardController::ClearPressed
+void JoystickController::ClearPressed()
+{
+	memset(m_axisPressed, 0, sizeof(m_axisPressed));
+}
+
+// FUNCTION: FLATOUT 0x004fd870
+// name: inferred - vtable slot 0x14, turns the positions of the axes into pressed actions
+int JoystickController::Poll()
+{
+	if (!m_forceFeedback->m_joysticks.m_devices[m_joystick])
+	{
+		m_active = false;
+		return 0;
+	}
+	if (g_unk6BF350[m_joystick])
+	{
+		m_active = false;
+		return 0;
+	}
+	m_active = true;
+	for (int i = 0; i < MAX_ACTIONS; i++)
+	{
+		if (m_actionMap[i].m_type == BINDING_AXIS)
+		{
+			bool pressed = false;
+			bool down = false;
+			if (GetBindingValue(m_actionMap[i]) > 0.5f)
+			{
+				down = true;
+				if (!m_axisDown[i])
+					pressed = true;
+			}
+			m_axisDown[i] = down;
+			m_axisPressed[i] = pressed;
+		}
+		else
+		{
+			m_axisDown[i] = false;
+			m_axisPressed[i] = false;
+		}
+	}
+	return 1;
+}
+
+// FUNCTION: FLATOUT 0x004fd920
+// name: inferred - vtable slot 0x2C, the key of the keyboard counts too unless this device uses it for something
+int JoystickController::IsActionDown(int action)
+{
+	unsigned char down = 0;
+	Controller *keyboard = g_controllerManager->m_controllers[0];
+	int key = keyboard->m_actionMap[action].m_code;
+	if (!IsKeyBound(key))
+		down = keyboard->IsActionDown(action);
+	const ActionBinding &binding = m_actionMap[action];
+	switch (binding.m_type)
+	{
+	case BINDING_KEY:
+		down |= IsKeyDown(binding.m_code);
+		break;
+	case BINDING_AXIS:
+		down |= m_axisDown[action];
+		break;
+	case BINDING_BUTTON:
+		down |= m_forceFeedback->m_joysticks.IsButtonDown(m_joystick, binding.m_code);
+		break;
+	}
+	return down;
+}
+
+// FUNCTION: FLATOUT 0x004fd9f0
+// name: inferred - vtable slot 0x28, like IsActionDown for the moment of pressing
+unsigned char JoystickController::IsActionPressed(int action)
+{
+	unsigned char pressed = 0;
+	Controller *keyboard = g_controllerManager->m_controllers[0];
+	int key = keyboard->m_actionMap[action].m_code;
+	if (!IsKeyBound(key))
+		pressed = keyboard->IsActionPressed(action);
+	const ActionBinding &binding = m_actionMap[action];
+	switch (binding.m_type)
+	{
+	case BINDING_KEY:
+		pressed |= KeyboardController::IsKeyPressed(binding.m_code);
+		break;
+	case BINDING_AXIS:
+		pressed |= m_axisPressed[action];
+		break;
+	case BINDING_BUTTON:
+		pressed |= m_forceFeedback->m_joysticks.IsButtonPressed(m_joystick, binding.m_code);
+		break;
+	}
+	return pressed;
+}
+
+// FUNCTION: FLATOUT 0x004fdad0
+// name: inferred - vtable slot 0x38, the menu buttons of the keyboard count too
+int JoystickController::IsMenuButtonPressed(int button)
+{
+	unsigned char action = m_menuButtons[button];
+	Controller *keyboard = g_controllerManager->m_controllers[0];
+	unsigned char keyboardAction = keyboard->m_menuButtons[button];
+	int pressed = 0;
+	if (keyboardAction != 0xFF)
+	{
+		int key = keyboard->m_actionMap[keyboardAction].m_code;
+		if (!IsKeyBound(key))
+			pressed = keyboard->IsActionPressed(keyboardAction);
+	}
+	if (action != 0xFF)
+		pressed |= IsActionPressed(action);
+	return pressed;
+}
+
+// FUNCTION: FLATOUT 0x004fdb50
+// name: inferred - vtable slot 0x3C, like IsMenuButtonPressed
+int JoystickController::IsMenuButtonDown(int button)
+{
+	unsigned char action = m_menuButtons[button];
+	Controller *keyboard = g_controllerManager->m_controllers[0];
+	unsigned char keyboardAction = keyboard->m_menuButtons[button];
+	int down = 0;
+	if (keyboardAction != 0xFF)
+	{
+		int key = keyboard->m_actionMap[keyboardAction].m_code;
+		if (!IsKeyBound(key))
+			down = keyboard->IsActionDown(keyboardAction);
+	}
+	if (action != 0xFF)
+		down |= IsActionDown(action);
+	return down;
+}
+
+// FUNCTION: FLATOUT 0x004fdbd0
+// name: inferred - vtable slot 0x44, value of the action CONTROLLER_BUTTON_DOWN, an axis goes through the sensitivity curve
+float JoystickController::Unk44()
+{
+	const ActionBinding &binding = m_actionMap[CONTROLLER_BUTTON_DOWN];
+	if (binding.m_type == BINDING_AXIS)
+	{
+		float value = GetBindingValue(binding);
+		if (value < 0.0f || value > 1.0f)
+			return 0.0f;
+		int index = (DWORD)((value + 1.0f) * 511.5f);
+		if (index > 1023)
+			index = 1023;
+		return m_forceFeedback->m_unk220[m_joystick][index] * 0.0001f;
+	}
+	return GetBindingValue(binding);
+}
+
+// FUNCTION: FLATOUT 0x004fdc70
+// name: inferred - vtable slot 0x48, the same for CONTROLLER_BUTTON_UP
+float JoystickController::Unk48()
+{
+	const ActionBinding &binding = m_actionMap[CONTROLLER_BUTTON_UP];
+	if (binding.m_type == BINDING_AXIS)
+	{
+		float value = GetBindingValue(binding);
+		if (value < 0.0f || value > 1.0f)
+			return 0.0f;
+		int index = (DWORD)((value + 1.0f) * 511.5f);
+		if (index > 1023)
+			index = 1023;
+		return m_forceFeedback->m_unk220[m_joystick][index] * 0.0001f;
+	}
+	return GetBindingValue(binding);
+}
+
+// FUNCTION: FLATOUT 0x004fdd10
+// name: inferred - vtable slot 0x4C, right minus left; Controller +0x13C is the ControllerSaturation of the settings
+float JoystickController::Unk4C()
+{
+	float result = 0.0f;
+	if (m_actionMap[CONTROLLER_BUTTON_LEFT].m_type == BINDING_AXIS)
+	{
+		float value = GetBindingValue(m_actionMap[CONTROLLER_BUTTON_LEFT]);
+		if (value <= 1.0f && value >= 0.0f)
+		{
+			value = (value - 0.5f) / (m_unk13C * 0.01f) + 0.5f;
+			ClampToOne(value);
+			int index = (DWORD)((value + 1.0f) * 511.5f);
+			if (index > 1023)
+				index = 1023;
+			result = m_forceFeedback->m_unk220[m_joystick][index] * -0.0001f;
+		}
+	}
+	else
+		result = -GetBindingValue(m_actionMap[CONTROLLER_BUTTON_LEFT]);
+	if (m_actionMap[CONTROLLER_BUTTON_RIGHT].m_type == BINDING_AXIS)
+	{
+		float value = GetBindingValue(m_actionMap[CONTROLLER_BUTTON_RIGHT]);
+		if (value <= 1.0f && value >= 0.0f)
+		{
+			value = (value - 0.5f) / (m_unk13C * 0.01f) + 0.5f;
+			ClampToOne(value);
+			int index = (DWORD)((value + 1.0f) * 511.5f);
+			if (index > 1023)
+				index = 1023;
+			result += m_forceFeedback->m_unk220[m_joystick][index] * 0.0001f;
+		}
+	}
+	else
+		result += GetBindingValue(m_actionMap[CONTROLLER_BUTTON_RIGHT]);
+	return result;
+}
+
+// FUNCTION: FLATOUT 0x004fdee0
+// name: inferred - vtable slot 0x40, returns whether the value comes from an axis
+int JoystickController::GetAxis(int axis, float *value)
+{
+	switch (axis)
+	{
+	case 0:
+		*value = Unk4C();
+		return m_actionMap[CONTROLLER_BUTTON_LEFT].m_type == BINDING_AXIS && m_actionMap[CONTROLLER_BUTTON_RIGHT].m_type == BINDING_AXIS;
+	case 1:
+		*value = Unk48();
+		return m_actionMap[CONTROLLER_BUTTON_UP].m_type == BINDING_AXIS;
+	case 2:
+		*value = Unk44();
+		return m_actionMap[CONTROLLER_BUTTON_DOWN].m_type == BINDING_AXIS;
+	}
+	*value = 0.0f;
+	return 0;
+}
+
 // FUNCTION: FLATOUT 0x004fdf70
 // name: inferred - vtable slot 0x88, passes a percentage to DIPROP_FFGAIN; which ForceEffects member it uses is unproven
 void JoystickController::SetGain(DWORD percent)
@@ -201,4 +429,46 @@ void JoystickController::StopSurface0()
 int JoystickController::IsPaused()
 {
 	return m_forceFeedback->m_paused[m_joystick];
+}
+
+// FUNCTION: FLATOUT 0x004fe4e0
+// name: inferred - vtable slot 0xC8, set in the constructor for the Microsoft SideWinder Force devices
+int JoystickController::UnkC8()
+{
+	return m_unk8E4;
+}
+
+// FUNCTION: FLATOUT 0x004fe9e0
+// name: inferred - vtable slot 0x60, keeps the state of the device to compare it in Remap
+void JoystickController::RemapBegin(int action)
+{
+	ForceFeedback *forceFeedback = m_forceFeedback;
+	forceFeedback->Read();
+	m_remapAction = action;
+	DIJOYSTATE2 *state = &m_remapState;
+	*state = forceFeedback->m_state[m_joystick];
+	m_unk8B4 = 0;
+}
+
+// FUNCTION: FLATOUT 0x004fed80
+// name: inferred - 0..1: key or button up or down, or the way of an axis from its rest position to the bound one
+float JoystickController::GetBindingValue(const ActionBinding &binding)
+{
+	switch (binding.m_type)
+	{
+	case BINDING_KEY:
+		return IsKeyDown(binding.m_code) ? 1.0f : 0.0f;
+	case BINDING_AXIS:
+		{
+			int position = (&m_forceFeedback->m_state[m_joystick].lX)[binding.m_code];
+			return (float)(position - binding.m_restPosition) / (binding.m_position - binding.m_restPosition);
+		}
+	case BINDING_BUTTON:
+		if (m_forceFeedback->m_joysticks.m_state[m_joystick].rgbButtons[binding.m_code] & 0x80)
+			return 1.0f;
+		break;
+	default:
+		return 0.0f;
+	}
+	return 0.0f;
 }

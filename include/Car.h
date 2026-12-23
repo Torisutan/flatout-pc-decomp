@@ -6,28 +6,82 @@
 #include "Drivetrain.h"
 #include "Player.h"
 
+// name: inferred - what a wheel stands on, 0x4092d0 takes the largest values of the four wheels
+struct WheelSurface
+{
+	char m_pad0[0x30];				// +0x00
+	float m_unk30;					// +0x30, grip for braking
+	char m_pad34[4];				// +0x34
+	float m_unk38;					// +0x38, grip in curves
+	char m_pad3C[4];				// +0x3C
+	float m_unk40;					// +0x40, multiplied by the speed
+};
+
 // name: inferred - one of the four entries that 0x41c1d0 constructs with 0x434a30 at Car+0x5D0
 struct CarWheel
 {
 	char m_pad0[0x170];				// +0x000
 	int m_unk170;					// +0x170, 0x407ff0 and 0x408160 look for an entry where it is set
-	char m_pad174[0x6C];			// +0x174
+	char m_pad174[0x10];			// +0x174
+	WheelSurface *m_surface;		// +0x184
+	char m_pad188[0x58];			// +0x188
+};
+
+// name: inferred - position and speed of the car, 0x4039e0 and 0x408eb0 use it through one pointer
+struct CarBody
+{
+	// name: inferred - speed along the third row of the matrix, inlined in 0x4039e0, 0x4042c0 and 0x4047c0
+	float GetForwardSpeed() const
+	{
+		return m_speed.x * m_matrix.m[2][0] + m_speed.y * m_matrix.m[2][1] + m_speed.z * m_matrix.m[2][2];
+	}
+
+	Matrix m_matrix;				// +0x000
+	char m_pad40[0x84];				// +0x040
+	Vector3 m_unkC4;				// +0x0C4, half of the size along the rows of the matrix, see 0x4099a0
+	char m_padD0[0x40];				// +0x0D0
+	Vector3 m_speed;				// +0x110
+	char m_pad11C[4];				// +0x11C
+	Vector3 m_unk120;				// +0x120, turning speed, see 0x408eb0
+	char m_pad12C[4];				// +0x12C
 };
 
 // name: community - nya-common-fo1 "Car", re-checked: the constructor 0x41c1d0 builds CarPerformance at +0x350
 class Car
 {
 public:
+	// name: inferred - inlined in 0x406cf0
+	void SetThrottle(float throttle, float value)
+	{
+		m_throttle = throttle;
+		m_unk12B4 = value;
+	}
+	// name: inferred - inlined twice in 0x406cf0
+	void SetBrake(float brake)
+	{
+		if (m_unk12A4)
+			m_brake = 1.0f;
+		else
+			m_brake = brake;
+	}
+
 	int m_unk0[10];					// +0x0000, counters, 0x41d6a0 clears them and 0x41b9d0 counts them up
 	char m_pad28[0x128];			// +0x0028
-	Matrix m_unk150;				// +0x0150
-	char m_pad190[0x84];			// +0x0190
-	Vector3 m_unk214;				// +0x0214, half of the size along the rows of the matrix, see 0x4099a0
-	char m_pad220[0x130];			// +0x0220
+	CarBody m_body;					// +0x0150
+	char m_pad280[0xD0];			// +0x0280
 	CarPerformance m_performance;	// +0x0350
 	char m_pad5C4[0xC];				// +0x05C4
 	CarWheel m_wheels[4];			// +0x05D0
-	char m_padD50[0x11B0];			// +0x0D50
+	char m_padD50[0x54C];			// +0x0D50
+	float m_unk129C;				// +0x129C
+	char m_pad12A0[4];				// +0x12A0
+	bool m_unk12A4;					// +0x12A4, full brake
+	float m_throttle;				// +0x12A8
+	float m_brake;					// +0x12AC
+	int m_unk12B0;					// +0x12B0
+	float m_unk12B4;				// +0x12B4
+	float m_steering;				// +0x12B8
+	char m_pad12BC[0xC44];			// +0x12BC
 	int m_unk1F00;					// +0x1F00
 	char m_pad1F04[0x1824];			// +0x1F04
 	Player *m_player;				// +0x3728

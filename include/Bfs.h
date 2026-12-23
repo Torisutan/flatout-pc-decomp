@@ -64,6 +64,7 @@ enum
 	STREAM_BUFFER_SHIFT = 14
 };
 
+// INSTANCE: FLATOUT 0x004fa630 ??_GStream@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00667354
 // name: inferred - buffered file, also the base of the archive streams
 class Stream
@@ -174,6 +175,7 @@ enum
 	BFS_ZLIB_MEMORY = 0x10000
 };
 
+// INSTANCE: FLATOUT 0x004fef00 ??_GBfsStream@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x006676fc
 // name: inferred - file inside an archive
 class BfsStream : public Stream
