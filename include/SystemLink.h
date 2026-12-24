@@ -51,7 +51,7 @@ public:
 	virtual void RefreshConnectionQuality() {}
 	virtual bool IsRefreshConnectionQualityCompleted() { return true; }
 	virtual SessionInfo GetSessionInfo();	// 0x0049cac0
-	virtual ~SystemLinkSessionList();	// 0x0049c890
+	~SystemLinkSessionList();	// 0x0049c890
 
 	int FindSession(const NetworkId &sessionId);	// 0x0049cb80
 	static void OnSearchCompleted(void *list);	// 0x0049ca70

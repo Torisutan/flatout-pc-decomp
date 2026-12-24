@@ -188,7 +188,7 @@ class RenderDevice : public RenderInterface
 {
 public:
 	RenderDevice();
-	virtual ~RenderDevice();
+	~RenderDevice();
 	virtual const char *GetName();
 	virtual const AdapterCaps *GetCaps();
 	virtual float GetCounter(int counter);

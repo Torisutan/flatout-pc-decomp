@@ -202,7 +202,8 @@ void TakeAddresses(int *count, NetId *source, NetId *destination, unsigned long 
 void NetworkConnection::SortAddresses()
 {
 	m_addressIndex = 0;
-	NetId own = GetOwnNetId();
+	NetId own;
+	own = GetOwnNetId();
 	NetId rest = m_netId;
 	bool isClassC = HasAddress(own, 0xC0A80000, 0xFFFF0000);
 	bool isClassA = HasAddress(own, 0x0A000000, 0xFF000000);

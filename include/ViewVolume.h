@@ -17,13 +17,13 @@ public:
 	// name: inferred - expanded in 0x465320, 0x466430 and 0x47e080. The ratio is height by width
 	void SetPerspective(float fov, float ratio, float nearDistance, float farDistance)
 	{
-		m_orthographic = 0;
-		m_right = (float)tan(fov * 0.5f) * nearDistance;
+		m_right = tanf(fov * 0.5f) * nearDistance;
 		m_left = -m_right;
 		m_top = ratio * m_right;
 		m_bottom = ratio * m_left;
 		m_near = nearDistance;
 		m_far = farDistance;
+		m_orthographic = 0;
 	}
 
 	float m_left;			// +0x00, the edges at the near plane

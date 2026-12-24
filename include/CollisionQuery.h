@@ -5,6 +5,8 @@
 
 #include "TrackCollision.h"
 
+struct SurfaceProperties;
+
 // name: inferred - expanded in 0x4a9d60, the part that turns without signs
 inline void GetAbsolute(const Matrix &matrix, Matrix *result)
 {
@@ -23,15 +25,15 @@ inline void GetAbsolute(const Matrix &matrix, Matrix *result)
 class CollisionQuery
 {
 public:
-	int FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const TrackTriangle **results, int unknown,
+	int FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const TrackTriangle **results, const SurfaceProperties *surfaces,
 		int categories, int maxResults);	// 0x004a78e0
 	int FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const Matrix &matrix,
-		const TrackTriangle **results, int unknown, int categories, int maxResults);	// 0x004a7da0
+		const TrackTriangle **results, const SurfaceProperties *surfaces, int categories, int maxResults);	// 0x004a7da0
 
 	static const unsigned char *s_vertices;	// 0x006bd934, of m_track
 	static const TrackTriangle *s_triangles;	// 0x006bd938, of m_track
 	static int s_categories;				// 0x006bd940, name: inferred - only nodes and triangles with one of these bits
-	static int s_unk6BD944;					// 0x006bd944
+	static const SurfaceProperties *s_surfaces;					// 0x006bd944
 	static Vector3 s_low;					// 0x006c3f8c
 	static Vector3 s_high;					// 0x006c3f98
 

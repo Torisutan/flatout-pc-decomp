@@ -191,7 +191,7 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 	{
 		flags &= ~FONT_DOTS;
 	}
-	if (m_x != x || m_y != y)
+	if (x != m_x || y != m_y)
 	{
 		m_commands[m_numCommands].m_type = FONT_MOVE;
 		m_commands[++m_numCommands].m_position = x;
@@ -247,6 +247,65 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 				m_flags = oldFlags;
 				break;
 			}
+			m_commands[m_numCommands].m_type = FONT_CHARACTER;
+			m_commands[m_numCommands].m_glyph = index;
+			m_numCommands++;
+			m_x += left + right;
+			m_numCharacters++;
+		}
+	}
+	Flush(0);
+}
+
+// FUNCTION: FLATOUT 0x004f1070
+// name: inferred - Draw without alignment and largest width, the credits use it
+void Font::DrawPlain(float x, float y, const wchar_t *text)
+{
+	if (m_depth == 0)
+	{
+		m_numCommands = 0;
+		m_numCharacters = 0;
+		m_x = 4286578688.0f;
+		m_y = 4286578688.0f;
+	}
+	m_depth++;
+	int newLine = 1;
+	if (m_numCommands >= MAX_FONT_COMMANDS)
+	{
+		Flush(1);
+		m_numCommands = 0;
+		m_numCharacters = 0;
+	}
+	if (x != m_x || y != m_y)
+	{
+		m_commands[m_numCommands].m_type = FONT_MOVE;
+		m_commands[++m_numCommands].m_position = x;
+		m_commands[++m_numCommands].m_position = y;
+		m_numCommands++;
+		m_x = x;
+		m_y = y;
+	}
+	while (*text)
+	{
+		if (m_numCommands >= MAX_FONT_COMMANDS)
+			return;
+		if (newLine)
+			newLine = 0;
+		wchar_t character = *text++;
+		if (character == '\n')
+		{
+			m_x = x;
+			m_y += m_lineSpacing * m_scaleY;
+			newLine = 1;
+			m_commands[m_numCommands].m_type = FONT_NEW_LINE;
+			m_numCommands++;
+		}
+		else
+		{
+			short index = GetGlyphIndex(character);
+			const Glyph &glyph = m_glyphs[index];
+			float left = glyph.m_unk10 * m_scaleX;
+			float right = glyph.m_unk14 * m_scaleX;
 			m_commands[m_numCommands].m_type = FONT_CHARACTER;
 			m_commands[m_numCommands].m_glyph = index;
 			m_numCommands++;

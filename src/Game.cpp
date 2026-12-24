@@ -27,11 +27,11 @@
 
 Game *g_game;
 int g_unk6BFFD0;
-float g_resetTimeAir;
-float g_resetTimeJam;
-float g_resetTimeOutOfTrack;
-float g_resetTimeIllegal1;
-float g_resetTimeIllegal2;
+float g_resetTimeAir = 5.0f;
+float g_resetTimeJam = 1.0f;
+float g_resetTimeOutOfTrack = 2.0f;
+float g_resetTimeIllegal1 = 2.0f;
+float g_resetTimeIllegal2 = 0.1f;
 int g_numPlayers;
 int g_numCars;
 

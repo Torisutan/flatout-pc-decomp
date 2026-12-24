@@ -1,7 +1,7 @@
 """Progress figures and docs/STATUS.md, always generated from the ledger, attempts and journal."""
 import json, os
 import common as C
-LUA = 0x50DF30
+LUA = 0x50DEE0          # negindex, the first function of Lua's lapi.c
 LUAMATH = (0x4D7D40, 0x4D8290)          # lmathlib.c of Lua lies between game files (docs/FACTS.md): library code
 PARK = 5            # edits without improvement before a function leaves the queue by itself
 
@@ -10,12 +10,17 @@ def load(n):
     if n == 'ledger.json': o.update({k: dict(r, file='templates') for k, r in load('instances.json').items() if r['kind'] == 'own' and k not in o})          # made from our own templates and inline members: counts
     return o
 
+def protection():
+    """Copy protection {addr: size}, proved by tools/protected.py: out of the game total since 2026-12-24, listed on their own in STATUS.md."""
+    return {int(r['addr'], 16): int(r['size']) for r in C.rows('protected.tsv')}
+
 def scope():
     """(game functions {addr: size}, callees {addr: set}, callers {addr: set}, library addresses)."""
-    # Lua's lapi.c starts at 0x50df30; short library hits inside game code are coincidences (Lua, D3DX) and stay game functions.
+    # Lua's lapi.c starts at 0x50dee0; short library hits inside game code are coincidences (Lua, D3DX) and stay game functions.
     lib = {int(r['addr'], 16): r for r in C.rows('libsyms.tsv') if int(r['addr'], 16) >= LUA or r['lib'] in ('libcmt', 'libcpmt') and int(r['size']) >= 24}
     lib.update({int(r['addr'], 16): dict(r, lib='ode-0.5') for r in C.rows('ode.tsv') if r['result'] == 'identical'})          # unchanged ODE code is library code
     lib.update({int(k, 16): dict(r, lib=r['kind']) for k, r in load('instances.json').items() if r['kind'] != 'own' and r['status'] == 'MATCHED'})          # nobody wrote these: out of the total once they are proved identical
+    lib.update({a: {'addr': '%08x' % a, 'size': str(s), 'lib': 'copy protection', 'name': 'FN_%08x' % a} for a, s in protection().items()})
     F = C.functions(); game = {a: s for a, s in F.items() if a < LUA and a not in lib and not LUAMATH[0] <= a <= LUAMATH[1]}; out, inn = {}, {}
     thunk = {int(r['addr'], 16) for r in C.rows('functions.tsv') if r['thunk'] == 'true'}
     for r in C.rows('calls_game.tsv'):
@@ -37,6 +42,7 @@ def render():
          '**Byte-identical: %d of %d game functions (%.2f %%), %d of %d bytes (%.2f %%).** Reviewed (DONE): %d.' % (g(n, 'MATCHED', 'DONE'), N, 100 * g(n, 'MATCHED', 'DONE') / N, g(b, 'MATCHED', 'DONE'), B, 100 * g(b, 'MATCHED', 'DONE') / B, g(n, 'DONE')), '',
          '| Status | Functions | Bytes |', '|---|---:|---:|'] + ['| %s | %d | %d |' % (k, n[k], b[k]) for k in ('DONE', 'MATCHED', 'CANDIDATE', 'DIFF', 'PARKED', 'OPEN') if k in n]
     L += ['', 'Library code (Lua, CRT, STL, DirectX, FMOD, zlib) and functions that only the compiler made are excluded.', '']
+    P = protection(); L += ['Copy protection, excluded since 2026-12-24 because no C++ source can give these bytes (`docs/evidence/v11/protected.tsv`): %d functions, %d bytes. They are not matched.' % (len(P), sum(P.values())), '']
     w = [(k, r) for k, r in led.items() if r['status'] not in ('MATCHED', 'DONE')]
     if w:
         L += ['## In work and parked', '', '| Function | Name | State | Now | Best | Tries | Last reason / note |', '|---|---|---|---:|---:|---:|---|']

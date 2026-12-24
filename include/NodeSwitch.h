@@ -27,17 +27,17 @@ public:
 	}
 	ObjectNode *GetCurrent() const { return m_current == -1 ? NULL : m_nodes[m_current]; }	// expanded in 0x42e490
 	void ShowCurrent() { Show(m_current); }	// expanded in 0x42d760
-	void HideCurrent()
+	void Hide(int index)	// expanded in 0x42e850 and 0x42eaf0
 	{
-		if (m_current != -1)
+		if (index != -1)
 		{
-			if (m_nodes[m_current])
-				g_scene->m_nodes.Remove(m_nodes[m_current]);
+			if (m_nodes[index])
+				g_scene->m_nodes.Remove(m_nodes[index]);
 			m_shown = -1;
 		}
 	}
 
-	int m_unk0[3];				// +0x00
+	Vector3 m_position;			// +0x00, in the car, 0x423d30 puts the tyres there
 	int m_current;				// +0x0C, -1 for none
 	int m_shown;				// +0x10, -1 for none
 	ObjectNode *m_nodes[4];		// +0x14

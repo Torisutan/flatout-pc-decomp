@@ -146,7 +146,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_world.m_surfaces = g_scene->m_surfaces;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_unkC, track->m_collision);
+		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_shadowMap, track->m_collision);
 }
 
 // FUNCTION: FLATOUT 0x0044b4d0
@@ -186,7 +186,7 @@ void Race::Unk10(int a)
 	m_unk1E238 = 0;
 	RaceTrack *track = m_unk1E248;
 	if (track->m_objects)
-		track->m_objects->Unk4c9510(&m_world, track->m_unkC, track->m_collision);
+		track->m_objects->Reset(&m_world, track->m_shadowMap, track->m_collision);
 	if (g_game->m_eventType == EVENTTYPE_STUNT)
 	{
 		Player *player = m_localPlayers.Begin()[g_game->m_unk30];
@@ -319,7 +319,7 @@ void Race::Simulate(int time, int duration, int isStarting)
 			}
 		}
 		m_world.Step(0.01f);
-		// open: 0x4c6860, a function of the scene
+		g_scene->UpdateWires();
 		g_particleRenderer.Update(step);
 
 		Car *cars[8];
@@ -375,9 +375,9 @@ void Race::UpdateQueues()
 		{
 			if (!car->m_unk3780 && car->m_body.m_contacts->m_end != car->m_body.m_contacts->m_begin)
 				AddToQueue1(player);
+			if (!car->m_unk3788 && car->m_unk10DC)
+				AddToQueue2(player);
 		}
-		if (!car->m_unk3788 && car->m_unk10DC)
-			AddToQueue2(player);
 	}
 
 	int left = 2;
@@ -560,7 +560,7 @@ void Race::Update(int timeStep)
 					throttle = 1.0f - (distance - settings->m_throttleRange.x) / (settings->m_throttleRange.y - settings->m_throttleRange.x)
 						* settings->m_throttleReduction * ahead;
 			}
-			driver->m_unk67C = ((1.0f - entry.m_unk20) * settings->m_throttleMax.x + entry.m_unk20 * settings->m_throttleMax.y) * throttle;
+			driver->m_unk67C = ((1.0f - entry.m_throttleLimit) * settings->m_throttleMax.x + entry.m_throttleLimit * settings->m_throttleMax.y) * throttle;
 		}
 	}
 	Simulate(time, timeStep, isStarting);

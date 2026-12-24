@@ -20,9 +20,17 @@ public:
 	Array() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
 	// name: inferred - expanded in 0x4828f0, 0x480530, 0x480640 and 0x4809b0
 	Array(const Array &array) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) { *this = array; }
+	// name: inferred - with room for so many elements, expanded in 0x4918e0
+	explicit Array(unsigned int capacity) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL)
+	{
+		m_begin = (T *)realloc(m_begin, capacity * sizeof(T));
+		m_end = m_begin;
+		m_storageEnd = m_begin + capacity;
+	}
 	~Array() { free(m_begin); }
 
-	Array &operator=(const Array &array)
+	// evidence: 0x00480530 and 0x004828f0 expand it, as do 0x4565c0, 0x480640 and 0x4809b0: nine times in all, there is no copy of its own that is called
+	__forceinline Array &operator=(const Array &array)
 	{
 		unsigned int count = array.GetCount();
 		Resize(count);
@@ -62,6 +70,7 @@ public:
 	// INSTANCE: FLATOUT 0x00428dd0 ?Grow@?$Array@UContact@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVBfsArchive@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAVMaterial@@@@QAEXXZ
+	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PAUDrawCall@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e30 ?Grow@?$Array@PBG@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004f9e80 ?Grow@?$Array@UBfsRequest@@@@QAEXXZ
 	// INSTANCE: FLATOUT 0x004ff610 ?Grow@?$Array@UZlibBlock@@@@QAEXXZ

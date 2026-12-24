@@ -42,6 +42,7 @@ class InputHandler : public Window
 {
 public:
 	InputHandler(lua_State *L);		// 0x004ea340
+	virtual ~InputHandler() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	static const char *s_className;	// 0x006c52d8
 	static int s_ownedByScripts;	// 0x00695e80
 	static void Register(lua_State *L);

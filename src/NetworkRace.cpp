@@ -121,16 +121,15 @@ void NetworkRace::Unk30()
 // name: inferred - called by Update, sends the state of the players on this machine
 void NetworkRace::UpdateNetwork()
 {
-	NetworkManager *network = m_network;
-	network->Lock();
+	m_network->Lock();
 	if (m_unk1E25C)
 	{
-		network->UpdateRaceMessages(m_unk1E24C);
+		m_network->UpdateRaceMessages(m_unk1E24C);
 	}
 	else if (m_unk1E258)
 	{
 		if (m_unk1E24C > 0)
-			network->UpdateRace(m_unk1E24C);
+			m_network->UpdateRace(m_unk1E24C);
 		for (int i = 0; i < GetNumPlayers(); i++)
 		{
 			Player *player = GetPlayer(i);
@@ -141,12 +140,12 @@ void NetworkRace::UpdateNetwork()
 				{
 					Player *localPlayer = GetLocalPlayer(j);
 					localPlayer->WriteCarMessage();
-					if (m_unk1E24C >= m_damageTime + g_settings.m_damageSendInterval)
+					if (m_unk1E24C - m_damageTime >= g_settings.m_damageSendInterval)
 					{
 						m_damageTime = m_unk1E24C;
 						CarDamageMessage message(localPlayer->m_index - 1);
 						localPlayer->m_car->GetDamage(&message.m_damage);
-						network->Send(connection, &message, 0);
+						m_network->Send(connection, &message, 0);
 					}
 				}
 			}
@@ -163,15 +162,15 @@ void NetworkRace::UpdateNetwork()
 				for (int i = 0; i < GetNumLocalPlayers(); i++)
 				{
 					PlayerLoadedMessage message(GetLocalPlayer(i)->m_index - 1);
-					network->SendToAll(&message, 1, g_noConnections);
+					m_network->SendToAll(&message, 1, g_noConnections);
 				}
-				network->m_events[1].m_interval = g_settings.m_frameSendInterval;
+				m_network->m_events[1].m_interval = g_settings.m_frameSendInterval;
 			}
 		}
 		if (!m_loaded && m_unk1E3E0 > 20000)
 			g_network->Disconnect();
 	}
-	network->UnlockAndSend();
+	m_network->UnlockAndSend();
 }
 
 // FUNCTION: FLATOUT 0x00490760

@@ -30,6 +30,7 @@ public:
 	~FullScreenImage();
 	void Load(const void *file);	// 0x004f2160, name: inferred - makes the tiles from a picture file in memory
 	void Draw(float brightness);
+	void Draw(DWORD color);	// 0x004f2840
 
 	int m_numTiles;			// +0x00
 	ImageTile *m_tiles;		// +0x04

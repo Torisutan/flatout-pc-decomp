@@ -67,6 +67,14 @@ public:
 		m_free = node;
 		m_count--;
 	}
+
+	// name: inferred - takes an item out if it is in the list, expanded in 0x5099a0
+	void RemoveItem(const T &item)
+	{
+		ListNode<T> *node = Find(item);
+		if (node != this)
+			Remove(node);
+	}
 };
 
 #endif

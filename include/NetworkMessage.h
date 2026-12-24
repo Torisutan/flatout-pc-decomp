@@ -9,6 +9,7 @@
 // name: inferred - the first two bytes of every message
 struct NetworkMessage
 {
+	NetworkMessage() {}
 	NetworkMessage(unsigned char type, unsigned char subType)
 	{
 		m_subType = subType;

@@ -157,7 +157,7 @@ void GUI::InitMenuLoop()
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	WindowManager::Create();
 	g_windowManager->Init(g_scriptHost->m_lua->m_state, 0);
-	g_windowManager->m_font = g_windowManager->AddFont("SystemFont", g_ingameFont10);
+	g_windowManager->SetSystemFont(g_ingameFont10);
 	g_windowManager->AddFont("FontMenuSmall", g_ingameFont10);
 	g_windowManager->AddFont("FontMenuLarge", g_ingameFont14);
 	g_windowManager->AddFont("FontIngame", g_ingameFont18);
@@ -169,12 +169,7 @@ void GUI::InitMenuLoop()
 	g_windowManager->AddFont("FontIngame20", g_fontManager->GetFont("Ingame20"));
 	g_windowManager->AddFont("FontIngame24", g_fontManager->GetFont("Ingame24"));
 
-	int width = g_renderDevice->m_width;
-	int height = g_renderDevice->m_height;
-	g_windowManager->m_rootWindow->SetPosition(0.0f, 0.0f);
-	g_windowManager->m_rootWindow->SetSize(640.0f, 480.0f);
-	g_textScaleX = width * (1.0f / 640.0f);
-	g_textScaleY = height * (1.0f / 480.0f);
+	g_windowManager->SetScreenSize(g_renderDevice->m_width, g_renderDevice->m_height);
 	SetNumber(L, LUA_GLOBALSINDEX, "TITLESAFE_X", 0);
 	SetNumber(L, LUA_GLOBALSINDEX, "TITLESAFE_Y", 0);
 
@@ -321,6 +316,23 @@ void GUI::LoadResources()
 	LoadCredits();
 }
 
+// FUNCTION: FLATOUT 0x00462460
+// name: inferred - only called by the script function of this name
+void GUI::FreeResources()
+{
+	m_background.Clear();
+	while (HasBfsRequests())
+		g_bfsManager->UpdateRequests();
+	free(m_creditsText);
+	m_creditsText = NULL;
+	free(m_creditsLines);
+	m_creditsLines = NULL;
+	delete[] m_creditsPictures;
+	m_creditsPictures = NULL;
+	g_textureManager->ReleaseGroup(0);
+	m_menu->Reset();
+}
+
 // FUNCTION: FLATOUT 0x00462500
 // name: inferred - script function "CheckControllerDisconnect" sets the first condition
 void GUI::CheckDisconnect()
@@ -407,12 +419,7 @@ int GUI::HandleInput()
 // name: inferred - lets the window manager handle its events
 int UpdateWindows()
 {
-	WindowManager *windows = g_windowManager;
-	if (windows->m_menuActive)
-	{
-		windows->m_timer.Update();
-		windows->DispatchEvents();
-	}
+	g_windowManager->Update();
 	return 1;
 }
 
@@ -913,8 +920,7 @@ static int GetTime(lua_State *L)
 static int SetRenderScene(lua_State *L)
 {
 	GUI *gui = *CheckObject<GUI>(L, 1);
-	bool render = (unsigned int)luaL_checknumber(L, 2) != 0;
-	gui->SetRenderScene(render);
+	gui->SetRenderScene((unsigned int)luaL_checknumber(L, 2));
 	return 0;
 }
 

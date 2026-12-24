@@ -8,7 +8,7 @@
 Network *g_networkScript;
 const char *Network::s_className;
 
-static Timer s_timer;	// 0x006c3db0, name: inferred - only used by Network::Update 0x491300
+Timer Network::s_timer;
 char g_networkMemory[sizeof(Network)];
 
 const luaL_reg Network::s_functions[] =
@@ -182,8 +182,9 @@ void Network::Update()
 		if (session)
 		{
 			session->Update();
-			if (session->m_unk10)
-				session->m_unk10->Update(elapsed);
+			SessionHelper *helper = session->m_unk10;
+			if (helper)
+				helper->Update(elapsed);
 		}
 		if (g_sessionList)
 			g_sessionList->Update();

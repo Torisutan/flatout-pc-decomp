@@ -14,6 +14,9 @@ extern "C" void *memmove(void *destination, const void *source, size_t size);	//
 // new[] and delete[] also exist as 0x4d86a0 and 0x4d86b0, new as 0x4d8690.
 inline void *operator new(size_t size) { return malloc(size); }
 inline void *operator new[](size_t size) { return malloc(size); }
+// 0x4ca150 calls two of them:
+// INSTANCE: FLATOUT 0x004d86a0 ??_U@YAPAXI@Z
+// INSTANCE: FLATOUT 0x004d86b0 ??_V@YAXPAX@Z
 // The library class exception uses the copy that is not expanded:
 // INSTANCE: FLATOUT 0x0062b920 ??3@YAXPAX@Z
 inline void operator delete(void *memory) { free(memory); }
@@ -199,7 +202,7 @@ struct PoolBlock
 	PoolBlock() : m_memory(NULL), m_size(0) {}
 	PoolBlock(char *memory, unsigned int size) : m_memory(memory), m_size(size) {}
 	PoolBlock GetNext() const { return PoolBlock(*(char **)(m_memory + m_size - 8), *(unsigned int *)(m_memory + m_size - 4)); }
-	void SetNext(PoolBlock next)
+	void SetNext(const PoolBlock &next)
 	{
 		*(char **)(m_memory + m_size - 8) = next.m_memory;
 		*(unsigned int *)(m_memory + m_size - 4) = next.m_size;

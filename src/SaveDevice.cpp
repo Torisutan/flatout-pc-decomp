@@ -213,12 +213,11 @@ SaveFile *DiskSaveDevice::Load(int device, unsigned int slot)
 		m_lastError = 1;
 		return NULL;
 	}
-	SaveSlot *save = &m_slots[device][slot];
-	if (save->m_used)
+	if (m_slots[device][slot].m_used)
 	{
 		String path = g_saveDirectory;
 		path += "/";
-		path += save->m_fileName;
+		path += m_slots[device][slot].m_fileName;
 		int dataSize = GetDataSize(device);
 		int size = dataSize + sizeof(SaveHeader);
 		File file;
@@ -233,9 +232,9 @@ SaveFile *DiskSaveDevice::Load(int device, unsigned int slot)
 		file.Read(m_buffer, fileSize);
 		file.Close();
 		DiskSaveFile *saveFile = g_saveFile;
+		saveFile->m_file = NULL;
 		saveFile->m_device = device;
 		saveFile->m_slot = slot;
-		saveFile->m_file = NULL;
 		saveFile->m_header = (SaveHeader *)m_buffer;
 		saveFile->m_size = dataSize + sizeof(SaveHeader);
 		saveFile->m_data = m_buffer + sizeof(SaveHeader);

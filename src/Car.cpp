@@ -1,10 +1,13 @@
 // File name: inferred, see Car.h.
 #include <stdio.h>
+#include "Application.h"
 #include "Car.h"
 #include "CarLights.h"
 #include "CollisionSound.h"
 #include "DebrisParticles.h"
+#include "File.h"
 #include "FloatToInt.h"
+#include "ForceFeedback.h"
 #include "Game.h"
 #include "Inventory.h"
 #include "LoadingScreen.h"
@@ -60,8 +63,10 @@ void Car::StartSounds()
 			sound = FindCollisionSoundType("Female");
 			break;
 		}
-		for (int i = 0; i < m_ragdoll.m_numBodies; i++)
-			m_ragdoll.m_bodies[i].m_collisionSound = sound;
+		int count = m_ragdoll.m_numBodies;
+		RigidBody *bodies = m_ragdoll.m_bodies;
+		for (int i = 0; i < count; i++)
+			bodies[i].m_collisionSound = sound;
 	}
 }
 
@@ -88,9 +93,9 @@ void Car::Unk414220(int time)
 		if (wheel.m_unk170)
 		{
 			const GroundKind &ground = g_scene->m_groundKinds[m_wheelSurfaces[i]];
-			if (ground.m_unk8[1])
+			if (ground.m_surfaceSound)
 			{
-				m_soundEffects.SetContact(i, ground.m_unk8[1] - 1, wheel.m_unk180, wheel.m_radius, wheel.m_angularVelocity, wheel.m_unk1C4, wheel.m_unk1C8);
+				m_soundEffects.SetContact(i, ground.m_surfaceSound - 1, wheel.m_unk180, wheel.m_radius, wheel.m_angularVelocity, wheel.m_unk1C4, wheel.m_unk1C8);
 				continue;
 			}
 		}
@@ -261,11 +266,260 @@ void Car::Unk418120(int a, int timeStep)
 	m_contacts.Clear();
 }
 
+// FUNCTION: FLATOUT 0x0041aa20
+// name: inferred - a wheel that is pushed in to the end hits the car like a contact with the ground
+void Car::CollideBumpers()
+{
+	Scene *scene = g_scene;
+	for (int i = 0; i < 4; i++)
+	{
+		if (m_wheels[i].m_unk170)
+		{
+			if (m_wheelSuspension[i].m_length < m_wheelSuspension[i].m_minLength + 0.001f)
+				m_world->AddContact(&m_body, m_groundPoints[i], m_groundNormals[i], m_wheelSuspension[i].m_bumperDepth, scene->m_groundKinds[m_wheelSurfaces[i]].m_wheelRestitution * m_wheelSuspension[i].m_bumperRestitution * m_body.m_restitution);
+		}
+	}
+}
+
+static const float s_maxAligningForce = 9000.0f;	// 0x00659820, name: inferred
+static const float s_springForce = 7500.0f;			// 0x00659804, name: inferred
+static const float s_damperForce = 8000.0f;			// 0x00659808, name: inferred
+static const int s_forceOrder[8] = { 0, 1, 0, 2, 0, 1, 0, 3 };	// 0x00659834, name: inferred - the aligning force every second time
+
+// FUNCTION: FLATOUT 0x0041ba00
+// name: inferred - effects of the steering wheel: hits, aligning force of the tires, spring, damper and the ground
+void Car::UpdateForces(int time, Controller *controller)
+{
+	if (!controller->m_hasForces || !g_settings.m_controller->m_forceMagnitude)
+		return;
+	bool isSingle = controller->UnkC8() != 0;
+	m_forceTime += time;
+	if (m_forceTime < 20)
+		return;
+	m_forceTime %= 20;
+	if (m_ragdoll.m_isSimulated)
+		m_hitForce = 0.0f;
+	else
+	{
+		float hit = m_hitNormal.x * (m_hitStrength * m_body.m_inverseMass);
+		float size = fabsf(hit);
+		if (size > 0.5f)
+		{
+			float force;
+			if (size > 10.0f)
+				force = 10000.0f;
+			else
+				force = (size - 0.5f) * (10000.0f / 3.5f);
+			if (hit >= 0.0f)
+				m_hitForce += force;
+			else
+				m_hitForce -= force;
+			if (m_hitForce > 10000.0f)
+				m_hitForce = 10000.0f;
+			if (m_hitForce < -10000.0f)
+				m_hitForce = -10000.0f;
+			m_hitForceFading = 0.99f;
+		}
+		else
+		{
+			m_hitForce *= m_hitForceFading;
+			if (m_hitForce < 10.0f)
+				m_hitForce = 0.0f;
+			m_hitForceFading *= 0.97f;
+		}
+	}
+	float pause = isSingle ? 150.0f : 45.0f;
+	if (m_hitTime < pause)
+		m_hitTime += time;
+	else
+	{
+		float bodyHit = m_body.m_inverseMass * m_hitStrength;
+		float strength = m_unk37E8;
+		if (!m_ragdoll.m_isSimulated && bodyHit > strength)
+			strength = bodyHit;
+		m_hitTime = 0;
+		m_hitStrength = 0.0f;
+		m_hitNormal.Clear();
+		m_unk37E8 = 0.0f;
+		if (strength > 2.0f)
+		{
+			int magnitude;
+			if (strength > 10.0f)
+				magnitude = 10000;
+			else
+				magnitude = (int)((strength - 2.0f) * (10000.0f / 8.0f));
+			controller->PlaySquare0(magnitude);
+			if (isSingle)
+				return;
+		}
+		else if (isSingle)
+		{
+			controller->StopSurface0();
+			return;
+		}
+	}
+	if (m_ragdoll.m_isSimulated)
+	{
+		if (controller->IsPaused())
+			controller->ResumeForces();
+		controller->StopConstant();
+		controller->StopSpring();
+		controller->StopSurfaces();
+		controller->StopDamper();
+		return;
+	}
+	if (!m_wheels[0].m_unk170 && !m_wheels[1].m_unk170)
+	{
+		if (!controller->IsPaused())
+			controller->PauseForces();
+		return;
+	}
+	if (controller->IsPaused())
+	{
+		controller->ResumeForces();
+		if (isSingle)
+			return;
+	}
+	const Vector3 &velocity = m_body.m_speed;
+	float speed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+	float springPart = min(1.0f, speed * (1.0f / 25.0f));
+	float aligning = 0.0f;
+	float load = 0.0f;
+	float weight = m_body.m_mass * (9.81f * 0.5f);
+	if (m_wheels[0].m_unk170)
+	{
+		aligning = -m_wheels[0].m_unk194.x;
+		load = m_wheels[0].m_unk180;
+	}
+	if (m_wheels[1].m_unk170)
+	{
+		aligning -= m_wheels[1].m_unk194.x;
+		load += m_wheels[1].m_unk180;
+	}
+	float slip = 0.0f;
+	if (m_wheels[3].m_unk170)
+		slip = m_wheels[3].m_unk1C8;
+	if (m_wheels[2].m_unk170)
+		slip += m_wheels[2].m_unk1C8;
+	float offset = (m_wheelSuspension[1].m_length / m_wheelSuspension[1].m_maxLength
+		- m_wheelSuspension[0].m_length / m_wheelSuspension[0].m_maxLength) * s_maxAligningForce;
+	if (offset > 5000.0f)
+		offset = 5000.0f;
+	else if (offset < -5000.0f)
+		offset = -5000.0f;
+	aligning *= min(1.0f, speed * (1.0f / 3.0f));
+	slip = fabsf(slip * 0.5f);
+	if (slip > 5.0f)
+		aligning *= max(0.0f, 1.0f - (slip - 5.0f) * (1.0f / 12.0f));
+	int effect = 0;
+	if (isSingle)
+	{
+		m_forceIndex++;
+		if (m_forceIndex >= 8)
+			m_forceIndex = 0;
+		effect = s_forceOrder[m_forceIndex];
+	}
+	// a wheel with one effect at a time leaves after its own, the others get all four
+	switch (effect)
+	{
+	case 0:
+	{
+		if (aligning > s_maxAligningForce)
+			aligning = s_maxAligningForce;
+		else if (aligning < -s_maxAligningForce)
+			aligning = -s_maxAligningForce;
+		aligning += m_hitForce;
+		float magnitude = fabsf(aligning);
+		if (magnitude > 10000.0f)
+			magnitude = 10000.0f;
+		controller->PlayConstantAt((int)magnitude, aligning < 0.0f ? 90 : 270);
+		if (isSingle)
+			return;
+	}
+	case 1:
+	{
+		offset += m_hitForce;
+		if (offset > 10000.0f)
+			offset = 10000.0f;
+		else if (offset < -10000.0f)
+			offset = -10000.0f;
+		int strength = (int)(springPart * s_springForce);
+		controller->PlaySpring((int)offset, strength, strength);
+		if (isSingle)
+			return;
+	}
+	case 2:
+	{
+		float damperPart = min(1.0f, speed * (1.0f / 15.0f));
+		controller->PlayDamper((int)((1.0f - damperPart) * s_damperForce));
+		if (isSingle)
+			return;
+	}
+	case 3:
+	{
+		if (controller->IsPaused())
+			return;
+		int ground = 0;
+		for (int i = 0; i < 4; i++)
+		{
+			if (m_wheels[i].m_unk170)
+			{
+				int wheelGround = 0;
+				switch (g_scene->m_groundKinds[m_wheelSurfaces[i]].m_dynamics)
+				{
+				case 0:
+					wheelGround = 1;
+					break;
+				case 1:
+				case 2:
+					wheelGround = 2;
+					break;
+				case 3:
+				case 4:
+					wheelGround = 0;
+					break;
+				case 5:
+				case 6:
+					wheelGround = 3;
+					break;
+				}
+				if (wheelGround > ground)
+					ground = wheelGround;
+			}
+		}
+		float magnitude = min(2000.0f, load / weight * 2000.0f) * min(1.0f, speed * (1.0f / 20.0f));
+		switch (ground)
+		{
+		case 0:
+			controller->PlaySurface(FORCE_CONDITION2, 4000, 50);
+			break;
+		case 1:
+			controller->StopSurfaces();
+			break;
+		case 2:
+			controller->PlaySurface(FORCE_SINE, (int)magnitude, 50);
+			break;
+		case 3:
+			controller->PlaySurface(FORCE_SQUARE, (int)magnitude, 50);
+			break;
+		}
+	}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0041b9c0
+// name: inferred - callback that 0x41d6a0 stores at Car+0x2F0
+void CollideCarBumpers(float time, void *object)
+{
+	((Car *)object)->CollideBumpers();
+}
+
 // FUNCTION: FLATOUT 0x0041b9d0
 // name: inferred - callback that 0x41d6a0 stores at Car+0x2F8, counts the objects by their number at +0x174
-void CountCarContact(const CarContactObject *object, Car *car)
+void CountCarContact(RigidBody *body, void *object)
 {
-	unsigned int type = object->m_unk174;
+	Car *car = (Car *)object;
+	unsigned int type = body->m_bonusType;
 	if (type < 10 && car->m_player->m_unk328 == 1)
 		car->m_unk0[type]++;
 }
@@ -274,9 +528,11 @@ void CountCarContact(const CarContactObject *object, Car *car)
 // name: inferred - a damaged suspension loses up to nine tenths of its damping, 0x416a60 and 0x416b60 call it for all wheels
 void Car::UpdateDamping(int wheel)
 {
-	float factor = 1.0f - (1.0f - m_wheelSuspension[wheel].m_health) * 0.9f;
-	float reboundDamp = m_axleSuspension[wheel >> 1].m_reboundDamp * factor;
-	float bumpDamp = m_axleSuspension[wheel >> 1].m_bumpDamp * factor;
+	int axle = wheel >> 1;
+	float damage = 1.0f - m_wheelSuspension[wheel].m_health;
+	float factor = 1.0f - damage * 0.9f;
+	float reboundDamp = m_axleSuspension[axle].m_reboundDamp * factor;
+	float bumpDamp = m_axleSuspension[axle].m_bumpDamp * factor;
 	m_wheelSuspension[wheel].m_bumpDamp = bumpDamp;
 	m_wheelSuspension[wheel].m_reboundDamp = reboundDamp;
 }
@@ -336,8 +592,8 @@ void Car::Repair(int what)
 			m_unk10D8->Reset();
 		m_box = m_startBox;
 		m_body.SetBox(m_startBox.m_center, m_startBox.m_halfSize);
-		for (i = 0; i < 4; i++)
-			m_unk114[i] = m_unkCC[i];
+		for (i = 0; i < 2; i++)
+			m_boxes[i] = m_startBoxes[i];
 		m_unk10DC = 0;
 		break;
 	case REPAIR_ENGINE:
@@ -477,14 +733,14 @@ void Car::Unk42efe0()
 			strength = contact->m_strength;
 			strongest = contact;
 		}
-		if (g_scene->m_groundKinds[contact->m_unk2C].m_unk34[0] && contact->m_strength > waterStrength)
+		if (g_scene->m_groundKinds[contact->m_unk2C].m_bodyEffect[0] && contact->m_strength > waterStrength)
 		{
 			waterStrength = contact->m_strength;
 			strongestWater = contact;
 		}
 		if (contact->m_unk18.LengthSquared() > 2.0f)
 		{
-			if ((contact->m_otherBody && contact->m_otherBody->m_shape.m_category & 4) || g_scene->m_groundKinds[contact->m_unk2C].m_unk40)
+			if ((contact->m_otherBody && contact->m_otherBody->m_shape.m_category & 4) || g_scene->m_groundKinds[contact->m_unk2C].m_sparks)
 				m_debris->AddSplinters(this, *contact);
 		}
 	}
@@ -558,12 +814,12 @@ void Car::Unk419890()
 // name: inferred - shares the torque of the brakes between the wheels, damaged ones brake less
 void Car::UpdateBrakes()
 {
-	float torque = m_brake * m_unk11B4 * 0.5f;
+	float torque = m_brake * m_brakeTorque * 0.5f;
 	float front = torque * m_unk70;
 	m_wheels[0].m_brakeTorque = (1.0f - (1.0f - m_wheels[0].m_brakeHealth) * 0.5f) * front;
 	m_wheels[1].m_brakeTorque = (1.0f - (1.0f - m_wheels[1].m_brakeHealth) * 0.5f) * front;
 	float rear = (1.0f - m_unk70) * torque;
-	float handBrake = m_unk12B4 * m_unk11B8 * 0.5f;
+	float handBrake = m_unk12B4 * m_handBrakeTorque * 0.5f;
 	m_wheels[2].m_brakeTorque = (1.0f - (1.0f - m_wheels[2].m_brakeHealth) * 0.5f) * rear + handBrake;
 	m_wheels[3].m_brakeTorque = (1.0f - (1.0f - m_wheels[3].m_brakeHealth) * 0.5f) * rear + handBrake;
 }
@@ -608,6 +864,54 @@ DynamicObject *Car::FindPart(const char *name) const
 			return m_parts.Begin()[i];
 	}
 	return NULL;
+}
+
+// FUNCTION: FLATOUT 0x0041e540
+// name: inferred - the light of the track for the materials, skid marks, particles and shadows of the car
+void Car::Unk41e540(RaceTrack *track)
+{
+	Scene *scene = g_scene;
+	m_track = track;
+	SetReflection((int)scene->m_unk0, scene->m_unk4);
+	if (((GameApplication *)g_application)->m_unk38)
+	{
+		for (int i = 0; i < (int)m_unk36B4.GetCount(); i++)
+		{
+			m_unk36B4[i]->m_flags |= 0x30;
+			m_unk36B4[i]->m_unk4 = (int)scene->m_unk4;
+		}
+	}
+	const Vector4 &color = scene->m_skidMarkColor;
+	int alpha = (int)(color.w * 255.0f);
+	int red = (int)(color.x * 255.0f);
+	int green = (int)(color.y * 255.0f);
+	int blue = (int)(color.z * 255.0f);
+	for (int i = 0; i < 4; i++)
+	{
+		SkidMarks &marks = m_skidMarks[i];
+		marks.m_color[3] = alpha;
+		marks.m_color[2] = red;
+		marks.m_color[1] = green;
+		marks.m_color[0] = blue;
+		marks.m_unk30C = color.w;
+		DrawSkidMarksLater(&marks);
+	}
+	if (m_unk1D34)
+		m_unk1D34->SetColor(scene->m_unkD60);
+	if (m_unk1D38)
+		m_unk1D38->SetColor(scene->m_unkD60);
+	if (m_debris)
+		m_debris->SetColor(scene->m_unkD60);
+	m_dirt.SetColor(scene->m_unkD60);
+	m_exhaustSmoke.SetColor(scene->m_unkD60);
+	if (m_shadow)
+	{
+		m_shadow->m_light = scene->m_lightMatrix;
+		m_shadow->m_simpleCall.m_material = &m_shadowMaterial;
+	}
+	if (m_driverShadow)
+		m_driverShadow->m_light = scene->m_lightMatrix;
+	m_ragdoll.SetReflection(track);
 }
 
 // FUNCTION: FLATOUT 0x0041ed30
@@ -912,16 +1216,17 @@ void Car::Unk42c400(bool active)
 {
 	if (m_unk1C70 == active)
 		return;
+	ActiveNodes *nodes = &g_scene->m_nodes;
 	if (active)
 	{
-		AddToWorld(m_world, &g_scene->m_nodes);
+		AddToWorld(m_world, nodes);
 		m_world->Activate(&m_body);
 		m_ragdoll.SetSimulated(0);
 		m_ragdoll.SetActive(1);
 	}
 	else
 	{
-		RemoveFromWorld(&g_scene->m_nodes, m_world);
+		RemoveFromWorld(nodes, m_world);
 		for (int i = 0; i < 4; i++)
 			m_skidMarks[i].Clear();
 		m_ragdoll.SetSimulated(0);
@@ -931,11 +1236,308 @@ void Car::Unk42c400(bool active)
 	m_unk1C71 = true;
 }
 
+// FUNCTION: FLATOUT 0x00422520
+// name: inferred - reads the values of the body from the script database, as LoadTires and LoadSuspension do for theirs
+void Car::LoadBody()
+{
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	int top = lua_gettop(state);
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Body");
+	LuaValue body = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()];
+	m_unk98 = body.GetString("DataPath");
+	m_name = body.GetString("Name");
+	LuaValue table = body[g_playerInventory->GetSettingsTable()];
+	if (m_flags & 0x10)
+	{
+		m_steerBalanceFactor = table.GetVector3("ProSteerBalanceFactor");
+		m_steerBalanceRate = table.GetVector3("ProSteerBalanceRate");
+	}
+	else
+	{
+		m_steerBalanceFactor = table.GetVector3("SteerBalanceFactor");
+		m_steerBalanceRate = table.GetVector3("SteerBalanceRate");
+	}
+	m_brakePower = 0.0f;
+	if (!table["BrakePower"].IsNil())
+		m_brakePower = table.GetFloat("BrakePower");
+	m_driverType = table.GetInt("DriverType");
+	m_driverPlace = table.GetVector3("DriverLoc");
+	m_wheelDisplacement = table.GetFloat("WheelDisplacement");
+	m_wheelAligningTorqueLimits = table.GetVector2("WheelAligningTorqueLimits");
+	m_frictionNominalLoad = table.GetFloat("FFFrictionNominalLoad");
+	m_frictionOffset = table.GetFloat("FFFrictionOffset");
+	m_centeringNominalLoad = table.GetFloat("FFCenteringNominalLoad");
+	m_centeringOffset = table.GetFloat("FFCenteringOffset");
+	m_mass = table.GetFloat("Mass");
+	m_unk1130 = m_mass;
+	m_inertia = table.GetVector3("MomentOfInertia");
+	m_centerOfMass = table.GetVector3("CenterOfMass");
+	m_unk1150 = m_centerOfMass;
+	m_aeroDrag = table.GetVector3("AeroDrag");
+	m_aeroDragPlace = table.GetVector3("AeroDragLoc");
+	const Vector2 &damping = table.GetVector2("Damping");
+	m_damping = Vector2(damping.x, damping.y);
+	m_centerOfDownForce = table.GetVector3("CenterOfDownForce");
+	m_downForceConst = table.GetFloat("DownForceConst");
+	Vector2 steeringSpeeds = table.GetVector2("SteeringSpeeds");
+	m_steeringSpeeds.x = steeringSpeeds.x;
+	m_steeringSpeeds.y = steeringSpeeds.y;
+	m_steeringLimit = table.GetFloat("SteeringLimit");
+	m_steeringReduction = table.GetFloat("SteeringReduction");
+	m_brakeBalance = table.GetVector3("BrakeBalance");
+	m_brakeTorque = table.GetFloat("BrakeTorque");
+	m_handBrakeTorque = table.GetFloat("HandBrakeTorque");
+	m_tireTurnAngleIn = table.GetFloat("TireTurnAngleIn") * (3.14159265f / 180.0f);
+	m_tireTurnAngleOut = table.GetFloat("TireTurnAngleOut") * (3.14159265f / 180.0f);
+	m_tireCenteringSpeed = table.GetFloat("TireCenteringSpeed");
+	m_frontTraction = table.GetInt("FrontTraction");
+	m_rearTraction = table.GetInt("RearTraction");
+	m_unk70 = m_brakeBalance.y;
+	m_unk74 = m_tireTurnAngleIn;
+	m_unk78 = m_tireTurnAngleOut;
+	lua_settop(state, top);
+}
+
 // FUNCTION: FLATOUT 0x00423890
 // name: inferred - 0x424490 gives it to the loader of the model file, which calls it for each material
 Material *MakeCarMaterial(const MaterialRecord *record, void *object)
 {
 	return ((Car *)object)->AddMaterial(record);
+}
+
+// FUNCTION: FLATOUT 0x0041cf90
+// name: inferred - destructor, called where the player deletes its car
+Car::~Car()
+{
+	int i;
+	for (i = 0; i < m_parts.GetCount(); i++)
+		delete m_parts[i];
+	m_parts.Clear();
+	delete m_unk10D8;
+	for (i = 0; i < m_lights.GetCount(); i++)
+		delete m_lights[i];
+	for (i = 0; i < m_modelBuffers.GetCount(); i++)
+		delete[] m_modelBuffers[i];
+	for (i = 0; i < m_modelUnk10.GetCount(); i++)
+		delete[] m_modelUnk10[i];
+	for (i = 0; i < m_models.GetCount(); i++)
+		delete[] m_models[i];
+	for (i = 0; i < m_modelNodes.GetCount(); i++)
+		delete[] m_modelNodes[i];
+	for (i = 0; i < m_modelDummies.GetCount(); i++)
+		delete[] m_modelDummies[i];
+	delete m_rootNode;
+	for (i = 0; i < (int)m_materials.GetCount(); i++)
+		delete m_materials[i];
+	m_materials.Clear();
+	delete m_unk1D34;
+	delete m_unk1D38;
+	delete m_debris;
+	delete m_shadow;
+	delete m_driverShadow;
+}
+
+// FUNCTION: FLATOUT 0x0041d6a0
+// name: inferred - loads all that belongs to a car: model, driver, lights, shadows and particles
+void Car::Load(LoadingScreen *screen)
+{
+	int i;
+	char texture[512];
+	m_body.SetMass(m_bodyMass);
+	m_body.SetInertia(m_inertia);
+	LoadTextures(m_unk98);
+	LoadModel(m_unk98.c_str(), screen);
+	m_body.SetBox(m_startBox.m_center, m_startBox.m_halfSize);
+	m_body.m_boxes = m_boxes;
+	m_body.SetFlags(0x8080);
+	m_unk330 = m_startBox;
+	m_box = m_startBox;
+	for (i = 0; i < 2; i++)
+		m_boxes[i] = m_startBoxes[i];
+	m_body.m_object = this;
+	m_body.SetFlags(0x400);
+	m_body.m_collisionSound = 1;
+	m_body.m_unk1A0 = CollideCarBumpers;
+	if (m_player->m_unk328 == 1)
+	{
+		memset(m_unk0, 0, sizeof(m_unk0));
+		m_body.m_cause = &m_body;
+		m_body.m_bonusHit = CountCarContact;
+	}
+	for (i = 0; i < 4; i++)
+	{
+		m_wheels[i].m_car = this;
+		m_wheels[i].m_index = i;
+	}
+	m_drivenAxle = 0;
+	if (m_rearTraction)
+	{
+		m_drivenAxle |= 1;
+		m_performance.m_differential.SetChild(1, &m_wheels[3]);
+		m_performance.m_differential.SetChild(0, &m_wheels[2]);
+		m_wheels[3].m_performance = &m_performance;
+		m_wheels[2].m_performance = &m_performance;
+	}
+	else
+	{
+		m_drivenAxle |= 2;
+		m_performance.m_differential.SetChild(0, &m_wheels[0]);
+		m_performance.m_differential.SetChild(1, &m_wheels[1]);
+		m_wheels[0].m_performance = &m_performance;
+		m_wheels[1].m_performance = &m_performance;
+	}
+	UpdateMeshes();
+	m_unk2780.Clear();
+	m_unk278C.Clear();
+	if (m_player->m_unk2D0 == 0)
+	{
+		sprintf(texture, "male_%i.tga", m_player->m_unk2D4);
+		m_ragdoll.Load("data/drivers/male.ini");
+		m_ragdoll.SetSkin("data/drivers/ragdoll/male.bgm", "data/drivers/ragdoll/", texture);
+	}
+	else
+	{
+		sprintf(texture, "female_%i.tga", m_player->m_unk2D4);
+		m_ragdoll.Load("data/drivers/female.ini");
+		m_ragdoll.SetSkin("data/drivers/ragdoll/female.bgm", "data/drivers/ragdoll/", texture);
+	}
+	if (m_player->m_unk328 == 1)
+	{
+		m_unk4FEC.Reserve(1);
+		m_ragdoll.SetContacts(&m_unk4FEC);
+		m_unk1E3C = 0;
+	}
+	else if (g_game->m_eventType == 1)
+	{
+		for (i = 0; i < m_ragdoll.m_numBodies; i++)
+			m_ragdoll.m_bodies[i].m_flags |= 0x10000;
+		m_ragdoll.m_unk24 = 1;
+	}
+	FindExhausts();
+	FindEnginePlaces();
+	LoadLights(m_unk98.c_str());
+	if (screen)
+		screen->AddProgress(0.1f);
+	if (m_unkE50)
+		m_unkE50->SetParent(m_rootNode);
+	for (i = 0; i < m_lights.GetCount(); i++)
+	{
+		CarLight *light = m_lights[i];
+		for (int j = 0; j < light->m_numLamps; j++)
+			light->m_lamps[j]->m_parent = m_rootNode;
+	}
+	for (i = 0; i < 4; i++)
+	{
+		m_wheels[i].SetParent(m_rootNode);
+		m_skidMarks[i].Clear();
+	}
+	m_engine.SetParent(m_rootNode);
+	m_unk1098.SetParent(m_rootNode);
+	m_unk1074.SetParent(m_rootNode);
+	for (i = 0; i < (int)m_unk1104.GetCount(); i++)
+		m_unk1104[i]->SetParent(m_rootNode);
+	for (i = 0; i < m_parts.GetCount(); i++)
+		m_parts[i]->ShowAtStart();
+	if (m_unkE54)
+		m_unkE54->SetParent(m_rootNode);
+	m_shadow = new CarShadow;
+	m_shadow->m_node = m_unk1D30;
+	m_shadow->Init(SHADOW_TEXTURE | SHADOW_SIMPLE, 256);
+	if (m_player->m_unk328 == 1)
+	{
+		m_driverShadow = new CarShadow;
+		m_driverShadow->m_node = m_ragdoll.m_node;
+		m_driverShadow->m_ragdoll = &m_ragdoll;
+		m_driverShadow->Init(SHADOW_TEXTURE | SHADOW_SKIN, 256);
+	}
+	for (i = 0; i < 4; i++)
+		m_skidMarks[i].m_width = m_axleTires[i / 2].m_width * 0.5f;
+	for (i = 0; i < m_unkE50->m_lods.m_numLods; i++)
+	{
+		Model *model = m_unkE50->m_lods.m_lods[i].m_model;
+		for (DrawCall **part = model->m_parts.m_begin, **end = model->m_parts.m_end; part != end; part++)
+		{
+			if (_strnicmp((*part)->m_material->m_name.c_str(), "window", 6) == 0)
+				m_windowParts.Add(*part);
+		}
+	}
+	for (i = 0; i < (int)m_materials.GetCount(); i++)
+	{
+		Material *material = m_materials[i];
+		if (_stricmp(material->m_name.c_str(), "windows") == 0)
+		{
+			m_windows[0].m_material = material;
+			m_windows[0].m_texture = material->m_texture;
+		}
+		else if (_stricmp(material->m_name.c_str(), "window_front") == 0)
+		{
+			m_windows[0].m_material = material;
+			m_windows[0].m_texture = material->m_texture;
+		}
+		else if (_stricmp(material->m_name.c_str(), "window_rear") == 0)
+		{
+			m_windows[1].m_material = material;
+			m_windows[1].m_texture = material->m_texture;
+		}
+		else if (_stricmp(material->m_name.c_str(), "window_left") == 0)
+		{
+			m_windows[2].m_material = material;
+			m_windows[2].m_texture = material->m_texture;
+		}
+		else if (_stricmp(material->m_name.c_str(), "window_right") == 0)
+		{
+			m_windows[3].m_material = material;
+			m_windows[3].m_texture = material->m_texture;
+		}
+	}
+	if (m_unk10D8)
+	{
+		for (ObjectPart **p = m_unk10D8->m_parts.Begin(), **end = m_unk10D8->m_parts.End(); p != end; p++)
+		{
+			ObjectPart *part = *p;
+			DrawCall *shape = part->m_shape;
+			for (i = 0; i < 4; i++)
+			{
+				if (m_windows[i].m_material && shape->m_material == m_windows[i].m_material)
+				{
+					m_windows[i].m_part = part;
+					break;
+				}
+			}
+		}
+	}
+	for (DynamicObject **object = m_parts.Begin(); object != m_parts.End(); object++)
+	{
+		ObjectParts *parts = (*object)->m_parts;
+		if (parts)
+		{
+			for (ObjectPart **p = parts->m_parts.Begin(), **end = parts->m_parts.End(); p != end; p++)
+			{
+				ObjectPart *part = *p;
+				DrawCall *shape = part->m_shape;
+				for (i = 0; i < 4; i++)
+				{
+					if (m_windows[i].m_material && shape->m_material == m_windows[i].m_material)
+					{
+						m_windows[i].m_part = part;
+						break;
+					}
+				}
+			}
+		}
+	}
+	if (screen)
+		screen->AddProgress(0.1f);
+	m_rootNode->UpdateTree();
+	SetUpWheels();
+	m_unk1D34 = new WaterParticleSystem;
+	m_unk1D38 = new SurfaceParticleSystem;
+	m_debris = new DebrisParticleSystem;
+	Reset();
+	RepairAll();
+	for (i = 0; i < m_modelDummies.GetCount(); i++)
+		delete[] m_modelDummies[i];
+	m_modelDummies.Clear();
 }
 
 // FUNCTION: FLATOUT 0x004238a0
@@ -1055,4 +1657,131 @@ Material *Car::AddMaterial(const MaterialRecord *record)
 	}
 	m_materials.Add(material);
 	return material;
+}
+
+// FUNCTION: FLATOUT 0x00423d30
+// name: inferred - loads four tyres and their shadows from a file in "data/cars/shared/", the mesh is the number in NodeSwitch
+void Car::LoadTires(ModelFile *file, const char *fileName, int mesh)
+{
+	String path = "data/cars/shared/";
+	path += fileName;
+	file->Load(path.c_str());
+	ModelBuffer *buffers = file->m_buffers;
+	m_modelBuffers.Add(buffers);
+	DrawCall *unk10 = file->m_unk10;
+	m_modelUnk10.Add(unk10);
+	Model *models = file->m_models;
+	m_models.Add(models);
+	ObjectNode *nodes = file->m_nodes;
+	m_modelNodes.Add(nodes);
+	Dummy *dummies = file->m_dummies;
+	m_modelDummies.Add(dummies);
+	int numNodes = file->m_unk8;
+	for (int i = 0; i < numNodes; i++)
+	{
+		ObjectNode *node = &nodes[i];
+		const char *name = node->m_name.c_str();
+		if (_stricmp(name, "tire_fl") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[0].m_position);
+			node->m_state = &m_state;
+			m_tires[0].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_fr") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[1].m_position);
+			node->m_state = &m_state;
+			m_tires[1].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_rl") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[3].m_position);
+			node->m_state = &m_state;
+			m_tires[3].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_rr") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[2].m_position);
+			node->m_state = &m_state;
+			m_tires[2].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_fl_shadow") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[0].m_position);
+			m_unkFC0[0].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_fr_shadow") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[1].m_position);
+			m_unkFC0[1].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_rl_shadow") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[3].m_position);
+			m_unkFC0[3].m_nodes[mesh] = node;
+		}
+		else if (_stricmp(name, "tire_rr_shadow") == 0)
+		{
+			node->m_matrix.SetPosition(m_tires[2].m_position);
+			m_unkFC0[2].m_nodes[mesh] = node;
+		}
+		else
+			FatalError("Unknown mesh<%s> at file<%s>", name, path.c_str());
+	}
+}
+
+// FUNCTION: FLATOUT 0x00424110
+// name: inferred - loads "wipers.bgm" and the two animations of the wipers, if the car has them
+void Car::LoadWipers(ModelFile *file, const char *directory)
+{
+	String name;
+	m_wipers[0] = NULL;
+	m_wipers[1] = NULL;
+	m_wiperAnimations[0] = NULL;
+	m_wiperAnimations[1] = NULL;
+	m_wiperTime = 0.0f;
+	name = directory;
+	name += "wipers.bgm";
+	if (!FileExists(name.c_str(), 0))
+		return;
+	file->Load(name.c_str());
+	ModelBuffer *buffers = file->m_buffers;
+	m_modelBuffers.Add(buffers);
+	DrawCall *unk10 = file->m_unk10;
+	m_modelUnk10.Add(unk10);
+	Model *models = file->m_models;
+	m_models.Add(models);
+	ObjectNode *nodes = file->m_nodes;
+	m_modelNodes.Add(nodes);
+	Dummy *dummies = file->m_dummies;
+	m_modelDummies.Add(dummies);
+	int numNodes = file->m_unk8;
+	for (int i = 0; i < numNodes; i++)
+	{
+		ObjectNode *node = &nodes[i];
+		const char *nodeName = node->m_name.c_str();
+		if (_stricmp(nodeName, "wiper_left") == 0)
+		{
+			m_wipers[0] = node;
+			node->m_state = &m_state;
+			m_wiperPositions[0] = *(const Vector3 *)node->m_matrix.m[3] - m_centerOfMass;
+		}
+		else if (_stricmp(nodeName, "wiper_right") == 0)
+		{
+			m_wipers[1] = node;
+			node->m_state = &m_state;
+			m_wiperPositions[1] = *(const Vector3 *)node->m_matrix.m[3] - m_centerOfMass;
+		}
+	}
+	if (m_wipers[0] && m_wipers[1])
+	{
+		name = directory;
+		name += "wiper_left.bsa";
+		m_wiperAnimations[0] = new Skeleton(name.c_str());
+		name = directory;
+		name += "wiper_right.bsa";
+		m_wiperAnimations[1] = new Skeleton(name.c_str());
+	}
+	else
+		FatalError("'wipers.bgm' found, but failed to load wipers.");
 }

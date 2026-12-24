@@ -18,7 +18,7 @@ struct SessionInfo
 	WideString m_sessionName;	// +0x20
 	int m_stageNr;				// +0x3C
 	int m_trackType;			// +0x40
-	__int64 m_oldSessionId;		// +0x48
+	unsigned __int64 m_oldSessionId;	// +0x48, unsigned: 0x496b60 writes it with that version of operator<<
 	int m_eventType;			// +0x50
 	int m_subEventType;			// +0x54
 	int m_maxPublicSlots;		// +0x58
@@ -45,6 +45,7 @@ PackedSessionInfo PackSessionInfo(const SessionInfo &info);		// 0x004969d0
 SessionInfo UnpackSessionInfo(const PackedSessionInfo &packed);	// 0x00496820
 SessionInfo ReadSessionInfo(const LuaValue &table);	// 0x00497220
 void PushSessionInfo(const LuaState &lua, const SessionInfo &info);	// 0x00496b60
+// INSTANCE: FLATOUT 0x0043d100 ??1SessionInfo@@QAE@XZ
 // INSTANCE: FLATOUT 0x0043d130 ??0SessionInfo@@QAE@ABU0@@Z
 // INSTANCE: FLATOUT 0x004988c0 ??4SessionInfo@@QAEAAU0@ABU0@@Z
 
@@ -265,6 +266,7 @@ public:
 	SYSTEMTIME m_time;		// +0x18, that of StartRaceMessage
 };
 
+// INSTANCE: FLATOUT 0x00497620 ??_GSession@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00663750
 // INSTANCE: FLATOUT 0x0049bb60 ??_9@$BCE@AE
 // name: string - "SessionClass" 0x659d70. Virtual functions are named after the script functions that call them
@@ -285,14 +287,17 @@ public:
 	virtual bool CreateSession();	// 0x00498020
 	virtual void DeleteSession();	// 0x0048b910
 	virtual bool JoinSession(const NetId &netId, const NetworkId &sessionId);	// 0x00497e40
-	virtual void JoinSessionFromCommandLine();	// 0x00497f30
+	virtual bool JoinSessionFromCommandLine();	// 0x00497f30
+	// INSTANCE: FLATOUT 0x004910a0 ?GetProgress@Session@@UAEHXZ
 	virtual int GetProgress() { return m_progress; }		// 0x004910a0
 	virtual bool Update();			// 0x004979a0
 	virtual void StartRace();		// 0x004a5cf0
 	virtual void Unk8(bool unk);		// 0x00498120
 	virtual void OnMessage(const NetworkMessage *message, const MessageSender &sender);	// 0x004985b0, name: inferred - gets all messages from NetworkManager
+	// INSTANCE: FLATOUT 0x004802a0 ?IsLive@Session@@UAE_NXZ
 	virtual bool IsLive() { return false; }	// 0x004802a0
 	virtual void SetSessionInfo(const SessionInfo &info);	// 0x00498850, name: inferred - EndUpdateSessionInfo 0x498c90 gives it the table of the script
+	// INSTANCE: FLATOUT 0x0044b5a0 ?RefreshPoints@Session@@UAEXXZ
 	virtual void RefreshPoints() {}	// 0x0044b5a0
 	virtual ~Session();				// 0x00497630
 	virtual SessionPlayer *AddPlayer(const NetworkId *user, bool local, int controller);	// 0x00497920, name: inferred - called by AddLocalPlayer 0x498f20
@@ -308,16 +313,6 @@ public:
 	void SendLocalPlayers();	// 0x0049a0c0
 	void RemoveUnk140(const NetworkId &user);	// 0x00498800
 
-	// name: inferred - expanded in 0x497e40 and 0x497f30
-	bool SendJoin()
-	{
-		JoinMessage message;
-		message.m_netId = GetOwnNetId();
-		message.m_numPlayers = m_localPlayers.GetCount();
-		for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
-			message.m_players[i] = m_localPlayers[i]->m_userId.m_id;
-		return g_network->Join(message);
-	}
 	// name: inferred - expanded in 0x499c80, index of the first player of this machine
 	int FindConnection(int connection) const
 	{
@@ -346,7 +341,6 @@ public:
 	bool HasFreePrivateSlots() const { return m_info.m_maxPrivateSlots - m_info.m_filledPrivateSlots > 0; }
 	bool HasFreePublicSlots() const { return m_info.m_maxPublicSlots - m_info.m_filledPublicSlots > 0; }
 
-	NetworkId GetSessionId() const { return GetSessionInfo().m_sessionId; }	// name: inferred - expanded in 0x4979a0 and 0x499e50
 	SessionInfo GetInfo() const { return m_info; }	// name: inferred - 0x43efc0 copies the whole object for each member that it reads
 
 	// name: script - functions of the class for scripts

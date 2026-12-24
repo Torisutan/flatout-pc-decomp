@@ -20,6 +20,12 @@ CarWheel::CarWheel()
 	m_unk178 = 1.0f;
 }
 
+// FUNCTION: FLATOUT 0x00434c50
+// name: inferred - destructor, only the bases have something to free
+CarWheel::~CarWheel()
+{
+}
+
 // FUNCTION: FLATOUT 0x00434cb0
 // name: inferred - the node of the tire hangs below the wheel
 void CarWheel::SetNode(ObjectNode *node)

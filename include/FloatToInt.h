@@ -27,10 +27,9 @@ inline float FastPower(float base, float exponent)
 inline float FastInverseSqrt(float value)
 {
 	float half = value * 0.5f;
-	unsigned int bits = 0x5F3759DF - (*(unsigned int *)&value >> 1);
-	float result = *(float *)&bits;
-	result = (1.5f - result * half * result) * result;
-	return (1.5f - result * half * result) * result;
+	*(unsigned int *)&value = 0x5F3759DF - (*(unsigned int *)&value >> 1);
+	value = (1.5f - half * value * value) * value;
+	return (1.5f - half * value * value) * value;
 }
 
 // name: inferred - compares the bits, right for positive numbers, expanded in 0x42f740

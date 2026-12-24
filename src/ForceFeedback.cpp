@@ -461,15 +461,13 @@ void ForceFeedback::PlayCondition2(int joystick, int coefficient)
 {
 	if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
 	{
-		if (m_joysticks.m_numForceAxes[joystick])
-			StopForce(joystick, FORCE_DAMPER);
+		StopDamper(joystick);
 		m_conditions.m_started[joystick][CONDITION_DAMPER] = false;
 		m_resumeDamper[joystick] = true;
 	}
 	if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
 	{
-		if (m_joysticks.m_numForceAxes[joystick])
-			StopForce(joystick, FORCE_SPRING);
+		StopSpring(joystick);
 		m_conditions.m_started[joystick][CONDITION_SPRING] = false;
 		m_resumeSpring[joystick] = true;
 	}

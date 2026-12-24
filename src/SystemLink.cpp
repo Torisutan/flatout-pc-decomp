@@ -1,6 +1,33 @@
 // Sessions in the local network.
 // File name: string - "StartSystemLink" 0x663410 is the script function that creates the objects.
+#include "CommandLine.h"
+#include "Random.h"
+#include "StringStream.h"
 #include "SystemLink.h"
+
+// FUNCTION: FLATOUT 0x0048b920
+// name: inferred - the script function of this name calls this virtual function
+bool SystemLinkSession::CreateSession()
+{
+	Session::CreateSession();
+	g_network->m_unkF = true;
+
+	SessionInfo info = m_info;
+	info.m_sessionId = NetworkId(GetRandom());
+	if (m_useNewSessionId && g_commandLine)
+	{
+		int option = g_commandLine->Find("-oldsessionid");
+		if (option != -1)
+			info.m_oldSessionId = FromString<unsigned __int64>(g_commandLine->m_values[option]);
+	}
+	else
+	{
+		info.m_oldSessionId = 0;
+	}
+	SetSessionInfo(info);
+	m_progress = SESSION_SUCCESS;
+	return true;
+}
 
 // FUNCTION: FLATOUT 0x0048bb10
 // name: inferred - the script function of this name calls this virtual function

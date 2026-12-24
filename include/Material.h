@@ -15,6 +15,7 @@ struct LockedTexture
 	unsigned char *m_bits;	// +0x04
 };
 
+// INSTANCE: FLATOUT 0x00667b98 ??_7Texture@@6B@
 // INSTANCE: FLATOUT 0x0050cab0 ??_GTexture@@UAEPAXI@Z
 // name: inferred - counted object, Material holds references to it
 class Texture : public RefCounted
@@ -25,6 +26,7 @@ public:
 	virtual bool Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags) = 0;
 	virtual void Unlock(int face, int level) = 0;
 	virtual void Update(Texture *source) = 0;	// copies the changed parts of a texture in system memory
+	virtual void Clear();
 
 	int m_unk8;			// +0x08
 	int m_format;		// +0x0C, a value of FindTextureFormat
@@ -34,7 +36,25 @@ public:
 	String m_name;		// +0x1C
 	unsigned int m_width;	// +0x38
 	unsigned int m_height;	// +0x3C
+	unsigned int m_numLevels;	// +0x40
+	float m_unk44;			// +0x44, 0x4d47d0 adds 1 to both
+	float m_unk48;			// +0x48
 };
+
+// FUNCTION: FLATOUT 0x0050dec0
+// name: inferred - start values, last entry of the table 0x667b98
+inline void Texture::Clear()
+{
+	m_unk8 = 0;
+	m_flags = 0;
+	m_loadFlags = 0;
+	m_unk18 = 0;
+	m_width = 0;
+	m_height = 0;
+	m_numLevels = 0;
+	m_unk44 = 0.0f;
+	m_unk48 = 0.0f;
+}
 
 class Shader;
 
@@ -70,6 +90,7 @@ public:
 	int m_unk9C;			// +0x9C
 };
 
+// INSTANCE: FLATOUT 0x004efa90 ??0Material@@QAE@XZ
 // INSTANCE: FLATOUT 0x0041d650 ??_GMaterial@@QAEPAXI@Z
 
 #endif

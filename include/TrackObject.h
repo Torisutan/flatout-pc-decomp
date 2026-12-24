@@ -43,12 +43,29 @@ public:
 	JointLimits m_limits;		// +0x300
 };
 
-// name: inferred - what 0x4d5920 changes in the objects at the other end, only these members are known
-struct JointPartner
+// name: string - "wiredummy_" 0x6648b0 is the name of its ends in 0x4c97c0; 0x4d23c0 lets it hang and swing
+class Wire
 {
-	int m_unk0[208];			// +0x000
-	int m_unk340;				// +0x340
-	float m_unk344;				// +0x344
+public:
+	Wire()
+	{
+		m_unk340 = 0;
+		m_unk344 = 0.0f;
+		m_unk348 = 0;
+	}
+	void Init(const Vector3 &start, const Vector3 &end, const RigidBody *startBody, const RigidBody *endBody);	// 0x004d1ae0, contains inline assembly
+	void Update(float time);	// 0x004d23c0
+	void Reset();				// 0x004d1cf0, contains inline assembly
+
+	int m_unk0[200];		// +0x000
+	Vector3 m_center;		// +0x320, name: inferred - 0x4d1ae0 puts it between the ends
+	float m_radius;			// +0x32C, name: inferred - the length and 5 more
+	const RigidBody *m_bodies[2];	// +0x330
+	int m_unk338[2];		// +0x338
+	int m_unk340;			// +0x340, 0x4d5920 sets it to 1 when an end breaks off
+	float m_unk344;			// +0x344
+	int m_unk348;			// +0x348
+	int m_unk34C;			// +0x34C
 };
 
 // VTABLE: FLATOUT 0x00664be8
@@ -65,27 +82,33 @@ public:
 
 	UniversalJoint m_joint;		// +0x230
 	JointLimits m_limits;		// +0x330
-	JointPartner *m_unk344;		// +0x344
-	JointPartner *m_unk348;		// +0x348
+	Wire *m_unk344;			// +0x344, the wire that starts here, see 0x4c97c0
+	Wire *m_unk348;			// +0x348, the wire that ends here
 	String m_name;				// +0x34C
 };
 
 void ApplyTrackObjectForces(float time, void *object);
 void UpdateTrackObject(float time, void *object);	// 0x004c5a60
-void Unk4c0900(void *a, ObjectState *state, void *b);	// 0x004c0900
-void DetachPartners(float time, void *object);
-
-struct ModelUnk10;
-
-// name: string - "wiredummy_" 0x6648b0 is the name of its ends in 0x4c97c0; 0x4d23c0 lets it hang and swing
-class Wire
+// name: inferred - expanded four times each in 0x4c0900, one half of a byte as a number from 0 to 255
+inline unsigned int GetLowPart(unsigned int value)
 {
-public:
-	void Update(float time);	// 0x004d23c0
+	value &= 0x0F;
+	return (value << 4) | value;
+}
+inline unsigned int GetHighPart(unsigned int value)
+{
+	return (value & 0xF0) | (value >> 4);
+}
 
-	int m_unk0[208];		// +0x000
-	int m_unk340;			// +0x340
-};
+void FindShadow(const TrackCollision *collision, ObjectState *state, const Image *shadowMap);	// 0x004c0900
+void DetachPartners(float time, void *object);
+void ResetSmashObjects();	// 0x004c50f0
+void ClearSmashValues();		// 0x004c4f80
+
+struct DrawCall;
+struct MaterialRecord;
+class Image;
+class LoadingScreen;
 
 // VTABLE: FLATOUT 0x006671b0
 // name: inferred - something of the track that is drawn, number 11, 0x24 bytes
@@ -113,7 +136,7 @@ public:
 	int m_unk10;			// +0x10
 	int m_unk14[4];			// +0x14
 	int m_unk24;			// +0x24
-	int m_unk28;			// +0x28
+	ObjectState *m_state;	// +0x28, see 0x47e080
 	int m_unk2C[6];			// +0x2C
 	int m_unk44;			// +0x44
 	int m_unk48;			// +0x48
@@ -150,13 +173,17 @@ struct TrackUnkF4
 class TrackObjects
 {
 public:
+	TrackObjects();		// 0x004c8b50
 	~TrackObjects();
+	// name: inferred - reads the models and the objects of the level, copy protected
+	void Load(ActiveNodes *nodes, const char *stage, const char *objects, int weather, int a, int b, int detail, LoadingScreen *screen, float progress);	// 0x004ca150
 	void SetFolders(const char *a, const char *b, const char *c);
 	TrackObject *Create(const char *name, LuaState *lua, ObjectNode *node, const char *dummyName, const Matrix &matrix,
 		int group, const Dummy *dummies, int dummyCount);
-	void Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void *b);
+	void Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);
 	void Hide(ActiveNodes *nodes, PhysicsWorld *physics);
-	void Unk4c9510(PhysicsWorld *physics, void *a, void *b);	// 0x004c9510, resets all objects
+	void CreateWires(const Dummy *dummies, int count);	// 0x004c97c0
+	void Reset(PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);	// 0x004c9510
 
 	String m_folders[3];			// +0x000, see Scene::SetFolders
 	int m_unk54[3];					// +0x054
@@ -165,7 +192,8 @@ public:
 	PointerList<JointTrackObject *> m_jointObjects;	// +0x0AC
 	PointerList<Wire *> m_wires;	// +0x0B8
 	PointerList<Material *> m_materials;	// +0x0C4
-	int m_unkD0[2];					// +0x0D0, see Scene::m_unk1154
+	Material *(*m_makeMaterial)(const MaterialRecord *record, void *object);	// +0x0D0, see Scene
+	void *m_makeMaterialObject;		// +0x0D4
 	ModelBuffer *m_buffers;			// +0x0D8
 	DrawCall *m_parts;				// +0x0DC
 	TrackDrawnB *m_unkE0;			// +0x0E0
@@ -174,13 +202,16 @@ public:
 	int m_numUnkF0;					// +0x0EC
 	TrackDrawnC *m_unkF0;			// +0x0F0
 	TrackUnkF4 *m_unkF4;			// +0x0F4
-	int m_unkF8[8];					// +0x0F8
-	ModelUnk10 *m_unk118;			// +0x118
+	Material *m_unkF8[8];			// +0x0F8, 0x47e080 draws the layers 10 and 11 to 16 with them
+	DrawCall *m_unk118;			// +0x118
 	BodyGroup *m_groups;			// +0x11C
 	int m_numParts;					// +0x120
-	int m_unk124[3];				// +0x124
+	int m_unk124;					// +0x124
+	int m_numGroups;				// +0x128
+	int m_unk12C;					// +0x12C
 };
 
+void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Material *material);	// 0x004d2e90
 int CompareNodeNames(const void *a, const void *b);	// 0x004c9760
 
 #endif

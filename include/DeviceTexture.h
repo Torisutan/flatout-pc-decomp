@@ -9,6 +9,8 @@
 #include "BlockList.h"
 #include "Material.h"
 
+class File;
+
 // name: inferred - values of Texture::m_unk8, from the Direct3D functions 0x509f10 and 0x50ab60 call
 enum
 {
@@ -67,6 +69,7 @@ enum
 // name: inferred - bits of the flags of FindTextureFormat 0x50be50, the lower two choose in 0x50c460 how much smaller the texture gets
 enum
 {
+	TEXTURE_ONE_LEVEL = 0x04,		// 0x50b660 asks for one level with it and for all without
 	TEXTURE_TRUE_COLOR = 0x08,		// 24 or 32 bits before 16 bits, not compressed
 	TEXTURE_NOT_COMPRESSED = 0x10,
 	TEXTURE_COMPRESSED = 0x20
@@ -79,7 +82,7 @@ class DeviceTexture : public Texture
 {
 public:
 	DeviceTexture(const char *name, int flags);
-	virtual ~DeviceTexture();
+	~DeviceTexture();
 	virtual bool Load(int face, int level, const RECT *rect, const void *pixels, int format, int pitch, const RECT *sourceRect);
 	virtual bool Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags);
 	virtual void Unlock(int face, int level);
@@ -89,6 +92,8 @@ public:
 	HRESULT CreateDepthSurface(int format, unsigned int width, unsigned int height);
 	HRESULT Create(int format, unsigned int width, unsigned int height, int numLevels, DWORD usage, D3DPOOL pool);
 	HRESULT CreateCube(int format, unsigned int edge, int numLevels, DWORD usage, D3DPOOL pool);
+	bool LoadLevels(const DDSURFACEDESC2 &desc, File *file);	// 0x00509fe0
+	bool LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *data);	// 0x0050a5c0
 
 	// name: inferred - gives the Direct3D object back, expanded in 0x5099a0, 0x50adc0 and 0x50ae70
 	void Free()
@@ -111,9 +116,6 @@ public:
 		}
 	}
 
-	unsigned int m_numLevels;		// +0x40
-	float m_unk44;			// +0x44, 0x4d47d0 adds 1 to both
-	float m_unk48;			// +0x48
 	int m_size;				// +0x4C, bytes of all levels
 	IDirect3DBaseTexture9 *m_texture;	// +0x50, for TEXTURE_SURFACE an IDirect3DSurface9
 	D3DFORMAT m_deviceFormat;	// +0x54

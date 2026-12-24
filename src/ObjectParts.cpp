@@ -184,13 +184,12 @@ void ObjectPart::Read(File &file, DrawCall *shape)
 // name: inferred - makes the box larger; 0x415c20 needs the height above and both ends
 void ObjectPart::ExtendBox(Vector3 &min, Vector3 &max) const
 {
-	float low = min.z;
-	float height = max.y;
-	float high = max.z;
-	int maxY = (int)(height * 1024.0f);
-	int minZ = (int)(low * 1024.0f);
-	int maxZ = (int)(high * 1024.0f);
+	Vector3 low = min;
+	Vector3 high = max;
+	int maxY = (int)(high.y * 1024.0f);
 	const PartPoint *point = m_points;
+	int minZ = (int)(low.z * 1024.0f);
+	int maxZ = (int)(high.z * 1024.0f);
 	for (int i = 0; i < m_numPoints; i++, point++)
 	{
 		int damage = point->m_damage;
@@ -200,9 +199,11 @@ void ObjectPart::ExtendBox(Vector3 &min, Vector3 &max) const
 		minZ = minZ < z ? minZ : z;
 		maxZ = maxZ > z ? maxZ : z;
 	}
-	max.y = maxY * (1.0f / 1024.0f);
-	min.z = minZ * (1.0f / 1024.0f);
-	max.z = maxZ * (1.0f / 1024.0f);
+	high.y = maxY * (1.0f / 1024.0f);
+	low.z = minZ * (1.0f / 1024.0f);
+	high.z = maxZ * (1.0f / 1024.0f);
+	min = low;
+	max = high;
 }
 
 // FUNCTION: FLATOUT 0x0042ffa0
@@ -260,27 +261,24 @@ int ObjectPart::Damage(const Array<Contact> &contacts)
 {
 	ContactRange ranges[1024];
 	unsigned int allDamage = 0;
-	int changed = 0;
 	ContactRange *range = ranges;
-	const Contact *contact;
-	for (contact = contacts.m_begin; contact != contacts.m_end; contact++, range++)
+	for (const Contact *contact = contacts.m_begin; contact != contacts.m_end; contact++, range++)
 	{
 		float radius = (contact->m_strength - m_minStrength) * m_radiusScale + m_minRadius;
 		if (radius < m_minRadius)
 			radius = m_minRadius;
 		else if (radius > m_maxRadius)
 			radius = m_maxRadius;
-		float outerSquare = radius * radius;
+		range->m_outerSquare = radius * radius;
 		radius *= 0.25f;
-		float innerSquare = radius * radius;
-		range->m_outerSquare = outerSquare;
-		range->m_innerSquare = innerSquare;
-		range->m_scale = 1.0f / (outerSquare - innerSquare);
+		range->m_innerSquare = radius * radius;
+		range->m_scale = 1.0f / (range->m_outerSquare - range->m_innerSquare);
 	}
 	PartPoint *point = m_points;
 	int hasColor = m_shape->m_format & 0x40;
 	PartVertex *vertex = (PartVertex *)m_shape->m_memory;
 	unsigned int stride = m_shape->m_vertexSize / sizeof(float);
+	int changed = 0;
 	for (int i = 0; i < m_numPoints; i++, point++)
 	{
 		Vector3 position = point->GetPosition();
@@ -293,7 +291,7 @@ int ObjectPart::Damage(const Array<Contact> &contacts)
 		float scale = point->m_scale * (1.0f / 64.0f);
 		int hit = 0;
 		range = ranges;
-		for (contact = contacts.m_begin; contact != contacts.m_end; contact++, range++)
+		for (const Contact *contact = contacts.m_begin; contact != contacts.m_end; contact++, range++)
 		{
 			float strength = contact->m_strength;
 			float x = current.x - contact->m_position.x;
@@ -313,7 +311,11 @@ int ObjectPart::Damage(const Array<Contact> &contacts)
 			}
 			Vector3 direction(way.x * scale, way.y * scale, way.z * scale);
 			float angle = direction.Dot(contact->m_normal);
-			float amount = ((angle <= 0.0f ? 0.0f : angle) + 0.01f) * m_strengthScale * strength;
+			if (angle <= 0.0f)
+				angle = 0.01f;
+			else
+				angle += 0.01f;
+			float amount = angle * m_strengthScale * strength;
 			amount = amount * falloff * scale;
 			if (amount > 1.0f)
 				amount = 1.0f;

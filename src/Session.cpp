@@ -353,7 +353,7 @@ bool Session::Update()
 				message.m_unk2 = m_unk10->Unk1();
 				m_unk10->m_time = message.m_time;
 				m_unk10->Unk3(message.m_unkA);
-				m_unk10->Unk6(true, GetSessionId());
+				m_unk10->Unk6(true, GetSessionInfo().m_sessionId);
 			}
 			g_numPlayers = m_players.GetCount();
 			{
@@ -393,17 +393,29 @@ bool Session::JoinSession(const NetId &netId, const NetworkId &sessionId)
 	m_info.m_sessionId = sessionId;
 	m_isHost = false;
 	g_network->Connect(netId);
-	return SendJoin();
+	JoinMessage message;
+	message.m_netId = GetOwnNetId();
+	message.m_numPlayers = m_localPlayers.GetCount();
+	for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+		message.m_players[i] = m_localPlayers[i]->m_userId.m_id;
+	return g_network->Join(message);
 }
 
 // FUNCTION: FLATOUT 0x00497f30
 // name: inferred - the script function of this name calls this virtual function
-void Session::JoinSessionFromCommandLine()
+bool Session::JoinSessionFromCommandLine()
 {
+	// The message is written out here and in 0x497e40: a common inline function for both is not expanded
 	m_progress = SESSION_JOINING;
 	m_isHost = false;
-	g_network->Connect(GetCommandLineNetId());
-	SendJoin();
+	NetId netId = GetCommandLineNetId();
+	g_network->Connect(netId);
+	JoinMessage message;
+	message.m_netId = GetOwnNetId();
+	message.m_numPlayers = m_localPlayers.GetCount();
+	for (unsigned int i = 0; i < m_localPlayers.GetCount(); i++)
+		message.m_players[i] = m_localPlayers[i]->m_userId.m_id;
+	return g_network->Join(message);
 }
 
 // FUNCTION: FLATOUT 0x00498020
@@ -611,11 +623,11 @@ void Session::OnMessage(const NetworkMessage *message, const MessageSender &send
 		if (message->m_type == 0x68)
 		{
 			const PlayerReadyMessage *ready = (const PlayerReadyMessage *)message;
-			int index = FindPlayer(NetworkId(ready->m_userId));
+			int index = FindPlayer(ready->m_userId);
 			if (index != -1 && m_progress != SESSION_STARTING)
 			{
-				m_players[index]->ChangeReady(ready->m_ready);
-				PlayerReadyAnswerMessage answer(NetworkId(ready->m_userId), ready->m_ready);
+				m_players[index]->ChangeReady(ready->m_ready != 0);
+				PlayerReadyAnswerMessage answer(ready->m_userId, ready->m_ready);
 				g_network->Send(sender.m_connection, &answer, 1);
 			}
 		}
@@ -623,9 +635,9 @@ void Session::OnMessage(const NetworkMessage *message, const MessageSender &send
 	else if (message->m_type == 0x69)
 	{
 		const PlayerReadyAnswerMessage *ready = (const PlayerReadyAnswerMessage *)message;
-		int index = FindLocalPlayer(NetworkId(ready->m_userId));
+		int index = FindLocalPlayer(ready->m_userId);
 		if (index != -1)
-			m_localPlayers[index]->ChangeReady(ready->m_ready);
+			m_localPlayers[index]->ChangeReady(ready->m_ready != 0);
 	}
 }
 
@@ -787,17 +799,13 @@ int Session::AddLocalPlayer(lua_State *L)
 {
 	Session *session = GetObject<Session>(L, 1);
 	int controller = LuaValue(L, 3).ToInt() - 1;
-	SessionPlayer *player;
-	if (lua_type(L, 2) == LUA_TNIL)
-	{
-		player = session->AddPlayer(NULL, true, controller);
-	}
+	if (LuaValue(L, 2).IsNil())
+		session->m_localPlayers.Add(session->AddPlayer(NULL, true, controller));
 	else
 	{
-		NetworkId user = *(NetworkId *)lua_touserdata(L, 2);
-		player = session->AddPlayer(&user, true, controller);
+		NetworkId user = *(NetworkId *)LuaValue(L, 2).ToUserData();
+		session->m_localPlayers.Add(session->AddPlayer(&user, true, controller));
 	}
-	session->m_localPlayers.Add(player);
 	return 0;
 }
 
@@ -1140,7 +1148,7 @@ void Session::OnStartRace(MessagePointer<StartRaceMessage> message, const Messag
 		m_unk10->m_time = message->m_time;
 		m_unk10->Unk2(message->m_unk2);
 		m_unk10->Unk3(message->m_unkA);
-		m_unk10->Unk6(false, GetSessionId());
+		m_unk10->Unk6(false, GetSessionInfo().m_sessionId);
 	}
 }
 

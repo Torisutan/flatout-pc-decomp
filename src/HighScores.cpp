@@ -11,32 +11,24 @@ int HighScores::Add(HighScore *score, int level, unsigned char car)
 	int stunt = g_game->m_eventType == EVENTTYPE_STUNT;
 	if (g_game->m_careerMode == 0)
 	{
-		if (stunt)
+		if ((stunt && score->m_score > m_arcade[level].m_score) || (!stunt && (score->m_time < m_arcade[level].m_time || m_arcade[level].m_time == 0)))
 		{
-			if (score->m_score <= m_arcade[level].m_score)
-				return added;
+			score->m_set = 1;
+			m_changed = true;
+			m_arcade[level] = *score;
+			added = 1;
 		}
-		else if (score->m_time >= m_arcade[level].m_time && m_arcade[level].m_time != 0)
-			return added;
-		score->m_set = 1;
-		m_changed = true;
-		m_arcade[level] = *score;
-		added = 1;
 	}
 	else
 	{
-		if (stunt)
+		if ((stunt && score->m_score > m_career[level].m_score) || (!stunt && (score->m_time < m_career[level].m_time || m_career[level].m_time == 0)))
 		{
-			if (score->m_score <= m_career[level].m_score)
-				return added;
+			m_changed = true;
+			score->m_set = 1;
+			score->m_car = car;
+			m_career[level] = *score;
+			added = 1;
 		}
-		else if (score->m_time >= m_career[level].m_time && m_career[level].m_time != 0)
-			return added;
-		m_changed = true;
-		score->m_set = 1;
-		score->m_car = car;
-		m_career[level] = *score;
-		added = 1;
 	}
 	return added;
 }

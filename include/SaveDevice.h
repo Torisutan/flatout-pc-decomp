@@ -37,6 +37,7 @@ struct SaveHeader
 	int m_unk4C[5];					// +0x4C
 };
 
+// INSTANCE: FLATOUT 0x00664064 ??_7SaveFile@@6B@
 // name: inferred - a saved game that is being read or written
 class SaveFile
 {
@@ -56,7 +57,8 @@ public:
 	int m_dataSize;				// +0x10
 };
 
-// name: inferred - a saved game on the hard disk, vtable 0x664014
+// VTABLE: FLATOUT 0x00664014
+// name: inferred - a saved game on the hard disk
 class DiskSaveFile : public SaveFile
 {
 public:
@@ -68,7 +70,7 @@ public:
 	}
 	virtual void Write();
 	virtual void Close();
-	virtual ~DiskSaveFile() { delete m_file; }
+	~DiskSaveFile() { delete m_file; }
 
 	bool Create(File *file, SaveHeader *header, int size, unsigned char *data, int dataSize, const wchar_t *name);	// 0x004a6350
 
@@ -164,6 +166,7 @@ extern const char *g_saveDirectory;					// 0x0068bde4
 extern char g_saveNumber[8];						// 0x006c540c
 extern char g_saveFileName[32];						// 0x006c5414
 
+// INSTANCE: FLATOUT 0x00664020 ??_7DiskSaveDevice@@6B@
 // name: inferred - saved games as files in the folder "Savegame", vtable 0x664020
 class DiskSaveDevice : public SaveDevice
 {
@@ -176,6 +179,7 @@ public:
 		CreateDirectory(g_saveDirectory, NULL);
 	}
 
+	// INSTANCE: FLATOUT 0x004800c0 ?IsIdle@DiskSaveDevice@@UAE_NXZ
 	virtual bool IsIdle() { return true; }	// 0x004800c0
 	virtual void Refresh();
 	virtual void Format();

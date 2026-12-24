@@ -11,6 +11,13 @@ template <class T, int N> class RingBufferIterator
 public:
 	RingBufferIterator() {}
 	RingBufferIterator(FixedArray<T, N + 1> *elements, T *position) : m_elements(elements), m_position(position) {}
+	// name: inferred - expanded in 0x48b590, 0x494650 and 0x4a24d0. Written out: the exe reads the start of the array again after each of these
+	RingBufferIterator &operator=(const RingBufferIterator &other)
+	{
+		m_position = other.m_position;
+		m_elements = other.m_elements;
+		return *this;
+	}
 	T &operator*() const { return *m_position; }
 	bool operator==(const RingBufferIterator &other) const { return m_position == other.m_position; }
 	bool operator!=(const RingBufferIterator &other) const { return m_position != other.m_position; }

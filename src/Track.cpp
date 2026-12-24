@@ -1,5 +1,6 @@
 // The track as the computer drivers see it, and the search for the piece of it at a point.
 // File name: inferred, 0x401000..0x402ce0 lie before the functions of AIManoeuvre.
+#include "CollisionQuery.h"
 #include "File.h"
 #include "Game.h"
 #include "GameString.h"
@@ -95,9 +96,11 @@ void DriverList::LoadLines()
 		m_raceLine = new AILine(count);
 		for (int i = 0; i < count; i++)
 		{
-			float x = points[i + 1][1].ToFloat();
-			float z = points[i + 1][3].ToFloat();
-			m_raceLine->SetPoint(i, Vector3(x, 0.0f, z));
+			Vector3 point;
+			point.x = points[i + 1][1].ToFloat();
+			point.y = 0.0f;
+			point.z = points[i + 1][3].ToFloat();
+			m_raceLine->SetPoint(i, point);
 		}
 		m_raceLine->UpdateLength();
 	}
@@ -107,9 +110,11 @@ void DriverList::LoadLines()
 		m_rightBorder = new AILine(count);
 		for (int i = 0; i < count; i++)
 		{
-			float x = points[i + 1][1].ToFloat();
-			float z = points[i + 1][3].ToFloat();
-			m_rightBorder->SetPoint(i, Vector3(x, 0.0f, z));
+			Vector3 point;
+			point.x = points[i + 1][1].ToFloat();
+			point.y = 0.0f;
+			point.z = points[i + 1][3].ToFloat();
+			m_rightBorder->SetPoint(i, point);
 		}
 		m_rightBorder->UpdateLength();
 	}
@@ -119,9 +124,11 @@ void DriverList::LoadLines()
 		m_leftBorder = new AILine(count);
 		for (int i = 0; i < count; i++)
 		{
-			float x = points[i + 1][1].ToFloat();
-			float z = points[i + 1][3].ToFloat();
-			m_leftBorder->SetPoint(i, Vector3(x, 0.0f, z));
+			Vector3 point;
+			point.x = points[i + 1][1].ToFloat();
+			point.y = 0.0f;
+			point.z = points[i + 1][3].ToFloat();
+			m_leftBorder->SetPoint(i, point);
 		}
 		m_leftBorder->UpdateLength();
 	}
@@ -237,4 +244,30 @@ TrackSection *DriverList::FindSectionNear(const Vector3 &point, TrackSection *st
 		}
 	}
 	return 0;
+}
+
+// FUNCTION: FLATOUT 0x00402d80
+// name: inferred - height of the ground below or above a point, 0 when there is none. 0x407030 draws its marks there
+float GetGroundHeight(const Vector3 &position)
+{
+	Segment line;
+	TrackHit hit;
+	float fraction = 1.0f;
+	Vector3 start = position;
+	start.y += 200.0f;
+	line.m_start = start;
+	line.m_direction = Vector3(0.0f, -200.0f - start.y, 0.0f);
+	Vector3 high(start.x + 0.6f, start.y, start.z + 0.6f);
+	Vector3 low(start.x - 0.6f, -200.0f, start.z - 0.6f);
+	CenterBox box;
+	box.m_halfSize = high - low;
+	box.m_halfSize *= 0.5f;
+	box.m_center = low + high;
+	box.m_center *= 0.5f;
+	CollisionQuery query;
+	const TrackTriangle *triangles[128];
+	int count = query.FindTriangles(g_race->m_world.m_track, NULL, box, triangles, g_race->m_world.m_surfaces, 2, 128);
+	if (count && g_race->m_world.m_track->SweepSphere(&hit, line, 0.1f, triangles, count, &fraction, false))
+		return hit.m_position.y;
+	return 0.0f;
 }

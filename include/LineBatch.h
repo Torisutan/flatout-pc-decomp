@@ -59,7 +59,11 @@ struct DrawCall
 	~DrawCall() {}	// evidence: 0x4c9100 and 0x4b9000 free arrays 4 bytes in front of them, so there is a destructor
 
 	Material *m_material;	// +0x00, 0x476cd0 gives it to BeginMaterial
-	const BoneMatrices *m_bones;	// +0x04, 0x475c90 sets it
+	union
+	{
+		const BoneMatrices *m_bones;	// +0x04, 0x475c90 sets it
+		const Vector4 *m_shape;			// +0x04, name: inferred - 0x424490 sets it for the springs and the driveshaft of a car
+	};
 	union
 	{
 		unsigned int m_unk8;	// +0x08
@@ -94,11 +98,14 @@ struct DrawEntry
 	int m_unkC;					// +0x0C
 };
 
+// INSTANCE: FLATOUT 0x004f37e0 ??1DrawList@@QAE@XZ
 // name: inferred - the entries with the same m_layer, 0x4ef570 finds the list with it
 struct DrawList
 {
 	DrawList() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
 	~DrawList() { free(m_begin); }		// 0x004f37e0
+
+	unsigned int GetCount() const { return m_end - m_begin; }
 
 	void Allocate(int count)
 	{

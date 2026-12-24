@@ -581,6 +581,7 @@ class ButtonGroup : public Window
 {
 public:
 	ButtonGroup(lua_State *L);		// 0x004e7c80
+	virtual ~ButtonGroup() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	static const char *s_className;	// 0x006c52cc
 	static int s_ownedByScripts;	// 0x00695e74
 	static void Register(lua_State *L);
@@ -647,6 +648,7 @@ class ListBox : public Window
 {
 public:
 	ListBox(lua_State *L);			// 0x004e8950
+	virtual ~ListBox() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	static const char *s_className;	// 0x006c52d4
 	static int s_ownedByScripts;	// 0x00695e7c
 	static void Register(lua_State *L);
@@ -821,6 +823,7 @@ class StatusBar : public Window
 {
 public:
 	StatusBar(lua_State *L);		// 0x004edc90
+	virtual ~StatusBar() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	static const char *s_className;	// 0x006c52f0
 	static int s_ownedByScripts;	// 0x00695e98
 	static void Register(lua_State *L);
@@ -835,6 +838,7 @@ class ProgressBar : public Window
 {
 public:
 	ProgressBar(lua_State *L);		// 0x004ee010
+	virtual ~ProgressBar() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	static const char *s_className;	// 0x006c52f4
 	static int s_ownedByScripts;	// 0x00695e9c
 	static void Register(lua_State *L);
@@ -872,8 +876,11 @@ public:
 
 	virtual ~Slider()
 	{
-		delete m_bar;
-		m_bar = NULL;
+		if (m_bar)
+		{
+			delete m_bar;
+			m_bar = NULL;
+		}
 	}
 	virtual void SetPosition(float x, float y);
 	virtual void SetSize(float width, float height);
@@ -935,7 +942,7 @@ class EditText : public Window
 {
 public:
 	EditText(lua_State *L);			// 0x004ec880
-	virtual ~EditText();
+	~EditText();
 	static const char *s_className;	// 0x006c52ec
 	static int s_ownedByScripts;	// 0x00695e94
 	static void Register(lua_State *L);
@@ -1015,6 +1022,7 @@ class RootWindow : public Window
 {
 public:
 	RootWindow();			// 0x004e6160
+	virtual ~RootWindow() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 
 	virtual int UpdateMouseOver(const Vector2 &position);
 	virtual void AttachResource(Resource *resource);
@@ -1122,6 +1130,25 @@ public:
 	void Draw();											// 0x004dde50
 	void DrawLayer(int layer);								// 0x004dde70
 	void RegisterClasses();						// 0x004dd820
+
+	// name: inferred - expanded in 0x462900 and 0x463180, both keep the manager in a second register behind the test
+	void Update()
+	{
+		if (m_menuActive)
+		{
+			m_timer.Update();
+			DispatchEvents();
+		}
+	}
+	void SetSystemFont(const void *font) { m_font = AddFont("SystemFont", font); }	// name: inferred - expanded in 0x461740, which keeps the manager over the call
+	// name: inferred - expanded in 0x461740, which reads the height before the width and keeps the address of m_rootWindow
+	void SetScreenSize(int width, int height)
+	{
+		m_rootWindow->SetPosition(0.0f, 0.0f);
+		m_rootWindow->SetSize(640.0f, 480.0f);
+		g_textScaleX = width * (1.0f / 640.0f);
+		g_textScaleY = height * (1.0f / 480.0f);
+	}
 
 	void AddResource(Resource *resource)
 	{

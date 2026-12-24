@@ -101,14 +101,13 @@ void BfsManager::ReadAhead(const char *name, int enable)
 	{
 		m_readAhead.m_archive = file.m_archive;
 		m_readAhead.m_page = file.m_entry->GetNearestOffset(m_nextPage.m_archive == file.m_archive ? m_nextPage.m_page * m_pageSize : 0) / m_pageSize;
-		BfsStream *stream = m_streams[0];
-		if (stream->m_entry)
+		if (m_streams[0]->m_entry)
 		{
-			BfsReadAhead &after = m_readAhead;
-			after.m_afterArchive = stream->m_archive;
-			after.m_afterPage = (stream->m_entry->m_packedSize + stream->m_offset - 1) / m_pageSize;
-			after.m_wait = false;
-			after.CancelIfSame();
+			BfsStream *stream = m_streams[0];
+			m_readAhead.m_afterArchive = stream->m_archive;
+			m_readAhead.m_afterPage = (stream->m_entry->m_packedSize + stream->m_offset - 1) / m_pageSize;
+			m_readAhead.m_wait = false;
+			m_readAhead.CancelIfSame();
 		}
 		else
 			m_readAhead.m_wait = true;

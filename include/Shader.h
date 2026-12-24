@@ -88,6 +88,7 @@ class DynamicShader : public Shader
 {
 public:
 	DynamicShader(ID3DXEffect *effect, const char *name, int priority) : Shader(effect, name, priority) { m_type = "Dynamic"; }
+	virtual ~DynamicShader() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	virtual int Begin(Material *material);
 	virtual void Draw(DrawCall *call, unsigned int color);
 };
@@ -99,6 +100,7 @@ class CustomColorShader : public Shader
 {
 public:
 	CustomColorShader(ID3DXEffect *effect, const char *name, int priority) : Shader(effect, name, priority) { m_type = "CustomColor"; }
+	virtual ~CustomColorShader() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	virtual int Begin(Material *material);
 	virtual void Draw(DrawCall *call, unsigned int color);
 };
@@ -110,6 +112,7 @@ class SkinnedShader : public Shader
 {
 public:
 	SkinnedShader(ID3DXEffect *effect, const char *name, int priority) : Shader(effect, name, priority) { m_type = "Skinned"; }
+	virtual ~SkinnedShader() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	virtual void Draw(DrawCall *call, unsigned int color);
 };
 
@@ -120,6 +123,7 @@ class WaterShader : public Shader
 {
 public:
 	WaterShader(ID3DXEffect *effect, const char *name, int priority);
+	virtual ~WaterShader() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	virtual int Begin(Material *material);
 };
 

@@ -20,6 +20,17 @@ extern Heap g_cameraHeap;	// 0x00694cc0
 extern int g_unk6C0024;				// 0x006c0024, 0 and 1 in turn, one of the two ways to look at the driver
 extern unsigned int g_cameraMemory;	// 0x006c0020
 
+// INSTANCE: FLATOUT 0x00484680 ??_ECameraTarget1@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x00484690 ??_ECameraZoom2@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846a0 ??_ECameraZoom1@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846b0 ??_ECameraPosition2@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846c0 ??_ECameraPosition@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846d0 ??_ECameraPosition1@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846e0 ??_ECameraPosition4@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x004846f0 ??_ECameraPosition3@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x00484700 ??_ECameraTarget2@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x00484710 ??_ECameraTarget@@WBA@AEPAXI@Z
+// INSTANCE: FLATOUT 0x00484720 ??_ECameraZoom@@WBA@AEPAXI@Z
 // name: inferred - base of the camera classes that live in g_cameraHeap, 47f340 and others put its vtable back last
 // VTABLE: FLATOUT 0x00662988
 // INSTANCE: FLATOUT 0x0047ee10 ??_GCameraObject@@UAEPAXI@Z
@@ -807,7 +818,7 @@ class Camera : public CameraBase
 public:
 	Camera();
 	Camera(const Camera &camera);
-	virtual ~Camera();
+	~Camera();
 
 	virtual void Update(float time);	// 0x0047f070
 	virtual int GetUnk24();
@@ -994,7 +1005,7 @@ class CameraScript : public CameraEditor
 {
 public:
 	CameraScript(const char *fileName, PointerList<Camera *> *cameras);
-	virtual ~CameraScript();
+	~CameraScript();
 
 	virtual int GetCurrent();
 	virtual void Select(int index);

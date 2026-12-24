@@ -202,10 +202,10 @@ void CarPerformance::CalculateTorque()
 		else
 			m_unk26C = -m_unk268;
 	}
-	float torque = (m_clutchLocked ? root->m_torque : m_unk26C) * root->m_totalRatio;
+	float torque = m_clutchLocked ? root->m_torque : m_unk26C;
 	if (m_clutchLocked)
 	{
-		m_differential.CalculateAcceleration(torque, root->m_totalInertia);
+		m_differential.CalculateAcceleration(torque * root->m_totalRatio, root->m_totalInertia);
 		float acceleration = m_differential.m_acceleration;
 		for (DrivetrainPart *part = &m_differential; part; part = part->m_parent)
 		{
@@ -215,7 +215,7 @@ void CarPerformance::CalculateTorque()
 	}
 	else
 	{
-		m_differential.CalculateAcceleration(torque, m_differential.m_totalInertia);
+		m_differential.CalculateAcceleration(torque * root->m_totalRatio, m_differential.m_totalInertia);
 		float acceleration = m_differential.m_acceleration;
 		m_engine.m_angularAcceleration = (m_engine.m_torque - limit * m_unk26C) / m_engine.m_inertia;
 		for (DrivetrainPart *part = &m_differential; part != &m_engine; part = part->m_parent)

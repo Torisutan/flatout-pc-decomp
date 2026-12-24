@@ -14,10 +14,10 @@ PointerList<Lamp *> g_lamps(16);
 
 // FUNCTION: FLATOUT 0x00422d70
 // name: inferred - from the error text "Cannot find required dummy object<%s>", 0x422e50 calls it for the lights
-Dummy *FindRequiredDummy(const Array<Dummy *> &dummies, const char *name)
+Dummy *FindRequiredDummy(const PointerList<Dummy *> &dummies, const char *name)
 {
 	Dummy *found = NULL;
-	for (Dummy **p = dummies.m_begin; p != dummies.m_end; p++)
+	for (Dummy **p = dummies.Begin(); p != dummies.End(); p++)
 	{
 		if (!stricmp((*p)->m_name.c_str(), name))
 		{

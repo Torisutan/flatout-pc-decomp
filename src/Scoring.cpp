@@ -20,6 +20,7 @@
 float g_smashMoney[10];
 float g_smashNitro[10];
 int g_smashObjects[10];
+int g_unk6BD9E0[10];
 ScoringManager *g_scoringManager;
 
 // FUNCTION: FLATOUT 0x00453c80
@@ -179,7 +180,7 @@ static int __cdecl CompareResults(const void *first, const void *second)
 	}
 	if (g_game->m_eventType == EVENTTYPE_DERBY)
 	{
-		if (b->m_out != a->m_out)
+		if (a->m_out != b->m_out)
 			result = b->m_out ? -1 : 1;
 		else if (a->m_out)
 		{
@@ -371,22 +372,20 @@ void LocalScoring::Unk28()
 {
 	if (!m_takeTurns)
 		return;
-	Material *material = new Material("stuntscore");
-	m_unk6C = material;
-	material->m_texture = g_textureManager->Load("data/menu/stunt_scoreholder.tga", 1, 4);
-	material->m_unk14 = 1;
-	material->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
-	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
-	material->m_flags = 0x42;
-	material->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
-	material = new Material("stuntbox");
-	m_unk70 = material;
-	material->m_texture = g_textureManager->Load("data/menu/big_box.tga", 1, 4);
-	material->m_unk14 = 1;
-	material->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
-	material->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
-	material->m_flags = 0x42;
-	material->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
+	m_unk6C = new Material("stuntscore");
+	m_unk6C->m_texture = g_textureManager->Load("data/menu/stunt_scoreholder.tga", 1, 4);
+	m_unk6C->m_unk14 = 1;
+	m_unk6C->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_unk6C->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_unk6C->m_flags = 0x42;
+	m_unk6C->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
+	m_unk70 = new Material("stuntbox");
+	m_unk70->m_texture = g_textureManager->Load("data/menu/big_box.tga", 1, 4);
+	m_unk70->m_unk14 = 1;
+	m_unk70->m_unk40.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_unk70->m_unk20.Set(1.0f, 1.0f, 1.0f, 1.0f);
+	m_unk70->m_flags = 0x42;
+	m_unk70->m_shader = g_renderDevice->GetShader(SHADER_SPRITE);
 }
 
 // FUNCTION: FLATOUT 0x004546e0
@@ -560,8 +559,8 @@ void LocalScoring::Unk24()
 	Font *font = g_fontManager->GetFont("Ingame10");
 	float oldScaleX = font->m_scaleX;
 	float oldScaleY = font->m_scaleY;
-	font->m_scaleX = scaleX;
 	font->m_color.m_value = g_palette[2];
+	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
 	font->SetAlignment(0);
 	font->DrawFormatted(4.0f * scaleX, 4.0f * scaleY, GetPhrase(0x309));
@@ -569,10 +568,10 @@ void LocalScoring::Unk24()
 	font->m_scaleY = oldScaleY;
 
 	font = g_fontManager->GetFont("Ingame24");
-	font->m_scaleX = scaleX;
-	font->m_scaleY = scaleY;
-	font->m_color.m_value = g_palette[3];
 	int time = g_race->m_unk1E24C;
+	font->m_scaleY = scaleY;
+	font->m_scaleX = scaleX;
+	font->m_color.m_value = g_palette[3];
 	if (time < 0)
 		time = 0;
 	int subEventType = g_game->m_subEventType;
@@ -877,7 +876,8 @@ void LocalScoring::DrawLongJump(LocalDriverResult *result, Player *player)
 			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
 				const float *place = car->m_ragdoll.m_bodies->m_matrix.m[3];
-				int length = (int)((Vector3(place[0], place[1], place[2]) - start.m_position).Dot(start.m_normal) * 100.0f);
+				Vector3 distance(place[0] - start.m_position.x, place[1] - start.m_position.y, place[2] - start.m_position.z);
+				int length = (int)(distance.Dot(start.m_normal) * 100.0f);
 				if (length < 0)
 					length = 0;
 				if (car->m_unk1E3C)
@@ -1036,11 +1036,13 @@ void LocalScoring::DrawHighJump(LocalDriverResult *result, Player *player)
 			EventInfo info = g_game->m_eventInfo;
 			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out && result->m_endTime == INT_MAX)
 			{
-				float x = info.m_positions[0].x - car->m_unk1E48.x;
-				float z = info.m_positions[0].z - car->m_unk1E48.z;
-				if (sqrtf(x * x + z * z) < 130.0f)
+				Vector3 start = car->m_unk1E48;
+				Vector3 distance = info.m_positions[0] - start;
+				if (sqrtf(distance.x * distance.x + distance.z * distance.z) < 130.0f)
 				{
-					int height = (int)((car->m_ragdoll.m_bodies->m_matrix.m[3][1] - info.m_positions[0].y) * 100.0f);
+					const float *place = car->m_ragdoll.m_bodies->m_matrix.m[3];
+					Vector3 position(place[0], place[1], place[2]);
+					int height = (int)((position.y - info.m_positions[0].y) * 100.0f);
 					if (height > result->m_unk38[i])
 						result->m_unk38[i] = height;
 				}
@@ -1055,7 +1057,8 @@ void LocalScoring::DrawHighJump(LocalDriverResult *result, Player *player)
 		else
 			font->m_color.m_value = g_palette[2];
 		int value = result->m_unk38[i];
-		float line = i * font->m_lineHeight * font->m_scaleY;
+		float line = i * font->m_scaleY;
+		line *= font->m_lineHeight;
 		if (i <= g_scoringManager->m_scoring->GetCurrentRound()
 			&& !(i == g_scoringManager->m_scoring->GetCurrentRound() && result->m_index > g_scoringManager->m_scoring->GetCurrentPlayer()))
 			font->DrawFormatted(5.0f * scaleX + x, 21.0f * scaleY + line, L"%d.%d%d m", value / 100, value / 10 % 10, value % 10);
@@ -1088,9 +1091,9 @@ void LocalScoring::DrawCurling(LocalDriverResult *result, Player *player)
 			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out)
 			{
 				const float *place = car->m_ragdoll.m_bodies->m_matrix.m[3];
-				float x = info.m_positions[0].x - place[0];
-				float z = info.m_positions[0].z - place[2];
-				int distance = (int)(sqrtf(x * x + z * z) * 100.0f);
+				Vector3 position(place[0], place[1], place[2]);
+				Vector3 offset = info.m_positions[0] - position;
+				int distance = (int)(sqrtf(offset.x * offset.x + offset.z * offset.z) * 100.0f);
 				if (distance < 2000)
 					result->m_unk38[i] = 2000 - distance;
 				if (car->m_unk1E3C && result->m_endTime == INT_MAX)
@@ -1104,11 +1107,11 @@ void LocalScoring::DrawCurling(LocalDriverResult *result, Player *player)
 			font->m_color.m_value = g_palette[9];
 		else
 			font->m_color.m_value = g_palette[2];
-		int value = result->m_unk4C[i];
-		float line = i * font->m_lineHeight * font->m_scaleY;
+		float line = i * font->m_scaleY;
+		line *= font->m_lineHeight;
 		if (i <= g_scoringManager->m_scoring->GetCurrentRound()
 			&& !(i == g_scoringManager->m_scoring->GetCurrentRound() && result->m_index > g_scoringManager->m_scoring->GetCurrentPlayer()))
-			font->DrawFormatted(5.0f * scaleX + x, 21.0f * scaleY + line, L"%d", value);
+			font->DrawFormatted(5.0f * scaleX + x, 21.0f * scaleY + line, L"%d", result->m_unk4C[i]);
 		else
 			font->Draw(5.0f * scaleX + x, 21.0f * scaleY + line, 0, 0.0f, L"--");
 	}
@@ -1155,11 +1158,11 @@ void LocalScoring::DrawClown(LocalDriverResult *result, Player *player)
 			font->m_color.m_value = g_palette[9];
 		else
 			font->m_color.m_value = g_palette[2];
-		int value = result->m_unk4C[i];
-		float line = i * font->m_lineHeight * font->m_scaleY;
+		float line = i * font->m_scaleY;
+		line *= font->m_lineHeight;
 		if (i <= g_scoringManager->m_scoring->GetCurrentRound()
 			&& !(i == g_scoringManager->m_scoring->GetCurrentRound() && result->m_index > g_scoringManager->m_scoring->GetCurrentPlayer()))
-			font->DrawFormatted(5.0f * scaleX + x, 21.0f * scaleY + line, L"$%d", value);
+			font->DrawFormatted(5.0f * scaleX + x, 21.0f * scaleY + line, L"$%d", result->m_unk4C[i]);
 		else
 			font->Draw(5.0f * scaleX + x, 21.0f * scaleY + line, 0, 0.0f, L"--");
 	}

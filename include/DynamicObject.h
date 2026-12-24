@@ -14,6 +14,7 @@
 #include "Material.h"
 #include "Model.h"
 #include "ObjectParts.h"
+#include "Plant.h"
 #include "SectorTree.h"
 #include "SkyDome.h"
 #include "VectorMath.h"
@@ -22,6 +23,7 @@ class CameraView;
 class Car;
 struct Contact;
 class DynamicObject;
+class LuaState;
 class Ragdoll;
 class TrackObjects;
 class TrackCollision;
@@ -71,7 +73,31 @@ public:
 	void ClearMotion();
 	void CollectLinks();
 	void RemoveLink(JointLink *link);
+	void Unk4abfd0(float time, const Matrix &inverseInertia);	// 0x004abfd0, name: inferred - turns force and torque into speed, moves and turns the body
 	void Unk4aba80(float time);	// 0x004aba80, name: inferred - moves and turns the body by its speed
+
+	// name: inferred - the next two are expanded in 0x41d6a0
+	void SetMass(float mass)
+	{
+		m_mass = mass;
+		m_inverseMass = 1.0f / mass;
+	}
+	void SetInertia(const Vector3 &inertia)
+	{
+		m_inertia = inertia;
+		m_unkDC = 0.0f;
+		m_inverseInertia.x = 1.0f / inertia.x;
+		m_inverseInertia.y = 1.0f / inertia.y;
+		m_inverseInertia.z = 1.0f / inertia.z;
+	}
+
+	// name: sdk - ODE 0.5 "dBodyAddTorque", expanded twice in 0x4b4d40
+	void AddTorque(const Vector3 &torque)
+	{
+		m_unk140.x += torque.x;
+		m_unk140.y += torque.y;
+		m_unk140.z += torque.z;
+	}
 
 	// name: inferred - inlined in 0x426f30, bit 0x20 belongs to the box
 	void SetBox(const Vector3 &center, const Vector3 &halfSize)
@@ -138,11 +164,14 @@ public:
 	BodyGroup *m_group;	// +0x0B0
 	unsigned int m_flags;		// +0x0B4
 	CenterBox m_box;			// +0x0B8
-	int m_unkD0[8];				// +0x0D0
+	Vector3 m_inertia;			// +0x0D0
+	float m_unkDC;				// +0x0DC
+	Vector3 m_inverseInertia;	// +0x0E0
+	int m_unkEC;				// +0x0EC
 	Quaternion m_rotation;		// +0x0F0
 	Quaternion m_previousRotation;	// +0x100
 	Vector3 m_speed;			// +0x110, given to FMOD in 0x40d320
-	int m_unk11C;				// +0x11C
+	float m_inverseMass;		// +0x11C
 	Vector3 m_unk120;			// +0x120
 	int m_unk12C;				// +0x12C
 	Vector3 m_force;			// +0x130
@@ -164,7 +193,7 @@ public:
 	Ragdoll *m_ragdoll;		// +0x194, used by the callback 0x4c01c0
 	BodyCallback m_applyForces;	// +0x198
 	BodyCallback m_moved;		// +0x19C
-	int m_unk1A0;				// +0x1A0
+	BodyCallback m_unk1A0;		// +0x1A0, 0x41b9c0 for a car
 	BodyCallback m_unk1A4;		// +0x1A4
 	BonusCallback m_bonusHit;	// +0x1A8, called with the object of m_cause
 	BodyRecord m_unk1AC;		// +0x1AC
@@ -187,6 +216,8 @@ struct NodePlace;
 class ObjectNode;
 
 // name: inferred - base of everything that is drawn
+// INSTANCE: FLATOUT 0x004ef550 ??_GDrawnObject@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004f3450 ??1DrawnObject@@UAE@XZ
 // INSTANCE: FLATOUT 0x00666e90 ??_7DrawnObject@@6B@
 class DrawnObject
 {
@@ -221,6 +252,28 @@ public:
 	virtual ~Dummy();			// 0x004ef820
 	virtual void Unk8() {}		// 0x0044b5a0
 
+	void UpdateTree();			// 0x004ef8e0
+	void Detach();				// 0x004ef870
+
+	// name: inferred - inlined in 0x428c00 and 0x426db0, in 0x41d6a0 for the wheels too
+	void SetParent(Dummy *parent)
+	{
+		if (m_parent)
+			Detach();
+		m_parent = parent;
+		m_next = parent->m_firstChild;
+		parent->m_firstChild = this;
+	}
+
+	// name: inferred - expanded in 0x424490
+	void CopyBounds(const Dummy &node)
+	{
+		m_boxMin = node.m_boxMin;
+		m_boxMax = node.m_boxMax;
+		m_center = node.m_center;
+		m_radius = node.m_radius;
+	}
+
 	Vector3 m_boxMin;			// +0x14
 	Vector3 m_boxMax;			// +0x20
 	Vector3 m_center;			// +0x2C
@@ -228,8 +281,8 @@ public:
 	Matrix m_matrix;			// +0x40
 	Matrix m_worldMatrix;		// +0x80
 	Dummy *m_parent;			// +0xC0, a wheel (0x434cb0) or another node
-	ObjectNode *m_firstChild;	// +0xC4
-	ObjectNode *m_next;			// +0xC8
+	Dummy *m_firstChild;		// +0xC4
+	Dummy *m_next;				// +0xC8
 	String m_name;				// +0xCC, see 0x427900
 };
 
@@ -248,18 +301,6 @@ public:
 		m_bones.m_matrices = NULL;
 	}
 	virtual void Draw(const CameraView *view, int a, DrawList *lists);	// 0x004ef570
-
-	void Detach();
-
-	// name: inferred - inlined in 0x428c00 and 0x426db0
-	void SetParent(Dummy *parent)
-	{
-		if (m_parent)
-			Detach();
-		m_parent = parent;
-		m_next = parent->m_firstChild;
-		parent->m_firstChild = this;
-	}
 
 	// name: inferred - expanded in 0x4beff0
 	void SetBounds(const Bounds &bounds)
@@ -428,15 +469,9 @@ struct Frustum
 	Plane m_absolutePlanes[6];	// +0x60, the same with positive numbers
 };
 
-// name: inferred - node of a binary tree, the lowest two bits are an axis or 3 for a sector
-union TreeNode
-{
-	float m_cut;			// +0x0
-	unsigned int m_bits;	// +0x0
-};
-
 extern VisibleSector **g_visibleSectors;	// 0x006bd954, end of the list that the walks add to
 
+// INSTANCE: FLATOUT 0x004c0e30 ??_GActiveNodes@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x0066464c
 // name: inferred - 0x4c1900 takes the place of a node back
 class ActiveNodes
@@ -463,12 +498,7 @@ public:
 	NodeList m_list;			// +0x010
 	int m_unk64[3];				// +0x064
 	Frustum m_frustum;			// +0x070
-	TreeNode *m_tree;			// +0x130, the children of node n are 2 * n and 2 * n + 1, the first one is 1
-	SectorBox *m_treeBoxes;		// +0x134
-	int m_unk138;				// +0x138
-	int m_unk13C;				// +0x13C
-	Vector3 m_treeMin;			// +0x140
-	Vector3 m_treeMax;			// +0x14C
+	PlantTree m_plantTree;		// +0x130
 	SectorTree m_sectors;		// +0x158
 	VisibilitySet *m_visibility;	// +0x168
 	int m_unk16C;				// +0x16C
@@ -483,24 +513,40 @@ class PhysicsWorld;
 // name: inferred - 0x4b25a0 looks up the surface of a triangle
 struct SurfaceProperties
 {
-	int m_unk0;				// +0x00
+	float m_wheelFriction;	// +0x00, name: inferred - "Friction" of the script, the next one is "BodyFriction"
 	float m_friction;		// +0x04
-	float m_restitution;	// +0x08
-	int m_unkC[2];			// +0x0C
+	float m_restitution;	// +0x08, "Stiffness"
+	unsigned int m_flags;	// +0x0C, name: inferred - SURFACE_ flags
+	int m_collisionSound;	// +0x10, name: string
 };
 
-// name: inferred - effects of a wheel on this ground, read by 0x42c280, 0x42ed00 and 0x42f190
+// name: string - see the last members of GroundKind
+enum
+{
+	SURFACE_BODY_COLLISION = 1,
+	SURFACE_CAMERA_COLLISION = 2,
+	SURFACE_RAY_COLLISION = 4
+};
+
+// name: inferred - one entry of the table "Surfaces", the members are named after its keys in 0x4b9250. Effects of a wheel on this ground, read by 0x42c280, 0x42ed00 and 0x42f190
 struct GroundKind
 {
-	int m_unk0;				// +0x00
-	int m_kind;				// +0x04, on 2 the car is put back at once, see 0x42c280
-	int m_unk8[4];			// +0x08
-	float m_wheelRestitution;	// +0x18, 0x41aa20 multiplies the contact of a wheel with it
-	int m_unk1C[2];			// +0x1C
-	int m_effects[2][2];	// +0x24, kind and number of the two effects of a turning wheel
-	int m_unk34[2];			// +0x34
-	int m_skidMark;			// +0x3C
-	bool m_unk40;			// +0x40
+	int m_dynamics;			// +0x00, number of the entry of "GlobalDynamics" with this name
+	int m_kind;				// +0x04, "Reset", on 2 the car is put back at once, see 0x42c280
+	int m_collisionSound;	// +0x08
+	int m_surfaceSound;		// +0x0C
+	float m_friction;		// +0x10
+	float m_bodyFriction;	// +0x14
+	float m_wheelRestitution;	// +0x18, "Stiffness", 0x41aa20 multiplies the contact of a wheel with it
+	float m_roughness;		// +0x1C
+	float m_damage;			// +0x20
+	int m_effects[2][2];	// +0x24, "RoadEffect1" and "RoadEffect2", kind and number of the two effects of a turning wheel
+	int m_bodyEffect[2];	// +0x34, "BodyEffect1"
+	int m_skidMark;			// +0x3C, "SkidMarks"
+	bool m_sparks;			// +0x40
+	bool m_bodyCollision;	// +0x41
+	bool m_cameraCollision;	// +0x42
+	bool m_rayCollision;	// +0x43
 };
 
 enum
@@ -509,21 +555,8 @@ enum
 };
 
 class Flares;
+class Image;
 class Water;
-
-// name: inferred - triangles of the track that light and shadow need, two arrays from malloc
-struct SceneMesh
-{
-	~SceneMesh()
-	{
-		free(m_unk18);
-		free(m_unk1C);
-	}
-
-	int m_unk0[6];			// +0x00
-	void *m_unk18;			// +0x18
-	void *m_unk1C;			// +0x1C
-};
 
 // name: inferred - first part of a scene with a constructor and destructor of its own, 0x4b8eb0 and 0x4b8f40
 struct SceneContents
@@ -534,28 +567,40 @@ struct SceneContents
 	Texture *m_unk0;			// +0x000
 	Texture *m_unk4;			// +0x004
 	Texture *m_unk8;			// +0x008, 0x4686f0 gives it to the material of the water
-	SceneMesh *m_unkC;			// +0x00C, given to the objects of the track together with the next one
+	Image *m_shadowMap;			// +0x00C, name: inferred - "lighting/shadowmap_w%i.dat", 0x4c0900 looks up the light at the place of an object in it
 	TrackCollision *m_collision;	// +0x010
 	int m_unk14[3];				// +0x014
 	ActiveNodes m_nodes;		// +0x020
 	PhysicsWorld *m_physics;	// +0x1A0
 	SurfaceProperties m_surfaces[MAX_SURFACES_OF_TRACK];	// +0x1A4, given to the world in 0x44a5f0
 	GroundKind m_groundKinds[MAX_SURFACES_OF_TRACK];	// +0x424, as many as surfaces, the exact number is not known
-	int m_unkCA4[20];			// +0xCA4
+	float m_unkCA4[4][5];		// +0xCA4
 	TrackObjects *m_objects;	// +0xCF4
 	Water *m_water;				// +0xCF8
 	SkyDomeOwner m_sky;			// +0xCFC
 	Flares *m_flares;			// +0xD00
-	int m_unkD04[23];			// +0xD04
-	Vector4 m_unkD60;			// +0xD60, Race::LoadPlayers 0x44abd0 copies it to 0x6c0aa0, 0x465320 gives it to the smoke as color
-	int m_unkD70[25];			// +0xD70
-	float m_unkDD4;				// +0xDD4, far clipping of the camera
-	int m_unkDD8[2];			// +0xDD8
+	int m_unkD04[3];			// +0xD04
+	// The colors and the values below are named after the keys that 0x4b9250 reads.
+	Vector4 m_ambientColor;		// +0xD10
+	Vector4 m_ambientBlack;		// +0xD20
+	Vector4 m_sunColor;			// +0xD30, 0x47c200 makes it the diffuse color of the light
+	Vector4 m_specularColor;	// +0xD40, multiplied with "SpecularIntensity"
+	Vector4 m_skidMarkColor;	// +0xD50, name: inferred - 0x41e540 gives it to the skid marks
+	Vector4 m_unkD60;			// +0xD60, "ParticleColor", Race::LoadPlayers 0x44abd0 copies it to 0x6c0aa0, 0x465320 gives it to the smoke as color
+	Vector4 m_fogColor;			// +0xD70
+	Vector2 m_fogRange;			// +0xD80
+	int m_unkD88[2];			// +0xD88
+	Matrix m_lightMatrix;		// +0xD90, name: inferred - 0x41e540 copies it to the shadows of a car, where the third row is the direction
+	float m_sunIntensity;		// +0xDD0
+	float m_unkDD4;				// +0xDD4, "MaxVisibility", far clipping of the camera
+	float m_maxVisibilitySplit;	// +0xDD8, the same for a divided screen
+	int m_unkDDC;				// +0xDDC
 	Material m_unkDE0;			// +0xDE0
 	Material m_unkE80;			// +0xE80
 	Material m_unkF20;			// +0xF20
 };
 
+class Color;
 struct MaterialRecord;
 class LoadingScreen;
 
@@ -568,20 +613,24 @@ public:
 	Scene();					// 0x004b8a10
 	virtual ~Scene();
 	// name: inferred - reads the settings of the stage and the data of the track
-	void Load(const char *stage, const char *surfaces, const char *tireDynamics, int c, int d, LoadingScreen *screen, float progress, int e);	// 0x004b9250
+	void Load(const char *stage, const char *surfaces, const char *tireDynamics, int weather, int d, LoadingScreen *screen, float progress, int flags);	// 0x004b9250
 	void LoadObjects(const char *stage, const char *objects, float progress, int detail, LoadingScreen *screen);	// 0x004bc4b0, name: inferred - "geometry/track_bvh.gen" and the dynamic objects
-	void Unk4bc860();			// 0x004bc860
+	void LoadShadowMap(const char *name);	// 0x004bc710
+	void Unk4bb7f0(const char *reflection);	// 0x004bb7f0
+	Color GetWaterColor(const Vector3 &direction, const Vector3 &light);	// 0x004bb0e0
+	void LoadPlants();			// 0x004bc860
 	void SetFolders(const char *a, const char *b, const char *c);
 	void LoadCollision();
 	void UpdateWires();
 	void DrawSky(CameraView *view, int time);	// 0x004c68b0
 
 	int m_weather;				// +0x0FD0, name: inferred - number of the weather in the names "shadowmap_w%i.dat" and "vertexcolors_w%i.w32", which start with 1
-	int m_unkFD4[11];			// +0x0FD4
-	Material m_unk1000;			// +0x1000
-	int m_unk10A0[22];			// +0x10A0
-	DrawCall *m_unk10F8;		// +0x10F8, two arrays
-	DrawCall *m_unk10FC;		// +0x10FC
+	int m_unkFD4;				// +0x0FD4
+	Vector3 m_waterColorMin;	// +0x0FD8, name: string, also the next three
+	Vector3 m_waterColorMax;	// +0x0FE4
+	Vector2 m_waterBackground;	// +0x0FF0
+	Vector2 m_waterVariance;	// +0x0FF8
+	PlantSettings m_plants;		// +0x1000
 	String m_unk1100;			// +0x1100
 	String m_unk111C;			// +0x111C, folder of "geometry/track_bvh.gen"
 	String m_path;			// +0x1138, folder of "geometry/track_cdb.gen" and "lighting/shadowmap_w%i.dat"
@@ -590,7 +639,7 @@ public:
 };
 
 extern Scene *g_scene;	// 0x006c004c
-extern PointerList<ObjectNode *> g_flaggedNodes;	// 0x006c44dc, nodes with flag 1
+extern PointerList<SceneNode *> g_flaggedNodes;	// 0x006c44dc, nodes with flag 1
 
 // name: inferred - point where two shapes touch, the arguments of 0x4b24a0 fill it
 struct ContactPoint
@@ -609,7 +658,7 @@ class ContactJoint : public Joint
 {
 public:
 	virtual void GetSize(JointSize *size);
-	virtual void Unk4();	// 0x004b50b0
+	virtual void GetRows(JointRows *rows);	// 0x004b50b0
 
 	// name: inferred - puts a link at the end of the chain that CollectLinks makes for the body
 	void Append(int index, RigidBody *body)
@@ -657,6 +706,9 @@ public:
 	void FindPairs();
 	void CallMoved();
 	void Step(float time);	// 0x004b3e20
+	void Unk4b10e0();	// 0x004b10e0, name: unknown - after the forces and before the solver
+	void StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseInertias);	// 0x004b6250
+	void StepIsland(PointerList<RigidBody *> &bodies, PointerList<Joint *> &joints);	// 0x004b69c0
 	void SetTrack(TrackCollision *track);	// 0x004ad580
 	// name: inferred - expanded in 0x44c570
 	void SetTimeStep(int milliseconds)
@@ -671,8 +723,8 @@ public:
 
 	PointerList<RigidBody *> m_movedBodies;	// +0x0D0, bodies with flag 0x1000
 	LinkedList<RigidBody *> m_activeBodies;	// +0x0DC, bodies with flag 1
-	PointerList<int> m_unkEC;				// +0x0EC
-	PointerList<int> m_unkF8;				// +0x0F8
+	PointerList<RigidBody *> m_unkEC;		// +0x0EC, 0x4b3e20 collects the bodies of an island and then the ones that fall asleep
+	PointerList<Joint *> m_unkF8;			// +0x0F8, joints of an island
 	PointerList<ShapePair *> m_pairs;		// +0x104, of the active bodies, found by 0x4ad880
 	ContactPoint m_contacts[MAX_CONTACTS];	// +0x110
 	int m_numContacts;				// +0xE110
@@ -683,7 +735,8 @@ public:
 	float m_seconds;				// +0x1E120, time since the last update, given to the callbacks
 	float m_unk1E124;				// +0x1E124, 1 / m_seconds
 	int m_milliseconds;				// +0x1E128
-	int m_unk1E12C[2];				// +0x1E12C
+	float m_stepSeconds;			// +0x1E12C, name: inferred - copy of m_seconds for the solver, see 0x4b69c0
+	float m_unk1E130;				// +0x1E130, copy of m_unk1E124
 	float m_unk1E134;				// +0x1E134
 	float m_unk1E138;				// +0x1E138
 	float m_unk1E13C;				// +0x1E13C
@@ -718,17 +771,29 @@ struct ObjectState
 	Vector3 m_unk8;				// +0x08
 };
 
+// name: inferred - where an object hangs on another one, the angles are in radians
+struct PanelJoint
+{
+	int m_isUsed;				// +0x00
+	Vector3 m_position;			// +0x04, name: string - "Position", place of the dummy with this name inside of the box of the object
+	Vector3 m_minAngle;			// +0x10, name: string
+	Vector3 m_maxAngle;			// +0x1C, name: string
+	Vector3 m_restAngle;		// +0x28, name: string
+	Vector3 m_stiffness;		// +0x34, name: string
+};
+
+// INSTANCE: FLATOUT 0x004171e0 ??_GDynamicObject@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x0065dc88
 // name: inferred - the aligned matrix makes the members start at +0x010
 class DynamicObject
 {
 public:
 	DynamicObject();
-	DynamicObject(Car *car, ObjectNode *node, int a, int b, int c);
+	DynamicObject(Car *car, ObjectNode *node, LuaState *lua, const Dummy *dummies, int numDummies);
 	void Init(Car *car, ObjectNode *node);
 	virtual ~DynamicObject();							// 0x00426e80
 	virtual void SetUnk34C(const Vector3 &value);
-	virtual void Unk8(const PointerList<DynamicObject *> &objects, int a, int b);	// 0x00427900
+	virtual void Unk8(const PointerList<DynamicObject *> &objects, const Dummy *dummies, int numDummies);	// 0x00427900
 	virtual void Reset();
 	virtual void ShowAtStart();
 	virtual void Unk14(ObjectState *state);				// 0x00428c80
@@ -738,23 +803,18 @@ public:
 	virtual void Unk24(const Array<Contact> &contacts);								// 0x004286a0
 	virtual void Unk28();								// 0x00428980
 	virtual void Unk2C();								// 0x00428a70
-	virtual void Unk30(int a, int b, int c);			// 0x004270c0
+	virtual void Load(LuaState *lua, const Dummy *dummies, int numDummies);	// 0x004270c0
 
 	int m_unk10;				// +0x010
-	ObjectNode *m_unk14;		// +0x014
-	ObjectNode *m_unk18;		// +0x018, 0x42e850 shows it when the mesh of the engine is 2
-	ObjectParts *m_unk1C;		// +0x01C
-	ObjectParts *m_unk20;		// +0x020
+	ObjectNode *m_nodes[2];		// +0x014, 0x42e850 shows the second one when the mesh of the engine is 2
+	ObjectParts *m_nodeParts[2];	// +0x01C, name: inferred - what "crash.dat" holds for each of the two nodes
 	int m_unk24;				// +0x024
-	int m_unk28;				// +0x028
-	int m_unk2C[15];			// +0x02C
-	int m_unk68;				// +0x068
-	int m_unk6C[15];			// +0x06C
+	PanelJoint m_joints[2];		// +0x028, name: string - "Joints"
 	Vector3 m_unkA8;			// +0x0A8
 	Vector3 m_unkB4;			// +0x0B4
 	Vector3 m_unkC0;			// +0x0C0
 	ObjectState m_state;		// +0x0CC
-	String m_parentName;		// +0x0E0
+	String m_parentName;		// +0x0E0, name: string - "Parent"
 	ObjectNode *m_parentNode;	// +0x0FC
 	Car *m_car;					// +0x100
 	int m_unk104[3];			// +0x104
@@ -765,11 +825,13 @@ public:
 	Vector3 m_startPosition;	// +0x340
 	Vector3 m_unk34C;			// +0x34C
 	ObjectParts *m_parts;		// +0x358
-	float m_unk35C;				// +0x35C, damage that starts 0x428980
-	int m_unk360;				// +0x360
-	float m_unk364;				// +0x364, damage that starts 0x428a70
+	// these and the last three have the names of the entries in the script table, times the mass of the car
+	Vector2 m_unlockMomentum;	// +0x35C, name: string, x: damage that starts 0x428980
+	float m_releaseMomentum;	// +0x364, name: string, damage that starts 0x428a70
 	float m_damage;				// +0x368
-	float m_unk36C[5];			// +0x36C, set by 0x4270c0
+	Vector2 m_crashVolume;		// +0x36C, name: string, without the mass
+	Vector2 m_crashMomentum;	// +0x374, name: string
+	float m_crashNominal;		// +0x37C, name: string
 };
 
 void ApplyGravity(float time, void *object);

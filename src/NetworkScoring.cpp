@@ -106,7 +106,8 @@ void NetworkRaceResult::Update(Player *player, RaceTrack *track, int time)
 		{
 			for (int laps = local->GetNumLaps() - numLaps; laps > 0; laps--)
 			{
-				RaceMessage message(0x83, 5, player->m_index, time);
+				int index = player->m_index;
+				RaceMessage message(0x83, 5, index, time);
 				g_network->SendRaceMessage(&message);
 			}
 			if (m_local.m_numLapTimes > numLapTimes)
@@ -287,10 +288,10 @@ void NetworkRaceScoring::Update(int time)
 		}
 		else if (message->m_type == 0x88)
 		{
-			int connection = ((ConnectionLostMessage *)message)->m_connection;
 			for (int i = 0; i < m_numResults; i++)
 			{
-				if (g_race->GetPlayer(m_results[i]->m_index)->m_unk4BC == connection && !m_results[i]->IsFinished())
+				int player = m_results[i]->m_index;
+				if (g_race->GetPlayer(player)->m_unk4BC == ((ConnectionLostMessage *)message)->m_connection && !m_results[i]->IsFinished())
 					((NetworkRaceResult *)m_results[i])->m_gone = true;
 			}
 		}
@@ -601,18 +602,18 @@ void NetworkDerbyScoring::Start(int numResults, int numRounds, int takeTurns)
 	m_numRounds = numRounds;
 	m_lastSortTime = -100;
 	m_unk18 = 0;
-	m_timeLimit = g_session->GetSessionInfo().m_lapsOrTimeLimit * 60000;
+	SessionInfo info = g_session->GetSessionInfo();
+	m_timeLimit = info.m_lapsOrTimeLimit * 60000;
 	m_results = new DriverResult *[numResults];
 	for (int i = 0; i < m_numResults; i++)
 	{
-		NetworkDerbyResult *result = new NetworkDerbyResult(i);
-		m_results[i] = result;
-		result->m_timeLimit = m_timeLimit;
+		m_results[i] = new NetworkDerbyResult(i);
+		((NetworkDerbyResult *)m_results[i])->m_timeLimit = m_timeLimit;
 		if (g_session->m_players[i]->IsDisconnected())
 		{
-			result->m_out = true;
-			result->m_finished = true;
-			result->m_outTime = 0;
+			((NetworkDerbyResult *)m_results[i])->m_out = true;
+			((NetworkDerbyResult *)m_results[i])->m_finished = true;
+			((NetworkDerbyResult *)m_results[i])->m_outTime = 0;
 		}
 	}
 }
@@ -658,7 +659,8 @@ void NetworkDerbyScoring::Update(int time)
 					for (int i = 0; i < m_numResults; i++)
 					{
 						NetworkDerbyResult *result = (NetworkDerbyResult *)m_results[i];
-						if (g_race->GetPlayer(result->m_index)->m_unk4BC == ((ConnectionLostMessage *)message)->m_connection)
+						int player = result->m_index;
+						if (g_race->GetPlayer(player)->m_unk4BC == ((ConnectionLostMessage *)message)->m_connection)
 						{
 							result->m_out = true;
 							result->m_finished = true;
@@ -905,7 +907,7 @@ void NetworkDoubleSmashScoring::Update(int time)
 			int valueTime = ((RaceValueMessage *)message)->m_time;
 			float value = ((RaceValueMessage *)message)->m_value;
 			result->m_value = value;
-			if (0.99f - value < 0.0f)
+			if (value - 0.99f >= 0.0f)
 				result->m_finished = true;
 			result->m_endTime = valueTime;
 		}
@@ -914,7 +916,8 @@ void NetworkDoubleSmashScoring::Update(int time)
 			for (int i = 0; i < m_numResults; i++)
 			{
 				NetworkDoubleSmashResult *result = (NetworkDoubleSmashResult *)m_results[i];
-				if (g_race->GetPlayer(result->m_index)->m_unk4BC == ((ConnectionLostMessage *)message)->m_connection && !result->m_finished)
+				int player = result->m_index;
+				if (g_race->GetPlayer(player)->m_unk4BC == ((ConnectionLostMessage *)message)->m_connection && !result->m_finished)
 				{
 					result->m_out = true;
 					result->m_finished = true;

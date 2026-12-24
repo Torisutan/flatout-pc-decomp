@@ -1,5 +1,8 @@
 // File name: inferred, see Ragdoll.h.
+#include "AIDriver.h"
 #include "Application.h"
+#include "BallJoint.h"
+#include "File.h"
 #include "Material.h"
 #include "Random.h"
 #include "Ragdoll.h"
@@ -10,11 +13,66 @@ SkinModelCache g_skinModelCache;
 PooledList<RagdollTemplate *> g_ragdollTemplates;
 PooledList<Ragdoll *> g_ragdolls;
 
+// FUNCTION: FLATOUT 0x004be500
+// name: inferred - reads the animation from a file. The frames of the keys are stored with the greatest step that leaves none of them out
+Skeleton::Skeleton(const char *name)
+{
+	File file(name, STREAM_READ | FILE_UNK8);
+	int version;
+	file.Read(&version, sizeof(version));
+	file.Read(&m_numBones, sizeof(m_numBones));
+	file.Read(&m_firstFrame, sizeof(m_firstFrame));
+	file.Read(&m_endFrame, sizeof(m_endFrame));
+	file.Read(&m_frameRate, sizeof(m_frameRate));
+	m_bones = new Bone[m_numBones];
+	unsigned int step = 0x7FFFFFFF;
+	unsigned int i;
+	for (i = 0; i < m_numBones; i++)
+	{
+		Bone &bone = m_bones[i];
+		file.Read(&bone.m_numKeys, sizeof(bone.m_numKeys));
+		file.Read(&bone.m_parent, sizeof(bone.m_parent));
+		file.Read(&bone.m_inverse, sizeof(bone.m_inverse));
+		bone.m_keys = new BoneKey[bone.m_numKeys];
+		unsigned int previous = 0;
+		for (unsigned int j = 0; j < bone.m_numKeys; j++)
+		{
+			BoneKey &key = bone.m_keys[j];
+			file.Read(&key.m_frame, sizeof(key.m_frame));
+			file.Read(&key.m_position, sizeof(key.m_position));
+			file.Read(&key.m_rotation, sizeof(key.m_rotation));
+			unsigned int difference = key.m_frame - previous;
+			if (difference != 0 && difference < step)
+				step = difference;
+			previous = key.m_frame;
+		}
+	}
+	m_frameStep = step;
+	m_numSteps = (m_endFrame - m_firstFrame) / step + 1;
+	m_keyNumbers = new unsigned char[m_numSteps * m_numBones];
+	for (i = 0; i < m_numSteps; i++)
+	{
+		unsigned int frame = m_firstFrame + i * m_frameStep;
+		unsigned char *keys = &m_keyNumbers[i * m_numBones];
+		for (unsigned int j = 0; j < m_numBones; j++)
+		{
+			const Bone &bone = m_bones[j];
+			unsigned int key;
+			for (key = 0; key < bone.m_numKeys; key++)
+			{
+				if (bone.m_keys[key].m_frame > frame)
+					break;
+			}
+			keys[j] = key - 1;
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x004be850
 // name: inferred - frees the animation
 Skeleton::~Skeleton()
 {
-	free(m_unk1C);
+	free(m_keyNumbers);
 	for (unsigned int i = 0; i < m_numBones; i++)
 	{
 		delete[] m_bones[i].m_keys;
@@ -27,7 +85,7 @@ Skeleton::~Skeleton()
 // name: inferred - places all bones as one frame of the animation has them; the mode says what the position means
 void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matrices)
 {
-	unsigned int count = m_unk8 - m_unk4;
+	unsigned int count = m_endFrame - m_firstFrame;
 	unsigned int frame = 0;
 	switch (mode)
 	{
@@ -45,13 +103,13 @@ void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matr
 		frame = 0;
 		break;
 	case 3:
-		frame = (unsigned int)(m_unkC * position);
+		frame = (unsigned int)(m_frameRate * position);
 		break;
 	}
 	if (mode == 1 || mode == 3)
 		frame %= count;
-	frame = (frame - m_unk4) / m_unk14 % m_unk18;
-	unsigned char *keys = &m_unk1C[frame * m_numBones];
+	frame = (frame - m_firstFrame) / m_frameStep % m_numSteps;
+	unsigned char *keys = &m_keyNumbers[frame * m_numBones];
 	unsigned int i;
 	for (i = 0; i < m_numBones; i++)
 	{
@@ -108,7 +166,7 @@ SkinModel::SkinModel() : m_model(NULL), m_buffers(NULL), m_unk38(NULL), m_models
 SkinModel::~SkinModel()
 {
 	g_skinModelCache.Remove(this);
-	for (Material **p = m_materials.Begin(), **end = m_materials.End(); p != end; p++)
+	for (Material **p = m_materials.Begin(); p != m_materials.End(); p++)
 		delete *p;
 	delete[] m_buffers;
 	delete[] m_unk38;
@@ -128,10 +186,10 @@ void SkinModel::Load(const char *name, const char *textureDirectory)
 	ModelFile file;
 	file.m_makeMaterial = MakeSkinMaterial;
 	file.m_object = this;
-	LoadModelFile(&file, name);
-	m_models = file.m_models;
+	file.Load(name);
 	m_buffers = file.m_buffers;
 	m_unk38 = file.m_unk10;
+	m_models = file.m_models;
 	m_nodes = file.m_nodes;
 	m_dummies = file.m_dummies;
 	Model *model = NULL;
@@ -242,6 +300,108 @@ Ragdoll::~Ragdoll()
 		delete part;
 		delete model;
 		delete m_node;
+	}
+}
+
+// FUNCTION: FLATOUT 0x004bf450
+// name: inferred - makes the bodies and joints after the template of the driver
+// Stays open: the greatest moment of inertia is taken with fcomi and fcmovb, which the compiler does not write without inline assembly.
+void Ragdoll::Load(const char *fileName)
+{
+	m_template = LoadRagdollTemplate(fileName);
+	int numBodies = m_template->m_numBodies;
+	m_numBodies = numBodies;
+	m_bodies = new RigidBody[numBodies];
+	int i;
+	for (i = 0; i < numBodies; i++)
+	{
+		RigidBody &body = m_bodies[i];
+		const RagdollSegment &segment = m_template->m_segments[i];
+		Vector3 halfSize = segment.m_dimension * 0.5f;
+		Vector3 inertia;
+		inertia.x = (segment.m_dimension.y * segment.m_dimension.y + segment.m_dimension.z * segment.m_dimension.z) * segment.m_mass * (1.0f / 12.0f);
+		inertia.y = (segment.m_dimension.x * segment.m_dimension.x + segment.m_dimension.z * segment.m_dimension.z) * segment.m_mass * (1.0f / 12.0f);
+		inertia.z = (segment.m_dimension.x * segment.m_dimension.x + segment.m_dimension.y * segment.m_dimension.y) * segment.m_mass * (1.0f / 12.0f);
+		// a thin body would turn too easily about its long axis
+		float smallest = Maximum(Maximum(inertia.x, inertia.y), inertia.z) * 0.1f;
+		if (inertia.x < smallest)
+			inertia.x = smallest;
+		if (inertia.y < smallest)
+			inertia.y = smallest;
+		if (inertia.z < smallest)
+			inertia.z = smallest;
+		body.SetMatrix(m_template->m_matrices[0][i]);
+		body.SetMass(segment.m_mass);
+		body.SetBox(Vector3(0.0f, 0.0f, 0.0f), halfSize);
+		body.m_restitution = 0.35f;
+		body.SetInertia(inertia);
+		body.m_shape.m_category = 16;
+		body.m_shape.m_mask = 28;
+		body.m_object = &body;
+		body.m_ragdoll = this;
+		body.m_applyForces = ApplyRagdollForces;
+		body.m_unk1A4 = StopRagdoll;
+		body.m_flags |= 8;
+	}
+	m_bodies[0].m_moved = Unk4c0010;
+
+	int numConstraints = m_template->m_numConstraints;
+	m_joints.Reserve(numConstraints);
+	for (i = 0; i < numConstraints; i++)
+	{
+		const RagdollConstraint &constraint = m_template->m_constraints[i];
+		switch (constraint.m_type)
+		{
+		case RAGDOLL_JOINT_BALL:
+			{
+				BallJoint *joint = new BallJoint;
+				joint->Init();
+				joint->m_links[0].m_body = &m_bodies[constraint.m_parentId];
+				joint->m_links[1].m_body = &m_bodies[constraint.m_childId];
+				m_bodies[constraint.m_parentId].m_links.Add(&joint->m_links[1]);
+				m_bodies[constraint.m_childId].m_links.Add(&joint->m_links[0]);
+				joint->SetAnchor(constraint.m_position);
+				joint->SetFirstAxis(constraint.m_axis1);
+				joint->SetSecondAxis(constraint.m_axis2);
+				joint->m_motors[0].m_low = constraint.m_limit1.x;
+				joint->m_motors[0].m_high = constraint.m_limit1.y;
+				joint->m_motors[1].m_low = Maximum(constraint.m_limit1.x, -1.4959966f);
+				joint->m_motors[1].m_high = Minimum(constraint.m_limit1.y, 1.4959966f);
+				joint->m_motors[2].m_low = constraint.m_limit2.x;
+				joint->m_motors[2].m_high = constraint.m_limit2.y;
+				joint->m_motors[0].m_unk24 = 0.1f;
+				joint->m_motors[1].m_unk24 = 0.1f;
+				joint->m_motors[2].m_unk24 = 0.1f;
+				joint->m_motors[0].m_unk20 = 0.8f;
+				joint->m_motors[1].m_unk20 = 0.8f;
+				joint->m_motors[2].m_unk20 = 0.8f;
+				joint->m_motors[0].m_unkC = constraint.m_maxForce.x;
+				joint->m_motors[1].m_unkC = constraint.m_maxForce.y;
+				joint->m_motors[2].m_unkC = constraint.m_maxForce.z;
+				joint->SetStartAxes();
+				m_joints.Add(joint);
+			}
+			break;
+		case RAGDOLL_JOINT_HINGE:
+			{
+				HingeJoint *joint = new HingeJoint;
+				joint->Init();
+				joint->m_links[0].m_body = &m_bodies[constraint.m_parentId];
+				joint->m_links[1].m_body = &m_bodies[constraint.m_childId];
+				m_bodies[constraint.m_parentId].m_links.Add(&joint->m_links[1]);
+				m_bodies[constraint.m_childId].m_links.Add(&joint->m_links[0]);
+				joint->SetAnchor(constraint.m_position);
+				joint->SetAxis(constraint.m_axis1);
+				joint->m_motor.m_unkC = constraint.m_maxForce.x;
+				joint->m_motor.m_low = constraint.m_limit1.x;
+				joint->m_motor.m_high = constraint.m_limit1.y;
+				joint->m_motor.m_unk20 = 0.8f;
+				joint->m_motor.m_unk24 = 0.1f;
+				joint->SetStartRotation();
+				m_joints.Add(joint);
+			}
+			break;
+		}
 	}
 }
 
@@ -400,14 +560,14 @@ void Ragdoll::SetSkin(const char *name, const char *textureDirectory, const char
 
 // FUNCTION: FLATOUT 0x004c02d0
 // name: inferred - gives the texture to all materials, as Car::SetReflection does for the car
-void Ragdoll::SetReflection(const ReflectionMap *map)
+void Ragdoll::SetReflection(const Scene *scene)
 {
 	if (m_node && ((GameApplication *)g_application)->m_unk38)
 	{
 		Model *model = m_node->m_lods.m_lods[0].m_model;
 		for (unsigned int i = 0; i < model->m_parts.GetCount(); i++)
 		{
-			m_node->m_lods.m_lods[0].m_model->m_parts[i]->m_material->m_unk4 = map->m_texture;
+			m_node->m_lods.m_lods[0].m_model->m_parts[i]->m_material->m_unk4 = (int)scene->m_unk4;
 			m_node->m_lods.m_lods[0].m_model->m_parts[i]->m_material->m_flags |= 0x30;
 		}
 	}

@@ -11,6 +11,7 @@
 class GameSpySession : public Session
 {
 public:
+	virtual ~GameSpySession() {}	// evidence: 0x4a5cc0 stores the vtable of this class first
 	virtual Session *Reset();		// 0x004a5c80
 	virtual bool CreateSession();	// 0x004a5ce0
 	virtual bool Update();			// 0x004a5d20

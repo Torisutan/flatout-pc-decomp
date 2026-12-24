@@ -10,6 +10,7 @@ class Network
 {
 public:
 	static const char *s_className;			// 0x006c5274
+	static Timer s_timer;					// 0x006c3db0, name: inferred - only used by Update
 	static const luaL_reg s_functions[];	// 0x00659c68, name: inferred - passed to luaL_openlib in 0x491110
 	static void Register();	// 0x00491240
 
@@ -94,8 +95,8 @@ inline LuaValue CreateTable(const LuaValue &table, const char *name)
 // INSTANCE: FLATOUT 0x00491870 ??$IsEqual@VNetworkId@@@@YAHPAUlua_State@@@Z
 template <class T> int IsEqual(lua_State *L)
 {
-	T first = *(T *)lua_touserdata(L, 1);
-	T second = *(T *)lua_touserdata(L, 2);
+	T first = *(T *)LuaValue(L, 1).ToUserData();
+	T second = *(T *)LuaValue(L, 2).ToUserData();
 	lua_pushboolean(L, first == second);
 	return 1;
 }

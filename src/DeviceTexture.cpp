@@ -1,5 +1,7 @@
 // File name: inferred, see DeviceTexture.h.
 #include "DeviceTexture.h"
+#include "File.h"
+#include "Image.h"
 #include "RenderDevice.h"
 
 BlockList<DeviceTexture *> g_deviceTextures;
@@ -109,9 +111,7 @@ DeviceTexture::DeviceTexture(const char *name, int flags)
 DeviceTexture::~DeviceTexture()
 {
 	Free();
-	ListNode<DeviceTexture *> *node = g_deviceTextures.Find(this);
-	if (node != &g_deviceTextures)
-		g_deviceTextures.Remove(node);
+	g_deviceTextures.RemoveItem(this);
 }
 
 // FUNCTION: FLATOUT 0x00509a60
@@ -351,6 +351,381 @@ bool DeviceTexture::Load(int face, int level, const RECT *rect, const void *pixe
 	return result;
 }
 
+// FUNCTION: FLATOUT 0x00509fe0
+// name: inferred - all faces and levels from a DDS file, behind its header. The levels that are larger than the texture are left out.
+// Without compression the second half takes "& 3" where the first has "& ~3", so the exe gets a wrong pitch there
+bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, File *file)
+{
+	bool loaded = true;
+	int format = FindFileFormat(desc.ddpfPixelFormat);
+	unsigned int height = desc.dwHeight;
+	unsigned int width = desc.dwWidth;
+	int pixelSize;
+	switch (format)
+	{
+	case FORMAT_X8R8G8B8:
+	case FORMAT_A8R8G8B8:
+		pixelSize = 4;
+		break;
+	case FORMAT_DXT1:
+		pixelSize = 8;
+		break;
+	case FORMAT_DXT2:
+	case FORMAT_DXT3:
+	case FORMAT_DXT4:
+	case FORMAT_DXT5:
+		pixelSize = 16;
+		break;
+	default:
+		pixelSize = 2;
+		break;
+	}
+	unsigned int numLevels = desc.dwMipMapCount;
+	int pitch;
+	int size;
+	BOOL sameFormat = format == m_format;
+	void *pixels = NULL;
+	int offset = 0;
+	if (numLevels > 1 && width > m_width && height > m_height)
+	{
+		unsigned int skipX = 0;
+		for (unsigned int x = m_width * 2; width >= x; x *= 2)
+			skipX++;
+		unsigned int skipY = 0;
+		for (unsigned int y = m_height * 2; height >= y; y *= 2)
+			skipY++;
+		unsigned int skip = min(min(skipX, skipY), numLevels - 1);
+		for (unsigned int i = 0; i < skip; i++)
+		{
+			switch (pixelSize)
+			{
+			case 2:
+			case 4:
+				pitch = (pixelSize * width + 3) & ~3;
+				size = pitch * height;
+				break;
+			case 8:
+			case 16:
+				pitch = max(1, width / 4) * pixelSize;
+				size = max(1, width / 4) * max(1, height / 4) * pixelSize;
+				break;
+			}
+			offset += size;
+			if (width > 1)
+				width >>= 1;
+			if (height > 1)
+				height >>= 1;
+		}
+	}
+
+	unsigned int firstWidth = width;
+	unsigned int firstHeight = height;
+	unsigned int numFaces = 1;
+	if (m_unk8 == TEXTURE_CUBE)
+		numFaces = 6;
+	for (unsigned int face = 0; face < numFaces; face++)
+	{
+		width = firstWidth;
+		height = firstHeight;
+		for (unsigned int level = 0; level < m_numLevels; level++)
+		{
+			if (offset)
+				file->Skip(offset);
+			offset = 0;
+			RECT rect;
+			rect.left = rect.top = 0;
+			rect.bottom = height;
+			rect.right = width;
+			switch (pixelSize)
+			{
+			case 2:
+			case 4:
+				pitch = (pixelSize * width + 3) & 3;
+				size = pitch * height;
+				break;
+			case 8:
+			case 16:
+				pitch = max(1, width / 4) * pixelSize;
+				size = max(1, width / 4) * max(1, height / 4) * pixelSize;
+				break;
+			}
+			if (sameFormat)
+			{
+				HRESULT result = E_FAIL;
+				D3DSURFACE_DESC levelDesc;
+				switch (m_unk8)
+				{
+				case TEXTURE_2D:
+					result = ((IDirect3DTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
+					break;
+				case TEXTURE_CUBE:
+					result = ((IDirect3DCubeTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
+					break;
+				}
+				if (SUCCEEDED(result) && width == levelDesc.Width && height == levelDesc.Height)
+				{
+					result = E_FAIL;
+					D3DLOCKED_RECT locked;
+					switch (m_unk8)
+					{
+					case TEXTURE_2D:
+						result = ((IDirect3DTexture9 *)m_texture)->LockRect(level, &locked, NULL, 0);
+						break;
+					case TEXTURE_CUBE:
+						result = ((IDirect3DCubeTexture9 *)m_texture)->LockRect((D3DCUBEMAP_FACES)face, level, &locked, NULL, 0);
+						break;
+					}
+					if (SUCCEEDED(result))
+					{
+						unsigned int numRows = height;
+						if (pixelSize >= 8)
+							numRows = max(1, numRows / 4);
+						unsigned char *row = (unsigned char *)locked.pBits;
+						for (unsigned int i = 0; i < numRows; i++)
+						{
+							file->Read(row, pitch);
+							row += locked.Pitch;
+						}
+						switch (m_unk8)
+						{
+						case TEXTURE_2D:
+							((IDirect3DTexture9 *)m_texture)->UnlockRect(level);
+							break;
+						case TEXTURE_CUBE:
+							((IDirect3DCubeTexture9 *)m_texture)->UnlockRect((D3DCUBEMAP_FACES)face, level);
+							break;
+						}
+					}
+					else
+						sameFormat = FALSE;
+				}
+				else
+					sameFormat = FALSE;
+			}
+			if (!sameFormat)
+			{
+				if (!pixels)
+					pixels = malloc(size);
+				file->Read(pixels, size);
+				HRESULT result = E_FAIL;
+				IDirect3DSurface9 *surface = NULL;
+				switch (m_unk8)
+				{
+				case TEXTURE_2D:
+					result = ((IDirect3DTexture9 *)m_texture)->GetSurfaceLevel(level, &surface);
+					break;
+				case TEXTURE_CUBE:
+					result = ((IDirect3DCubeTexture9 *)m_texture)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, &surface);
+					break;
+				}
+				if (FAILED(result))
+				{
+					loaded = false;
+					break;
+				}
+				if (FAILED(D3DXLoadSurfaceFromMemory(surface, NULL, NULL, pixels, g_deviceFormats[format], pitch, NULL, &rect, D3DX_FILTER_TRIANGLE | D3DX_FILTER_DITHER, 0)))
+					loaded = false;
+				surface->Release();
+			}
+			if (width > 1)
+				width >>= 1;
+			if (height > 1)
+				height >>= 1;
+		}
+	}
+	if (pixels)
+		free(pixels);
+	if (loaded)
+		m_flags = TEXTURE_LOADED | TEXTURE_FILLED;
+	return loaded;
+}
+
+// FUNCTION: FLATOUT 0x0050a5c0
+// name: inferred - the same as 0x509fe0 for a DDS file in memory. The levels that are larger than the texture are left out.
+// Without compression the second half takes "& 3" where the first has "& ~3", so the exe gets a wrong pitch there
+bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *data)
+{
+	bool loaded = true;
+	int format = FindFileFormat(desc.ddpfPixelFormat);
+	unsigned int height = desc.dwHeight;
+	unsigned int width = desc.dwWidth;
+	int pixelSize;
+	switch (format)
+	{
+	case FORMAT_X8R8G8B8:
+	case FORMAT_A8R8G8B8:
+		pixelSize = 4;
+		break;
+	case FORMAT_DXT1:
+		pixelSize = 8;
+		break;
+	case FORMAT_DXT2:
+	case FORMAT_DXT3:
+	case FORMAT_DXT4:
+	case FORMAT_DXT5:
+		pixelSize = 16;
+		break;
+	default:
+		pixelSize = 2;
+		break;
+	}
+	unsigned int numLevels = desc.dwMipMapCount;
+	int pitch;
+	int size;
+	BOOL sameFormat = format == m_format;
+	int offset = 0;
+	if (numLevels > 1 && width > m_width && height > m_height)
+	{
+		unsigned int skipX = 0;
+		for (unsigned int x = m_width * 2; width >= x; x *= 2)
+			skipX++;
+		unsigned int skipY = 0;
+		for (unsigned int y = m_height * 2; height >= y; y *= 2)
+			skipY++;
+		unsigned int skip = min(min(skipX, skipY), numLevels - 1);
+		for (unsigned int i = 0; i < skip; i++)
+		{
+			switch (pixelSize)
+			{
+			case 2:
+			case 4:
+				pitch = (pixelSize * width + 3) & ~3;
+				size = pitch * height;
+				break;
+			case 8:
+			case 16:
+				pitch = max(1, width / 4) * pixelSize;
+				size = max(1, width / 4) * max(1, height / 4) * pixelSize;
+				break;
+			}
+			offset += size;
+			if (width > 1)
+				width >>= 1;
+			if (height > 1)
+				height >>= 1;
+		}
+	}
+
+	unsigned int firstWidth = width;
+	unsigned int firstHeight = height;
+	unsigned int numFaces = 1;
+	if (m_unk8 == TEXTURE_CUBE)
+		numFaces = 6;
+	for (unsigned int face = 0; face < numFaces; face++)
+	{
+		width = firstWidth;
+		height = firstHeight;
+		for (unsigned int level = 0; level < m_numLevels; level++)
+		{
+			if (offset)
+				data += offset;
+			offset = 0;
+			RECT rect;
+			rect.left = rect.top = 0;
+			rect.bottom = height;
+			rect.right = width;
+			switch (pixelSize)
+			{
+			case 2:
+			case 4:
+				pitch = (pixelSize * width + 3) & 3;
+				size = pitch * height;
+				break;
+			case 8:
+			case 16:
+				pitch = max(1, width / 4) * pixelSize;
+				size = max(1, width / 4) * max(1, height / 4) * pixelSize;
+				break;
+			}
+			if (sameFormat)
+			{
+				HRESULT result = E_FAIL;
+				D3DSURFACE_DESC levelDesc;
+				switch (m_unk8)
+				{
+				case TEXTURE_2D:
+					result = ((IDirect3DTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
+					break;
+				case TEXTURE_CUBE:
+					result = ((IDirect3DCubeTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
+					break;
+				}
+				if (SUCCEEDED(result) && width == levelDesc.Width && height == levelDesc.Height)
+				{
+					result = E_FAIL;
+					D3DLOCKED_RECT locked;
+					switch (m_unk8)
+					{
+					case TEXTURE_2D:
+						result = ((IDirect3DTexture9 *)m_texture)->LockRect(level, &locked, NULL, 0);
+						break;
+					case TEXTURE_CUBE:
+						result = ((IDirect3DCubeTexture9 *)m_texture)->LockRect((D3DCUBEMAP_FACES)face, level, &locked, NULL, 0);
+						break;
+					}
+					if (SUCCEEDED(result))
+					{
+						unsigned int numRows = height;
+						if (pixelSize >= 8)
+							numRows = max(1, numRows / 4);
+						unsigned char *row = (unsigned char *)locked.pBits;
+						for (unsigned int i = 0; i < numRows; i++)
+						{
+							memcpy(row, data, pitch);
+							data += pitch;
+							row += locked.Pitch;
+						}
+						switch (m_unk8)
+						{
+						case TEXTURE_2D:
+							((IDirect3DTexture9 *)m_texture)->UnlockRect(level);
+							break;
+						case TEXTURE_CUBE:
+							((IDirect3DCubeTexture9 *)m_texture)->UnlockRect((D3DCUBEMAP_FACES)face, level);
+							break;
+						}
+					}
+					else
+						sameFormat = FALSE;
+				}
+				else
+					sameFormat = FALSE;
+			}
+			if (!sameFormat)
+			{
+				const unsigned char *pixels = data;
+				data += size;
+				HRESULT result = E_FAIL;
+				IDirect3DSurface9 *surface = NULL;
+				switch (m_unk8)
+				{
+				case TEXTURE_2D:
+					result = ((IDirect3DTexture9 *)m_texture)->GetSurfaceLevel(level, &surface);
+					break;
+				case TEXTURE_CUBE:
+					result = ((IDirect3DCubeTexture9 *)m_texture)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, &surface);
+					break;
+				}
+				if (FAILED(result))
+				{
+					loaded = false;
+					break;
+				}
+				if (FAILED(D3DXLoadSurfaceFromMemory(surface, NULL, NULL, pixels, g_deviceFormats[format], pitch, NULL, &rect, D3DX_FILTER_TRIANGLE | D3DX_FILTER_DITHER, 0)))
+					loaded = false;
+				surface->Release();
+			}
+			if (width > 1)
+				width >>= 1;
+			if (height > 1)
+				height >>= 1;
+		}
+	}
+	if (loaded)
+		m_flags = TEXTURE_LOADED | TEXTURE_FILLED;
+	return loaded;
+}
+
 // FUNCTION: FLATOUT 0x0050ab60
 // name: inferred - LockRect of the Direct3D object
 bool DeviceTexture::Lock(int face, int level, LockedTexture *locked, const RECT *rect, int flags)
@@ -491,6 +866,165 @@ Texture *RenderDevice::LoadTexture(const char *name, int flags)
 	return texture;
 }
 
+// FUNCTION: FLATOUT 0x0050b060
+// name: inferred - slot 0xF4, the pixels from the .dds file beside the name, or else from the .tga file itself.
+// Missing: the exe gets the first four letters of a DDS file out of the copy protection (0x50c690), so this one cannot match
+Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int flags)
+{
+	DeviceTexture *deviceTexture = (DeviceTexture *)texture;
+	if (!deviceTexture)
+	{
+		deviceTexture = new DeviceTexture(name, flags);
+		g_deviceTextures.Add(deviceTexture);
+	}
+	Texture *result = NULL;
+	char fileName[256];
+	int length = strlen(name);
+	strcpy(fileName, name);
+	fileName[length - 3] = 'd';
+	fileName[length - 2] = 'd';
+	fileName[length - 1] = 's';
+	if (FileExists(fileName, 0))
+	{
+		File file;
+		file.Open(fileName, STREAM_READ | FILE_UNK8);
+		DWORD magic;
+		file.Read(&magic, sizeof(magic));
+		if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
+		{
+			file.Close();
+			return NULL;
+		}
+		DDSURFACEDESC2 desc;
+		file.Read(&desc, sizeof(desc));
+		int format = FindFileFormat(desc.ddpfPixelFormat);
+		unsigned int width = desc.dwWidth;
+		unsigned int height = desc.dwHeight;
+		unsigned int numLevels = desc.dwMipMapCount;
+		FitTextureSize(&width, &height, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 0 : 2, flags);
+		int type = TEXTURE_2D;
+		if (desc.ddsCaps.dwCaps2 & DDSCAPS2_CUBEMAP)
+			type = TEXTURE_CUBE;
+		format = FindTextureFormat(format, type, 0, flags);
+		HRESULT created;
+		if (type == TEXTURE_CUBE)
+			created = deviceTexture->CreateCube(format, width, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+		else
+			created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+		if (SUCCEEDED(created))
+		{
+			created = deviceTexture->LoadLevels(desc, &file) ? S_OK : S_FALSE;
+			if (created == S_OK)
+				result = deviceTexture;
+		}
+		file.Close();
+	}
+	else
+	{
+		Image *image = new Image(deviceTexture->m_name.c_str());
+		result = LoadTextureFromImage(deviceTexture, image, flags);
+		delete image;
+	}
+	int number = 1;
+	for (ListNode<DeviceTexture *> *node = g_deviceTextures.m_next; node != &g_deviceTextures; node = node->m_next)
+	{
+		node->m_item->m_unk18 = number;
+		number++;
+	}
+	return result;
+}
+
+// FUNCTION: FLATOUT 0x0050b410
+// name: inferred - slot 0xF8, a texture from a DDS file in memory; "mem" is the name of a new one.
+// Missing: the exe gets the first four letters of a DDS file out of the copy protection (0x50c700), so this one cannot match
+Texture *RenderDevice::LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags)
+{
+	DeviceTexture *deviceTexture = (DeviceTexture *)texture;
+	if (!deviceTexture)
+	{
+		deviceTexture = new DeviceTexture("mem", flags);
+		g_deviceTextures.Add(deviceTexture);
+	}
+	Texture *result = NULL;
+	const unsigned char *bytes = (const unsigned char *)data;
+	DWORD magic = *(const DWORD *)bytes;
+	bytes += sizeof(magic);
+	if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
+	{
+		FatalError("Cannot create texture from memory!!");
+		return NULL;
+	}
+	DDSURFACEDESC2 desc = *(const DDSURFACEDESC2 *)bytes;
+	bytes += sizeof(desc);
+	int format = FindFileFormat(desc.ddpfPixelFormat);
+	unsigned int width = desc.dwWidth;
+	unsigned int height = desc.dwHeight;
+	FitTextureSize(&width, &height, (flags & TEXTURE_ONE_LEVEL) ? 0 : 2, flags);
+	int type = TEXTURE_2D;
+	if (desc.ddsCaps.dwCaps2 & DDSCAPS2_CUBEMAP)
+		type = TEXTURE_CUBE;
+	format = FindTextureFormat(format, type, 0, flags);
+	HRESULT created;
+	if (type == TEXTURE_CUBE)
+		created = deviceTexture->CreateCube(format, width, (flags & TEXTURE_ONE_LEVEL) || desc.dwMipMapCount == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+	else
+		created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || desc.dwMipMapCount == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+	if (SUCCEEDED(created))
+	{
+		created = deviceTexture->LoadLevels(desc, bytes) ? S_OK : S_FALSE;
+		if (created == S_OK)
+			result = deviceTexture;
+	}
+	int number = 1;
+	for (ListNode<DeviceTexture *> *node = g_deviceTextures.m_next; node != &g_deviceTextures; node = node->m_next)
+	{
+		node->m_item->m_unk18 = number;
+		number++;
+	}
+	return result;
+}
+
+// FUNCTION: FLATOUT 0x0050b660
+// name: inferred - slot 0xFC, the pixels of a picture in all levels of a texture; "BDX9 bmp" is the name of a new one
+Texture *RenderDevice::LoadTextureFromImage(Texture *texture, const Image *image, int flags)
+{
+	DeviceTexture *deviceTexture = (DeviceTexture *)texture;
+	if (!deviceTexture)
+	{
+		deviceTexture = new DeviceTexture("BDX9 bmp", flags);
+		g_deviceTextures.Add(deviceTexture);
+	}
+	int imageFormat = image->m_format;
+	int format = FindTextureFormat(imageFormat, 2, 0, flags);
+	unsigned int width = image->m_width;
+	unsigned int height = image->m_height;
+	FitTextureSize(&width, &height, (flags & TEXTURE_ONE_LEVEL) ? 0 : 2, flags);
+	if (SUCCEEDED(deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) ? 1 : 0, 0, D3DPOOL_MANAGED)))
+	{
+		RECT rect;
+		rect.bottom = image->m_height;
+		rect.right = image->m_width;
+		rect.left = rect.top = 0;
+		bool loaded = true;
+		unsigned int numLevels = deviceTexture->m_numLevels;
+		for (unsigned int i = 0; i < numLevels && loaded; i++)
+			loaded = deviceTexture->Load(0, i, NULL, image->m_pixels, imageFormat, image->m_pitch, &rect);
+		if (loaded)
+		{
+			int number = 1;
+			for (ListNode<DeviceTexture *> *node = g_deviceTextures.m_next; node != &g_deviceTextures; node = node->m_next)
+			{
+				node->m_item->m_unk18 = number;
+				number++;
+			}
+			return deviceTexture;
+		}
+	}
+	g_deviceTextures.Remove(g_deviceTextures.Find(deviceTexture));
+	deviceTexture->Release();
+	return NULL;
+}
+
 // FUNCTION: FLATOUT 0x0050b8b0
 // name: inferred - slot 0x100, the last parameter and the fourth are not used
 Texture *RenderDevice::CreateCubeTexture(Texture *texture, unsigned int edge, int numLevels, int usage, int format, int pool)
@@ -549,7 +1083,7 @@ Texture *RenderDevice::CreateTexture(Texture *texture, unsigned int width, unsig
 	unsigned int textureWidth = width;
 	unsigned int textureHeight = height;
 	int textureFormat = FindTextureFormat(format, 2, usage, flags);
-	FitTextureSize(&textureWidth, &textureHeight, ~(flags >> 1) & 2, flags);
+	FitTextureSize(&textureWidth, &textureHeight, (flags & TEXTURE_ONE_LEVEL) ? 0 : 2, flags);
 	if (FAILED(deviceTexture->Create(textureFormat, textureWidth, textureHeight, numLevels, usage, (D3DPOOL)pool)))
 	{
 		g_deviceTextures.Remove(g_deviceTextures.Find(deviceTexture));

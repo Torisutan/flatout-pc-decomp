@@ -51,6 +51,20 @@ class CollisionSample : public RefCounted
 public:
 	explicit CollisionSample(unsigned int sample) : m_sample(sample) {}
 
+	// name: inferred - expanded twice in 0x40d320, starts paused; 0 when there is no channel
+	int Start()
+	{
+		if (m_sample <= g_numSamples)
+		{
+			FSOUND_SAMPLE *data = g_samples[m_sample].m_sample;
+			if (data)
+			{
+				int channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+				return channel == -1 ? 0 : channel;
+			}
+		}
+		return 0;
+	}
 	// name: inferred - inlined in 0x40d050
 	void Release()
 	{

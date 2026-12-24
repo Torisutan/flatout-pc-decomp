@@ -37,10 +37,11 @@ Vector3 TrackSection::GetLinePoint(float t) const
 	const TrackSection *last = next->m_next;
 	float t2 = t * t;
 	float t3 = t2 * t;
-	return Vector3(
-		Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, t, t2, t3),
-		0.0f,
-		Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, t, t2, t3));
+	Vector3 point;
+	point.x = Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, t, t2, t3);
+	point.y = 0.0f;
+	point.z = Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, t, t2, t3);
+	return point;
 }
 
 // FUNCTION: FLATOUT 0x00409e10
@@ -61,10 +62,11 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 	float z2 = next->m_left.z * left + next->m_right.z * side;
 	float x3 = last->m_left.x * left + last->m_right.x * side;
 	float z3 = last->m_left.z * left + last->m_right.z * side;
-	return Vector3(
-		(x1 * 1.5f - x0 * 0.5f - x2 * 1.5f + x3 * 0.5f) * t3 + (x0 - x1 * 2.5f + x2 * 2.0f - x3 * 0.5f) * t2 + (x2 * 0.5f - x0 * 0.5f) * t + x1,
-		0.0f,
-		(z1 * 1.5f - z0 * 0.5f - z2 * 1.5f + z3 * 0.5f) * t3 + (z0 - z1 * 2.5f + z2 * 2.0f - z3 * 0.5f) * t2 + (z2 * 0.5f - z0 * 0.5f) * t + z1);
+	Vector3 point;
+	point.x = Interpolate(x0, x1, x2, x3, t, t2, t3);
+	point.y = 0.0f;
+	point.z = Interpolate(z0, z1, z2, z3, t, t2, t3);
+	return point;
 }
 
 // FUNCTION: FLATOUT 0x0040a220

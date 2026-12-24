@@ -179,7 +179,7 @@ class BfsStream : public Stream
 {
 public:
 	BfsStream();
-	virtual ~BfsStream();
+	~BfsStream();
 	virtual int Read(void *buffer, int size);
 	virtual int Write(const void *buffer, int size) { return 0; }
 	virtual void Close();
@@ -289,6 +289,12 @@ public:
 };
 
 extern BfsManager *g_bfsManager;	// 0x006c00a0
+
+// name: inferred - expanded in the loops of 0x462460 and 0x465910 that wait for the archives
+inline bool HasBfsRequests()
+{
+	return g_bfsManager && g_bfsManager->m_requests.GetCount();
+}
 // name: inferred - set on Windows NT 5 and later, the archives are then read with overlapped calls
 extern BOOL g_useOverlapped;	// 0x006c00a4
 // name: inferred - decrypts the directory of an archive

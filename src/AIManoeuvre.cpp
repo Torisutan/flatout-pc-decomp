@@ -135,11 +135,11 @@ void AIManoeuvre::UpdateState1()
 		const Car *car = driver->m_car;
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
 		float speed = Maximum(car->m_body.GetForwardSpeed(), 0.0f);
-		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		float distance = speed * entry.m_lookAheadModifier + entry.m_lookAheadMin;
 		if (m_unk40)
 			distance += fabsf(driver->m_unk3DC);
-		if (distance > entry.m_unk40)
-			distance = entry.m_unk40;
+		if (distance > entry.m_lookAheadMax)
+			distance = entry.m_lookAheadMax;
 		float width;
 		const TrackSection *section = Unk403b60(distance, &width, &distance);
 		m_unk54 = section->GetPoint(distance, m_unk48);
@@ -166,17 +166,17 @@ void AIManoeuvre::UpdateState2()
 	{
 		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
-		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		float distance = speed * entry.m_lookAheadModifier + entry.m_lookAheadMin;
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
 			distance += fabsf(driver->m_unk3DC);
-		if (distance > entry.m_unk40)
-			distance = entry.m_unk40;
+		if (distance > entry.m_lookAheadMax)
+			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
 			distance = steering.m_unk3C8;
-		if (distance < entry.m_unk3C)
-			distance = entry.m_unk3C;
+		if (distance < entry.m_lookAheadMin)
+			distance = entry.m_lookAheadMin;
 		float width;
 		float t;
 		const TrackSection *section = Unk403b60(distance, &width, &t);
@@ -194,13 +194,13 @@ void AIManoeuvre::UpdateState2()
 		if (steering.m_unk3D8 > 0.5f)
 		{
 			m_unk28 = 5000;
-			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk18)
+			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_blockAggression)
 				state = 4;
 		}
 		if (m_unk28 == 0 && steering.m_unk3E0 && steering.m_unk3E0 != driver->m_trackPosition.m_section->m_unk88)
 		{
 			m_unk28 = 5000;
-			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk14)
+			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_bumpAggression)
 				state = 5;
 		}
 	}
@@ -228,17 +228,17 @@ void AIManoeuvre::UpdateState3()
 	{
 		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
-		float distance = speed * entry.m_unk44 * 0.66f + entry.m_unk3C;
+		float distance = speed * entry.m_lookAheadModifier * 0.66f + entry.m_lookAheadMin;
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
 			distance += fabsf(driver->m_unk3DC);
-		if (distance > entry.m_unk40)
-			distance = entry.m_unk40;
+		if (distance > entry.m_lookAheadMax)
+			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
 			distance = steering.m_unk3C8;
-		if (distance < entry.m_unk3C)
-			distance = entry.m_unk3C;
+		if (distance < entry.m_lookAheadMin)
+			distance = entry.m_lookAheadMin;
 		float width;
 		float t;
 		const TrackSection *section = Unk403b60(distance, &width, &t);
@@ -315,11 +315,11 @@ void AIManoeuvre::UpdateState5()
 	{
 		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
-		float distance = (speed * entry.m_unk44 * 0.3f + entry.m_unk3C) * 0.7f;
+		float distance = (speed * entry.m_lookAheadModifier * 0.3f + entry.m_lookAheadMin) * 0.7f;
 		if (m_unk40)
 			distance += fabsf(driver->m_unk3DC);
-		if (distance > entry.m_unk40)
-			distance = entry.m_unk40;
+		if (distance > entry.m_lookAheadMax)
+			distance = entry.m_lookAheadMax;
 		float width;
 		float t;
 		section = section->GetSectionAhead(distance + driver->m_unk3CC, &width, &t);
@@ -370,17 +370,17 @@ void AIManoeuvre::UpdateState4()
 	{
 		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
-		float distance = speed * entry.m_unk44 + entry.m_unk3C;
+		float distance = speed * entry.m_lookAheadModifier + entry.m_lookAheadMin;
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
 			distance += fabsf(driver->m_unk3DC);
-		if (distance > entry.m_unk40)
-			distance = entry.m_unk40;
+		if (distance > entry.m_lookAheadMax)
+			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
 			distance = steering.m_unk3C8;
-		if (distance < entry.m_unk3C)
-			distance = entry.m_unk3C;
+		if (distance < entry.m_lookAheadMin)
+			distance = entry.m_lookAheadMin;
 		float width;
 		float t;
 		const TrackSection *section = Unk403b60(distance, &width, &t);
@@ -414,7 +414,7 @@ void AIManoeuvre::UpdateState4()
 	if (m_unk28 == 0 && steering.m_unk3E0 && steering.m_unk3E0 != position.m_section->m_unk88)
 	{
 		m_unk28 = 5000;
-		if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_unk14)
+		if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_bumpAggression)
 			state = 5;
 	}
 	FollowSide();
@@ -506,18 +506,14 @@ Player *AIManoeuvre::FindDriver(float distance)
 		float square = d.Dot(d);
 		if (square > limit)
 		{
-			Vector3 direction = d * (1.0f / sqrtf(square));
-			float front = direction.Dot(own->m_motion.m_unk24);
-			if (0.0f > front)
-				front = 0.0f;
-			float slower = (own->m_motion.m_unk54 - driver->m_motion.m_unk54) * 0.1f;
-			if (0.0f > slower)
-				slower = 0.0f;
-			else if (1.0f < slower)
-				slower = 1.0f;
-			float value = front * slower;
+			d *= 1.0f / sqrtf(square);
+			float front = Maximum(0.0f, d.Dot(own->m_motion.m_unk24));
+			float slower = Minimum(1.0f, Maximum(0.0f, (own->m_motion.m_unk54 - driver->m_motion.m_unk54) * 0.1f));
+			float value;
 			if (driver->m_unk328 == 1)
-				value *= 1.5f;
+				value = front * slower * 1.5f;
+			else
+				value = front * slower;
 			if (value > bestValue)
 			{
 				bestValue = value;
@@ -570,9 +566,10 @@ void AIManoeuvre::FollowDriver()
 	float distance = 20.0f;
 	if (motion.m_unk54 >= 20.0f)
 		distance = 10.0f;
-	m_unk50 = FindDriver(distance);
-	if (!m_unk50)
-		m_unk50 = GetRandomDriver();
+	Player *driver = FindDriver(distance);
+	if (!driver)
+		driver = GetRandomDriver();
+	m_unk50 = driver;
 	m_unk24 = 8000;
 }
 
@@ -642,10 +639,10 @@ void AIManoeuvre::Unk406200()
 		m_unk60[0].m_position.Clear();
 		return;
 	}
-	distance = Minimum(distance, 30.0f);
+	float length = Minimum(distance, 30.0f);
 	Vector3 position = driver->m_motion.m_position;
-	Vector3 front = driver->m_motion.m_unkC * distance;
-	Vector3 side = driver->m_motion.m_unk18 * distance;
+	Vector3 front = driver->m_motion.m_unkC * length;
+	Vector3 side = driver->m_motion.m_unk18 * length;
 	if (!(flags & 0xAA))
 		position += front;
 	else

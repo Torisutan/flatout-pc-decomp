@@ -85,9 +85,9 @@ public:
 	float m_alpha;			// +0x38
 	int m_unk3C;			// +0x3C
 	Car *m_car;				// +0x40, the constructor of the car makes the debris
-	int m_unk44;			// +0x44
-	int m_unk48;			// +0x48
-	int m_numDrawn;			// +0x4C, counted by Draw
+	int m_unk44;			// +0x44, 0 to 3, see 0x475ff0
+	unsigned int m_unk48;	// +0x48, 0x475ff0 counts it up to 65535
+	unsigned int m_numDrawn;	// +0x4C, counted by Draw
 	float m_unk50;			// +0x50
 	float m_unk54;			// +0x54
 };
@@ -130,6 +130,7 @@ class DebrisParticleSystem : public ParticleSystem
 {
 public:
 	DebrisParticleSystem();
+	virtual ~DebrisParticleSystem() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	void AddImpact(Car *car, const Contact &contact);	// 0x0046abe0, name: inferred - at the strongest contact of the car
 	void AddSplinters(Car *car, const Contact &contact);	// 0x0046b2e0, name: inferred - at a contact with speed
 	void AddGlass(int window, Car *car);	// 0x0046ca80, name: inferred - uses the values "Glass..."
@@ -150,6 +151,7 @@ class DirtParticleSystem : public ParticleSystem
 {
 public:
 	DirtParticleSystem();
+	virtual ~DirtParticleSystem() {}	// evidence: 0x46dab0 stores the vtable of this class first
 	virtual void Reset();
 	virtual void UpdateBounds();
 	virtual void Update(float time);	// 0x0046e0c0
@@ -186,6 +188,7 @@ public:
 		Reset();
 		m_unk3C = 0;
 	}
+	virtual ~WaterParticleSystem() {}	// evidence: 0x46ec30 stores the vtable of this class first
 	virtual void Reset();
 	virtual void UpdateBounds();
 	virtual void Update(float time);
@@ -222,6 +225,7 @@ class ExhaustParticleSystem : public ParticleSystem
 {
 public:
 	ExhaustParticleSystem();
+	virtual ~ExhaustParticleSystem() {}	// evidence: 0x471130 stores the vtable of this class first
 	virtual void UpdateBounds();
 	virtual void Update(float time);
 	virtual void Draw(int a);
@@ -257,6 +261,7 @@ class SurfaceParticleSystem : public ParticleSystem
 {
 public:
 	SurfaceParticleSystem();
+	virtual ~SurfaceParticleSystem() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	// INSTANCE: FLATOUT 0x0046e090 ?Reset@SurfaceParticleSystem@@UAEXXZ
 	virtual void Reset()		// the same code as for the dirt, the linker kept one copy
 	{
@@ -324,9 +329,63 @@ enum
 	NUM_SURFACE_ROWS = 4
 };
 
+// name: inferred - triangle that turns while it falls, 0x46ca80 makes them with g_glassSize, g_glassAngleSpeed and g_glassLife
+struct GlassPiece
+{
+	Vector3 m_position;		// +0x00
+	float m_halfWidth;		// +0x0C
+	Vector3 m_velocity;		// +0x10
+	float m_halfHeight;		// +0x1C
+	Quaternion m_rotation;	// +0x20
+	Vector3 m_angleSpeed;	// +0x30
+	int m_startStep;		// +0x3C, compared with ParticleRenderer::m_numSteps
+	float m_startAge;		// +0x40, seconds
+	float m_life;			// +0x44
+};
+
+struct GlassVertex
+{
+	Vector3 m_position;	// +0x0
+	DWORD m_color;		// +0xC
+};
+
+// name: inferred - thrown by a contact, flies under g_sparkGravity until its life is over
+struct Spark
+{
+	Vector3 m_position;	// +0x00, where it started
+	float m_size;		// +0x0C
+	Vector3 m_velocity;	// +0x10
+	int m_step;			// +0x1C, number of the step in which it started
+	float m_time;		// +0x20, seconds before that
+	float m_life;		// +0x24
+	float m_unk28;		// +0x28
+	DWORD m_color;		// +0x2C
+	int m_unk30[4];		// +0x30
+};
+
+// name: inferred - a spark at this moment, 0x4771a0 makes a strip along its way from it
+struct ParticleStrip
+{
+	Vector3 m_position;	// +0x00
+	float m_unkC;		// +0x0C
+	Vector3 m_velocity;	// +0x10
+	DWORD m_color;		// +0x1C
+	Vector3 m_gravity;	// +0x20
+	float m_size;		// +0x2C
+	float m_age;		// +0x30
+	int m_unk34;		// +0x34
+};
+
+// name: inferred - throws splinters and sparks from a place on the car. Contains inline assembly; whether it is a member is not known
+void ThrowSplinters(DebrisParticleSystem *system, Car *car, const Vector3 &position, const Vector3 &normal, float speed, float strength);	// 0x0046b370
+
+extern ParticlePool<Spark> g_sparks;			// 0x006c0474
+extern ParticlePool<GlassPiece> g_glassPieces;	// 0x006c0480
+
 ConfigRegistry *LoadEffectParameters(bool reload);
-void Unk46d3d0(const CameraView *view);	// 0x0046d3d0
+void DrawGlass(const CameraView *view);	// 0x0046d3d0
 void DrawParticleStrips(const CameraView *view);	// 0x0046c850
+void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView *view);	// 0x004771a0, name: inferred - contains inline assembly
 void UpdateParticleRandoms();
 void InitDirtParticles(const char *fileName);
 void InitSurfaceTypes(const char *fileName);
@@ -396,6 +455,7 @@ public:
 	void Add(ParticleSystem *system);
 	void Remove(ParticleSystem *system);
 	void Update(int timeStep);
+	void ChooseDetail();	// 0x00475ff0
 	void Init();
 	void FindVisible(const CameraView *view, const Car *hiddenCar);
 	void Draw(const CameraView *view, Material *material, float nearDistance, const Car *hiddenCar);

@@ -72,10 +72,8 @@ void TrackMap::Load(const char *path)
 {
 	char name[256];
 	memset(m_outside, 0, sizeof(m_outside));
-	m_topLeft.x = -1000.0f;
-	m_topLeft.y = 1000.0f;
-	m_bottomRight.x = 1000.0f;
-	m_bottomRight.y = -1000.0f;
+	m_topLeft = Vector2(-1000.0f, 1000.0f);
+	m_bottomRight = Vector2(1000.0f, -1000.0f);
 	sprintf(name, "%s/resetmap.raw", path);
 	if (FileExists(name, 0))
 	{
@@ -211,7 +209,7 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 	LoadObjects(text, "data/global/dynamics/dynamic_objects.bed", 0.5f, g_settings.m_trackDetail, screen);
 	LoadCollision();
 	screen->AddProgress(0.05f);
-	Unk4bc860();
+	LoadPlants();
 	screen->AddProgress(0.1f);
 
 	String name = m_path + "data/startpoints.bed";

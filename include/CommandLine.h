@@ -47,6 +47,9 @@ public:
 	char *m_text;									// +0x2004, names and values point into it
 };
 
+// 0x4d9af0 changes names to lower case with it:
+// INSTANCE: FLATOUT 0x004d9db0 ??$transform@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@V?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@3@P6ADE@Z@std@@YA?AV?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@0@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@0V10@P6ADE@Z@Z
+
 extern CommandLine *g_commandLine;	// 0x006bffbc
 
 #endif

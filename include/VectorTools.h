@@ -1,0 +1,74 @@
+// Small vector helpers of the scene loader.
+// File name: inferred. They are apart from VectorMath.h because only 0x4b9250 is known to expand them.
+#ifndef VECTOR_TOOLS_H
+#define VECTOR_TOOLS_H
+
+#include "VectorMath.h"
+
+// name: inferred - expanded three times in 0x4b9250
+inline void Normalize(Vector3 &v)
+{
+	v *= 1.0f / v.Length();
+}
+
+// name: inferred - vector at right angles to both, expanded twice in 0x4b9250. The original has inline assembly here
+inline void SetCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
+{
+	float x = a.y * b.z - a.z * b.y;
+	float y = a.z * b.x - a.x * b.z;
+	float z = a.x * b.y - a.y * b.x;
+	result.x = x;
+	result.y = y;
+	result.z = z;
+}
+
+Vector3 Refract(Vector3 normal, Vector3 direction, float index);	// 0x004bafa0
+
+// name: inferred - turns a vector without moving it, expanded twice in 0x4ad150. The original has inline assembly here
+inline void Rotate(Vector4 &result, const Matrix &matrix, const Vector4 &v)
+{
+	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
+	result.y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
+	result.z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+}
+
+// name: inferred - the same for three floats, expanded twice in 0x5042e0
+inline void Rotate(Vector3 &result, const Matrix &matrix, const Vector3 &v)
+{
+	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
+	result.y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
+	result.z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+}
+
+// name: inferred - the other way round, from the world into the body
+inline void RotateInverse(Vector4 &result, const Matrix &matrix, const Vector4 &v)
+{
+	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
+	result.y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
+	result.z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+}
+
+// name: inferred - expanded twice in 0x4aca50
+inline void RotateInverse(Vector3 &result, const Matrix &matrix, const Vector3 &v)
+{
+	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
+	result.y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
+	result.z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+}
+
+// name: inferred - expanded five times in 0x4b9250, the last part is set afterwards
+inline void SetColor(Vector4 &color, const Vector3 &value)
+{
+	color.Set(value.x, value.y, value.z, 0.0f);
+}
+
+// name: inferred - expanded eight times in 0x4b9250
+inline void Scale(Vector4 &color, float factor)
+{
+	color.x *= factor;
+	color.y *= factor;
+	color.z *= factor;
+	color.w *= factor;
+}
+
+#endif

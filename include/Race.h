@@ -124,6 +124,7 @@ public:
 	virtual void Restart(int a) = 0;
 	virtual void Unk1C(int a) {}
 	virtual int Unk20(Player *player);		// 0x0044b560
+	// INSTANCE: FLATOUT 0x0044b590 ?Unk24@Race@@UAEHH@Z
 	virtual int Unk24(int a) { return 1; }
 	virtual void Unk28() {}
 	virtual int Unk2C() { return 1; }

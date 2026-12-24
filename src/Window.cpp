@@ -63,8 +63,7 @@ WindowManager::WindowManager()
 	m_statusText = "Ready.";
 	m_menuFinished = 0;
 	m_menuResult = -1;
-	m_cursorOffset.x = 0.0f;
-	m_cursorOffset.y = 0.0f;
+	m_cursorOffset = Vector2(0.0f, 0.0f);
 }
 
 // FUNCTION: FLATOUT 0x004dd2c0
@@ -417,7 +416,8 @@ void WindowManager::DrawLayer(int layer)
 			Font *renderer = resource->m_renderer;
 			float scaleX = renderer->m_scaleX;
 			float scaleY = renderer->m_scaleY;
-			renderer->m_color = resource->m_color;
+			Color textColor = resource->m_color;
+			renderer->m_color = textColor;
 			renderer->m_scaleX = g_textScaleX;
 			renderer->m_scaleY = g_textScaleY;
 			g_useCornerColors = 0;
@@ -2561,34 +2561,36 @@ int SystemEventHandler::HandleEvent(Window *window, Event *event)
 		state["ExecuteAction"];
 		lua_pushstring(L, ((const Window *)event->m_data.m_data)->m_name);
 		lua_call(L, 1, 0);
-		return 1;
+		break;
 	case EVENT_CALL_AND_QUIT:
 		if (!(const char *)event->m_data.m_unk4)
-			return 1;
+			break;
 		state[(const char *)event->m_data.m_data];
 		lua_pushstring(L, (const char *)event->m_data.m_unk4);
 		lua_call(L, 1, 0);
 		// the exe goes on with the next case
 	case EVENT_QUIT_MENU:
 		manager->QuitMenu(*(const int *)event->m_data.m_data);
-		return 1;
+		break;
 	case EVENT_SET_CURSOR:
 		manager->m_cursor = (const Resource *)event->m_data.m_data;
-		return 1;
+		break;
 	case EVENT_TOOL_TIP:
 	case EVENT_STATUS_TEXT:
 		manager->SetStatusText((const char *)event->m_data.m_data);
-		return 1;
+		break;
 	case EVENT_SOUND_0:
 		if (manager->m_soundCallback)
 			manager->m_soundCallback(&Vector2(0.0f, 0.0f), (Window *)event->m_data.m_data, NULL);
-		return 1;
+		break;
 	case EVENT_SOUND_1:
 		if (manager->m_soundCallback)
 			manager->m_soundCallback(&Vector2(1.0f, 0.0f), (Window *)event->m_data.m_data, NULL);
-		return 1;
+		break;
+	default:
+		return 0;
 	}
-	return 0;
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004e58a0
@@ -2972,7 +2974,8 @@ void StaticText::WordWrap()
 	font->m_scaleX = g_textScaleX;
 	font->m_scaleY = g_textScaleY;
 	float border = m_flags.m_borders ? 10.0f : 0.0f;
-	float width = (GetWidth() - border * 2.0f) * g_textScaleX;
+	float scaleX = g_textScaleX;
+	float width = (GetWidth() - border * 2.0f) * scaleX;
 	while (current != m_title.end())
 	{
 		WideString::iterator wordEnd = FindWordEnd(current, m_title.end());
@@ -4193,16 +4196,14 @@ List::~List()
 // name: inferred - stores what GetPosition returns, Window has the same function
 void List::SetPosition(float x, float y)
 {
-	m_area.m_position.x = x;
-	m_area.m_position.y = y;
+	m_area.SetPosition(x, y);
 }
 
 // FUNCTION: FLATOUT 0x004eaf20
 // name: inferred - keeps the slider at the right border
 void List::SetSize(float width, float height)
 {
-	m_area.m_size.x = width;
-	m_area.m_size.y = height;
+	m_area.SetSize(width, height);
 	if (m_slider)
 	{
 		m_slider->SetPosition(width - 10.0f - m_slider->GetWidth(), 10.0f);
@@ -4491,8 +4492,7 @@ void Slider::Register(lua_State *L)
 // name: inferred - the bar starts at the position of the slider
 void Slider::SetPosition(float x, float y)
 {
-	m_area.m_position.x = x;
-	m_area.m_position.y = y;
+	m_area.SetPosition(x, y);
 	if (m_bar)
 		m_bar->SetPosition(0.0f, 0.0f);
 }
@@ -4501,8 +4501,7 @@ void Slider::SetPosition(float x, float y)
 // name: inferred - the bar has the size of the slider
 void Slider::SetSize(float width, float height)
 {
-	m_area.m_size.x = width;
-	m_area.m_size.y = height;
+	m_area.SetSize(width, height);
 	if (m_bar)
 		m_bar->SetSize(width, height);
 }
@@ -4805,13 +4804,13 @@ void EditText::Draw(unsigned int layer)
 	WindowArea area;
 	area.m_position = GetScreenPosition();
 	area.m_size = GetSize();
+	Color color;
+	color.m_value = 0xFFFFFFFF;
 	WindowArea line;
 	line.m_position.x = area.m_position.x;
 	line.m_position.y = area.m_position.y + area.m_size.y - 2.0f;
 	line.m_size.x = area.m_size.x;
 	line.m_size.y = 1.0f;
-	Color color;
-	color.m_value = 0xFFFFFFFF;
 	DrawRectangle(line, &color);
 
 	Font *font = m_font->m_renderer;
@@ -4849,12 +4848,14 @@ void EditText::Draw(unsigned int layer)
 	}
 
 	wcscpy(text, m_text.c_str());
-	if (m_font->m_type == RESOURCE_FONT)
+	Resource *resource = m_font;
+	if (resource->m_type == RESOURCE_FONT)
 	{
-		Font *font = m_font->m_renderer;
+		Font *font = resource->m_renderer;
+		Color textColor = resource->m_color;
+		font->m_color = textColor;
 		float scaleX = font->m_scaleX;
 		float scaleY = font->m_scaleY;
-		font->m_color = m_font->m_color;
 		font->m_scaleX = g_textScaleX;
 		font->m_scaleY = g_textScaleY;
 		g_useCornerColors = 0;

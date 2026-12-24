@@ -108,8 +108,12 @@ bool VirtualKeyboard::OnKeyReleased(int character, int key, int flags)
 // name: inferred - slot 0x54 of the window table
 void VirtualKeyboard::Draw(unsigned int layer)
 {
-	if (Window::DrawBackground(layer))
-		DrawKeys();
+	if (!Window::DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	DrawKeys();
 	Window::Draw(layer);
 }
 

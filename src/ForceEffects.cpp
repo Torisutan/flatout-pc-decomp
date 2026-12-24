@@ -2,8 +2,8 @@
 #include "ForceFeedback.h"
 
 // FUNCTION: FLATOUT 0x00500620
-// name: inferred - constructor, called for five members in 0x4fb640
-ForceEffects::ForceEffects()
+// name: inferred - forgets all effects. The constructor calls it as that of Joysticks does: it does not return the object, as a constructor would
+void ForceEffects::Reset()
 {
 	for (int i = 0; i < MAX_JOYSTICKS; i++)
 	{
@@ -13,25 +13,6 @@ ForceEffects::ForceEffects()
 			m_effects[i][j] = NULL;
 		}
 	}
-}
-
-// FUNCTION: FLATOUT 0x00500650
-// name: inferred - acquires the joystick and calls IDirectInputEffect::Start
-HRESULT ForceEffects::Start(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect)
-{
-	HRESULT hr = DI_OK;
-	LPDIRECTINPUTEFFECT p = m_effects[joystick][effect];
-	if (p)
-	{
-		hr = device->Acquire();
-		if (SUCCEEDED(hr))
-		{
-			hr = p->Start(1, 0);
-			if (SUCCEEDED(hr))
-				m_started[joystick][effect] = true;
-		}
-	}
-	return hr;
 }
 
 // FUNCTION: FLATOUT 0x00500690
@@ -48,25 +29,6 @@ HRESULT ForceEffects::Stop(LPDIRECTINPUTDEVICE8 &device, int joystick, int effec
 		hr = p->Stop();
 		if (SUCCEEDED(hr))
 			m_started[joystick][effect] = false;
-	}
-	return hr;
-}
-
-// FUNCTION: FLATOUT 0x005006d0
-// name: inferred - acquires the joystick and calls IDirectInputEffect::Unload
-HRESULT ForceEffects::Unload(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect)
-{
-	HRESULT hr = DI_OK;
-	LPDIRECTINPUTEFFECT p = m_effects[joystick][effect];
-	if (p)
-	{
-		device->Acquire();
-		hr = p->Unload();
-		if (SUCCEEDED(hr))
-		{
-			m_started[joystick][effect] = false;
-			m_effects[joystick][effect] = NULL;
-		}
 	}
 	return hr;
 }

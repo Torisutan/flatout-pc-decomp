@@ -53,8 +53,9 @@ enum
 class ForceEffects
 {
 public:
-	ForceEffects();
+	ForceEffects() { Reset(); }	// expanded for five members in 0x4fb640
 	~ForceEffects();
+	void Reset();
 	HRESULT Start(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect);
 	HRESULT Stop(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect);
 	HRESULT Unload(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect);
@@ -100,6 +101,44 @@ public:
 	bool m_started[MAX_JOYSTICKS][MAX_EFFECTS];						// +0x00
 	LPDIRECTINPUTEFFECT m_effects[MAX_JOYSTICKS][MAX_EFFECTS];		// +0x10
 };
+
+// FUNCTION: FLATOUT 0x00500650
+// name: inferred - acquires the joystick and calls IDirectInputEffect::Start, expanded in 0x4fbee0 and 0x4fc4f0, called in 0x4fcba0
+inline HRESULT ForceEffects::Start(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect)
+{
+	HRESULT hr = DI_OK;
+	LPDIRECTINPUTEFFECT p = m_effects[joystick][effect];
+	if (p)
+	{
+		hr = device->Acquire();
+		if (SUCCEEDED(hr))
+		{
+			hr = p->Start(1, 0);
+			if (SUCCEEDED(hr))
+				m_started[joystick][effect] = true;
+		}
+	}
+	return hr;
+}
+
+// FUNCTION: FLATOUT 0x005006d0
+// name: inferred - acquires the joystick and calls IDirectInputEffect::Unload, expanded in 0x5007f0 and 0x500b20, called in 0x4fcba0
+inline HRESULT ForceEffects::Unload(LPDIRECTINPUTDEVICE8 &device, int joystick, int effect)
+{
+	HRESULT hr = DI_OK;
+	LPDIRECTINPUTEFFECT p = m_effects[joystick][effect];
+	if (p)
+	{
+		device->Acquire();
+		hr = p->Unload();
+		if (SUCCEEDED(hr))
+		{
+			m_started[joystick][effect] = false;
+			m_effects[joystick][effect] = NULL;
+		}
+	}
+	return hr;
+}
 
 // name: inferred - created with DirectInput8Create in 0x4fb640
 extern LPDIRECTINPUT8 g_directInput;	// 0x006c00bc
@@ -210,22 +249,21 @@ public:
 	void PlayPeriodic(int joystick, int type, int magnitude, int period);
 	void StopForce(int joystick, int force);
 	bool HasForces(int joystick) { return m_joysticks.m_numForceAxes[joystick] != 0; }
-	void StopSpring(int joystick)	// no standalone copy in the exe
+	void StopSpring(int joystick)	// no standalone copy in the exe, expanded in 0x4fc8b0 and 0x4fe310
 	{
 		if (m_joysticks.m_numForceAxes[joystick])
-		{
-			if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
-				m_conditions.Stop(m_joysticks.m_devices[joystick], joystick, CONDITION_SPRING);
-		}
+			StopForce(joystick, FORCE_SPRING);
 	}
 	void StopConstant(int joystick);
-	void StopDamper(int joystick)	// no standalone copy in the exe
+	void StopDamper(int joystick)	// no standalone copy in the exe, expanded in 0x4fc8b0 and 0x4fe380
 	{
 		if (m_joysticks.m_numForceAxes[joystick])
-		{
-			if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
-				m_conditions.Stop(m_joysticks.m_devices[joystick], joystick, CONDITION_DAMPER);
-		}
+			StopForce(joystick, FORCE_DAMPER);
+	}
+	void StopSquare0(int joystick)	// no standalone copy in the exe, expanded in 0x4fe480, which loads both arguments before the test
+	{
+		if (m_surfaces.IsPlaying(joystick, SURFACE_UNK0))
+			m_surfaces.Stop(m_joysticks.m_devices[joystick], joystick, SURFACE_UNK0);
 	}
 	void StopSine(int joystick);
 	void StopSquare(int joystick);
@@ -288,6 +326,7 @@ extern DIACTION g_deviceActions[NUM_DEVICE_ACTIONS];	// 0x00694700
 extern GUID g_actionMapGuid;	// 0x0068b7b0
 
 // name: inferred - a player's joystick, vtable 0x667578, constructor 0x4fd480
+// INSTANCE: FLATOUT 0x00667578 ??_7JoystickController@@6B@
 // INSTANCE: FLATOUT 0x004fd550 ??_GJoystickController@@UAEPAXI@Z
 class JoystickController : public Controller
 {

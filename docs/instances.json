@@ -29,6 +29,12 @@
   "size": 113,
   "status": "MATCHED"
  },
+ "0x004032b0": {
+  "kind": "library",
+  "name": "?_Grow@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAE_NI_N@Z",
+  "size": 152,
+  "status": "MATCHED"
+ },
  "0x00403350": {
   "kind": "library",
   "name": "?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z",
@@ -77,10 +83,22 @@
   "size": 36,
   "status": "MATCHED"
  },
+ "0x0040cfa0": {
+  "kind": "compiler",
+  "name": "??_E?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEPAXI@Z",
+  "size": 163,
+  "status": "MATCHED"
+ },
  "0x0040dbe0": {
   "kind": "library",
   "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@PBD@Z",
   "size": 45,
+  "status": "MATCHED"
+ },
+ "0x0040dc10": {
+  "kind": "library",
+  "name": "??4?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV01@ABV01@@Z",
+  "size": 20,
   "status": "MATCHED"
  },
  "0x0040dc30": {
@@ -125,6 +143,12 @@
   "size": 31,
   "status": "MATCHED"
  },
+ "0x004171e0": {
+  "kind": "compiler",
+  "name": "??_GDynamicObject@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
  "0x00417340": {
   "kind": "compiler",
   "name": "??_GHingedObject@@UAEPAXI@Z",
@@ -141,6 +165,12 @@
   "kind": "compiler",
   "name": "??_GMaterial@@QAEPAXI@Z",
   "size": 67,
+  "status": "MATCHED"
+ },
+ "0x00420af0": {
+  "kind": "library",
+  "name": "??0logic_error@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@@Z",
+  "size": 51,
   "status": "MATCHED"
  },
  "0x00420b30": {
@@ -167,6 +197,12 @@
   "size": 327,
   "status": "MATCHED"
  },
+ "0x00420e50": {
+  "kind": "library",
+  "name": "??1logic_error@std@@UAE@XZ",
+  "size": 50,
+  "status": "MATCHED"
+ },
  "0x00420e90": {
   "kind": "library",
   "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@PBD@Z",
@@ -189,6 +225,24 @@
   "kind": "library",
   "name": "??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ",
   "size": 38,
+  "status": "MATCHED"
+ },
+ "0x00421060": {
+  "kind": "library",
+  "name": "??0logic_error@std@@QAE@ABV01@@Z",
+  "size": 57,
+  "status": "MATCHED"
+ },
+ "0x00421410": {
+  "kind": "compiler",
+  "name": "??_Glogic_error@std@@UAEPAXI@Z",
+  "size": 71,
+  "status": "MATCHED"
+ },
+ "0x00421460": {
+  "kind": "library",
+  "name": "??0length_error@std@@QAE@ABV01@@Z",
+  "size": 63,
   "status": "MATCHED"
  },
  "0x00426c60": {
@@ -227,11 +281,29 @@
   "size": 36,
   "status": "MATCHED"
  },
+ "0x00431490": {
+  "kind": "compiler",
+  "name": "??_GDrivetrainPart@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x00434c30": {
+  "kind": "compiler",
+  "name": "??_GCarWheel@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
+ "0x00436d40": {
+  "kind": "compiler",
+  "name": "??_ECarWheel@@WPA@AEPAXI@Z",
+  "size": 11,
+  "status": "MATCHED"
+ },
  "0x004382d0": {
   "kind": "compiler",
   "name": "??_GGameApplication@@UAEPAXI@Z",
   "size": 66,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004394d0": {
   "kind": "own",
@@ -323,6 +395,12 @@
   "size": 202,
   "status": "MATCHED"
  },
+ "0x0043d100": {
+  "kind": "compiler",
+  "name": "??1SessionInfo@@QAE@XZ",
+  "size": 42,
+  "status": "MATCHED"
+ },
  "0x0043d130": {
   "kind": "compiler",
   "name": "??0SessionInfo@@QAE@ABU0@@Z",
@@ -347,16 +425,46 @@
   "size": 30,
   "status": "MATCHED"
  },
+ "0x00448f60": {
+  "kind": "own",
+  "name": "?PlayConstantAt@Controller@@UAEXHH@Z",
+  "size": 3,
+  "status": "MATCHED"
+ },
  "0x0044a6b0": {
   "kind": "own",
   "name": "?Lock@CarMessageBuffer@@UAEPAUCarMessage@@XZ",
   "size": 18,
   "status": "MATCHED"
  },
+ "0x0044a7e0": {
+  "kind": "compiler",
+  "name": "??_GLockedObject@@UAEPAXI@Z",
+  "size": 41,
+  "status": "MATCHED"
+ },
  "0x0044a990": {
   "kind": "compiler",
   "name": "??_GRace@@UAEPAXI@Z",
   "size": 30,
+  "status": "MATCHED"
+ },
+ "0x0044b590": {
+  "kind": "own",
+  "name": "?Unk24@Race@@UAEHH@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x0044b5a0": {
+  "kind": "own",
+  "name": "?RefreshPoints@Session@@UAEXXZ",
+  "size": 1,
+  "status": "MATCHED"
+ },
+ "0x004519b0": {
+  "kind": "own",
+  "name": "??0Vector2@@QAE@XZ",
+  "size": 3,
   "status": "MATCHED"
  },
  "0x00453c60": {
@@ -387,6 +495,12 @@
   "kind": "compiler",
   "name": "??_GLocalRace@@UAEPAXI@Z",
   "size": 36,
+  "status": "MATCHED"
+ },
+ "0x00461680": {
+  "kind": "own",
+  "name": "??0ModelBuffer@@QAE@XZ",
+  "size": 9,
   "status": "MATCHED"
  },
  "0x00464ea0": {
@@ -453,25 +567,25 @@
   "kind": "compiler",
   "name": "??_GDebrisParticleSystem@@UAEPAXI@Z",
   "size": 59,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046dab0": {
   "kind": "compiler",
   "name": "??_GDirtParticleSystem@@UAEPAXI@Z",
   "size": 50,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046ec30": {
   "kind": "compiler",
   "name": "??_GWaterParticleSystem@@UAEPAXI@Z",
   "size": 50,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00471130": {
   "kind": "compiler",
   "name": "??_GExhaustParticleSystem@@UAEPAXI@Z",
   "size": 59,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00477910": {
   "kind": "compiler",
@@ -513,7 +627,7 @@
   "kind": "compiler",
   "name": "??_GSurfaceParticleSystem@@UAEPAXI@Z",
   "size": 50,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047ee10": {
   "kind": "compiler",
@@ -641,6 +755,12 @@
   "size": 87,
   "status": "MATCHED"
  },
+ "0x004800c0": {
+  "kind": "own",
+  "name": "?IsIdle@DiskSaveDevice@@UAE_NXZ",
+  "size": 3,
+  "status": "MATCHED"
+ },
  "0x00480140": {
   "kind": "compiler",
   "name": "??_GCameraZoom2@@UAEPAXI@Z",
@@ -659,6 +779,12 @@
   "size": 72,
   "status": "MATCHED"
  },
+ "0x004802a0": {
+  "kind": "own",
+  "name": "?IsLive@Session@@UAE_NXZ",
+  "size": 3,
+  "status": "MATCHED"
+ },
  "0x00480480": {
   "kind": "compiler",
   "name": "??_GCameraAnimation2@@UAEPAXI@Z",
@@ -675,13 +801,13 @@
   "kind": "compiler",
   "name": "??4?$Spline@UVector2@@@@QAEAAV0@ABV0@@Z",
   "size": 416,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004809b0": {
   "kind": "compiler",
   "name": "??4?$Spline@UVector3@@@@QAEAAV0@ABV0@@Z",
   "size": 435,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00480b70": {
   "kind": "compiler",
@@ -815,6 +941,72 @@
   "size": 166,
   "status": "MATCHED"
  },
+ "0x00484680": {
+  "kind": "compiler",
+  "name": "??_ECameraTarget1@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00484690": {
+  "kind": "compiler",
+  "name": "??_ECameraZoom2@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846a0": {
+  "kind": "compiler",
+  "name": "??_ECameraZoom1@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846b0": {
+  "kind": "compiler",
+  "name": "??_ECameraPosition2@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846c0": {
+  "kind": "compiler",
+  "name": "??_ECameraPosition@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846d0": {
+  "kind": "compiler",
+  "name": "??_ECameraPosition1@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846e0": {
+  "kind": "compiler",
+  "name": "??_ECameraPosition4@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004846f0": {
+  "kind": "compiler",
+  "name": "??_ECameraPosition3@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00484700": {
+  "kind": "compiler",
+  "name": "??_ECameraTarget2@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00484710": {
+  "kind": "compiler",
+  "name": "??_ECameraTarget@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x00484720": {
+  "kind": "compiler",
+  "name": "??_ECameraZoom@@WBA@AEPAXI@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
  "0x00484730": {
   "kind": "compiler",
   "name": "??_GViewSelection@@UAEPAXI@Z",
@@ -881,6 +1073,12 @@
   "size": 91,
   "status": "MATCHED"
  },
+ "0x00484c50": {
+  "kind": "own",
+  "name": "?PlaySpring@Controller@@UAEXHHH@Z",
+  "size": 3,
+  "status": "MATCHED"
+ },
  "0x00484d20": {
   "kind": "compiler",
   "name": "??_GCameraTracker2@@UAEPAXI@Z",
@@ -927,7 +1125,7 @@
   "kind": "own",
   "name": "??0?$RunningAverage@$0CI@@@QAE@XZ",
   "size": 84,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048b5f0": {
   "kind": "own",
@@ -939,7 +1137,7 @@
   "kind": "own",
   "name": "??0?$RunningAverage@$04@@QAE@XZ",
   "size": 84,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048b6d0": {
   "kind": "own",
@@ -951,7 +1149,7 @@
   "kind": "own",
   "name": "??0?$RunningAverage@$09@@QAE@XZ",
   "size": 84,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048b7b0": {
   "kind": "own",
@@ -963,7 +1161,7 @@
   "kind": "own",
   "name": "??0?$RunningAverage@$0BE@@@QAE@XZ",
   "size": 84,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048b890": {
   "kind": "own",
@@ -1035,67 +1233,67 @@
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_N@Z",
   "size": 677,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c700": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAG@Z",
   "size": 327,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c850": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAI@Z",
   "size": 323,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c9a0": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAJ@Z",
   "size": 297,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048cad0": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAK@Z",
   "size": 297,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048cc00": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_J@Z",
   "size": 304,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048cd30": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_K@Z",
   "size": 304,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048ce60": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAM@Z",
   "size": 320,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048cfa0": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAN@Z",
   "size": 323,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048d0f0": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAO@Z",
   "size": 323,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048d240": {
   "kind": "library",
   "name": "?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAAPAX@Z",
   "size": 312,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048d380": {
   "kind": "library",
@@ -1107,13 +1305,13 @@
   "kind": "library",
   "name": "?_Getifld@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABAHPADAAV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@1HABVlocale@2@@Z",
   "size": 1287,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048d950": {
   "kind": "library",
   "name": "?_Getffld@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABAHPADAAV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@1ABVlocale@2@@Z",
   "size": 3909,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048e8a0": {
   "kind": "library",
@@ -1179,13 +1377,13 @@
   "kind": "library",
   "name": "??$use_facet@V?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@YAABV?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048ee20": {
   "kind": "library",
   "name": "??$use_facet@V?$numpunct@D@std@@@std@@YAABV?$numpunct@D@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048eee0": {
   "kind": "library",
@@ -1203,19 +1401,19 @@
   "kind": "library",
   "name": "??0?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QAE@I@Z",
   "size": 51,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f2f0": {
   "kind": "library",
   "name": "??0?$numpunct@D@std@@QAE@I@Z",
   "size": 46,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f320": {
   "kind": "library",
   "name": "?_Init@?$numpunct@D@std@@IAEXABV_Locinfo@2@@Z",
   "size": 213,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f400": {
   "kind": "library",
@@ -1355,6 +1553,12 @@
   "size": 42,
   "status": "CANDIDATE"
  },
+ "0x0048f980": {
+  "kind": "library",
+  "name": "??1facet@locale@std@@UAE@XZ",
+  "size": 7,
+  "status": "MATCHED"
+ },
  "0x0048f990": {
   "kind": "compiler",
   "name": "??_G?$basic_istream@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
@@ -1445,6 +1649,12 @@
   "size": 124,
   "status": "MATCHED"
  },
+ "0x004910a0": {
+  "kind": "own",
+  "name": "?GetProgress@Session@@UAEHXZ",
+  "size": 4,
+  "status": "MATCHED"
+ },
  "0x00491670": {
   "kind": "own",
   "name": "??$RegisterMetaTable@UNetId@@@@YAXABVLuaState@@PBD@Z",
@@ -1455,7 +1665,7 @@
   "kind": "own",
   "name": "??$RegisterMetaTable@VNetworkId@@@@YAXABVLuaState@@PBD@Z",
   "size": 112,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x00491810": {
   "kind": "own",
@@ -1467,13 +1677,13 @@
   "kind": "own",
   "name": "??$IsEqual@VNetworkId@@@@YAHPAUlua_State@@@Z",
   "size": 70,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00491990": {
   "kind": "compiler",
   "name": "??_GNetworkPlayer@@UAEPAXI@Z",
   "size": 47,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00492250": {
   "kind": "compiler",
@@ -1485,6 +1695,12 @@
   "kind": "compiler",
   "name": "??_GNetworkRaceScoring@@UAEPAXI@Z",
   "size": 42,
+  "status": "MATCHED"
+ },
+ "0x00493300": {
+  "kind": "own",
+  "name": "?GetResults@NetworkScoring@@UAEPAPAVDriverResult@@XZ",
+  "size": 4,
   "status": "MATCHED"
  },
  "0x00493510": {
@@ -1503,6 +1719,12 @@
   "kind": "compiler",
   "name": "??_GNetworkClock@@UAEPAXI@Z",
   "size": 66,
+  "status": "MATCHED"
+ },
+ "0x00497620": {
+  "kind": "compiler",
+  "name": "??_GSession@@UAEPAXI@Z",
+  "size": 14,
   "status": "MATCHED"
  },
  "0x004988c0": {
@@ -1537,9 +1759,9 @@
  },
  "0x0049a330": {
   "kind": "library",
-  "name": "??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_J@Z",
+  "name": "??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_K@Z",
   "size": 438,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049a4f0": {
   "kind": "library",
@@ -1559,53 +1781,59 @@
   "size": 213,
   "status": "MATCHED"
  },
+ "0x0049a730": {
+  "kind": "library",
+  "name": "?put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_K@Z",
+  "size": 41,
+  "status": "MATCHED"
+ },
  "0x0049a760": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_N@Z",
   "size": 475,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049a940": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DJ@Z",
   "size": 92,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049a9a0": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DK@Z",
   "size": 92,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049aa00": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_J@Z",
   "size": 97,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049aa70": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_K@Z",
   "size": 97,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049aae0": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DN@Z",
   "size": 403,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049ac80": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DO@Z",
   "size": 407,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049ae20": {
   "kind": "library",
   "name": "?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPBX@Z",
   "size": 77,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049ae70": {
   "kind": "library",
@@ -1617,7 +1845,7 @@
   "kind": "library",
   "name": "?_Fput@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPBDIIII@Z",
   "size": 1358,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049b3e0": {
   "kind": "library",
@@ -1629,7 +1857,7 @@
   "kind": "library",
   "name": "?_Iput@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@DPADI@Z",
   "size": 598,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049b6c0": {
   "kind": "library",
@@ -1665,13 +1893,13 @@
   "kind": "library",
   "name": "??$use_facet@V?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@YAABV?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049bb20": {
   "kind": "library",
   "name": "??0?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QAE@I@Z",
   "size": 51,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049bb60": {
   "kind": "compiler",
@@ -1689,7 +1917,7 @@
   "kind": "library",
   "name": "??0sentry@?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@AAV12@@Z",
   "size": 84,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049c660": {
   "kind": "library",
@@ -1707,7 +1935,7 @@
   "kind": "compiler",
   "name": "??_GSystemLinkSessionList@@UAEPAXI@Z",
   "size": 16,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049cbf0": {
   "kind": "own",
@@ -1725,7 +1953,7 @@
   "kind": "library",
   "name": "??6?$basic_ostream@GU?$char_traits@G@std@@@std@@QAEAAV01@_J@Z",
   "size": 437,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049da50": {
   "kind": "library",
@@ -1797,61 +2025,61 @@
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_N@Z",
   "size": 476,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e4b0": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GJ@Z",
   "size": 92,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e510": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GK@Z",
   "size": 92,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e570": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_J@Z",
   "size": 97,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e5e0": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@G_K@Z",
   "size": 97,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e650": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GN@Z",
   "size": 404,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e7f0": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GO@Z",
   "size": 408,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e990": {
   "kind": "library",
   "name": "?do_put@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPBX@Z",
   "size": 77,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e9e0": {
   "kind": "library",
   "name": "?_Fput@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPBDIIII@Z",
   "size": 1439,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049ef80": {
   "kind": "library",
   "name": "?_Iput@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@ABA?AV?$ostreambuf_iterator@GU?$char_traits@G@std@@@2@V32@AAVios_base@2@GPADI@Z",
   "size": 615,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f1f0": {
   "kind": "library",
@@ -1899,7 +2127,7 @@
   "kind": "library",
   "name": "?widen@?$basic_ios@GU?$char_traits@G@std@@@std@@QBEGD@Z",
   "size": 146,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f470": {
   "kind": "library",
@@ -1929,31 +2157,31 @@
   "kind": "library",
   "name": "??$use_facet@V?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@@std@@YAABV?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f710": {
   "kind": "library",
   "name": "??$use_facet@V?$numpunct@G@std@@@std@@YAABV?$numpunct@G@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f7d0": {
   "kind": "library",
   "name": "??0?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@QAE@I@Z",
   "size": 51,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f810": {
   "kind": "library",
   "name": "??0?$numpunct@G@std@@QAE@I@Z",
   "size": 46,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f840": {
   "kind": "library",
   "name": "?_Init@?$numpunct@G@std@@IAEXABV_Locinfo@2@@Z",
   "size": 313,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049f980": {
   "kind": "library",
@@ -1983,7 +2211,7 @@
   "kind": "library",
   "name": "??$use_facet@V?$ctype@G@std@@@std@@YAABV?$ctype@G@0@ABVlocale@0@@Z",
   "size": 186,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049fca0": {
   "kind": "library",
@@ -2151,7 +2379,7 @@
   "kind": "compiler",
   "name": "??_GGameSpySession@@UAEPAXI@Z",
   "size": 20,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a5e70": {
   "kind": "compiler",
@@ -2175,19 +2403,19 @@
   "kind": "compiler",
   "name": "??_GSaveFile@@UAEPAXI@Z",
   "size": 31,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004a6250": {
   "kind": "compiler",
   "name": "??_GDiskSaveFile@@UAEPAXI@Z",
   "size": 30,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a6270": {
   "kind": "own",
   "name": "??1DiskSaveFile@@UAE@XZ",
   "size": 76,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a6420": {
   "kind": "compiler",
@@ -2201,29 +2429,41 @@
   "size": 30,
   "status": "MATCHED"
  },
+ "0x004be480": {
+  "kind": "library",
+  "name": "??$?HDU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBDABV10@@Z",
+  "size": 127,
+  "status": "MATCHED"
+ },
  "0x004bec20": {
   "kind": "compiler",
   "name": "??_GSkinModel@@UAEPAXI@Z",
   "size": 30,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x004c0e30": {
+  "kind": "compiler",
+  "name": "??_GActiveNodes@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
  },
  "0x004c47c0": {
   "kind": "compiler",
   "name": "??_EModel@@UAEPAXI@Z",
   "size": 158,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c4860": {
   "kind": "compiler",
   "name": "??_EObjectNode@@UAEPAXI@Z",
   "size": 170,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x004c4910": {
   "kind": "compiler",
   "name": "??_EDummy@@UAEPAXI@Z",
   "size": 186,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c52b0": {
   "kind": "compiler",
@@ -2249,6 +2489,12 @@
   "size": 30,
   "status": "MATCHED"
  },
+ "0x004d59a0": {
+  "kind": "own",
+  "name": "??1LuaState@@QAE@XZ",
+  "size": 22,
+  "status": "MATCHED"
+ },
  "0x004d6ee0": {
   "kind": "own",
   "name": "?RegisterObject@?$ScriptObject@VScriptHost@@@@QAEXPAUlua_State@@PBD@Z",
@@ -2265,6 +2511,30 @@
   "kind": "own",
   "name": "??$DestroyObject@VFsm@@@@YAHPAUlua_State@@@Z",
   "size": 52,
+  "status": "MATCHED"
+ },
+ "0x004d86a0": {
+  "kind": "compiler",
+  "name": "??_U@YAPAXI@Z",
+  "size": 10,
+  "status": "MATCHED"
+ },
+ "0x004d86b0": {
+  "kind": "compiler",
+  "name": "??_V@YAXPAX@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004d9c80": {
+  "kind": "library",
+  "name": "?insert@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@IID@Z",
+  "size": 291,
+  "status": "MATCHED"
+ },
+ "0x004d9db0": {
+  "kind": "library",
+  "name": "??$transform@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@V?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@3@P6ADE@Z@std@@YA?AV?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@0@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@0V10@P6ADE@Z@Z",
+  "size": 117,
   "status": "MATCHED"
  },
  "0x004dcae0": {
@@ -2379,7 +2649,7 @@
   "kind": "compiler",
   "name": "??_GRootWindow@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e6500": {
   "kind": "compiler",
@@ -2439,7 +2709,7 @@
   "kind": "compiler",
   "name": "??_GButtonGroup@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e82c0": {
   "kind": "own",
@@ -2475,7 +2745,7 @@
   "kind": "compiler",
   "name": "??_GListBox@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9ed0": {
   "kind": "own",
@@ -2493,7 +2763,7 @@
   "kind": "compiler",
   "name": "??_GInputHandler@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ea6c0": {
   "kind": "own",
@@ -2547,7 +2817,7 @@
   "kind": "compiler",
   "name": "??_GSlider@@UAEPAXI@Z",
   "size": 64,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ebf90": {
   "kind": "own",
@@ -2619,7 +2889,7 @@
   "kind": "compiler",
   "name": "??_GStatusBar@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ede20": {
   "kind": "own",
@@ -2637,7 +2907,7 @@
   "kind": "compiler",
   "name": "??_GProgressBar@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ee750": {
   "kind": "own",
@@ -2663,16 +2933,46 @@
   "size": 31,
   "status": "MATCHED"
  },
+ "0x004eefc0": {
+  "kind": "own",
+  "name": "??1File@@QAE@XZ",
+  "size": 47,
+  "status": "MATCHED"
+ },
+ "0x004ef170": {
+  "kind": "own",
+  "name": "?Read@File@@QAEHPAXH@Z",
+  "size": 8,
+  "status": "MATCHED"
+ },
+ "0x004ef180": {
+  "kind": "own",
+  "name": "?GetSize@File@@QAEHXZ",
+  "size": 8,
+  "status": "MATCHED"
+ },
  "0x004ef4c0": {
   "kind": "compiler",
   "name": "??_GSceneNode@@UAEPAXI@Z",
   "size": 30,
   "status": "MATCHED"
  },
+ "0x004ef550": {
+  "kind": "compiler",
+  "name": "??_GDrawnObject@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
  "0x004ef700": {
   "kind": "compiler",
   "name": "??_GRenderInterface@@UAEPAXI@Z",
   "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004efa90": {
+  "kind": "own",
+  "name": "??0Material@@QAE@XZ",
+  "size": 28,
   "status": "MATCHED"
  },
  "0x004f1330": {
@@ -2717,11 +3017,29 @@
   "size": 51,
   "status": "MATCHED"
  },
+ "0x004f2a30": {
+  "kind": "own",
+  "name": "??0Model@@QAE@XZ",
+  "size": 30,
+  "status": "MATCHED"
+ },
  "0x004f2fd0": {
   "kind": "compiler",
   "name": "??_GCameraView@@UAEPAXI@Z",
   "size": 90,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
+ },
+ "0x004f3450": {
+  "kind": "own",
+  "name": "??1DrawnObject@@UAE@XZ",
+  "size": 7,
+  "status": "MATCHED"
+ },
+ "0x004f37e0": {
+  "kind": "own",
+  "name": "??1DrawList@@QAE@XZ",
+  "size": 10,
+  "status": "MATCHED"
  },
  "0x004f9e30": {
   "kind": "own",
@@ -2829,7 +3147,7 @@
   "kind": "compiler",
   "name": "??_GTexture@@UAEPAXI@Z",
   "size": 74,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0050cd90": {
   "kind": "compiler",
@@ -2853,24 +3171,24 @@
   "kind": "compiler",
   "name": "??_GDynamicShader@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050d630": {
   "kind": "compiler",
   "name": "??_GCustomColorShader@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050d850": {
   "kind": "compiler",
   "name": "??_GSkinnedShader@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050ddb0": {
   "kind": "compiler",
   "name": "??_GWaterShader@@UAEPAXI@Z",
   "size": 36,
-  "status": "DIFF"
+  "status": "MATCHED"
  }
 }

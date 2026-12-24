@@ -16,10 +16,10 @@ enum
 };
 
 // name: inferred - cubic curve through b (t = 0) and c (t = 1), expanded in 0x4042c0, 0x4047c0, 0x404c30 and 0x404f30
-template <class T> inline T Interpolate(const T &a, const T &b, const T &c, const T &d, float t, float t2, float t3)
+inline float Interpolate(float a, float b, float c, float d, const float &t, const float &t2, const float &t3)
 {
-	T before = -0.5f * a;
-	T after = 0.5f * d;
+	float before = -0.5f * a;
+	float after = 0.5f * d;
 	return (1.5f * b + before - 1.5f * c + after) * t3 + (a - 2.5f * b + 2.0f * c - after) * t2 + (0.5f * c + before) * t + b;
 }
 
@@ -84,5 +84,7 @@ struct TrackSection
 	int m_canReset;			// +0x94, name: string - "CanReset" of "data/sectors.ai"
 	int m_unk98;			// +0x98
 };
+
+float GetGroundHeight(const Vector3 &position);	// 0x00402d80
 
 #endif

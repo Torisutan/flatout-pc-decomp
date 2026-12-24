@@ -143,10 +143,10 @@ public:
 			return g_controllerManager->m_controllers[m_menuController - 1]->IsMenuActionPressed(action);
 		return g_controllerManager->IsMenuActionPressed(action);
 	}
-	void SetRenderScene(bool render)
+	void SetRenderScene(unsigned int render)
 	{
-		m_renderScene = render;
-		m_unk100 = render;
+		m_renderScene = render != 0;
+		m_unk100 = render != 0;
 	}
 	void ResetAllowedControllers()
 	{

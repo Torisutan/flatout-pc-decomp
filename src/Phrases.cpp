@@ -28,7 +28,8 @@ void LoadLanguageNames()
 		file.Read(names, size);
 		file.Close();
 		g_languageNames = names;
-		for (int i = 0; i < names->m_count; i++)
+		int count = names->m_count;
+		for (int i = 0; i < count; i++)
 			names->m_names[i] = (const wchar_t *)((char *)names + (int)names->m_names[i]);
 		RegisterPhraseFunctions();
 	}

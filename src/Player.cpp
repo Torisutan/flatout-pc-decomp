@@ -513,7 +513,10 @@ void Player::Unk28()
 	if (fabsf(change) < 0.01f)
 		m_unk314 = m_unk310;
 	else
-		m_unk314 += m_unk370 * 0.01f * change;
+	{
+		float speed = m_unk370 * 0.01f;
+		m_unk314 += speed * change;
+	}
 	if (m_unk314 > 0.02f)
 		m_unk304 = 1;
 	else
@@ -711,8 +714,8 @@ void Player::Unk4(float time)
 		else
 			part = 1.0f - part * (1.0f / 20.0f);
 		part = 1.0f - part;
-		float square = m_analogSteering * m_analogSteering;
-		float change = square * m_analogSteering * part + (1.0f - part) * m_analogSteering - m_steering;
+		float cube = m_analogSteering * m_analogSteering * m_analogSteering;
+		float change = cube * part + (1.0f - part) * m_analogSteering - m_steering;
 		float highest = g_unk6B0ED0 * time;
 		float lowest = g_unk6B0ECC * time;
 		float limit = (fabsf(change) - g_unk6B0ED4) / (g_unk6B0ED8 - g_unk6B0ED4);

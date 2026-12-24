@@ -35,11 +35,10 @@ public:
 	// name: inferred - closes the gap with memmove like Array::Remove, expanded in 0x498300 and 0x499940
 	void Remove(T *element)
 	{
-		T *end = m_end;
-		unsigned int size = (char *)end - (char *)element;
+		unsigned int size = (char *)m_end - (char *)element;
 		if (size > sizeof(T))
 			memmove(element, element + 1, size - sizeof(T));
-		m_end = end - 1;
+		m_end--;
 	}
 
 	T *m_begin;			// +0x00

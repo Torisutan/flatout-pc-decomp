@@ -410,9 +410,8 @@ void RaceMessageNode::SendToReceivers()
 				m_queue.SetSendFrame(m_receivers[i].m_frame);
 				for (NetworkMessage *message = m_queue.GetNextToSend(); message; message = m_queue.GetNextToSend())
 				{
-					int connection = m_receivers[i].m_connection;
 					NetworkLock transport(g_network->m_transport);
-					transport->Send(connection, message, 1);
+					transport->Send(m_receivers[i].m_connection, message, 1);
 				}
 				m_receivers[i].m_frame++;
 			}

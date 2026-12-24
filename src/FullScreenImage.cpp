@@ -190,3 +190,36 @@ void FullScreenImage::Draw(float brightness)
 	device->Flush(3);
 	device->Unk44();
 }
+
+// FUNCTION: FLATOUT 0x004f2840
+// name: inferred - the same with a colour, blended when its alpha is less than 255
+void FullScreenImage::Draw(DWORD color)
+{
+	RenderDevice *device = g_renderDevice;
+	SpriteVertex vertices[4];
+	vertices[0].m_color = color;
+	vertices[1].m_color = color;
+	vertices[2].m_color = color;
+	vertices[3].m_color = color;
+	vertices[0].m_position.z = 1.0f;
+	vertices[1].m_position.z = 1.0f;
+	vertices[2].m_position.z = 1.0f;
+	vertices[3].m_position.z = 1.0f;
+	device->Unk40();
+	for (int i = 0; i < m_numTiles; i++)
+	{
+		ImageTile *tile = &m_tiles[i];
+		tile->m_material.m_unk14 = (color >> 24) < 255;
+		device->SetMaterial(&tile->m_material);
+		vertices[0].m_position.x = vertices[3].m_position.x = tile->m_left;
+		vertices[0].m_position.y = vertices[1].m_position.y = tile->m_top;
+		vertices[1].m_position.x = vertices[2].m_position.x = tile->m_right;
+		vertices[2].m_position.y = vertices[3].m_position.y = tile->m_bottom;
+		vertices[0].m_u = vertices[3].m_u = tile->m_sourceLeft;
+		vertices[0].m_v = vertices[1].m_v = tile->m_sourceTop;
+		vertices[1].m_u = vertices[2].m_u = tile->m_sourceRight;
+		vertices[2].m_v = vertices[3].m_v = tile->m_sourceBottom;
+		device->DrawVertices(vertices);
+	}
+	device->Unk44();
+}

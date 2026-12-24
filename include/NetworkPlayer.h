@@ -31,7 +31,7 @@ class NetworkPlayer : public Player
 {
 public:
 	NetworkPlayer(int index);					// 0x004918e0
-	virtual ~NetworkPlayer() {}
+	// evidence: no destructor of its own, 0x491990 does not store the table of this class
 	virtual void Unk4(float time);				// 0x00491b10
 	virtual void Unk10(int a, int timeStep);	// 0x004919c0
 	virtual void Unk28();						// 0x00491a80

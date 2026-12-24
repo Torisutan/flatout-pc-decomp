@@ -115,30 +115,33 @@ public:
 	int m_unkF0[4];			// +0xF0
 };
 
-// name: inferred - one of three entries, m_unk66C of the driver selects one
+// name: inferred - one of the three profiles of a driver, m_unk66C selects one. The members have the names of the entries in the list "Profile" of "aiprof%i.ini"
 struct AIDriverEntry
 {
-	int m_unk0;				// +0x00
-	int m_unk4;				// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
-	int m_unk10;			// +0x10
-	float m_unk14;			// +0x14, how probable it is that state 5 begins, see 0x4042c0
-	float m_unk18;			// +0x18, the same for state 4
-	int m_unk1C;			// +0x1C
-	float m_unk20;			// +0x20, 0 to 1, between the two values of HandicapSettings::m_throttleMax
-	float m_unk24[3];		// +0x24, how much of the handicap is used ahead of the player: racing, off the track, in the air
-	float m_unk30[3];		// +0x30, the same behind the player
-	float m_unk3C;			// +0x3C, how far the target is ahead when the car stands
-	float m_unk40;			// +0x40, at most
-	float m_unk44;			// +0x44, added for every metre per second
-	int m_unk48[4];			// +0x48
-	float m_unk58;			// +0x58, how many seconds 0x4092d0 looks ahead
-	float m_unk5C;			// +0x5C
-	float m_unk60;			// +0x60
-	float m_unk64;			// +0x64
-	float m_unk68;			// +0x68
-	float m_unk6C;			// +0x6C
+	int m_carNumber;		// +0x00, name: string - "CarNum"
+	int m_skin;				// +0x04, name: string
+	int m_characterType;	// +0x08, name: string
+	int m_characterSkin;	// +0x0C, name: string - "CharacterSkinId"
+	float m_aggression;		// +0x10, name: string
+	float m_bumpAggression;	// +0x14, name: string, how probable it is that state 5 begins, see 0x4042c0
+	float m_blockAggression;	// +0x18, name: string, the same for state 4
+	float m_overtakeAggression;	// +0x1C, name: string
+	float m_throttleLimit;	// +0x20, name: string, 0 to 1, between the two values of HandicapSettings::m_throttleMax
+	float m_unk24[3];		// +0x24, "HandicapRacing", "HandicapOffTrack" and "HandicapAirborne", how much of the handicap is used ahead of the player
+	float m_unk30[3];		// +0x30, "CatchUpRacing", "CatchUpOffTrack" and "CatchUpAirborne", the same behind the player
+	float m_lookAheadMin;	// +0x3C, name: string, how far the target is ahead when the car stands
+	float m_lookAheadMax;	// +0x40, name: string
+	float m_lookAheadModifier;	// +0x44, name: string, added for every metre per second
+	float m_underSteerRange;	// +0x48, name: string
+	float m_overSteerRange;	// +0x4C, name: string
+	float m_spinOutRange;	// +0x50, name: string
+	float m_neutralSlide;	// +0x54, name: string
+	float m_neutralBrakeTime;	// +0x58, name: string, how many seconds 0x4092d0 looks ahead
+	float m_minBrakeTime;	// +0x5C, name: string
+	float m_maxBrakeTime;	// +0x60, name: string
+	float m_slideFrictionScale;	// +0x64, name: string
+	float m_brakeFrictionScale;	// +0x68, name: string
+	float m_frictionAdjust;	// +0x6C, name: string
 	int m_unk70[2];			// +0x70
 };
 

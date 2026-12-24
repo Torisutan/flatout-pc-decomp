@@ -28,6 +28,8 @@ struct SkidVertex
 // name: inferred - connected part of the marks
 struct SkidSegment
 {
+	~SkidSegment() {}	// evidence: 0x41cf90 calls an empty destructor for each of the 16
+
 	void Clear()
 	{
 		m_min.Clear();
@@ -51,6 +53,8 @@ class SkidMarks
 {
 public:
 	SkidMarks();
+	// name: inferred - expanded in 0x41cf90
+	~SkidMarks() { delete[] m_vertices; }
 	void End();
 	void RemoveFirst(int numVertices);	// 0x004c1d40
 	void Fade(int firstVertex);			// 0x004c1e20

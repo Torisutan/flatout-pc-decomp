@@ -175,6 +175,30 @@ void RenderDevice::ClearCounters()
 	memset(g_counters, 0, sizeof(g_counters));
 }
 
+// FUNCTION: FLATOUT 0x00504c70
+// name: inferred - one device for every adapter that Direct3D reports with hardware drawing
+void RenderDeviceList::AddDevices()
+{
+	IDirect3D9 *direct3D = Direct3DCreate9(D3D_SDK_VERSION);
+	if (direct3D)
+	{
+		g_direct3D = direct3D;
+		unsigned int numAdapters = direct3D->GetAdapterCount();
+		for (unsigned int i = 0; i < numAdapters; i++)
+		{
+			D3DCAPS9 caps;
+			if (SUCCEEDED(direct3D->GetDeviceCaps(i, D3DDEVTYPE_HAL, &caps)))
+			{
+				RenderDevice *device = new RenderDevice;
+				device->Init(i);
+				Add(device);
+			}
+		}
+		direct3D->Release();
+		g_direct3D = NULL;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00504da0
 // name: inferred - deletes the adapters, called by 0x438e40
 void RenderDeviceList::RemoveDevices()
@@ -958,6 +982,110 @@ void RenderDevice::AllocateSprites()
 	m_sprites = new SpriteVertex[MAX_SPRITES * 4];
 }
 
+// EXPANDED: FLATOUT 0x00506d30 0x005075f0
+// name: inferred - rows become columns for a vertex shader. The elements are exchanged as integers: the exe moves both halves with integer registers
+inline void Transpose(Matrix &matrix)
+{
+	DWORD *values = (DWORD *)&matrix;
+	std::swap(values[1], values[4]);
+	std::swap(values[2], values[8]);
+	std::swap(values[3], values[12]);
+	std::swap(values[6], values[9]);
+	std::swap(values[7], values[13]);
+	std::swap(values[11], values[14]);
+}
+
+enum
+{
+	MAX_BONES = 32	// 0x506d30 has room for so many
+};
+
+// name: inferred - matrix of a bone as a vertex shader takes it, a column in every register. Has a destructor: 0x506d30 passes 0x6306d0 to atexit
+struct BoneConstants
+{
+	~BoneConstants() {}
+
+	float m[4][4];	// +0x00
+};
+
+// FUNCTION: FLATOUT 0x00506d30
+// name: inferred - constants 32 to 36: a scale and the matrix from the camera to the screen. From 37 on four rows for every matrix of a skin
+void RenderDevice::SetBones(unsigned int count, const Matrix *matrices)
+{
+	static BoneConstants bones[MAX_BONES];	// 0x006c5840
+	Matrix screen = g_unk6C5170;
+	Vector4 scale(1021.8f, 1.0f, 1021.8f, 1.0f);
+	screen *= g_projection;
+	Transpose(screen);
+	for (unsigned int i = 0; i < count; i++)
+	{
+		bones[i].m[0][0] = matrices[i].m[0][0];
+		bones[i].m[0][1] = matrices[i].m[1][0];
+		bones[i].m[0][2] = matrices[i].m[2][0];
+		bones[i].m[0][3] = matrices[i].m[3][0];
+		bones[i].m[1][0] = matrices[i].m[0][1];
+		bones[i].m[1][1] = matrices[i].m[1][1];
+		bones[i].m[1][2] = matrices[i].m[2][1];
+		bones[i].m[1][3] = matrices[i].m[3][1];
+		bones[i].m[2][0] = matrices[i].m[0][2];
+		bones[i].m[2][1] = matrices[i].m[1][2];
+		bones[i].m[2][2] = matrices[i].m[2][2];
+		bones[i].m[2][3] = matrices[i].m[3][2];
+		bones[i].m[3][0] = matrices[i].m[0][3];
+		bones[i].m[3][1] = matrices[i].m[1][3];
+		bones[i].m[3][2] = matrices[i].m[2][3];
+		bones[i].m[3][3] = matrices[i].m[3][3];
+	}
+	g_direct3DDevice->SetVertexShaderConstantF(32, &scale.x, 1);
+	g_direct3DDevice->SetVertexShaderConstantF(33, &screen.m[0][0], 4);
+	g_direct3DDevice->SetVertexShaderConstantF(37, &bones[0].m[0][0], count * 4);
+}
+
+// FUNCTION: FLATOUT 0x00506f90
+// name: inferred - begins drawing in pixels of the screen: the projection of a volume from 0 to the size of the screen, depth 0.5 to 10
+void RenderDevice::Unk40()
+{
+	if (!g_spriteDepth)
+	{
+		float bottom = (float)g_displayMode->m_height;
+		float right = (float)g_displayMode->m_width;
+		float left = 0.0f;
+		float top = 0.0f;
+		Matrix projection;
+		projection.m[0][0] = 2.0f / (right - left);
+		projection.m[0][1] = 0.0f;
+		projection.m[0][2] = 0.0f;
+		projection.m[0][3] = 0.0f;
+		projection.m[1][0] = 0.0f;
+		projection.m[1][1] = 2.0f / (top - bottom);
+		projection.m[1][2] = 0.0f;
+		projection.m[1][3] = 0.0f;
+		projection.m[2][0] = 0.0f;
+		projection.m[2][1] = 0.0f;
+		projection.m[2][2] = 1.0f / (10.0f - 0.5f);
+		projection.m[2][3] = 0.0f;
+		projection.m[3][0] = (left + right) / (left - right);
+		projection.m[3][1] = (bottom + top) / (bottom - top);
+		projection.m[3][2] = 0.5f / (0.5f - 10.0f);
+		projection.m[3][3] = 1.0f;
+		g_transformChanged = 0;
+		Matrix constants;
+		const DWORD *from = (const DWORD *)&projection;
+		DWORD *to = (DWORD *)&constants;
+		for (int i = 0; i < 4; i++)
+		{
+			to[i * 4] = from[i];
+			to[i * 4 + 1] = from[i + 4];
+			to[i * 4 + 2] = from[i + 8];
+			to[i * 4 + 3] = from[i + 12];
+		}
+		g_direct3DDevice->SetVertexShaderConstantF(0, &constants.m[0][0], 4);
+		g_direct3DDevice->SetVertexShaderConstantF(4, &g_identity.m[0][0], 4);
+		g_direct3DDevice->SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)&projection);
+	}
+	g_spriteDepth++;
+}
+
 // FUNCTION: FLATOUT 0x00507120
 // name: inferred - ends what 0x506f90 begins, the last end restores the projection
 void RenderDevice::Unk44()
@@ -1157,12 +1285,7 @@ void Shader::SetTransform()
 		Matrix &screen = *(Matrix *)constants;
 		screen.SetProduct(g_worldMatrix, g_unk6C5170);
 		screen *= g_projection;
-		std::swap(screen.m[0][1], screen.m[1][0]);
-		std::swap(screen.m[0][2], screen.m[2][0]);
-		std::swap(screen.m[0][3], screen.m[3][0]);
-		std::swap(screen.m[1][2], screen.m[2][1]);
-		std::swap(screen.m[1][3], screen.m[3][1]);
-		std::swap(screen.m[2][3], screen.m[3][2]);
+		Transpose(screen);
 		constants[4][0] = g_worldMatrix.m[0][0];
 		constants[4][1] = g_worldMatrix.m[1][0];
 		constants[4][2] = g_worldMatrix.m[2][0];

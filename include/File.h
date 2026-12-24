@@ -13,6 +13,7 @@ enum
 	FILE_NOT_IN_ARCHIVE = 0x80	// 0x4ef1a0 and 0x4eeff0 test it before they look into an archive
 };
 
+// INSTANCE: FLATOUT 0x004eefc0 ??1File@@QAE@XZ
 // name: inferred - constructor 0x4eef60
 class File
 {
@@ -23,6 +24,7 @@ public:
 
 	bool Open(const char *name, int flags, int unused1 = 0, int unused2 = 0);	// 0x004eeff0
 	void Close();							// 0x004ef110
+	// INSTANCE: FLATOUT 0x004ef170 ?Read@File@@QAEHPAXH@Z
 	int Read(void *buffer, int size) { return m_stream->Read(buffer, size); }
 	// name: inferred - expanded twice in 0x4237c0
 	char ReadChar()
@@ -33,10 +35,12 @@ public:
 	}
 	int Write(const void *buffer, int size) { return m_stream->Write(buffer, size); }
 	int IsAtEnd() { return m_stream->IsAtEnd(); }
+	// INSTANCE: FLATOUT 0x004ef180 ?GetSize@File@@QAEHXZ
 	int GetSize() { return m_stream->GetSize(); }
 	void ReadAll(void *buffer) { m_stream->ReadAll(buffer); }
 	bool IsReadAllDone() { return m_stream->IsReadAllDone(); }
 	void Seek(int position) { m_stream->Seek(position, 1); }
+	void Skip(int size) { m_stream->Seek(size, 0); }	// name: inferred - expanded in 0x4c3290
 
 	String m_name;		// +0x00
 	int m_flags;			// +0x1C

@@ -4,28 +4,36 @@
 
 // FUNCTION: FLATOUT 0x00417200
 // name: inferred - constructor, stores the vtable 0x65dcbc and connects the body with the car
-HingedObject::HingedObject(Car *car, ObjectNode *node, int a, int b, int c, bool turnsBack)
+HingedObject::HingedObject(Car *car, ObjectNode *node, LuaState *lua, const Dummy *dummies, int numDummies, bool turnsBack)
 {
 	Init(car, node);
-	Unk30(a, b, c);
+	Load(lua, dummies, numDummies);
 	m_joint.Init();
 	m_joint.m_links[0].m_body = &m_body;
 	m_joint.m_links[1].m_body = &car->m_body;
 	m_limits.Clear();
+	float low;
+	float high;
+	float unk10;
+	float unk14;
 	if (turnsBack)
 	{
-		m_joint.m_motor.m_low = -1.2566371f;
-		m_joint.m_motor.m_high = 0.0f;
-		m_joint.m_motor.m_unk10 = 0.5f;
-		m_joint.m_motor.m_unk14 = 0.01f;
+		low = -1.2566371f;
+		high = 0.0f;
+		unk10 = 0.5f;
+		unk14 = 0.01f;
 	}
 	else
 	{
-		m_joint.m_motor.m_low = 0.0f;
-		m_joint.m_motor.m_high = 1.2566371f;
-		m_joint.m_motor.m_unk10 = 0.01f;
-		m_joint.m_motor.m_unk14 = 0.5f;
+		low = 0.0f;
+		high = 1.2566371f;
+		unk10 = 0.01f;
+		unk14 = 0.5f;
 	}
+	m_joint.m_motor.m_low = low;
+	m_joint.m_motor.m_high = high;
+	m_joint.m_motor.m_unk10 = unk10;
+	m_joint.m_motor.m_unk14 = unk14;
 	m_joint.m_limits = &m_limits;
 	m_limits.m_flags = 14;
 	m_joint.m_motor.m_unk8 = 0.0f;
@@ -62,7 +70,7 @@ void HingedObject::Unk14(ObjectState *state)
 	m_damage = 0.0f;
 	if (m_parts)
 	{
-		for (ObjectPart **p = m_parts->m_parts.Begin(); p != m_parts->m_parts.End(); p++)
+		for (ObjectPart **p = m_parts->m_parts.Begin(), **end = m_parts->m_parts.End(); p != end; p++)
 			(*p)->Reset();
 	}
 	m_node->m_matrix = m_startMatrix;
@@ -72,7 +80,8 @@ void HingedObject::Unk14(ObjectState *state)
 		g_scene->m_nodes.m_list.Add(m_node, -1.0f);
 	else if (m_unk10 == 1)
 	{
-		RemoveJoint();
+		m_body.RemoveLink(&m_joint.m_links[1]);
+		m_car->m_body.RemoveLink(&m_joint.m_links[0]);
 		g_scene->m_physics->Remove(&m_body);
 	}
 	else if (m_unk10 == 2)
@@ -95,9 +104,10 @@ void HingedObject::Unk20(PhysicsWorld *world, float time)
 		m_node->m_worldMatrix = m_body.m_matrix;
 		if (m_joint.m_flags & 4)
 		{
-			int atLow = m_joint.m_motor.m_low == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
-			int atHigh = m_joint.m_motor.m_high == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f;
-			if (atHigh || atLow)
+			int atLow = 0;
+			if (m_joint.m_motor.m_low == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f)
+				atLow = 1;
+			if ((m_joint.m_motor.m_high == 0.0f && fabsf(m_joint.m_unkC0) < 0.01f) || atLow)
 			{
 				m_restTime += time;
 				if (m_restTime > 1.0f)
@@ -106,7 +116,8 @@ void HingedObject::Unk20(PhysicsWorld *world, float time)
 					m_node->m_matrix = m_startMatrix;
 					SetTranslation(m_node->m_matrix, m_startPosition);
 					ShowAtStart();
-					RemoveJoint();
+					m_body.RemoveLink(&m_joint.m_links[1]);
+					m_car->m_body.RemoveLink(&m_joint.m_links[0]);
 					g_scene->m_physics->Remove(&m_body);
 					m_unk10 = 0;
 					Reset();
@@ -131,7 +142,10 @@ void HingedObject::Hide()
 	if (m_unk10 == 2 || m_unk10 == 1)
 	{
 		if (m_unk10 == 1)
-			RemoveJoint();
+		{
+			m_body.RemoveLink(&m_joint.m_links[1]);
+			m_car->m_body.RemoveLink(&m_joint.m_links[0]);
+		}
 		g_scene->m_physics->Remove(&m_body);
 	}
 }

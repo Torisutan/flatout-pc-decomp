@@ -127,7 +127,8 @@ void LoadCollisionSounds(const char *fileName)
 						type.m_unk44 = new unsigned int[numVoices];
 						for (int voice = 0; voice < numVoices; voice++)
 						{
-							unsigned int voiceSample = LoadSample(voices[voice + 1].ToString(), 2);
+							const char *voiceName = voices[voice + 1].ToString();
+							unsigned int voiceSample = LoadSample(voiceName, 2);
 							SetSampleMinDistance(voiceSample, 40.0f);
 							SetSamplePriority(voiceSample, 101);
 							SetSampleVolume(voiceSample, 255);
@@ -229,17 +230,18 @@ void PlayCollisionSounds(int time)
 			if (state.m_level >= 0)
 			{
 				CollisionSoundType &type = g_collisionTypes[partner][i];
-				float volume = type.m_volumes[state.m_level] * state.m_gain * (1.0f - GetRandomFloat() * type.m_volumeRange);
+				float volume = type.m_volumes[state.m_level] * state.m_gain;
+				volume *= 1.0f - GetRandomFloat() * type.m_volumeRange;
 				if (volume > 1.0f)
 					volume = 1.0f;
 				volume *= 255.0f;
-				CollisionSample *sample = type.m_samples[state.m_level];
 				float pitch = 2.0f * GetRandomFloat() * type.m_pitchRange + (1.0f - type.m_pitchRange);
+				CollisionSample *sample = type.m_samples[state.m_level];
 				int frequency = (int)(GetSampleFrequency(sample->m_sample) * pitch);
 				int channel = 0;
 				if (sample)
 				{
-					channel = StartSample(sample->m_sample);
+					channel = sample->Start();
 					if (channel)
 					{
 						FSOUND_SetVolume(channel, (int)volume);
@@ -254,7 +256,7 @@ void PlayCollisionSounds(int time)
 				}
 				state.m_delay = type.m_delay;
 				state.m_level = -1;
-				if (g_settings.m_productVersion == 2 && type.m_unk44)
+				if (g_settings.m_productVersion != 2 && type.m_unk44)
 				{
 					unsigned int extra = type.m_unk44[GetRandom() % type.m_unk40];
 					int extraChannel = PlaySample(extra, 255);
@@ -286,16 +288,18 @@ void PlayCollisionSounds(int time)
 					int channel = 0;
 					if (sample)
 					{
-						channel = StartSample(sample->m_sample);
+						channel = sample->Start();
 						if (channel)
 						{
 							FSOUND_SetVolume(channel, volume);
 							FSOUND_SetFrequency(channel, frequency);
 						}
 					}
+					const float *position = state.m_body->m_matrix.m[3];
+					const float *speed = &state.m_body->m_speed.x;
 					if (channel)
 					{
-						FSOUND_3D_SetAttributes(channel, state.m_body->m_matrix.m[3], g_useSoundVelocity ? &state.m_body->m_speed.x : 0);
+						FSOUND_3D_SetAttributes(channel, position, g_useSoundVelocity ? speed : 0);
 						FSOUND_SetPaused(channel, false);
 					}
 					state.m_delay = type.m_delay;

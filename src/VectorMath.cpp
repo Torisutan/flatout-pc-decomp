@@ -4,14 +4,14 @@
 #include <math.h>
 #include "VectorMath.h"
 
-static int g_nextAxis[3] = { 1, 2, 0 };	// 0x00695ec0
+int g_nextAxis[3] = { 1, 2, 0 };
 
 // FUNCTION: FLATOUT 0x005010d0
 // name: inferred - barycentric coordinates of the point, both not negative and their sum not above 1
-bool IsPointInTriangle(const Vector3 &point, const Vector3 &a, const Vector3 &b, const Vector3 &c)
+bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &point)
 {
-	Vector3 v0 = c - a;
-	Vector3 v1 = b - a;
+	Vector3 v0 = b - a;
+	Vector3 v1 = c - a;
 	Vector3 v2 = point - a;
 	float dot01 = v0.Dot(v1);
 	float dot11 = v1.Dot(v1);

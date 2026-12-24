@@ -150,7 +150,9 @@ public:
 	virtual void Unk84(int a) {}
 	virtual void SetGain(DWORD percent) {}
 	virtual void SetAutoCenter(int enable) {}
+	// INSTANCE: FLATOUT 0x00484c50 ?PlaySpring@Controller@@UAEXHHH@Z
 	virtual void PlaySpring(int offset, int saturation, int coefficient) {}
+	// INSTANCE: FLATOUT 0x00448f60 ?PlayConstantAt@Controller@@UAEXHH@Z
 	virtual void PlayConstantAt(int magnitude, int angle) {}
 	virtual void PlayConstant(int magnitude) {}
 	virtual void PlayDamper(int coefficient) {}

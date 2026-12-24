@@ -44,7 +44,7 @@ float g_needleLength;
 float g_needleTail;
 float g_gaugeMaxRpm;
 ModelBuffer *g_arrowBuffers;
-ModelUnk10 *g_arrowUnk10;
+DrawCall *g_arrowUnk10;
 Model *g_arrowModels;
 ObjectNode *g_arrowNodes;
 Material *g_arrowMaterial;
@@ -192,7 +192,7 @@ void LoadArrow()
 		TextureManager::SetDirectory("data/global/overlay");
 		file.m_makeMaterial = MakeArrowMaterial;
 		file.m_object = NULL;
-		LoadModelFile(&file, "data/global/overlay/overlayarrow.bgm");
+		file.Load("data/global/overlay/overlayarrow.bgm");
 		g_arrowNodes = file.m_nodes;
 		g_arrowModels = file.m_models;
 		g_arrowUnk10 = file.m_unk10;
@@ -297,12 +297,13 @@ void Player::Unk44fef0()
 	else
 	{
 		float offset = (g_messageY + g_messageHeight) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
+		float bottom = g_messageHeight + offset;
 		Quad quad;
 		device->SetMaterial(&m_unkD0);
 		quad.m_left = g_messageX;
 		quad.m_top = offset;
 		quad.m_right = g_messageWidth + g_messageX;
-		quad.m_bottom = g_messageHeight + offset;
+		quad.m_bottom = bottom;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;
@@ -385,12 +386,13 @@ void Player::Unk450260()
 	else
 	{
 		float offset = (g_messageY + g_messageHeight) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
+		float bottom = g_messageHeight + offset;
 		Quad quad;
 		device->SetMaterial(&m_unkD0);
 		quad.m_left = g_messageX;
 		quad.m_top = offset;
 		quad.m_right = g_messageWidth + g_messageX;
-		quad.m_bottom = g_messageHeight + offset;
+		quad.m_bottom = bottom;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;
@@ -617,7 +619,7 @@ void Player::DrawArrow()
 	device->SetWorldMatrix(matrix);
 	device->BeginMaterial(g_arrowMaterial);
 	device->BeginPass(0);
-	// open: Draw(g_arrowUnk10, 0xFF0001), so ModelUnk10 is the same type as DrawCall
+	device->Draw(g_arrowUnk10, 0xFF0001);
 	device->EndMaterial();
 	device->Flush(3);
 }

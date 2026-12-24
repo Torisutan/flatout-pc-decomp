@@ -48,8 +48,20 @@ public:
 	virtual bool IsBetterThan(DriverResult *other);
 	virtual bool IsEqualTo(DriverResult *other);
 
-	int GetUnk38Sum() const { return m_unk38[0] + m_unk38[1] + m_unk38[2]; }
-	int GetUnk4CSum() const { return m_unk4C[0] + m_unk4C[1] + m_unk4C[2]; }
+	int GetUnk38Sum() const
+	{
+		int sum = 0;
+		for (int i = 0; i < 3; i++)
+			sum += m_unk38[i];
+		return sum;
+	}
+	int GetUnk4CSum() const
+	{
+		int sum = 0;
+		for (int i = 0; i < 3; i++)
+			sum += m_unk4C[i];
+		return sum;
+	}
 
 	int m_unkC;					// +0x0C
 	int m_unk10;				// +0x10
@@ -187,6 +199,7 @@ public:
 
 extern float g_smashMoney[10];	// 0x006bd968, name: inferred - money for one smash of each kind, see LocalDriverResult::Update
 extern float g_smashNitro[10];	// 0x006bd990, name: inferred - nitro for the same, see Player::Unk28
+extern int g_unk6BD9E0[10];		// 0x006bd9e0, numbers with which g_smashObjects starts
 extern int g_smashObjects[10];	// 0x006bd9b8, name: inferred - 0x449a50 adds them and takes three quarters
 extern ScoringManager *g_scoringManager;	// 0x006c5238
 

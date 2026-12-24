@@ -2,9 +2,11 @@
 #include "AIDriver.h"
 #include "Car.h"
 #include "Game.h"
+#include "LuaTable.h"
 #include "Race.h"
 #include "Random.h"
 #include <math.h>
+#include <stdio.h>
 
 // FUNCTION: FLATOUT 0x00406420
 // name: inferred - constructor, stores the vtable 0x65d428
@@ -18,14 +20,58 @@ AIDriver::AIDriver(int index, int a, int b) : Player(index)
 	m_unk350 = 0;
 	m_unk340 = 0;
 	LoadParameters();
-	m_unk2C8 = m_unk500[m_unk66C].m_unk4;
-	m_unk2D4 = m_unk500[m_unk66C].m_unkC;
-	m_unk2D0 = m_unk500[m_unk66C].m_unk8;
+	m_unk2C8 = m_unk500[m_unk66C].m_skin;
+	m_unk2D4 = m_unk500[m_unk66C].m_characterSkin;
+	m_unk2D0 = m_unk500[m_unk66C].m_characterType;
 	m_mode = 7;
 	m_unk688 = 0;
-	m_unk2C4 = m_unk500[m_unk66C].m_unk0 - 1;
+	m_unk2C4 = m_unk500[m_unk66C].m_carNumber - 1;
 	m_unk328 = 4;
 	m_manoeuvre.Init(this);
+}
+
+// FUNCTION: FLATOUT 0x00406530
+// name: inferred - reads the three profiles of the driver from "data/drivers/aiprof%i.ini"
+void AIDriver::LoadParameters()
+{
+	LuaState lua("unnamed");
+	char path[256];
+	sprintf(path, "data/drivers/aiprof%i.ini", m_unk668);
+	lua.RunFile(path, 0);
+	for (int i = 0; i < 3; i++)
+	{
+		AIDriverEntry &entry = m_unk500[i];
+		LuaStackGuard guard(lua.m_state);
+		LuaValue profile = lua["Profile"][i + 1];
+		entry.m_carNumber = profile.GetInt("CarNum");
+		entry.m_skin = profile.GetInt("Skin");
+		entry.m_characterType = profile.GetInt("CharacterType");
+		entry.m_characterSkin = profile.GetInt("CharacterSkinId");
+		entry.m_aggression = profile.GetFloat("Aggression");
+		entry.m_bumpAggression = profile.GetFloat("BumpAggression");
+		entry.m_blockAggression = profile.GetFloat("BlockAggression");
+		entry.m_overtakeAggression = profile.GetFloat("OvertakeAggression");
+		entry.m_throttleLimit = profile.GetFloat("ThrottleLimit");
+		entry.m_unk24[0] = profile.GetFloat("HandicapRacing");
+		entry.m_unk24[1] = profile.GetFloat("HandicapOffTrack");
+		entry.m_unk24[2] = profile.GetFloat("HandicapAirborne");
+		entry.m_unk30[0] = profile.GetFloat("CatchUpRacing");
+		entry.m_unk30[1] = profile.GetFloat("CatchUpOffTrack");
+		entry.m_unk30[2] = profile.GetFloat("CatchUpAirborne");
+		entry.m_lookAheadMin = profile.GetFloat("LookAheadMin");
+		entry.m_lookAheadMax = profile.GetFloat("LookAheadMax");
+		entry.m_lookAheadModifier = profile.GetFloat("LookAheadModifier");
+		entry.m_underSteerRange = profile.GetFloat("UnderSteerRange");
+		entry.m_overSteerRange = profile.GetFloat("OverSteerRange");
+		entry.m_spinOutRange = profile.GetFloat("SpinOutRange");
+		entry.m_neutralSlide = profile.GetFloat("NeutralSlide");
+		entry.m_neutralBrakeTime = profile.GetFloat("NeutralBrakeTime");
+		entry.m_minBrakeTime = profile.GetFloat("MinBrakeTime");
+		entry.m_maxBrakeTime = profile.GetFloat("MaxBrakeTime");
+		entry.m_slideFrictionScale = profile.GetFloat("SlideFrictionScale");
+		entry.m_brakeFrictionScale = profile.GetFloat("BrakeFrictionScale");
+		entry.m_frictionAdjust = profile.GetFloat("FrictionAdjust");
+	}
 }
 
 // FUNCTION: FLATOUT 0x00406c00
@@ -405,8 +451,10 @@ void AIDriver::Unk408830()
 	if (change < -limit)
 		change = -limit;
 	m_behaviour.m_unk14 += change;
-	m_behaviour.m_unk18 = m_behaviour.m_unk8 * 0.6f + m_behaviour.m_unk18 * 0.4f;
-	m_behaviour.m_unk1C = m_behaviour.m_unkC * 0.75f + m_behaviour.m_unk1C * 0.25f;
+	float new8 = m_behaviour.m_unk8 * 0.6f;
+	float newC = m_behaviour.m_unkC * 0.75f;
+	m_behaviour.m_unk18 = new8 + m_behaviour.m_unk18 * 0.4f;
+	m_behaviour.m_unk1C = newC + m_behaviour.m_unk1C * 0.25f;
 	m_behaviour.m_unk20 = m_behaviour.m_unk20 * 0.25f + m_behaviour.m_unk10 * 0.75f;
 }
 
@@ -440,11 +488,11 @@ void AIDriver::Unk4092d0()
 		float skill = m_manoeuvre.m_unk30;
 		float care = m_manoeuvre.m_unk34;
 		int level = m_unk66C;
-		float maxTime = m_unk500[level].m_unk58;
+		float maxTime = m_unk500[level].m_neutralBrakeTime;
 		if (care > 0.5f)
-			maxTime -= (m_unk500[level].m_unk58 - m_unk500[level].m_unk5C) * (care - 0.5f) * 2.0f;
+			maxTime -= (m_unk500[level].m_neutralBrakeTime - m_unk500[level].m_minBrakeTime) * (care - 0.5f) * 2.0f;
 		else if (care < 0.5f)
-			maxTime += (m_unk500[level].m_unk60 - m_unk500[level].m_unk58) * (0.5f - care) * 2.0f;
+			maxTime += (m_unk500[level].m_maxBrakeTime - m_unk500[level].m_neutralBrakeTime) * (0.5f - care) * 2.0f;
 
 		const Car *car = m_car;
 		float curveGrip = 1.0f;
@@ -466,16 +514,16 @@ void AIDriver::Unk4092d0()
 
 		float change;
 		if (skill > 0.5f)
-			change = (skill - 0.5f) * m_unk500[level].m_unk6C * 2.0f;
+			change = (skill - 0.5f) * m_unk500[level].m_frictionAdjust * 2.0f;
 		else
-			change = (0.5f - skill) * m_unk500[level].m_unk6C * -2.0f;
-		curveGrip *= change + m_unk500[level].m_unk64;
-		brakeGrip *= change + m_unk500[level].m_unk68;
+			change = (0.5f - skill) * m_unk500[level].m_frictionAdjust * -2.0f;
+		curveGrip *= change + m_unk500[level].m_slideFrictionScale;
+		brakeGrip *= change + m_unk500[level].m_brakeFrictionScale;
 
 		float speed = fabsf(car->m_body.GetForwardSpeed());
 		float extra = Minimum(1.5f, speedGrip * speed * (1.0f / 21.8f));
 		float curveAcceleration = (extra + curveGrip) * 9.81f;
-		float brakeAcceleration = (brakeGrip + car->m_unk129C) * 9.81f;
+		float brakeAcceleration = (brakeGrip + car->m_brakePower) * 9.81f;
 
 		float length = g_driverList->m_length;
 		float factor = 1.0f / speed;

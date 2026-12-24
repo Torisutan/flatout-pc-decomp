@@ -57,6 +57,8 @@ struct Lamp
 		g_lampMaterial.m_flags = 2;
 	}
 
+	~Lamp() {}	// evidence: 0x41cf90 tests the pointer before it frees a lamp, so there is a destructor
+
 	Matrix m_matrix;		// +0x00
 	ObjectNode *m_parent;	// +0x40, 0x41d6a0 sets it to the root node of the car
 	Vector3 m_corners[4];	// +0x44
@@ -69,6 +71,7 @@ struct Lamp
 	Vector4 m_mapping;		// +0x90
 };
 
+void DrawLamps(const CameraView *view);	// 0x004c2c80
 extern PointerList<Lamp *> g_lamps;	// 0x006c3fac, those of the cars in the world
 
 // name: inferred - expanded in 0x42db60
@@ -90,6 +93,12 @@ struct CarLight
 		m_numLamps = 0;
 		m_point = NULL;
 	}
+	// name: inferred - expanded in 0x41cf90
+	~CarLight()
+	{
+		for (int i = 0; i < m_numLamps; i++)
+			delete m_lamps[i];
+	}
 
 	const PartPoint *m_point;	// +0x00, the point of the body next to the light
 	Vector3 m_position;		// +0x04
@@ -103,7 +112,7 @@ struct CarLight
 	Lamp *m_lamps[4];		// +0x3C
 };
 
-Dummy *FindRequiredDummy(const Array<Dummy *> &dummies, const char *name);
+Dummy *FindRequiredDummy(const PointerList<Dummy *> &dummies, const char *name);
 Material *FindRequiredMaterial(const Array<Material *> &materials, const char *name);
 
 #endif

@@ -230,7 +230,8 @@ int SessionList::GetSessionId(lua_State *L)
 int SessionList::JoinSession(lua_State *L)
 {
 	SessionList *list = GetObject<SessionList>(L, 1);
-	lua_pushboolean(L, g_session->JoinSession(list->GetNetId(), list->GetSessionId()));
+	Session *session = g_session;
+	lua_pushboolean(L, session->JoinSession(list->GetNetId(), list->GetSessionId()));
 	return 1;
 }
 

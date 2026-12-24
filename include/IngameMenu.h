@@ -177,7 +177,6 @@ private:
 	// name: inferred - expanded at the start of every state with items
 	void ClearItems()
 	{
-		m_selectedItem = 0;
 		m_items.Clear();
 		m_itemStates.Clear();
 		m_numItems = 0;

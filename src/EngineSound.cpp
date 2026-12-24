@@ -9,8 +9,8 @@
 EngineSound::EngineSound()
 {
 	m_bank.Init(0, 0);
-	m_position.x = m_position.y = m_position.z = 0.0f;
-	m_velocity.x = m_velocity.y = m_velocity.z = 0.0f;
+	m_position.Clear();
+	m_velocity.Clear();
 	m_gearSample = 0;
 	m_unk9FC = 0;
 	m_loopOn = false;

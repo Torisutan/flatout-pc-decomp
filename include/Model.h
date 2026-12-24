@@ -25,6 +25,7 @@ enum ModelBufferType
 // name: inferred - vertices or indices, 0x14 bytes, a switch in the destructor selects what is released
 struct ModelBuffer
 {
+	// INSTANCE: FLATOUT 0x00461680 ??0ModelBuffer@@QAE@XZ
 	ModelBuffer() : m_type(0) {}
 	~ModelBuffer();	// 0x004c2c20
 
@@ -69,6 +70,7 @@ public:
 	virtual void Update(int frame, ObjectNode *node, Model *model, const CameraView *view) = 0;
 };
 
+// INSTANCE: FLATOUT 0x004f2a30 ??0Model@@QAE@XZ
 // INSTANCE: FLATOUT 0x00667014 ??_7Model@@6B@
 // INSTANCE: FLATOUT 0x004c47c0 ??_EModel@@UAEPAXI@Z
 // name: inferred - 0x40 bytes

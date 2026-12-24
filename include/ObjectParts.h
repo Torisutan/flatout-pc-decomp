@@ -140,6 +140,8 @@ public:
 class ObjectParts
 {
 public:
+	// name: inferred - expanded twice in 0x424490
+	ObjectParts() : m_model(NULL), m_numVertices(0) {}
 	~ObjectParts();
 	void Read(Model *model, ObjectNode *node, int count, File &file);	// 0x0042f410
 	void Reset();	// 0x0042f560

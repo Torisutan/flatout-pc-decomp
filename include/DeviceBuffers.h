@@ -14,7 +14,7 @@ class IndexBuffer : public RefCounted
 {
 public:
 	IndexBuffer(int numIndices, DWORD usage, D3DPOOL pool);
-	virtual ~IndexBuffer();
+	~IndexBuffer();
 	virtual void *Lock(int offset, int size, DWORD flags);	// overloads lie in the table in reverse order
 	virtual void *Lock(int size);
 	virtual int Unlock();
@@ -52,7 +52,7 @@ class VertexBuffer : public RefCounted
 {
 public:
 	VertexBuffer(DWORD format, int vertexSize, int numVertices, DWORD usage, D3DPOOL pool);
-	virtual ~VertexBuffer();
+	~VertexBuffer();
 	virtual IDirect3DVertexBuffer9 *GetBuffer() { return m_buffer; }	// the same code as 0x47ee50
 	virtual void *Lock(int offset, int size, DWORD flags);	// overloads lie in the table in reverse order
 	virtual void *Lock(int size);

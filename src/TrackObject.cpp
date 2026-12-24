@@ -1,28 +1,100 @@
 // File name: inferred, see TrackObject.h.
 #include "TrackObject.h"
+#include <malloc.h>
+#include <stdlib.h>
+#include <string.h>
+#include "Image.h"
+#include "LoadingScreen.h"
 #include "Ragdoll.h"
+#include "Scoring.h"
+#include "TrackCollision.h"
+
+// FUNCTION: FLATOUT 0x004c0900
+// name: inferred - looks up the two kinds of light that the shadow map has for the ground under an object
+void FindShadow(const TrackCollision *collision, ObjectState *state, const Image *shadowMap)
+{
+	state->m_unk0 = false;
+	Ray ray;
+	Vector3 start = state->m_unk8;
+	start.y += 0.5f;
+	Vector3 direction(0.0f, -1.0f, 0.0f);
+	ray.m_length = 15.0f;
+	ray.m_unk40 = 1.0f / 15.0f;
+	ray.m_unk74 = true;
+	ray.m_unk75 = state->m_unk3 == 0;
+	const unsigned char *vertices = collision->m_vertices;
+	RayHit hit;
+	if (!collision->CastRay(ray, start, 0, direction, &hit, 8, state->m_unk3 ? &state->m_unk4 : NULL))
+		return;
+
+	const TrackTriangle *triangle = hit.m_triangle;
+	const TrackVertex *points[3];
+	triangle->GetPoints(vertices, points);
+	float w = 1.0f - hit.m_u - hit.m_v;
+	float u, v;
+	if (triangle->m_flags & 0x10)
+	{
+		float shareW = w * (1.0f / 65535.0f);
+		float shareU = hit.m_u * (1.0f / 65535.0f);
+		float shareV = hit.m_v * (1.0f / 65535.0f);
+		u = points[0]->m_u * shareW + points[1]->m_u * shareU + points[2]->m_u * shareV;
+		v = points[0]->m_v * shareW + points[1]->m_v * shareU + points[2]->m_v * shareV;
+	}
+	else
+	{
+		const TrackFloatVertex *a = (const TrackFloatVertex *)points[0];
+		const TrackFloatVertex *b = (const TrackFloatVertex *)points[1];
+		const TrackFloatVertex *c = (const TrackFloatVertex *)points[2];
+		u = a->m_u * w + b->m_u * hit.m_u + c->m_u * hit.m_v;
+		v = a->m_v * w + b->m_v * hit.m_u + c->m_v * hit.m_v;
+	}
+
+	int maxX = shadowMap->m_width - 1;
+	int maxY = shadowMap->m_height - 1;
+	unsigned int x = (unsigned int)((u * shadowMap->m_width - 0.5f) * 65536.0f) & ((maxX << 16) | 0xFFFF);
+	unsigned int y = (unsigned int)((v * shadowMap->m_height - 0.5f) * 65536.0f) & ((maxY << 16) | 0xFFFF);
+	int x0 = (x >> 16) & maxX;
+	int y0 = (y >> 16) & maxY;
+	int x1 = (x0 + 1) & maxX;
+	int y1 = (y0 + 1) & maxY;
+	const unsigned char *line0 = shadowMap->m_pixels + y0 * shadowMap->m_pitch;
+	const unsigned char *line1 = shadowMap->m_pixels + y1 * shadowMap->m_pitch;
+	unsigned int a = line0[x0];
+	unsigned int b = line0[x1];
+	unsigned int c = line1[x0];
+	unsigned int d = line1[x1];
+	float right = (x & 0xFFFF) * (1.0f / 65536.0f);
+	float bottom = (y & 0xFFFF) * (1.0f / 65536.0f);
+	float left = 1.0f - right;
+	float top = 1.0f - bottom;
+	unsigned int low = (unsigned int)(GetLowPart(a) * left * top + GetLowPart(b) * right * top + GetLowPart(c) * left * bottom + GetLowPart(d) * right * bottom);
+	unsigned int high = (unsigned int)(GetHighPart(a) * left * top + GetHighPart(b) * right * top + GetHighPart(c) * left * bottom + GetHighPart(d) * right * bottom);
+	if (low > 255)
+		low = 255;
+	if (high > 255)
+		high = 255;
+	state->m_unk1 = (unsigned char)low;
+	state->m_unk2 = (unsigned char)high;
+}
 
 // FUNCTION: FLATOUT 0x004c4e60
 // name: inferred - moments of inertia of a solid box, all sides are twice the half sizes; "Inertia" 1 in the scripts
-void GetBoxInertia(Vector3 &inertia, const Vector3 &halfSize, float mass)
+void GetBoxInertia(const Vector3 &halfSize, Vector3 &inertia, float mass)
 {
-	float width = halfSize.x * 2.0f;
-	float height = halfSize.y * 2.0f;
-	float depth = halfSize.z * 2.0f;
-	float depthSquared = depth * depth;
-	float heightSquared = height * height;
-	float widthSquared = width * width;
-	inertia.x = (depthSquared + heightSquared) * mass * (1.0f / 12.0f);
-	inertia.y = (depthSquared + widthSquared) * mass * (1.0f / 12.0f);
-	inertia.z = (widthSquared + heightSquared) * mass * (1.0f / 12.0f);
+	Vector3 size = halfSize * 2.0f;
+	inertia.x = (size.y * size.y + size.z * size.z) * mass * (1.0f / 12.0f);
+	inertia.y = (size.x * size.x + size.z * size.z) * mass * (1.0f / 12.0f);
+	inertia.z = (size.x * size.x + size.y * size.y) * mass * (1.0f / 12.0f);
 }
 
 // FUNCTION: FLATOUT 0x004c4ec0
 // name: inferred - moments of inertia of a solid cylinder that stands upright; "Inertia" 2 in the scripts
-void GetCylinderInertia(Vector3 &inertia, const Vector3 &halfSize, float mass)
+void GetCylinderInertia(const Vector3 &halfSize, Vector3 &inertia, float mass)
 {
+	float width = halfSize.x * 2.0f;
 	float height = halfSize.y * 2.0f;
-	float radius = (halfSize.x * 2.0f + halfSize.z * 2.0f) * 0.25f;
+	float depth = halfSize.z * 2.0f;
+	float radius = (width + depth) * 0.25f;
 	float moment = radius * radius * mass;
 	inertia.x = height * height * mass * (1.0f / 12.0f) + moment * 0.25f;
 	inertia.y = moment * 0.5f;
@@ -31,10 +103,12 @@ void GetCylinderInertia(Vector3 &inertia, const Vector3 &halfSize, float mass)
 
 // FUNCTION: FLATOUT 0x004c4f10
 // name: inferred - moments of inertia of an upright tube, the inner radius is three quarters of the outer one; "Inertia" 4 in the scripts
-void GetTubeInertia(Vector3 &inertia, const Vector3 &halfSize, float mass)
+void GetTubeInertia(const Vector3 &halfSize, Vector3 &inertia, float mass)
 {
+	float width = halfSize.x * 2.0f;
 	float height = halfSize.y * 2.0f;
-	float radius = (halfSize.x * 2.0f + halfSize.z * 2.0f) * 0.25f;
+	float depth = halfSize.z * 2.0f;
+	float radius = (width + depth) * 0.25f;
 	float innerRadius = radius * 0.75f;
 	float radiusSquared = radius * radius;
 	inertia.x = height * height * mass * (1.0f / 12.0f) + radiusSquared * mass * (1.0f / 3.0f);
@@ -57,7 +131,7 @@ TrackObject::TrackObject()
 // name: inferred - fourth virtual function, called by the body through 0x4c5a50; adds -9.81 * mass to the force
 void TrackObject::ApplyForces(float time)
 {
-	m_body.m_force = Vector3(m_body.m_force.x, m_body.m_mass * -9.81f + m_body.m_force.y, m_body.m_force.z);
+	m_body.m_force += Vector3(0.0f, m_body.m_mass * -9.81f, 0.0f);
 }
 
 // FUNCTION: FLATOUT 0x004c59b0
@@ -66,8 +140,8 @@ void TrackObject::Reset()
 {
 	Matrix matrix;
 	matrix.SetFromQuaternion(m_startRotation);
-	SetTranslation(matrix, m_startPosition);
 	matrix.m[3][3] = 1.0f;
+	SetTranslation(matrix, m_startPosition);
 	m_body.ClearMotion();
 	m_body.SetMatrix(matrix);
 	m_state.m_unk0 = true;
@@ -81,6 +155,46 @@ void TrackObject::Reset()
 void ApplyTrackObjectForces(float time, void *object)
 {
 	((TrackObject *)object)->ApplyForces(time);
+}
+
+// FUNCTION: FLATOUT 0x004c4f80
+// name: inferred - start values for the ten kinds of objects before a level is read. The loop runs through the copy protection of the exe, so this one cannot match
+void ClearSmashValues()
+{
+	for (int i = 0; i < 10; i++)
+	{
+		g_smashNitro[i] = 0.01f;
+		g_smashMoney[i] = 1.0f;
+		g_unk6BD9E0[i] = 0;
+	}
+	ResetSmashObjects();
+}
+
+// FUNCTION: FLATOUT 0x004c50f0
+// name: inferred - copies the ten numbers at 0x6bd9e0 to g_smashObjects. The loop runs through the copy protection of the exe, so this one cannot match
+void ResetSmashObjects()
+{
+	for (int i = 0; i < 10; i++)
+		g_smashObjects[i] = g_unk6BD9E0[i];
+}
+
+// FUNCTION: FLATOUT 0x004c8b50
+// name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
+TrackObjects::TrackObjects()
+{
+	m_unk60.Reset();
+	m_makeMaterial = NULL;
+	m_makeMaterialObject = NULL;
+	m_parts = NULL;
+	m_unkE0 = NULL;
+	m_models = NULL;
+	m_unkE4 = NULL;
+	m_unkF0 = NULL;
+	m_unk118 = NULL;
+	m_unkF4 = NULL;
+	for (int i = 0; i < 8; i++)
+		m_unkF8[i] = NULL;
+	m_groups = NULL;
 }
 
 // FUNCTION: FLATOUT 0x004c9100
@@ -115,7 +229,7 @@ void TrackObjects::SetFolders(const char *a, const char *b, const char *c)
 
 // FUNCTION: FLATOUT 0x004c9430
 // name: inferred - gives the nodes of all objects to the scene and their bodies to the simulation
-void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void *b)
+void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision)
 {
 	for (TrackObject **p = m_objects.Begin(); p != m_objects.End(); p++)
 	{
@@ -124,9 +238,9 @@ void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, void *a, void
 		nodes->m_list.Add(node, object->m_radius);
 		physics->Add(&object->m_body);
 		ObjectState *state = &object->m_state;
-		if (a)
+		if (shadowMap)
 		{
-			Unk4c0900(b, state, a);
+			FindShadow(collision, state, shadowMap);
 			node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 		}
 	}
@@ -143,6 +257,31 @@ void TrackObjects::Hide(ActiveNodes *nodes, PhysicsWorld *physics)
 		nodes->Remove(object->m_node);
 		physics->Remove(&object->m_body);
 	}
+}
+
+// FUNCTION: FLATOUT 0x004c9510
+// name: inferred - puts all objects back to their places before a new race
+void TrackObjects::Reset(PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision)
+{
+	TrackObject **end = m_objects.End();
+	for (TrackObject **p = m_objects.Begin(); p != end; p++)
+	{
+		TrackObject *object = *p;
+		object->Reset();
+		physics->Move(&object->m_body);
+		physics->Deactivate(&object->m_body);
+		ObjectState *state = &object->m_state;
+		if (shadowMap)
+		{
+			FindShadow(collision, state, shadowMap);
+			object->m_node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
+		}
+	}
+	for (int i = 0; i < m_numGroups; i++)
+		m_groups[i].Connect();
+	for (Wire **wire = m_wires.Begin(); wire != m_wires.End(); wire++)
+		(*wire)->Reset();
+	ResetSmashObjects();
 }
 
 // FUNCTION: FLATOUT 0x004c95e0
@@ -241,21 +380,21 @@ void JointTrackObject::Reset()
 }
 
 // FUNCTION: FLATOUT 0x004d5920
-// name: inferred - callback of the body, 0x4d5290 stores its address; sets two values in both partners
+// name: inferred - callback of the body, 0x4d5290 stores its address; both wires learn that the object is loose
 void DetachPartners(float time, void *object)
 {
 	JointTrackObject *jointObject = (JointTrackObject *)object;
-	JointPartner *partner = jointObject->m_unk344;
-	if (partner)
+	Wire *wire = jointObject->m_unk344;
+	if (wire)
 	{
-		partner->m_unk340 = 1;
-		partner->m_unk344 = 4.0f;
+		wire->m_unk340 = 1;
+		wire->m_unk344 = 4.0f;
 	}
-	partner = jointObject->m_unk348;
-	if (partner)
+	wire = jointObject->m_unk348;
+	if (wire)
 	{
-		partner->m_unk340 = 1;
-		partner->m_unk344 = 4.0f;
+		wire->m_unk340 = 1;
+		wire->m_unk344 = 4.0f;
 	}
 }
 
@@ -266,4 +405,58 @@ int CompareNodeNames(const void *a, const void *b)
 	const ObjectNode *first = *(const ObjectNode **)a;
 	const ObjectNode *second = *(const ObjectNode **)b;
 	return stricmp(first->m_name.c_str(), second->m_name.c_str());
+}
+
+// FUNCTION: FLATOUT 0x004c97c0
+// name: inferred - "wiredummy_" and the name of an object with two digits: a wire hangs between the numbers that follow each other
+void TrackObjects::CreateWires(const Dummy *dummies, int count)
+{
+	if (!count)
+		return;
+	const Dummy **sorted = (const Dummy **)_alloca(count * sizeof(Dummy *));
+	for (int i = 0; i < count; i++)
+		sorted[i] = &dummies[i];
+	qsort(sorted, count, sizeof(Dummy *), CompareNodeNames);
+
+	for (int i = 0; i < count - 1; i++)
+	{
+		if (g_loadingScreen)
+			g_loadingScreen->Update();
+		const Dummy *start = sorted[i];
+		const Dummy *end = sorted[i + 1];
+		int startLength = start->m_name.length();
+		int endLength = end->m_name.length();
+		if (startLength != endLength)
+			continue;
+		if (strnicmp(start->m_name.c_str(), "wiredummy_", 10) != 0)
+			continue;
+		if (strnicmp(start->m_name.c_str(), end->m_name.c_str(), startLength - 2) != 0)
+			continue;
+		int startNumber = atoi(start->m_name.c_str() + startLength - 2);
+		int endNumber = atoi(end->m_name.c_str() + endLength - 2);
+		if (endNumber != startNumber + 1)
+			continue;
+
+		JointTrackObject *startObject = NULL;
+		JointTrackObject *endObject = NULL;
+		const char *startName = start->m_name.c_str() + 10;
+		const char *endName = end->m_name.c_str() + 10;
+		JointTrackObject **last = m_jointObjects.End();
+		for (JointTrackObject **p = m_jointObjects.Begin(); p != last; p++)
+		{
+			JointTrackObject *object = *p;
+			if (stricmp(object->m_name.c_str(), startName) == 0)
+				startObject = object;
+			else if (stricmp(object->m_name.c_str(), endName) == 0)
+				endObject = object;
+		}
+		if (startObject && endObject)
+		{
+			Wire *wire = new Wire;
+			wire->Init(*(const Vector3 *)start->m_matrix.m[3], *(const Vector3 *)end->m_matrix.m[3], &startObject->m_body, &endObject->m_body);
+			startObject->m_unk344 = wire;
+			endObject->m_unk348 = wire;
+			m_wires.Add(wire);
+		}
+	}
 }

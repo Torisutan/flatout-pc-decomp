@@ -11,8 +11,8 @@
 
 const char *g_playlistFile = "data/music/playlist_0.bed";
 int g_loadedPlaylist = -1;
-int g_musicVolume;
-float g_musicFadeTime;
+int g_musicVolume = 255;
+float g_musicFadeTime = 1.0f;
 Timer g_musicTimer;
 int g_currentSong = SONG_NONE;
 int g_unk6BFF4C;

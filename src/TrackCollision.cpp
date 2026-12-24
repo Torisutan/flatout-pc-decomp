@@ -21,9 +21,7 @@ void Ray::Update()
 	m_end *= m_length;
 	m_end += m_start;
 	m_distance = m_length;
-	m_difference.x = m_end.x - m_start.x;
-	m_difference.y = m_end.y - m_start.y;
-	m_difference.z = m_end.z - m_start.z;
+	m_difference.SetDifference(m_end, m_start);
 	if (fabsf(m_direction.x) > 1e-9f)
 		m_inverse.x = fabsf(1.0f / m_direction.x);
 	else
@@ -39,18 +37,17 @@ void Ray::Update()
 	const TrackCollision *collision = m_collision;
 	Vector3 halfSize(fabsf(m_end.x - m_start.x) * 0.5f, fabsf(m_end.y - m_start.y) * 0.5f, fabsf(m_end.z - m_start.z) * 0.5f);
 	Vector3 center((m_end.x + m_start.x) * 0.5f, (m_end.y + m_start.y) * 0.5f, (m_end.z + m_start.z) * 0.5f);
-	m_x.m_center = (int)(center.x * collision->m_scale.x);
-	m_y.m_center = (int)(center.y * collision->m_scale.y);
-	m_z.m_center = (int)(center.z * collision->m_scale.z);
-	halfSize.x += fabsf(m_x.m_center * collision->m_inverseScale.x - center.x);
-	halfSize.y += fabsf(m_y.m_center * collision->m_inverseScale.y - center.y);
-	halfSize.z += fabsf(m_z.m_center * collision->m_inverseScale.z - center.z);
-	m_x.m_halfSize = (int)(halfSize.x * collision->m_halfSizeScale.x + 0.5f);
-	m_y.m_halfSize = (int)(halfSize.y * collision->m_halfSizeScale.y + 0.5f);
-	m_z.m_halfSize = (int)(halfSize.z * collision->m_halfSizeScale.z + 0.5f);
-	m_x.m_halfSize++;
-	m_y.m_halfSize++;
-	m_z.m_halfSize++;
+	int x = (int)(center.x * collision->m_scale.x);
+	m_box.m_x.m_center = x;
+	int y = (int)(center.y * collision->m_scale.y);
+	m_box.m_y.m_center = y;
+	int z = (int)(center.z * collision->m_scale.z);
+	m_box.m_z.m_center = z;
+	Vector3 size(halfSize.x + fabsf(x * collision->m_inverseScale.x - center.x), halfSize.y + fabsf(y * collision->m_inverseScale.y - center.y), halfSize.z + fabsf(z * collision->m_inverseScale.z - center.z));
+	collision->GetFixedHalfSize(size, &m_box);
+	m_box.m_x.m_halfSize++;
+	m_box.m_y.m_halfSize++;
+	m_box.m_z.m_halfSize++;
 }
 
 // FUNCTION: FLATOUT 0x004b4410

@@ -6,7 +6,7 @@
 class Material;
 class Model;
 struct ModelBuffer;
-struct ModelUnk10;
+struct DrawCall;
 class ObjectNode;
 
 // name: inferred - places and sizes for a screen of 640 x 480, set in 0x44f730
@@ -40,7 +40,7 @@ extern float g_gaugeMaxRpm;		// 0x006c0398
 
 // name: inferred - "overlayarrow.bgm", loaded in 0x44fc50
 extern ModelBuffer *g_arrowBuffers;	// 0x006bffd8
-extern ModelUnk10 *g_arrowUnk10;		// 0x006bffdc
+extern DrawCall *g_arrowUnk10;		// 0x006bffdc
 extern Model *g_arrowModels;			// 0x006bffe0
 extern ObjectNode *g_arrowNodes;		// 0x006bffe4
 extern Material *g_arrowMaterial;		// 0x006bffe8

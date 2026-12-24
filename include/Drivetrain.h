@@ -6,6 +6,7 @@
 class Car;
 class CarPerformance;
 
+// INSTANCE: FLATOUT 0x00431490 ??_GDrivetrainPart@@UAEPAXI@Z
 // name: inferred - common base of Engine, Gearbox and Differential, all three constructors set the same first 0x40 bytes
 // VTABLE: FLATOUT 0x0065ea04
 class DrivetrainPart
@@ -32,6 +33,13 @@ public:
 
 	void SetInertia(float inertia) { m_inertia = inertia; m_invInertia = 1.0f / inertia; }
 	void SetRatio(float ratio) { m_ratio = ratio; m_invRatio = 1.0f / ratio; }
+	// name: inferred - expanded in 0x41d6a0, which connects the driven wheels
+	void SetChild(int index, DrivetrainPart *part)
+	{
+		m_children[index] = part;
+		part->m_parent = this;
+	}
+	DrivetrainPart *GetChild(int index) const { return m_children[index]; }	// name: inferred - expanded in 0x430e70 and 0x4311f0
 	void UpdateTotalRatio();
 	void UpdateTotalInertia();
 

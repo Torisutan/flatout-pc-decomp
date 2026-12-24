@@ -51,12 +51,19 @@ public:
 	void Clear();				// 0x004f38a0
 	void DrawLayer(int layer);	// 0x004f38c0
 	void DrawLayer2(int layer);	// 0x004f3c30
+	void DrawTransparent(int layer);	// 0x004f3fa0
+	void DrawFarToNear(int layer);	// 0x004f4290
+	void Unk4f44c0(int layer, Material *material);	// 0x004f44c0
+	void Unk4f4bc0(int layer, Material *material);	// 0x004f4bc0
+	void DrawWithMaterial(int layer, Material *material);	// 0x004f5680
+	void DrawTransparentWithMaterial(Material *material, int layer);	// 0x004f5780
 	void DrawSkins(int layer);	// 0x004f59e0
 	void DrawWithMaterials(int layer, Material *materials);	// 0x004f5d50
 	void DrawWithTextures(int layer, Material *materials);	// 0x004f5f80
 	void DrawEntries(Material *material);		// 0x004f6c10
 	void DrawSkinEntries(Material *material);	// 0x004f6cf0
 	void DrawEntries2(Material *material);		// 0x004f6da0
+	void DrawTransparentEntries(Material *material);	// 0x004f6ed0
 
 	DrawList m_lists[NUM_DRAW_LAYERS];	// +0x000
 	PointerList<DrawEntry *> m_entries;	// +0x140, entries that are drawn with the same material

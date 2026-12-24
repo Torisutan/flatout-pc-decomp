@@ -82,7 +82,9 @@
 // INSTANCE: FLATOUT 0x0048fc80 ??1locale@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x0048fcd0 ?_Decref@facet@locale@std@@QAEPAV123@XZ
 // INSTANCE: FLATOUT 0x0048fd10 ?getloc@ios_base@std@@QBE?AVlocale@2@XZ
-// INSTANCE: FLATOUT 0x0049a330 ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_J@Z
+// INSTANCE: FLATOUT 0x0049a330 ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_K@Z
+// INSTANCE: FLATOUT 0x0049a730 ?put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_K@Z
+// INSTANCE: FLATOUT 0x0048f980 ??1facet@locale@std@@UAE@XZ
 // INSTANCE: FLATOUT 0x0049a4f0 ??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@PAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
 // INSTANCE: FLATOUT 0x0049a580 ??_G?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0049a650 ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@2@XZ
@@ -194,6 +196,39 @@
 // INSTANCE: FLATOUT 0x00663cc0 ??_7?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@6B@
 // INSTANCE: FLATOUT 0x00663ce4 ??_7?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@6B@
 // INSTANCE: FLATOUT 0x006c5434 ?_Stz@?$fpos@H@std@@0HA
+// Parts of the libraries that the functions above use
+// INSTANCE: FLATOUT 0x00521c49 ??1_Mutex@std@@QAE@XZ
+// INSTANCE: FLATOUT 0x00521c5e ?_Lock@_Mutex@std@@QAEXXZ
+// INSTANCE: FLATOUT 0x00521c67 ?_Unlock@_Mutex@std@@QAEXXZ
+// INSTANCE: FLATOUT 0x00522939 __Mtxdst
+// INSTANCE: FLATOUT 0x00522944 __Mtxlock
+// INSTANCE: FLATOUT 0x0052294f __Mtxunlock
+// INSTANCE: FLATOUT 0x005e689d ??1bad_cast@@UAE@XZ
+// INSTANCE: FLATOUT 0x005e7bea __errno
+// INSTANCE: FLATOUT 0x005e7e2e _strtol
+// INSTANCE: FLATOUT 0x005e80bc __strtoi64
+// INSTANCE: FLATOUT 0x005e80d3 __strtoui64
+// INSTANCE: FLATOUT 0x005e80ea _localeconv
+// INSTANCE: FLATOUT 0x0064f750 ??_7bad_cast@@6B@
+// INSTANCE: FLATOUT 0x0066374c ??_7?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@6B@
+// INSTANCE: FLATOUT 0x00663c94 ??_7?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@6B@
+// INSTANCE: FLATOUT 0x006793dc ___lconv
+// INSTANCE: FLATOUT 0x00695f80 ?_Fpz@std@@3_JA
+// INSTANCE: FLATOUT 0x00695fcc ?_Id_cnt@id@locale@std@@0HA
+// INSTANCE: FLATOUT 0x00695fd4 ?id@?$ctype@D@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x00695fdc ?id@?$ctype@G@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x006c5268 ?_Psave@?$_Facetptr@V?$numpunct@D@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c526c ?_Psave@?$_Facetptr@V?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c5270 ?_Psave@?$_Facetptr@V?$ctype@D@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c527c ?_Psave@?$_Facetptr@V?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c5280 ?_Psave@?$_Facetptr@V?$numpunct@G@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c5284 ?_Psave@?$_Facetptr@V?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c5288 ?_Psave@?$_Facetptr@V?$ctype@G@std@@@std@@2PBVfacet@locale@2@B
+// INSTANCE: FLATOUT 0x006c60cc ?id@?$numpunct@D@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x006c60d0 ?id@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x006c60d4 ?id@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x006c60d8 ?id@?$numpunct@G@std@@2V0locale@2@A
+// INSTANCE: FLATOUT 0x006c60dc ?id@?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@2V0locale@2@A
 
 // name: inferred - numbers as text through a stream, inlined in 0x496b60, 0x49d6c0 and 0x49c3d0
 template <class T> inline String ToString(const T &value)

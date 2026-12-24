@@ -61,6 +61,7 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // INSTANCE: FLATOUT 0x00426c80 ?append@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ID@Z
 // INSTANCE: FLATOUT 0x00403130 ?assign@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@ABV12@II@Z
 // INSTANCE: FLATOUT 0x00403230 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@II@Z
+// INSTANCE: FLATOUT 0x004be480 ??$?HDU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBDABV10@@Z
 // INSTANCE: FLATOUT 0x004a61d0 ?erase@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE?AViterator@12@V312@0@Z
 // INSTANCE: FLATOUT 0x00403350 ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXII@Z
 // INSTANCE: FLATOUT 0x004034c0 ?allocate@?$HeapAllocator@D@@QAEPADI@Z
@@ -91,6 +92,17 @@ typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, HeapAllocator<wcha
 // INSTANCE: FLATOUT 0x00464f60 ??$?9DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@YA_NABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@PBD@Z
 // exception handlers of the two _Copy functions, their tables are the same as in the exe
 // The library class exception of libcmt, base of the errors the containers throw:
+// INSTANCE: FLATOUT 0x004032b0 ?_Grow@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAE_NI_N@Z
+// INSTANCE: FLATOUT 0x0040cfa0 ??_E?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEPAXI@Z
+// INSTANCE: FLATOUT 0x0040dc10 ??4?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV01@ABV01@@Z
+// INSTANCE: FLATOUT 0x004d9c80 ?insert@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAAV12@IID@Z
+// INSTANCE: FLATOUT 0x00420af0 ??0logic_error@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@@Z
+// INSTANCE: FLATOUT 0x00420e50 ??1logic_error@std@@UAE@XZ
+// INSTANCE: FLATOUT 0x00632e2c ??_7logic_error@std@@6B@
+// INSTANCE: FLATOUT 0x00632e38 ??_7length_error@std@@6B@
+// INSTANCE: FLATOUT 0x00421460 ??0length_error@std@@QAE@ABV01@@Z
+// INSTANCE: FLATOUT 0x00421060 ??0logic_error@std@@QAE@ABV01@@Z
+// INSTANCE: FLATOUT 0x00421410 ??_Glogic_error@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x005e6849 ??1exception@@UAE@XZ
 // INSTANCE: FLATOUT 0x0064f730 ??_7exception@@6B@
 // INSTANCE: FLATOUT 0x0064f75c ??_7type_info@@6B@

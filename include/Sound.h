@@ -215,9 +215,9 @@ inline void SetSamplePriority(unsigned int sample, int priority)
 
 inline int GetSampleFrequency(unsigned int sample)
 {
-	if (sample > g_numSamples)
-		return 0;
-	return g_samples[sample].m_frequency;
+	if (sample <= g_numSamples)
+		return g_samples[sample].m_frequency;
+	return 0;
 }
 
 // name: inferred - inlined in 0x40fcd0 and 0x410950, each with its own test for channel 0

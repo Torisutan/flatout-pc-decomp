@@ -27,10 +27,14 @@ VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk');
 CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
 # The aliasing switch is the only one that differs between source files. Measured 2026-12-23 over all files, see docs/FACTS.md: /Oa for the game,
 # none for the Lua table, window and menu code, /Ow for the player profile. A file moves only when that is measured over the whole tree.
-ALIAS = {'ViewVolume': '', 'TrackMap': '', 'LuaTable': '', 'GameScript': '', 'MenuScene': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
+# MenuScene is split at 0x466760: its inline ViewVolume::SetPerspective needs /Oa in 0x4c8a80 (24.1 to 100 %) and 0x4c68b0, 0x4676d0 and 0x4677d0 fit only without.
+ALIAS = {'LuaState': '', 'ViewVolume': '', 'TrackMap': '', 'LuaTable': '', 'GameScript': '', 'MenuSceneScript': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow'}
+# Only functions marked inline are expanded in these files: the exe calls their short functions, /O2 alone expands them. Measured 2026-12-24 over the whole tree, see
+# docs/FACTS.md.
+OB1 = ('ForceEffects', 'Joint', 'BodyRecord', 'CollisionSpace', 'PhysicsWorld', 'TrackCollision', 'StateMachine', 'LuaState')
 def cflags(path):
     """Compiler switches for one source file."""
-    a = ALIAS.get(os.path.splitext(os.path.basename(path))[0], '/Oa'); return CFLAGS + ([a] if a else [])
+    f = os.path.splitext(os.path.basename(path))[0]; a = ALIAS.get(f, '/Oa'); return CFLAGS + ([a] if a else []) + (['/Ob1'] if f in OB1 else [])
 cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32); cs.detail = True
 
 def rows(name):

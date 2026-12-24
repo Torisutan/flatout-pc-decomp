@@ -2,13 +2,16 @@
 // File name: inferred, see CollisionQuery.h.
 #include <algorithm>
 #include "CollisionQuery.h"
+#include "FloatToInt.h"
+#include "VectorTools.h"
 
 const unsigned char *CollisionQuery::s_vertices;
 const TrackTriangle *CollisionQuery::s_triangles;
 int CollisionQuery::s_categories;
-int CollisionQuery::s_unk6BD944;
+const SurfaceProperties *CollisionQuery::s_surfaces;
 Vector3 CollisionQuery::s_low;
 Vector3 CollisionQuery::s_high;
+const unsigned char *TrackCollision::s_vertices;
 
 // 0x0068bdf4, name: inferred - for each of the 27 combinations three times two bits, from the lowest on the vertex for x, y and z
 const unsigned char g_extremeVertices[32] =
@@ -18,12 +21,12 @@ const unsigned char g_extremeVertices[32] =
 
 // FUNCTION: FLATOUT 0x004a78e0
 // name: inferred - triangles near a box along the axes, returns their number. With nodes the search starts at these four, see 0x4adcd0
-int CollisionQuery::FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const TrackTriangle **results, int unknown, int categories, int maxResults)
+int CollisionQuery::FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const TrackTriangle **results, const SurfaceProperties *surfaces, int categories, int maxResults)
 {
 	m_results = results;
 	m_numFree = maxResults;
 	m_track = track;
-	s_unk6BD944 = unknown;
+	s_surfaces = surfaces;
 	s_categories = categories;
 	s_triangles = track->m_triangles;
 	s_vertices = track->m_vertices;
@@ -128,12 +131,12 @@ full:
 
 // FUNCTION: FLATOUT 0x004a7da0
 // name: inferred - the same for a turned box
-int CollisionQuery::FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const Matrix &matrix, const TrackTriangle **results, int unknown, int categories, int maxResults)
+int CollisionQuery::FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const Matrix &matrix, const TrackTriangle **results, const SurfaceProperties *surfaces, int categories, int maxResults)
 {
 	m_results = results;
 	m_numFree = maxResults;
 	m_track = track;
-	s_unk6BD944 = unknown;
+	s_surfaces = surfaces;
 	s_categories = categories;
 	s_triangles = track->m_triangles;
 	s_vertices = track->m_vertices;
@@ -330,4 +333,130 @@ void CollisionQuery::SetBox(const CenterBox &box, const Matrix &matrix)
 	m_edgeSizes[2].x = halfSize.y * m_absolute.m[2][2] + halfSize.z * m_absolute.m[1][2];
 	m_edgeSizes[2].y = halfSize.x * m_absolute.m[2][2] + halfSize.z * m_absolute.m[0][2];
 	m_edgeSizes[2].z = halfSize.x * m_absolute.m[1][2] + halfSize.y * m_absolute.m[0][2];
+}
+
+// FUNCTION: FLATOUT 0x004aa010
+// name: inferred - moves a sphere along a line and stops at the first triangle, edge or corner. At an edge the normal is the way out if wanted
+// Stays open: the exe has the cross product in inline assembly.
+bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radius, const TrackTriangle *const *triangles, int count, float *fraction, bool pushOut) const
+{
+	bool atEdge = false;
+	bool found = false;
+	if (line.m_direction.LengthSquared() < 0.001f)
+	{
+		found = TestSphere(hit, line.m_start, radius, triangles, count, pushOut);
+		if (found)
+			*fraction = 0.0f;
+		return found;
+	}
+
+	s_vertices = m_vertices;
+	float best = *fraction;
+	for (int i = 0; i < count; i++)
+	{
+		const TrackTriangle *triangle = triangles[i];
+		const TrackVertex *points[3];
+		triangle->GetPoints(s_vertices, points);
+		Vector3 edge1 = points[1]->m_position - points[0]->m_position;
+		Vector3 edge2 = points[2]->m_position - points[0]->m_position;
+		Vector3 normal;
+		SetCross(normal, edge1, edge2);
+		float speed = normal.Dot(line.m_direction);
+		if (speed < 0.0f)
+		{
+			float scale = FastInverseSqrt(normal.LengthSquared());
+			normal *= scale;
+			float distance = normal.Dot(points[0]->m_position) + radius - normal.Dot(line.m_start);
+			float t = distance / (scale * speed);
+			if (t >= 0.0f && t < best)
+			{
+				Vector3 position = line.m_direction * t + line.m_start;
+				position += normal * -radius;
+				if (IsPointInTriangle(points[0]->m_position, points[1]->m_position, points[2]->m_position, position))
+				{
+					best = t;
+					hit->m_position = position;
+					hit->m_normal = normal;
+					hit->m_unk18 = normal;
+					hit->m_surface = triangle->GetSurface();
+					atEdge = false;
+					found = true;
+				}
+				else
+				{
+					Segment edge;
+					edge.m_start = points[0]->m_position;
+					edge.m_direction = edge1;
+					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
+					{
+						hit->m_unk18 = normal;
+						hit->m_surface = triangle->GetSurface();
+						atEdge = true;
+						found = true;
+					}
+					edge.m_start = points[1]->m_position;
+					edge.m_direction = points[2]->m_position - points[1]->m_position;
+					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
+					{
+						hit->m_unk18 = normal;
+						hit->m_surface = triangle->GetSurface();
+						atEdge = true;
+						found = true;
+					}
+					edge.m_start = points[2]->m_position;
+					edge.m_direction = Vector3(-edge2.x, -edge2.y, -edge2.z);
+					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
+					{
+						hit->m_unk18 = normal;
+						hit->m_surface = triangle->GetSurface();
+						atEdge = true;
+						found = true;
+					}
+				}
+			}
+		}
+	}
+	*fraction = best;
+	if (pushOut && atEdge)
+	{
+		hit->m_normal.x = line.m_direction.x * best + line.m_start.x - hit->m_position.x;
+		hit->m_normal.y = line.m_direction.y * best + line.m_start.y - hit->m_position.y;
+		hit->m_normal.z = line.m_direction.z * best + line.m_start.z - hit->m_position.z;
+		Normalize(hit->m_normal);
+	}
+	return found;
+}
+
+// FUNCTION: FLATOUT 0x004aa5e0
+// name: inferred - the first triangle that a sphere touches
+// Stays open: the exe has the cross product in inline assembly.
+bool TrackCollision::TestSphere(TrackHit *hit, const Vector3 &position, float radius, const TrackTriangle *const *triangles, int count, bool pushOut) const
+{
+	float radiusSquared = radius * radius;
+	bool found = false;
+	s_vertices = m_vertices;
+	for (int i = 0; i < count; i++)
+	{
+		const TrackTriangle *triangle = triangles[i];
+		const TrackVertex *points[3];
+		triangle->GetPoints(s_vertices, points);
+		Vector3 edge1 = points[1]->m_position - points[0]->m_position;
+		Vector3 edge2 = points[2]->m_position - points[0]->m_position;
+		if (GetSquaredDistance(position, points[0]->m_position, edge1, edge2, &hit->m_position) <= radiusSquared)
+		{
+			SetCross(hit->m_unk18, edge1, edge2);
+			Normalize(hit->m_unk18);
+			hit->m_surface = triangle->GetSurface();
+			found = true;
+			break;
+		}
+	}
+	if (pushOut && found)
+	{
+		hit->m_normal.x = position.x - hit->m_position.x;
+		hit->m_normal.y = position.y - hit->m_position.y;
+		hit->m_normal.z = position.z - hit->m_position.z;
+		Normalize(hit->m_normal);
+	}
+	return found;
 }

@@ -185,17 +185,16 @@ void DrawLists::Clear()
 // name: inferred - sorts by distance, color, vertices and material, so that the material changes as seldom as possible
 void DrawLists::DrawLayer(int layer)
 {
-	DrawList &list = m_lists[layer];
-	if (list.m_begin == list.m_end)
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
 		return;
 	m_place = this;
 	m_entries.Clear();
-	unsigned int count = list.m_end - list.m_begin;
+	unsigned int count = m_lists[layer].GetCount();
 	Material *current = NULL;
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
 	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
 	float *distances = (float *)keys;
-	DrawEntry *next = list.m_begin;
+	DrawEntry *next = m_lists[layer].m_begin;
 	unsigned int i;
 	for (i = 0; i < count; i++)
 	{
@@ -253,24 +252,23 @@ void DrawLists::DrawLayer(int layer)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawEntries(current);
 	m_entries.Clear();
-	list.Clear();
+	m_lists[layer].Clear();
 }
 
 // FUNCTION: FLATOUT 0x004f3c30
 // name: inferred - the same as 0x4f38c0, the material is changed while it draws (0x4f6da0)
 void DrawLists::DrawLayer2(int layer)
 {
-	DrawList &list = m_lists[layer];
-	if (list.m_begin == list.m_end)
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
 		return;
 	m_place = this;
 	m_entries.Clear();
-	unsigned int count = list.m_end - list.m_begin;
+	unsigned int count = m_lists[layer].GetCount();
 	Material *current = NULL;
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
 	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
 	float *distances = (float *)keys;
-	DrawEntry *next = list.m_begin;
+	DrawEntry *next = m_lists[layer].m_begin;
 	unsigned int i;
 	for (i = 0; i < count; i++)
 	{
@@ -328,23 +326,205 @@ void DrawLists::DrawLayer2(int layer)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawEntries2(current);
 	m_entries.Clear();
-	list.Clear();
+	m_lists[layer].Clear();
+}
+
+// FUNCTION: FLATOUT 0x004f3fa0
+// name: inferred - from far to near, but the materials of a shader stay together; 0x4f6ed0 draws them
+void DrawLists::DrawTransparent(int layer)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	RenderDevice *device = g_renderDevice;
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
+	float *distances = (float *)keys;
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	RadixSort(distances, (void **)entries, count, 1);
+
+	Material *materials[MAX_SORTED_MATERIALS];
+	unsigned int numMaterials = 0;
+	for (i = 0; i < count; i++)
+	{
+		Material *material = entries[i]->m_call->m_material;
+		unsigned int key = material->m_sortKey;
+		if (!key)
+		{
+			materials[numMaterials++] = material;
+			key = (material->m_unk88 << 24) | numMaterials;
+			material->m_sortKey = key;
+		}
+		keys[i] = key;
+	}
+	RadixSort(keys, (void **)entries, count, 0);
+	for (i = 0; i < numMaterials; i++)
+		materials[i]->m_sortKey = 0;
+
+	m_entries.Clear();
+	Material *current = NULL;
+	device->ResetWorldMatrix();
+	m_place = NULL;
+	for (i = 0; i < count; i++)
+	{
+		DrawEntry *entry = entries[i];
+		DrawCall *call = entry->m_call;
+		if (call->m_material != current)
+		{
+			if (m_entries.m_end != m_entries.m_begin)
+			{
+				DrawTransparentEntries(current);
+				m_entries.Clear();
+			}
+			current = call->m_material;
+		}
+		m_entries.Add(entry);
+	}
+	if (m_entries.m_end != m_entries.m_begin)
+		DrawTransparentEntries(current);
+	m_entries.Clear();
+	device->SetState(3, 4);
+	m_lists[layer].Clear();
+}
+
+// FUNCTION: FLATOUT 0x004f4290
+// name: inferred - from far to near
+void DrawLists::DrawFarToNear(int layer)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	m_place = this;
+	m_entries.Clear();
+	unsigned int count = m_lists[layer].GetCount();
+	Material *current = NULL;
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	float *distances = (float *)_alloca(count * sizeof(float));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	RadixSort(distances, (void **)entries, count, 1);
+	for (i = 0; i < count; i++)
+	{
+		DrawEntry *entry = entries[i];
+		DrawCall *call = entry->m_call;
+		if (call->m_material != current)
+		{
+			if (m_entries.GetCount())
+			{
+				DrawEntries(current);
+				m_entries.Clear();
+			}
+			current = call->m_material;
+		}
+		m_entries.Add(entry);
+	}
+	if (m_entries.GetCount())
+		DrawEntries(current);
+	m_entries.Clear();
+	m_lists[layer].Clear();
+}
+
+// FUNCTION: FLATOUT 0x004f5680
+// name: inferred - everything with the same material and without a matrix
+void DrawLists::DrawWithMaterial(int layer, Material *material)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	m_place = this;
+	m_entries.Clear();
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		keys[i] = (unsigned int)next->m_call->m_vertexBuffer;
+		next++;
+	}
+	m_lists[layer].Clear();
+	RadixSort(keys, (void **)entries, count, 0);
+	RenderDevice *device = g_renderDevice;
+	device->ResetWorldMatrix();
+	device->BeginMaterial(material);
+	device->BeginPass(0);
+	for (i = 0; i < count; i++)
+		device->Draw(entries[i]->m_call, 0);
+	device->EndMaterial();
+}
+
+// FUNCTION: FLATOUT 0x004f5780
+// name: inferred - everything with the same material in two passes, the first one from far to near with other values of the material
+void DrawLists::DrawTransparentWithMaterial(Material *material, int layer)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	m_place = this;
+	m_entries.Clear();
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	float *distances = (float *)_alloca(count * sizeof(float));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	m_lists[layer].Clear();
+	RadixSort(distances, (void **)entries, count, 0);
+	RenderDevice *device = g_renderDevice;
+	device->ResetWorldMatrix();
+	int unk18 = material->m_unk18;
+	int unk14 = material->m_unk14;
+	material->m_unk18 = 0xC0;
+	material->m_unk14 = 0;
+	material->m_flags = (material->m_flags & ~2) | 0x40;
+	device->SetState(3, 4);
+	device->BeginMaterial(material);
+	device->BeginPass(0);
+	for (i = 0; i < count; i++)
+		device->Draw(entries[i]->m_call, entries[i]->m_unkC);
+	device->EndMaterial();
+	material->m_unk18 = unk18;
+	material->m_unk14 = unk14;
+	material->m_flags |= 2;
+	device->SetState(3, 2);
+	device->BeginMaterial(material);
+	device->BeginPass(0);
+	for (i = count; i > 0; i--)
+		device->Draw(entries[i - 1]->m_call, entries[i - 1]->m_unkC);
+	device->EndMaterial();
+	device->SetState(3, 4);
 }
 
 // FUNCTION: FLATOUT 0x004f59e0
 // name: inferred - the same as 0x4f38c0 for parts with bones
 void DrawLists::DrawSkins(int layer)
 {
-	DrawList &list = m_lists[layer];
-	if (list.m_begin == list.m_end)
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
 		return;
 	m_entries.Clear();
-	unsigned int count = list.m_end - list.m_begin;
+	unsigned int count = m_lists[layer].GetCount();
 	Material *current = NULL;
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
 	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
 	float *distances = (float *)keys;
-	DrawEntry *next = list.m_begin;
+	DrawEntry *next = m_lists[layer].m_begin;
 	unsigned int i;
 	for (i = 0; i < count; i++)
 	{
@@ -402,20 +582,19 @@ void DrawLists::DrawSkins(int layer)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawSkinEntries(current);
 	m_entries.Clear();
-	list.Clear();
+	m_lists[layer].Clear();
 }
 
 // FUNCTION: FLATOUT 0x004f5d50
 // name: inferred - one of four materials in place of that of the part, selected by its type
 void DrawLists::DrawWithMaterials(int layer, Material *materials)
 {
-	DrawList &list = m_lists[layer];
-	if (list.m_begin == list.m_end)
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
 		return;
-	unsigned int count = list.m_end - list.m_begin;
+	unsigned int count = m_lists[layer].GetCount();
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
 	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
-	DrawEntry *next = list.m_begin;
+	DrawEntry *next = m_lists[layer].m_begin;
 	unsigned int i;
 	for (i = 0; i < count; i++)
 	{
@@ -462,25 +641,24 @@ void DrawLists::DrawWithMaterials(int layer, Material *materials)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawEntries(material);
 	m_entries.Clear();
-	list.Clear();
+	m_lists[layer].Clear();
 }
 
 // FUNCTION: FLATOUT 0x004f5f80
 // name: inferred - one of two materials with the texture of the part
 void DrawLists::DrawWithTextures(int layer, Material *materials)
 {
-	DrawList &list = m_lists[layer];
-	if (list.m_begin == list.m_end)
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
 		return;
-	unsigned int count = list.m_end - list.m_begin;
+	unsigned int count = m_lists[layer].GetCount();
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
 	unsigned int *keys = (unsigned int *)_alloca(count * sizeof(unsigned int));
-	DrawEntry *next = list.m_begin;
+	DrawEntry *next = m_lists[layer].m_begin;
 	unsigned int i;
 	for (i = 0; i < count; i++)
 	{
-		keys[i] = (unsigned int)next->m_place;
 		entries[i] = next;
+		keys[i] = (unsigned int)next->m_place;
 		next++;
 	}
 	RadixSort(keys, (void **)entries, count, 0);
@@ -504,12 +682,18 @@ void DrawLists::DrawWithTextures(int layer, Material *materials)
 				m_entries.Clear();
 			}
 			Material *source = call->m_material;
-			type = source->m_unk8C;
 			texture = source->m_texture;
-			if (type == 0)
+			type = source->m_unk8C;
+			switch (type)
+			{
+			case 0:
 				material = &materials[0];
-			else if (type > 2 && type <= 4)
+				break;
+			case 3:
+			case 4:
 				material = &materials[1];
+				break;
+			}
 			material->m_texture = texture;
 			if (source->m_flags & 1)
 				material->m_flags |= 1;
@@ -521,7 +705,7 @@ void DrawLists::DrawWithTextures(int layer, Material *materials)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawEntries(material);
 	m_entries.Clear();
-	list.Clear();
+	m_lists[layer].Clear();
 }
 
 // FUNCTION: FLATOUT 0x004f6c10
@@ -605,4 +789,60 @@ void DrawLists::DrawEntries2(Material *material)
 	material->m_unk14 = unk14;
 	material->m_flags = flags;
 	material->m_unk18 = unk18;
+}
+
+// FUNCTION: FLATOUT 0x004f6ed0
+// name: inferred - see 0x4f5780, for the collected entries
+void DrawLists::DrawTransparentEntries(Material *material)
+{
+	RenderDevice *device = g_renderDevice;
+	int unk18 = material->m_unk18;
+	int unk14 = material->m_unk14;
+	material->m_unk18 = 0xC0;
+	material->m_unk14 = 0;
+	material->m_flags = (material->m_flags & ~2) | 0x40;
+	device->SetState(3, 4);
+	int numPasses = device->BeginMaterial(material);
+	int pass;
+	for (pass = 0; pass < numPasses; pass++)
+	{
+		device->BeginPass(pass);
+		for (int i = m_entries.GetCount() - 1; i >= 0; i--)
+		{
+			DrawEntry *entry = m_entries[i];
+			if (entry->m_place != m_place)
+			{
+				m_place = entry->m_place;
+				if (m_place)
+					device->SetWorldMatrix(*(const Matrix *)m_place);
+				else
+					device->ResetWorldMatrix();
+			}
+			device->Draw(entry->m_call, entry->m_unkC & 0xFFFF0001);
+		}
+	}
+	device->EndMaterial();
+	material->m_unk18 = unk18;
+	material->m_unk14 = unk14;
+	material->m_flags |= 2;
+	device->SetState(3, 2);
+	numPasses = device->BeginMaterial(material);
+	for (pass = 0; pass < numPasses; pass++)
+	{
+		device->BeginPass(pass);
+		for (DrawEntry **next = m_entries.Begin(); next != m_entries.End(); next++)
+		{
+			DrawEntry *entry = *next;
+			if (entry->m_place != m_place)
+			{
+				m_place = entry->m_place;
+				if (m_place)
+					device->SetWorldMatrix(*(const Matrix *)m_place);
+				else
+					device->ResetWorldMatrix();
+			}
+			device->Draw(entry->m_call, entry->m_unkC & 0xFFFF0001);
+		}
+	}
+	device->EndMaterial();
 }

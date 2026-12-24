@@ -44,7 +44,10 @@ Vector3 AILine::GetPointAt(float position) const
 	const Vector3 &b = GetPoint(index);
 	const Vector3 &c = GetPoint(index + 1);
 	const Vector3 &d = GetPoint(index + 2);
-	return Vector3(InterpolateCubic(a.x, b.x, c.x, d.x, t), InterpolateCubic(a.y, b.y, c.y, d.y, t), InterpolateCubic(a.z, b.z, c.z, d.z, t));
+	CubicCurve curveX(a.x, b.x, c.x, d.x);
+	CubicCurve curveY(a.y, b.y, c.y, d.y);
+	CubicCurve curveZ(a.z, b.z, c.z, d.z);
+	return Vector3(curveX.GetValue(t), curveY.GetValue(t), curveZ.GetValue(t));
 }
 
 // FUNCTION: FLATOUT 0x0040bd30

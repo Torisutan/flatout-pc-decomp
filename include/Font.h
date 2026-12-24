@@ -56,6 +56,7 @@ public:
 
 	void Draw(float x, float y, unsigned int flags, float maxWidth, const wchar_t *text);	// 0x004f0d00
 
+	void DrawPlain(float x, float y, const wchar_t *text);	// 0x004f1070
 	float GetTextWidth(const wchar_t *format, ...);	// 0x004f1210
 	void GetTextSize(const wchar_t *text, float *width, float *height, int firstLineOnly);	// 0x004f1260
 	void DrawFormatted(float x, float y, const wchar_t *format, ...);	// 0x004f0810
@@ -72,7 +73,7 @@ public:
 		m_flags |= alignment;
 	}
 
-	int GetGlyphIndex(wchar_t character) const
+	unsigned short GetGlyphIndex(wchar_t character) const
 	{
 		if (character <= m_lastCharacter && m_glyphIndices[character])
 			return m_glyphIndices[character];

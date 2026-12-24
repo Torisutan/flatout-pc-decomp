@@ -76,7 +76,7 @@ public:
 	~RiffFile();	// 0x0047a440
 	RiffHeader *ReadHeader(int position);
 	bool FindChunk(RiffChunk *parent, unsigned int id, bool list, RiffChunk *chunk);
-	bool GetChunk(RiffChunk *parent, RiffChunk *chunk);
+	bool GetChunk(RiffChunk *chunk, RiffChunk *parent);
 	bool SkipChunk(RiffChunk *parent, RiffChunk *chunk);
 	void *ReadChunk(RiffChunk *chunk, RiffChunk *parent);
 
@@ -162,6 +162,7 @@ struct AudioStream
 };
 
 // name: inferred - a part of the picture with the textures it is drawn from, made by 0x47a930
+// INSTANCE: FLATOUT 0x004519b0 ??0Vector2@@QAE@XZ
 struct VideoTile
 {
 	Material m_material;		// +0x00

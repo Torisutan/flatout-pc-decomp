@@ -45,6 +45,7 @@ struct Vector3
 {
 	Vector3() {}
 	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+	Vector3(const Vector3 &v) : x(v.x), y(v.y), z(v.z) {}
 
 	Vector3 &operator=(const Vector3 &v)
 	{
@@ -58,6 +59,8 @@ struct Vector3
 	Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
 	// name: inferred - inlined in 0x4288f0 and 0x417180, both store z first
 	void Clear() { x = y = z = 0.0f; }
+	// name: inferred - expanded in 0x4b26d0, which subtracts again right behind it
+	void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
 	Vector3 &operator+=(const Vector3 &v) { x += v.x; y += v.y; z += v.z; return *this; }
 	Vector3 &operator-=(const Vector3 &v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
 	Vector3 &operator*=(float f) { x *= f; y *= f; z *= f; return *this; }	// expanded in 0x4d1400
@@ -156,7 +159,9 @@ struct Matrix
 	float m[4][4];	// +0x00
 };
 
-bool IsPointInTriangle(const Vector3 &point, const Vector3 &a, const Vector3 &b, const Vector3 &c);	// 0x005010d0
+extern int g_nextAxis[3];	// 0x00695ec0, name: inferred - the axis behind each one, see Matrix::GetRotation
+
+bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &point);	// 0x005010d0
 void GetPlaneSpace(const Vector3 &normal, Vector3 &p, Vector3 &q);	// 0x00502830
 
 #endif

@@ -40,8 +40,8 @@ public:
 	{
 		m_lastDraw = 0;
 		AddProgress(1.0f);
-		m_part++;
 		m_progress = 0.0f;
+		m_part++;
 	}
 	void End()
 	{

@@ -36,8 +36,9 @@ void SetCause(RigidBody *body, const RigidBody *other)
 	{
 		for (int i = 0; i < group->m_count; i++)
 		{
-			group->m_bodies[i]->m_cause = cause;
-			group->m_bodies[i]->ReportBonus(cause);
+			RigidBody *member = group->m_bodies[i];
+			member->m_cause = cause;
+			member->ReportBonus(cause);
 		}
 	}
 	else
@@ -95,4 +96,107 @@ void PhysicsWorld::AddContactJoint(RigidBody *a, RigidBody *b, ContactPoint *con
 			joint->m_friction = m_surfaces[contact->m_surface].m_friction;
 		joint->m_restitution = m_surfaces[contact->m_surface].m_restitution * a->m_restitution;
 	}
+}
+
+// FUNCTION: FLATOUT 0x004b3e20
+// name: inferred - one step of the simulation
+// origin: ODE 0.5 ode/src/util.cpp dxProcessIslands, changed: lists of the world for bodies and joints, callbacks, boxes and records of the bodies, bodies at rest leave
+void PhysicsWorld::Step(float time)
+{
+	m_numContacts = 0;
+	m_numContactJoints = 0;
+	FindPairs();
+	ListNode<RigidBody *> *node;
+	for (node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
+	{
+		RigidBody *body = node->m_item;
+		body->CollectLinks();
+		body->m_unk12C = 0;
+		if (body->m_applyForces)
+			body->m_applyForces(time, body->m_object);
+	}
+	Unk4b10e0();
+
+	m_unkEC.Clear();
+	m_unkF8.Clear();
+	for (node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
+	{
+		if (node->m_item->m_unk12C)
+			continue;
+		RigidBody *stack[512];
+		stack[0] = node->m_item;
+		int stackSize = 1;
+		do
+		{
+			RigidBody *body = stack[--stackSize];
+			m_unkEC.Add(body);
+			body->m_unk12C = 1;
+			for (JointLink *link = body->m_lastLink; link; link = link->m_unk8)
+			{
+				Joint *joint = link->m_joint;
+				if (joint->m_unkC)
+					continue;
+				joint->m_unkC = 1;
+				m_unkF8.Add(joint);
+				RigidBody *other = link->m_body;
+				if (other && !other->m_unk12C)
+				{
+					stack[stackSize++] = other;
+					other->m_unk12C = 1;
+				}
+			}
+		} while (stackSize > 0);
+		StepIsland(m_unkEC, m_unkF8);
+		m_unkEC.Clear();
+		m_unkF8.Clear();
+	}
+
+	MoveBodies(m_activeBodies);
+	for (node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
+	{
+		RigidBody *body = node->m_item;
+		body->m_flags &= ~0x30;
+		body->m_unk1AC.Unk4adb40(body, m_track, 0, 1);
+		if (body->m_moved && !(body->m_flags & 0x1000))
+		{
+			body->m_flags |= 0x1000;
+			m_movedBodies.Add(body);
+		}
+	}
+
+	m_unkEC.Clear();
+	for (node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
+	{
+		RigidBody *body = node->m_item;
+		if (!(body->m_flags & 0x10004))
+			continue;
+		bool isMoving = true;
+		body->m_unk15C += time;
+		Vector3 distance(body->m_matrix.m[3][0] - body->m_previousPosition.x, body->m_matrix.m[3][1] - body->m_previousPosition.y, body->m_matrix.m[3][2] - body->m_previousPosition.z);
+		if (distance.LengthSquared() < 0.0004f)
+		{
+			Quaternion turn = body->m_rotation;
+			turn.x -= body->m_previousRotation.x;
+			turn.y -= body->m_previousRotation.y;
+			turn.z -= body->m_previousRotation.z;
+			turn.w -= body->m_previousRotation.w;
+			if (turn.x * turn.x + turn.y * turn.y + turn.z * turn.z + turn.w * turn.w <= 0.01f)
+				isMoving = false;
+		}
+		if (body->m_matrix.m[3][1] < -250.0f && (body->m_flags & 4))
+			body->m_unk15C = m_unk1E13C + 1.0f;	// fell out of the track
+		else if (isMoving)
+		{
+			body->m_unk15C = 0.0f;
+			body->m_previousPosition.x = body->m_matrix.m[3][0];
+			body->m_previousPosition.y = body->m_matrix.m[3][1];
+			body->m_previousPosition.z = body->m_matrix.m[3][2];
+			body->m_previousRotation = body->m_rotation;
+			continue;
+		}
+		if (!(body->m_flags & 0x10000) && body->m_unk15C > m_unk1E13C)
+			m_unkEC.Add(node->m_item);
+	}
+	for (int i = 0; i < m_unkEC.GetCount(); i++)
+		Deactivate(m_unkEC[i]);
 }

@@ -61,9 +61,7 @@ public:
 	DrawCall m_simpleCall;		// +0x074
 	Material m_material;		// +0x0B0
 	Material m_textureMaterial;	// +0x150, for the drawing into the texture
-	int m_unk1F0[8];			// +0x1F0
-	Vector4 m_light;			// +0x210, direction
-	int m_unk220[4];			// +0x220
+	Matrix m_light;				// +0x1F0, copied from the scene in 0x41e540, the third row is the direction
 	Matrix m_lightMatrix;		// +0x230
 	float m_halfWidth;			// +0x270
 	float m_halfHeight;			// +0x274

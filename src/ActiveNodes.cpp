@@ -7,9 +7,9 @@
 // name: inferred - constructor
 ActiveNodes::ActiveNodes()
 {
-	m_tree = NULL;
-	m_treeBoxes = NULL;
-	m_unk13C = 0;
+	m_plantTree.m_nodes = NULL;
+	m_plantTree.m_boxes = NULL;
+	m_plantTree.m_numBoxes = 0;
 	m_sectors.m_sectors = NULL;
 	m_sectors.m_groups = NULL;
 	m_sectors.m_numSectors = 0;
@@ -30,8 +30,8 @@ ActiveNodes::~ActiveNodes()
 	free(m_visibleSectors);
 	free(m_sectors.m_sectors);
 	free(m_sectors.m_groups);
-	free(m_tree);
-	delete[] m_treeBoxes;
+	free(m_plantTree.m_nodes);
+	delete[] m_plantTree.m_boxes;
 }
 
 // FUNCTION: FLATOUT 0x004c0ee0
@@ -39,7 +39,9 @@ ActiveNodes::~ActiveNodes()
 void ActiveNodes::LoadVisibility(const char *name)
 {
 	m_unk16C = 0;
-	if (FileExists(name, 0))
+	if (!FileExists(name, 0))
+		m_numSectorBits = 8192;
+	else
 	{
 		File file(name, STREAM_READ | FILE_UNK8);
 		int size = file.GetSize();
@@ -56,8 +58,6 @@ void ActiveNodes::LoadVisibility(const char *name)
 		set->m_bits = (unsigned char *)data + (int)set->m_bits;
 		m_numSectorBits = (m_visibility->m_numSectors + 7) & ~7;
 	}
-	else
-		m_numSectorBits = 8192;
 	m_visibleSectors = (unsigned int *)malloc((unsigned int)m_numSectorBits / 8);
 	memset(m_visibleSectors, 0xFF, (unsigned int)m_numSectorBits / 8);
 }
@@ -179,7 +179,7 @@ void ActiveNodes::FindVisibleSectors()
 // name: inferred - the sectors in the other tree, seen only up to the given distance
 void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list, float farClipping)
 {
-	if (!m_unk13C)
+	if (!m_plantTree.m_numBoxes)
 		return;
 	UpdateVisibleSectors(view);
 	Matrix matrix;
@@ -194,8 +194,8 @@ void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list
 	matrix *= projection;
 	m_frustum.SetPlanes(matrix);
 	g_visibleSectors = list;
-	Vector3 boxMin = m_treeMin;
-	Vector3 boxMax = m_treeMax;
+	Vector3 boxMin = m_plantTree.m_min;
+	Vector3 boxMax = m_plantTree.m_max;
 	FindVisible(boxMin, boxMax, 1, ALL_PLANES);
 }
 
@@ -203,13 +203,13 @@ void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list
 // name: inferred - goes down the tree and adds the visible sectors to the list
 void ActiveNodes::FindVisible(const Vector3 &boxMin, const Vector3 &boxMax, int index, unsigned int planes)
 {
-	const TreeNode *tree = m_tree;
+	const TreeNode *tree = m_plantTree.m_nodes;
 	unsigned int bits = tree[index - 1].m_bits;
 	int axis = bits & 3;
 	unsigned int crossed;
 	if (axis == 3)
 	{
-		SectorBox *box = (SectorBox *)((char *)m_treeBoxes + (bits & ~3));
+		SectorBox *box = (SectorBox *)((char *)m_plantTree.m_boxes + (bits & ~3));
 		if (!IsSectorOn(box->m_index))
 			return;
 		crossed = 0;
@@ -297,12 +297,12 @@ void ActiveNodes::FreeFlaggedNodes()
 {
 	if (g_flaggedNodes.End() == g_flaggedNodes.Begin())
 		return;
-	ObjectNode **end = g_flaggedNodes.End();
+	SceneNode **end = g_flaggedNodes.End();
 	g_flaggedNodes.Add(end[-1]);
-	ObjectNode **p = g_flaggedNodes.Begin();
+	SceneNode **p = g_flaggedNodes.Begin();
 	while (p != end)
 	{
-		ObjectNode *node = *p++;
+		SceneNode *node = *p++;
 		node->m_flags &= ~0x301;
 		if (node->m_place)
 			m_list.Unk4d1160(node->m_place);
@@ -391,6 +391,92 @@ void ActiveNodes::FindVisibleNodes(float distanceScale)
 			}
 			place = place->m_next;
 		} while (place);
+	}
+}
+
+// FUNCTION: FLATOUT 0x004d0880
+// name: inferred - makes all boxes. One level has room for four times as many boxes as the one above it, a box is not smaller than six times the margin
+void NodeList::Init(const Vector3 &min, const Vector3 &max, float margin)
+{
+	float sizeX = max.x - min.x;
+	float sizeZ = max.z - min.z;
+	float smallest = margin * 6.0f;
+	float leafX = sizeX;
+	float leafZ = sizeZ;
+	int numLevels = 1;
+	int numBoxes = 1;
+	while (leafX >= smallest && leafZ >= smallest)
+	{
+		leafX *= 0.5f;
+		leafZ *= 0.5f;
+		int width = 1 << numLevels;
+		numBoxes += width * width;
+		numLevels++;
+	}
+	m_numLevels = numLevels;
+	m_min = min;
+	float sizeY = max.y - min.y;
+	m_size.x = leafX;
+	m_size.y = sizeY;
+	m_size.z = leafZ;
+	m_unk3C.x = 1.0f / leafX;
+	m_unk3C.y = 1.0f / sizeY;
+	m_unk3C.z = 1.0f / leafZ;
+	m_boxes = new NodeBox[numBoxes];
+	m_unk28 = 1 << (numLevels - 1);
+	m_leaves = m_boxes + (numBoxes - m_unk28 * m_unk28);
+	m_changed = new unsigned int[(m_unk28 * m_unk28 + 31) / 32];
+
+	Vector3 size(sizeX, sizeY, sizeZ);
+	NodeBox *boxes = m_boxes;
+	NodeBox *children = m_boxes + 1;
+	int width = 1;
+	boxes->m_unk4 = 0;
+	for (int level = 0; level < numLevels; level++)
+	{
+		Vector3 halfSize;
+		halfSize.x = size.x * 0.5f;
+		halfSize.y = size.y * 0.5f;
+		halfSize.z = size.z * 0.5f;
+		Vector3 center;
+		center.y = halfSize.y + min.y;
+		center.z = halfSize.z + min.z;
+		Vector3 boxSize;
+		boxSize.x = halfSize.x + margin;
+		boxSize.y = halfSize.y;
+		boxSize.z = halfSize.z + margin;
+		for (int z = 0; z < width; z++)
+		{
+			center.x = halfSize.x + min.x;
+			for (int x = 0; x < width; x++)
+			{
+				NodeBox *box = &boxes[((x & ~1) | (z & 1)) << 1 | (x & 1) | (z & ~1) * width];
+				box->m_center = center;
+				box->m_halfSize = boxSize;
+				if (level == numLevels - 1)
+				{
+					box->m_nodes = 2;
+				}
+				else
+				{
+					int childX = x * 2;
+					int childZ = z * 2;
+					NodeBox *child = &children[((childX & ~1) | (childZ & 1)) << 1 | (childX & 1) | (childZ & ~1) * (width * 2)];
+					box->m_nodes = (unsigned int)child;
+					child[0].m_unk4 = (int)box;
+					child[1].m_unk4 = (int)box;
+					child[2].m_unk4 = (int)box;
+					child[3].m_unk4 = (int)box;
+				}
+				center.x += size.x;
+			}
+			center.z += size.z;
+		}
+		boxes += width * width;
+		children += width * width * 4;
+		width *= 2;
+		size.x = halfSize.x;
+		size.z = halfSize.z;
 	}
 }
 

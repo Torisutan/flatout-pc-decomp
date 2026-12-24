@@ -21,7 +21,8 @@ enum
 	MUSIC_STOPPED = 0,
 	MUSIC_PLAYING = 1,
 	MUSIC_FADING = 2,
-	MUSIC_OPENING = 3
+	MUSIC_OPENING = 3,
+	MUSIC_PAUSED = 4	// see 0x452470
 };
 
 enum
@@ -68,5 +69,26 @@ void UpdateMusic();
 void StartTitleMusic();
 void PlayPlaylist();
 void CloseMusic();
+
+// name: inferred - expanded in 0x452470, stops the music while the race is paused
+inline void PauseMusic(int pause)
+{
+	if (g_musicState == MUSIC_PLAYING)
+	{
+		if (pause == 1)
+		{
+			FSOUND_SetPaused(g_musicChannel, true);
+			g_musicState = MUSIC_PAUSED;
+		}
+	}
+	else if (g_musicState == MUSIC_PAUSED)
+	{
+		if (pause == 0)
+		{
+			FSOUND_SetPaused(g_musicChannel, false);
+			g_musicState = MUSIC_PLAYING;
+		}
+	}
+}
 
 #endif

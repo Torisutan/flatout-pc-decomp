@@ -10,6 +10,7 @@ class Application;
 
 extern Application *g_application;	// 0x006c009c
 
+// INSTANCE: FLATOUT 0x00666ff8 ??_7Application@@6B@
 // name: inferred - base of the class below, its vtable 0x666ff8 has three pure functions
 class Application
 {

@@ -104,6 +104,7 @@ public:
 	virtual int Unk1C() { return 1; }
 	virtual void Free();								// 0x00492ae0
 	virtual DriverResult *GetResult(int number);		// 0x00494620
+	// INSTANCE: FLATOUT 0x00493300 ?GetResults@NetworkScoring@@UAEPAPAVDriverResult@@XZ
 	virtual DriverResult **GetResults() { return m_results; }
 
 	DriverResult **m_results;	// +0x20

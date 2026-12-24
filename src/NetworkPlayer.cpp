@@ -29,14 +29,10 @@ bool NetworkPlayer::Unk50()
 // FUNCTION: FLATOUT 0x004918e0
 // name: inferred - constructor
 // INSTANCE: FLATOUT 0x00491990 ??_GNetworkPlayer@@UAEPAXI@Z
-NetworkPlayer::NetworkPlayer(int index) : Player(index)
+NetworkPlayer::NetworkPlayer(int index)
+	: Player(index), m_unk4D0(-999999), m_unk4D4(-999999), m_inputTime(-999999), m_unk4DC(true), m_unk4E0(0),
+	m_messages(3)
 {
-	m_unk4D0 = -999999;
-	m_unk4D4 = -999999;
-	m_inputTime = -999999;
-	m_unk4DC = true;
-	m_unk4E0 = 0;
-	m_messages.Reserve(3);
 	m_message.m_state.m_time = -999999;
 	m_unk524 = false;
 	m_unk525 = false;

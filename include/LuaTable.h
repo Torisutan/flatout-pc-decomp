@@ -121,10 +121,9 @@ inline bool LuaValue::IsUserData() const
 // name: inferred - field of a table, the value stays on the Lua stack
 inline LuaValue LuaValue::operator[](const char *key) const
 {
-	lua_State *L = m_state;
-	lua_pushstring(L, key);
-	lua_gettable(L, m_index);
-	return LuaValue(L);
+	lua_pushstring(m_state, key);
+	lua_gettable(m_state, m_index);
+	return LuaValue(m_state, lua_gettop(m_state));
 }
 
 // FUNCTION: FLATOUT 0x004035d0
@@ -193,6 +192,8 @@ struct ScriptReader
 
 const char *ReadScript(lua_State *L, void *data, size_t *size);	// 0x004d5ee0
 
+// INSTANCE: FLATOUT 0x004d5960 ??0LuaState@@QAE@PBD@Z
+// INSTANCE: FLATOUT 0x004d59a0 ??1LuaState@@QAE@XZ
 // name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
 class LuaState
 {
@@ -203,16 +204,7 @@ public:
 		m_state = state;
 		m_unk8 = 0;
 	}
-	// name: inferred - inlined in 0x410ed0 and 0x4d6860
-	explicit LuaState(const char *name)
-	{
-		m_name = name;
-		m_state = lua_open();
-		lua_atpanic(m_state, LuaPanic);
-		lua_setgcthreshold(m_state, 100);
-		OpenLibraries();
-		m_unk8 = 1;
-	}
+	explicit LuaState(const char *name);	// in BaseLibrary.cpp
 	// name: inferred - expanded in 0x410ed0 and 0x4d6860. A state that belongs to somebody else is not closed, so nothing is left of it in 0x439590
 	~LuaState()
 	{
@@ -270,6 +262,14 @@ public:
 	int GetInt(const char *name) const;			// 0x004d6030
 	float GetFloat(const char *name) const;		// 0x004d6090
 	const char *GetString(const char *name) const;	// 0x004d60e0
+	// name: inferred - expanded twice in 0x4b9250
+	Vector2 GetVector2(const char *name) const
+	{
+		int top = lua_gettop(m_state);
+		Vector2 value = LuaValue(m_state, LUA_GLOBALSINDEX).GetVector2(name);
+		lua_settop(m_state, top);
+		return value;
+	}
 	Vector3 GetVector3(const char *name) const;	// 0x004d6130
 	Vector4 GetVector4(const char *name) const;	// 0x004d61a0
 

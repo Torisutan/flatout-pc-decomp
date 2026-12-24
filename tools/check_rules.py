@@ -36,8 +36,8 @@ COMMENT = {   # applied to the raw line
 ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
-# The only helpers that may be __forceinline (2026-12-23): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
-FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'), ('include/Random.h', 'GetRandomFloat'), ('include/Array.h', 'Resize')}
+# The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
+FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'), ('include/Random.h', 'GetRandomFloat'), ('include/Array.h', 'Resize'), ('include/Array.h', 'operator=')}
 EXPANDED = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8}){2,})\s*$')      # a helper that the exe only expands; match.py wants one of the functions MATCHED
 NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
 DEFN = re.compile(r'^(?!\s|#|//|/\*|typedef|struct|class|enum|union|namespace|extern|using|template|static\s+const|return|else)[\w:<>,&*~\s]*?([\w~]+(?:::[\w~=+\-*/<>!\[\]]+)*)\s*\([^;{}]*\)\s*(?:const)?\s*(?::[^;{}]*)?\{?\s*$')
@@ -59,7 +59,7 @@ def expanded(raw, n, facts):
 
 def forced(rel, raw, code, n, facts):
     """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe."""
-    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+[\w\s*&]*?(\w+)\s*\([^()]*\)\s*(?:const)?\s*(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
+    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+[\w\s*&]*?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
     e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
     return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) > 1)
 
@@ -140,7 +140,9 @@ def selftest(facts):
         if g: fail += 1; print('FALSE ALARM', g)
     F = '// evidence: expanded in 0x00403940 and 0x00405e80\n__forceinline unsigned long GetRandom()\n{\n}\n'
     for rel, t, want in (('include/Random.h', F, 0), ('include/Array.h', F, 1), ('include/Random.h', F.replace('GetRandom', 'GetOther'), 1), ('include/Random.h', F.replace(' and 0x00405e80', ''), 1), ('include/Random.h', F.replace('evidence:', ''), 1),
-                         ('include/Random.h', F.replace('00405e80', '00405e81'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Resize(unsigned int count)'), 0), ('src/t.cpp', F, 1), ('include/Random.h', '#define INLINE __forceinline\n', 1)):
+                         ('include/Random.h', F.replace('00405e80', '00405e81'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Resize(unsigned int count)'), 0), ('src/t.cpp', F, 1),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array &operator=(const Array &array)'), 0), ('include/Array.h', F.replace('unsigned long GetRandom()', 'bool operator==(const Array &array)'), 1),
+                         ('include/Memory.h', F.replace('unsigned long GetRandom()', 'Array &operator=(const Array &array)'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array &operator+=(const Array &array)'), 1), ('include/Random.h', '#define INLINE __forceinline\n', 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others

@@ -15,7 +15,7 @@ struct BoneKey
 {
 	~BoneKey() {}	// evidence: 0x4be850 frees the arrays 4 bytes in front of them, so there is a destructor
 
-	int m_unk0;				// +0x00
+	unsigned int m_frame;	// +0x00
 	Vector3 m_position;		// +0x04
 	Quaternion m_rotation;	// +0x10
 };
@@ -25,7 +25,7 @@ struct Bone
 {
 	~Bone() {}	// evidence: 0x4be850 frees the array 16 bytes in front of it, so there is a destructor
 
-	int m_unk0;				// +0x00
+	unsigned int m_numKeys;	// +0x00
 	unsigned int m_parent;	// +0x04, -1 for a root
 	int m_unk8[2];			// +0x08
 	Matrix m_inverse;		// +0x10, from the model to the bone, see "ModelToBone" in 0x4ce800
@@ -39,26 +39,19 @@ struct Bone
 class Skeleton
 {
 public:
+	Skeleton(const char *name);	// 0x004be500, reads a .bsa file
 	~Skeleton();
 	void Animate(int mode, const Dummy *node, float position, Matrix *matrices);
 	void UpdateBone(unsigned int index, const Matrix &parent, Matrix *matrices);
 
 	unsigned int m_numBones;	// +0x00
-	unsigned int m_unk4;		// +0x04, first frame
-	unsigned int m_unk8;		// +0x08, end of the frames
-	unsigned int m_unkC;		// +0x0C, frames in a second for mode 3
+	unsigned int m_firstFrame;	// +0x04
+	unsigned int m_endFrame;	// +0x08
+	unsigned int m_frameRate;	// +0x0C, frames in a second for mode 3
 	Bone *m_bones;				// +0x10
-	unsigned int m_unk14;		// +0x14
-	unsigned int m_unk18;		// +0x18
-	unsigned char *m_unk1C;		// +0x1C, for each stored frame the number of the key of each bone
-};
-
-// name: inferred - only the destructor is known
-struct ModelUnk10
-{
-	~ModelUnk10() {}	// evidence: 0x4bec40 frees the array 4 bytes in front of it, so there is a destructor
-
-	int m_unk0;		// +0x00
+	unsigned int m_frameStep;	// +0x14, smallest distance between two keys
+	unsigned int m_numSteps;	// +0x18
+	unsigned char *m_keyNumbers;	// +0x1C, for each step the number of the key of each bone
 };
 
 // name: inferred - a material as the loader of the models describes it
@@ -99,12 +92,13 @@ struct ModelFile
 		m_dummies = NULL;
 		m_buffers = NULL;
 	}
+	void Load(const char *name);	// 0x004c3290
 
 	int m_unk0;				// +0x00
 	int m_unk4;				// +0x04
 	int m_unk8;				// +0x08
 	int m_unkC;				// +0x0C
-	ModelUnk10 *m_unk10;	// +0x10
+	DrawCall *m_unk10;	// +0x10
 	Model *m_models;		// +0x14
 	ObjectNode *m_nodes;	// +0x18
 	Dummy *m_dummies;		// +0x1C
@@ -113,8 +107,6 @@ struct ModelFile
 	void *m_object;			// +0x28, given to the callback
 };
 
-void LoadModelFile(ModelFile *file, const char *name);	// 0x004c3290
-
 // VTABLE: FLATOUT 0x006645e4
 // INSTANCE: FLATOUT 0x004bec20 ??_GSkinModel@@UAEPAXI@Z
 // name: string - "SkinModelCache: NO SKIN MODEL FOUND!" in 0x4bedb0, which loads one
@@ -122,7 +114,7 @@ class SkinModel : public RefCounted
 {
 public:
 	SkinModel();
-	virtual ~SkinModel();
+	~SkinModel();
 	void Load(const char *name, const char *textureDirectory);
 	Material *AddMaterial(const MaterialRecord *record);
 	ObjectNode *CreateNode(const char *texture, const char *textureDirectory);
@@ -131,7 +123,7 @@ public:
 	Model *m_model;					// +0x24, the one of the first node
 	PointerList<Material *> m_materials;	// +0x28
 	ModelBuffer *m_buffers;			// +0x34
-	ModelUnk10 *m_unk38;			// +0x38
+	DrawCall *m_unk38;			// +0x38
 	Model *m_models;				// +0x3C
 	ObjectNode *m_nodes;			// +0x40
 	Dummy *m_dummies;				// +0x44
@@ -166,6 +158,34 @@ enum
 	MAX_RAGDOLL_BODIES = 11		// name: inferred - a pose has 0x2C0 bytes
 };
 
+// name: string - size and weight of a body, "Dimension" and "Mass" under "Segments"
+struct RagdollSegment
+{
+	Vector3 m_dimension;	// +0x00
+	float m_mass;			// +0x0C
+	int m_boneIndex;		// +0x10
+};
+
+enum
+{
+	RAGDOLL_JOINT_BALL = 0,		// name: inferred - 0x4bf450 makes a joint with three axes
+	RAGDOLL_JOINT_HINGE = 1
+};
+
+// name: string - connection of two bodies, the members are named after the keys under "Constraints"
+struct RagdollConstraint
+{
+	int m_type;				// +0x00
+	int m_parentId;			// +0x04
+	int m_childId;			// +0x08
+	Vector3 m_position;		// +0x0C
+	Vector3 m_maxForce;		// +0x18
+	Vector3 m_axis1;		// +0x24
+	Vector3 m_axis2;		// +0x30
+	Vector2 m_limit1;		// +0x3C
+	Vector2 m_limit2;		// +0x44
+};
+
 // VTABLE: FLATOUT 0x006649e0
 // INSTANCE: FLATOUT 0x004ce6c0 ??_GRagdollTemplate@@UAEPAXI@Z
 // name: inferred - what the drivers with the same script share, 0x4ce800 reads "Bones", "Segments" and "EjectPoseSegments"
@@ -173,14 +193,16 @@ class RagdollTemplate : public RefCounted
 {
 public:
 	RagdollTemplate();
-	virtual ~RagdollTemplate();
+	~RagdollTemplate();
 	void Load(const char *name);	// 0x004ce800
 
 	String m_name;			// +0x0008
 	int m_numBodies;		// +0x0024
-	int m_unk28[529];		// +0x0028
+	int m_numConstraints;	// +0x0028
+	Matrix m_matrices[3][MAX_RAGDOLL_BODIES];	// +0x002C, 0x4bf450 takes the first row as places of the bodies, 0x4c0010 reads the second one
 	Matrix m_poses[NUM_RAGDOLL_POSES][MAX_RAGDOLL_BODIES];	// +0x086C, 0x4bfb90 takes one of them by chance
-	int m_unk1E6C[245];		// +0x1E6C
+	RagdollSegment m_segments[MAX_RAGDOLL_BODIES];	// +0x1E6C
+	RagdollConstraint m_constraints[MAX_RAGDOLL_BODIES - 1];	// +0x1F48
 	Skeleton *m_skeleton;	// +0x2240
 };
 
@@ -188,25 +210,19 @@ RagdollTemplate *LoadRagdollTemplate(const char *name);
 
 extern PooledList<RagdollTemplate *> g_ragdollTemplates;	// 0x00695004
 
-// name: inferred - picture of the surroundings, only the texture is known
-struct ReflectionMap
-{
-	int m_unk0[5];		// +0x00
-	int m_texture;		// +0x14, as in Material::m_unk4
-};
-
 // name: inferred - the driver of a car, 0x860 bytes
 class Ragdoll
 {
 public:
 	Ragdoll();
 	~Ragdoll();
+	void Load(const char *fileName);	// 0x004bf450, name: inferred - reads "male.ini" or "female.ini"
 	void SetContacts(Array<Contact> *contacts);
 	void SetRandomPose(const Matrix &matrix);
 	void SetSimulated(int isSimulated);
 	void SetCollisionGroup(int group);
 	int Touches(RigidBody *body);
-	void SetReflection(const ReflectionMap *map);
+	void SetReflection(const Scene *scene);
 	void SetSkin(const char *name, const char *textureDirectory, const char *texture);
 	void SetPose(const Matrix &matrix, float position);
 	// name: inferred - expanded in 0x42c400
@@ -245,5 +261,7 @@ public:
 extern PooledList<Ragdoll *> g_ragdolls;	// 0x00694e00
 
 void ApplyRagdollForces(float time, void *object);	// 0x004bfe60
+void Unk4c0010(float time, void *object);	// 0x004c0010, name: unknown - called after the first body has moved
+void StopRagdoll(float time, void *object);	// 0x004c01c0
 
 #endif

@@ -11,7 +11,7 @@ enum
 };
 
 // name: inferred - puts a node into the list of 0x006c44dc once, expanded in 0x42e490, 0x4c0340 and 0x4ef8e0
-inline void AddFlaggedNode(ObjectNode *node)
+inline void AddFlaggedNode(SceneNode *node)
 {
 	if (!(node->m_flags & 1) && node->m_place)
 	{
@@ -20,8 +20,7 @@ inline void AddFlaggedNode(ObjectNode *node)
 	}
 }
 
-void UpdateTree(ObjectNode *node);	// 0x004ef8e0
-void HideTree(ObjectNode *node);	// 0x004ef9d0
-void ShowTree(ObjectNode *node);	// 0x004efa30
+void HideTree(Dummy *node);	// 0x004ef9d0
+void ShowTree(Dummy *node);	// 0x004efa30
 
 #endif

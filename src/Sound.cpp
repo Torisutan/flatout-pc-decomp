@@ -9,7 +9,7 @@
 #include "Settings.h"
 #include "Sound.h"
 
-int g_sfxMasterVolume;
+int g_sfxMasterVolume = 255;
 bool g_sfxMuted;
 int g_menuSoundChannel;
 int g_numListeners;

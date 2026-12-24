@@ -13,23 +13,16 @@ inline void ClampBits(float &value, float low, float high)
 		bits = *(int *)&high;
 }
 
-// name: inferred - cubic curve through b and c, expanded three times in 0x40b9f0
-inline float InterpolateCubic(float a, float b, float c, float d, float t)
-{
-	float cubic = -0.5f * a + 1.5f * b - 1.5f * c + 0.5f * d;
-	float square = a - 2.5f * b + 2.0f * c - 0.5f * d;
-	float linear = -0.5f * a + 0.5f * c;
-	return cubic * (t * t * t) + square * (t * t) + linear * t + b;
-}
-
-// name: inferred - the same curve with its factors worked out once, expanded in 0x40bd30 for x and z
+// name: inferred - cubic curve through b and c with its factors worked out once, expanded in 0x40b9f0 for x, y and z and in 0x40bd30 for x and z
 struct CubicCurve
 {
-	CubicCurve(float a, float b, float c, float d)
+	CubicCurve(const float &a, const float &b, const float &c, const float &d)
 	{
-		m_cubic = -0.5f * a + 1.5f * b - 1.5f * c + 0.5f * d;
-		m_square = a - 2.5f * b + 2.0f * c - 0.5f * d;
-		m_linear = -0.5f * a + 0.5f * c;
+		float before = -0.5f * a;
+		float after = 0.5f * d;
+		m_cubic = 1.5f * b + before - 1.5f * c + after;
+		m_square = a - 2.5f * b + 2.0f * c - after;
+		m_linear = 0.5f * c + before;
 		m_start = b;
 	}
 	float GetValue(float t) const

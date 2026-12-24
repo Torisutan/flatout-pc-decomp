@@ -8,6 +8,19 @@
 #include <stdarg.h>
 #include <stdlib.h>
 
+// evidence: 0x489950 and 0x50dc20 read m_state again after it is stored, as only the files without /Oa do, so this constructor is not in the header
+// FUNCTION: FLATOUT 0x004d5960
+// name: inferred - makes a state of its own with all libraries
+LuaState::LuaState(const char *name)
+{
+	m_name = name;
+	m_state = lua_open();
+	lua_atpanic(m_state, LuaPanic);
+	lua_setgcthreshold(m_state, 100);
+	OpenLibraries();
+	m_unk8 = 1;
+}
+
 // FUNCTION: FLATOUT 0x004d59c0
 // name: inferred - opens the libraries of Lua and replaces some functions of the base library
 void LuaState::OpenLibraries()

@@ -2,7 +2,7 @@
 #include <string.h>
 #include "Sound.h"
 
-int g_useSoundVelocity;
+int g_useSoundVelocity = 1;
 
 // FUNCTION: FLATOUT 0x00410660
 // name: inferred - copies the file name of a sound
@@ -66,8 +66,8 @@ void SoundBank::Start()
 			m_voices[i].m_channel = PlaySample(m_sounds[0].m_sample, 0, -1);
 			m_voices[i].m_sound = -1;
 		}
-		m_voices[i].m_volume = 0;
 		ReserveChannel(m_voices[i].m_channel);
+		m_voices[i].m_volume = 0;
 		m_voices[i].m_updates = 0;
 	}
 	m_active = true;

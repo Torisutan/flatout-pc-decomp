@@ -173,7 +173,7 @@ void Car::SetUpWheels()
 		wheel.m_unk1B0 = 1.0f / (radius * 3.14159265f);
 		wheel.m_unk1B4 = wheel.m_unk1B0 * 10.0f;
 		float lift = tires.m_suspensionLift;
-		suspension.m_position = Vector3(suspension.m_position.x, wheel.m_radius - m_unk1148, suspension.m_position.z);
+		suspension.m_position = Vector3(suspension.m_position.x, wheel.m_radius - m_centerOfMass.y, suspension.m_position.z);
 		wheel.m_unk130 = suspension.m_position;
 		suspension.m_restLength = lift + axle.m_restLength;
 		suspension.m_minLength = lift + axle.m_minLength;
@@ -191,11 +191,11 @@ void Car::SetUpWheels()
 // name: inferred - brings the nodes of the body, the loose parts and the wheels to the place of the car
 void Car::UpdateNodes()
 {
-	UpdateTree(m_rootNode);
+	m_rootNode->UpdateTree();
 	for (DynamicObject **part = m_parts.Begin(); part != m_parts.End(); part++)
 	{
 		if ((*part)->m_parentNode)
-			UpdateTree((*part)->m_node);
+			(*part)->m_node->UpdateTree();
 	}
 	ObjectNode *body = m_unkE50;
 	if (body)
@@ -211,16 +211,16 @@ void Car::UpdateNodes()
 	for (int i = 0; i < 4; i++)
 	{
 		ObjectNode *node = m_unkFC0[i].GetCurrent();
-		m_nodes->m_wheelNodes[i] = node;
+		m_shadow->m_wheelNodes[i] = node;
 		if (node)
 		{
 			node->m_matrix = m_wheels[i].m_matrix;
 			node->m_worldMatrix = m_wheels[i].m_worldMatrix;
 		}
 	}
-	m_nodes->Update();
-	if (m_driverNodes)
-		m_driverNodes->Update();
+	m_shadow->Update();
+	if (m_driverShadow)
+		m_driverShadow->Update();
 }
 
 // FUNCTION: FLATOUT 0x0042e680
@@ -242,8 +242,8 @@ void Car::SetViewMode(int mode)
 			m_unk2740->m_lods.SetFixedLod(0);
 		if (m_unk1E30)
 			m_unk1E30->m_lods.SetFixedLod(0);
-		if (m_unkE94)
-			m_unkE94->m_lods.SetFixedLod(0);
+		if (m_dash)
+			m_dash->m_lods.SetFixedLod(0);
 		windowMode = 9;
 		for (i = 0; i < 4; i++)
 		{
@@ -257,8 +257,8 @@ void Car::SetViewMode(int mode)
 			m_unk2740->m_lods.SetFixedLod(1);
 		if (m_unk1E30)
 			m_unk1E30->m_lods.SetFixedLod(1);
-		if (m_unkE94)
-			m_unkE94->m_lods.SetFixedLod(1);
+		if (m_dash)
+			m_dash->m_lods.SetFixedLod(1);
 		for (i = 0; i < 4; i++)
 		{
 			if (m_windows[i].m_material)
@@ -276,10 +276,10 @@ void Car::SetEngineMesh(int mesh)
 	if (m_engine.m_shown != -1)
 	{
 		m_engine.DetachCurrent();
-		m_engine.HideCurrent();
+		m_engine.Hide(m_engine.m_current);
 		m_engine.m_current = mesh;
 		m_unk1074.DetachCurrent();
-		m_unk1074.HideCurrent();
+		m_unk1074.Hide(m_unk1074.m_current);
 		m_unk1074.m_current = mesh;
 		if (mesh != -1)
 		{
@@ -297,15 +297,15 @@ void Car::SetEngineMesh(int mesh)
 	DynamicObject *hood = FindPart("hood_1");
 	if (hood)
 	{
-		if (mesh == 2 && hood->m_unk18)
+		if (mesh == 2 && hood->m_nodes[1])
 		{
-
-			hood->m_parts = hood->m_unk20;	// open: m_node = m_unk18, the type of +0x18 is still int
+			hood->m_node = hood->m_nodes[1];
+			hood->m_parts = hood->m_nodeParts[1];
 		}
 		else
 		{
-			hood->m_node = hood->m_unk14;
-			hood->m_parts = hood->m_unk1C;
+			hood->m_node = hood->m_nodes[0];
+			hood->m_parts = hood->m_nodeParts[0];
 		}
 	}
 }
@@ -320,7 +320,7 @@ void Car::SetTireMesh(int mesh)
 		for (i = 0; i < 4; i++)
 		{
 			m_tires[i].DetachCurrent();
-			m_tires[i].HideCurrent();
+			m_tires[i].Hide(m_tires[i].m_current);
 			m_tires[i].m_current = mesh;
 			m_unkFC0[i].m_current = mesh;
 			if (mesh != -1)
@@ -348,7 +348,7 @@ void Car::ShowUnk1098(int index)
 	if (m_unk1098.m_shown != -1)
 	{
 		m_unk1098.DetachCurrent();
-		m_unk1098.HideCurrent();
+		m_unk1098.Hide(m_unk1098.m_current);
 		m_unk1098.m_current = index;
 		if (index != -1)
 		{
@@ -362,10 +362,10 @@ void Car::ShowUnk1098(int index)
 
 // FUNCTION: FLATOUT 0x0042eb80
 // name: inferred - looks up a place of the model by its name
-Dummy *FindDummy(const Array<Dummy *> &dummies, const char *name)
+Dummy *FindDummy(const PointerList<Dummy *> &dummies, const char *name)
 {
 	Dummy *found = NULL;
-	for (Dummy **dummy = dummies.m_begin; dummy != dummies.m_end; dummy++)
+	for (Dummy **dummy = dummies.Begin(); dummy != dummies.End(); dummy++)
 	{
 		if (!_stricmp((*dummy)->m_name.c_str(), name))
 		{

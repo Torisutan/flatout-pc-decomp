@@ -99,7 +99,7 @@ bool RiffFile::FindChunk(RiffChunk *parent, unsigned int id, bool list, RiffChun
 
 // FUNCTION: FLATOUT 0x0047a5c0
 // name: inferred - describes the chunk at the current position of the parent
-bool RiffFile::GetChunk(RiffChunk *parent, RiffChunk *chunk)
+bool RiffFile::GetChunk(RiffChunk *chunk, RiffChunk *parent)
 {
 	if (!parent)
 		parent = &m_root;
@@ -340,7 +340,7 @@ bool VideoPlayer::ReadFrames(int frameNumber)
 	while (frameNumber > m_video.m_frameNumber)
 	{
 		RiffChunk chunk;
-		if (!m_file->GetChunk(&m_movie, &chunk))
+		if (!m_file->GetChunk(&chunk, &m_movie))
 		{
 			m_hasData = false;
 			return false;
@@ -353,7 +353,8 @@ bool VideoPlayer::ReadFrames(int frameNumber)
 				m_hasData = false;
 				return false;
 			}
-			m_video.PushFrame(m_file->ReadChunk(&chunk, &m_movie), chunk.m_size);
+			const void *data = m_file->ReadChunk(&chunk, &m_movie);
+			m_video.PushFrame(data, chunk.m_size);
 		}
 		else if (id[0] == '0' && id[1] == m_audio.m_index + '0')
 		{

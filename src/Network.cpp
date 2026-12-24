@@ -26,10 +26,11 @@ static NetId s_unk6B3260;	// 0x006b3260, name: inferred - only cleared by the co
 // name: string - "HostIsConnected", the script function 0x498ba0 only returns its result
 bool NetworkManager::HostIsConnected()
 {
-	NetworkLock transport(m_transport);
-	if (m_isHost)
+	NetworkManager *network = g_network;
+	NetworkLock transport(network->m_transport);
+	if (network->m_isHost)
 		return true;
-	return !transport->IsDisconnected(m_hostConnection);
+	return !transport->IsDisconnected(network->m_hostConnection);
 }
 
 // FUNCTION: FLATOUT 0x00494650
@@ -323,7 +324,7 @@ void NetworkManager::ReceiveSearch()
 	if (size == sizeof(SearchMessage))
 	{
 		SearchMessage *search = (SearchMessage *)data;
-		if (search->m_type == 0x12 && m_isHost && m_unkF && search->m_version == *(const int *)g_networkVersion)
+		if (search->m_type == 0x12 && m_isHost && m_unkF && memcmp(&search->m_version, g_networkVersion, sizeof(search->m_version)) == 0)
 		{
 			SearchAnswerMessage answer;
 			if (m_getSessionInfo && m_getSessionInfoObject)
@@ -342,7 +343,7 @@ void NetworkManager::ReceiveSearch()
 	else if (size == sizeof(SearchAnswerMessage))
 	{
 		SearchAnswerMessage *answer = (SearchAnswerMessage *)data;
-		if (answer->m_type == 0x13 && !m_isHost && m_searching && answer->m_version == *(const int *)g_networkVersion
+		if (answer->m_type == 0x13 && !m_isHost && m_searching && memcmp(&answer->m_version, g_networkVersion, sizeof(answer->m_version)) == 0
 			&& answer->m_searchId[0] == m_searchId[0] && answer->m_searchId[1] == m_searchId[1])
 		{
 			if (m_sessionFoundObject && m_sessionFound)
@@ -443,8 +444,7 @@ void NetworkManager::UpdateRace(int time)
 {
 	NetworkTransport *transport = m_transport;
 	EnterCriticalSection(&transport->m_lock);
-	RaceMessages &messages = transport->m_raceMessages;
-	messages.Update(time);
+	transport->m_raceMessages.Update(time);
 	LeaveCriticalSection(&transport->m_lock);
 }
 
@@ -591,16 +591,15 @@ void NetworkManager::OnDisconnect(MessagePointer<NetworkMessage> message, const 
 // name: inferred - message 6. A client passes on that of the host and tells the host when it has got it from all other machines
 void NetworkManager::OnStartRace(MessagePointer<NetworkMessage> message, const MessageSender &sender)
 {
-	NetworkTransport *transport = m_transport;
-	EnterCriticalSection(&transport->m_lock);
 	m_unk54 = true;
+	m_transport.Lock();
 	int connection = sender.m_connection;
 	if (connection == m_hostConnection)
 	{
 		NetworkMessage answer(6, 0);
 		SendToAll(&answer, 1, g_noConnections);
 	}
-	transport->m_unkA694 = false;
+	m_transport->m_unkA694 = false;
 	bool ready = true;
 	for (int i = 0; i < (int)m_transport->m_connections.GetCount(); i++)
 	{
@@ -735,10 +734,9 @@ void NetworkManager::Send(int connection, const NetworkMessage *message, int rel
 // name: inferred - to every machine that is not in the list
 void NetworkManager::SendToAll(const NetworkMessage *message, int reliable, const FixedArray<int, 8> &excluded)
 {
-	NetworkTransport *transport = m_transport;
-	EnterCriticalSection(&transport->m_lock);
-	transport->SendToAll(excluded, message, reliable);
-	LeaveCriticalSection(&transport->m_lock);
+	m_transport.Lock();
+	m_transport->SendToAll(excluded, message, reliable);
+	m_transport.Unlock();
 }
 
 // FUNCTION: FLATOUT 0x00496510
@@ -757,10 +755,9 @@ void NetworkManager::SendRaceMessage(const RaceMessage *message)
 // name: inferred - only the results of the drivers take them (0x492770, 0x4936b0, 0x494070). NULL if there is none
 NetworkMessage *NetworkManager::GetRaceMessage()
 {
-	NetworkTransport *transport = m_transport;
-	EnterCriticalSection(&transport->m_lock);
-	NetworkMessage *message = transport->m_raceMessages.GetNext();
-	LeaveCriticalSection(&transport->m_lock);
+	m_transport.Lock();
+	NetworkMessage *message = m_transport->m_raceMessages.GetNext();
+	LeaveCriticalSection(&m_transport->m_lock);
 	return message;
 }
 

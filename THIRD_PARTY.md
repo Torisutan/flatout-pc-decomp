@@ -77,7 +77,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-`src/LuaMath.cpp` reconstructs the game's version of `lmathlib.c` from Lua 5.0.2. It is library code and is not counted as progress. Its licence:
+`src/LuaMath.cpp` reconstructs the game's version of `lmathlib.c` from Lua 5.0.2. `src/lmem.c` is `lmem.c` of the same version with the changes that the game
+made to it. Unchanged library code is not counted as progress. The licence of Lua:
 
 ```
 Copyright (C) 2003-2004 Tecgraf, PUC-Rio.

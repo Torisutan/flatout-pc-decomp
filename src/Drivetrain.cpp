@@ -13,15 +13,13 @@ void DrivetrainPart::Reset()
 // name: inferred - own ratio times the total ratio of the first child
 void DrivetrainPart::UpdateTotalRatio()
 {
-	float ratio = m_ratio;
-	m_totalRatio = ratio;
-	DrivetrainPart *child = m_children[0];
-	if (child)
-		child->UpdateTotalRatio();
-	if (m_children[1])
-		m_children[1]->UpdateTotalRatio();
-	if (child)
-		m_totalRatio = ratio * child->m_totalRatio;
+	m_totalRatio = m_ratio;
+	if (GetChild(0))
+		GetChild(0)->UpdateTotalRatio();
+	if (GetChild(1))
+		GetChild(1)->UpdateTotalRatio();
+	if (GetChild(0))
+		m_totalRatio *= GetChild(0)->m_totalRatio;
 }
 
 // FUNCTION: FLATOUT 0x00431230

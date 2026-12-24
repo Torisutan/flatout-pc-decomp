@@ -33,6 +33,8 @@ public:
 // name: string - "NetId" 0x663a54, the 28 bytes that 0x497220 reads from the script field of this name
 struct NetId
 {
+	// Constructor proven: 0x49c350 and 0x497f30 pass on a returned NetId without another copy
+	NetId() {}
 	bool operator==(const NetId &other) const { return m_address == other.m_address; }
 	// name: inferred - expanded in 0x496130
 	bool Contains(unsigned long address, unsigned short port) const
@@ -58,25 +60,25 @@ struct PlayerReadyMessage : public NetworkMessage
 {
 	PlayerReadyMessage(const NetworkId &user, bool ready) : NetworkMessage(0x68, 5)
 	{
-		m_userId = user.m_id;
+		m_userId = user;
 		m_ready = ready;
 	}
 
-	int m_userId;		// +0x02, the number in a NetworkId
-	bool m_ready;		// +0x06
+	NetworkId m_userId;		// +0x02
+	unsigned char m_ready;	// +0x06, 0x4985b0 makes a bool from it
 };
 
 // name: inferred - the answer of the host, 0x4985b0
 struct PlayerReadyAnswerMessage : public NetworkMessage
 {
-	PlayerReadyAnswerMessage(const NetworkId &user, bool ready) : NetworkMessage(0x69, 5)
+	PlayerReadyAnswerMessage(const NetworkId &user, unsigned char ready) : NetworkMessage(0x69, 5)
 	{
-		m_userId = user.m_id;
+		m_userId = user;
 		m_ready = ready;
 	}
 
-	int m_userId;		// +0x02, the number in a NetworkId
-	bool m_ready;		// +0x06
+	NetworkId m_userId;		// +0x02
+	unsigned char m_ready;	// +0x06, 0x4985b0 makes a bool from it
 };
 
 // name: inferred - the race starts, sent by the host in 0x4979a0
@@ -139,7 +141,7 @@ struct PackedSessionInfo
 	NetId m_netId;				// +0x04
 	wchar_t m_sessionName[16];	// +0x20
 	unsigned char m_stageNr;	// +0x40
-	__int64 m_oldSessionId;		// +0x41
+	unsigned __int64 m_oldSessionId;	// +0x41
 	unsigned char m_eventType : 2;			// bits 0 to 1 of the byte at +0x49
 	unsigned char m_subEventType : 4;		// bits 2 to 5 of the byte at +0x49
 	unsigned char m_maxPublicSlots : 4;		// bits 0 to 3 of the byte at +0x4A
@@ -385,7 +387,12 @@ struct SearchMessage : public NetworkMessage
 // name: inferred - the answer to it, 0x495460
 struct SearchAnswerMessage : public NetworkMessage
 {
-	SearchAnswerMessage() : NetworkMessage(0x13, 0x68) {}
+	// The numbers are set after those of m_info, 0x495460
+	SearchAnswerMessage()
+	{
+		m_subType = 0x68;
+		m_type = 0x13;
+	}
 
 	int m_version;					// +0x02
 	unsigned long m_searchId[2];	// +0x06
@@ -451,6 +458,7 @@ public:
 	T *m_object;			// +0x10
 };
 
+// INSTANCE: FLATOUT 0x0044a7e0 ??_GLockedObject@@UAEPAXI@Z
 // name: inferred - base of objects that several threads use. Class proven: NetworkTransport 0x4a1160 and NetworkClock 0x494650 first get the
 // vtable 0x660590 and initialize the critical section behind it
 // VTABLE: FLATOUT 0x00660590
@@ -505,6 +513,7 @@ public:
 
 // name: inferred - the time that the network threads use, 0x4915c0 and 0x4a1160
 // INSTANCE: FLATOUT 0x00494730 ??_GNetworkClock@@UAEPAXI@Z
+// VTABLE: FLATOUT 0x00663704
 class NetworkClock : public LockedObject
 {
 public:
@@ -1031,12 +1040,12 @@ public:
 inline SendRate::SendRate(SendRateList *list, bool add)
 {
 	m_rate = 2;
-	m_ready = false;
 	m_nextTime = -10000;
 	m_time = -10000;
-	m_list = list;
 	m_unk18 = 0;
 	m_unk1C = 999999;
+	m_ready = false;
+	m_list = list;
 	m_unk20 = false;
 	if (add)
 		m_list->Add(this);
@@ -1078,7 +1087,7 @@ public:
 	NetworkMessage *GetNext()
 	{
 		m_current = NULL;
-		if (m_received.m_end != m_received.m_begin)
+		if (!m_received.IsEmpty())
 		{
 			ReceivedMessage *received = m_received.m_end[-1];
 			m_current = received->m_message;
@@ -1201,7 +1210,7 @@ public:
 	void AddTime(int elapsed);	// 0x004a14d0
 	void Receive(NetworkPacket *packet, const sockaddr_in *address);	// 0x004a1540
 	NetworkTransport();				// 0x004a1160
-	virtual ~NetworkTransport();	// 0x004a1320
+	~NetworkTransport();	// 0x004a1320
 	// name: inferred - lies in one piece of memory that is never given back, as Session
 	static void *operator new(size_t size, void *memory) { return memory; }
 	static void operator delete(void *memory) {}
@@ -1290,6 +1299,7 @@ class NetworkTransportPointer
 {
 public:
 	void Lock() { EnterCriticalSection(&m_transport->m_lock); }
+	void Unlock() { LeaveCriticalSection(&m_transport->m_lock); }
 	NetworkTransport *operator->() const { return m_transport; }
 	operator NetworkTransport *() const { return m_transport; }
 
@@ -1324,12 +1334,8 @@ public:
 		m_interval = interval;
 		m_elapsed = m_interval;
 	}
-	// name: inferred - expanded in 0x497e40
-	void Start()
-	{
-		m_active = true;
-		m_elapsed = m_interval;
-	}
+	// name: inferred - expanded in 0x497e40 and 0x497f30, the next call follows at once
+	void Restart() { m_elapsed = m_interval; }
 	// name: inferred - expanded in 0x495690
 	void Update(int time)
 	{
@@ -1387,7 +1393,7 @@ public:
 	void StartRace();		// 0x004965c0, name: inferred - called by GameSpySession::StartRace
 	void Unk496630();		// 0x00496630
 	static DWORD WINAPI Thread(void *parameter);	// 0x004966b0
-	bool HostIsConnected();	// 0x004580d0
+	static bool HostIsConnected();	// 0x004580d0
 	NetworkMessage *GetRaceMessage();	// 0x00496560
 	void SendRaceMessage(const RaceMessage *message);	// 0x00496510
 
@@ -1396,10 +1402,11 @@ public:
 	{
 		if (!m_joining)
 		{
-			m_joinMessage = message;
 			m_joining = true;
 			m_numJoins = 0;
-			m_joinEvent.Start();
+			m_joinMessage = message;
+			m_joinEvent.m_active = true;
+			m_joinEvent.Restart();
 		}
 		return true;
 	}

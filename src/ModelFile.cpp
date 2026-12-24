@@ -1,6 +1,9 @@
 // File name: inferred (0x4c3290 reads the model files and is the only caller of 0x4c31c0).
 #include "File.h"
+#include "DeviceBuffers.h"
+#include "ModelFile.h"
 #include "Ragdoll.h"
+#include "RenderDevice.h"
 
 // FUNCTION: FLATOUT 0x004c31c0
 // name: inferred - reads characters up to a zero or the end of the file, second copy of 0x4237c0
@@ -17,6 +20,260 @@ static String ReadString(File *file)
 		character = file->ReadChar();
 	}
 	return text;
+}
+
+// FUNCTION: FLATOUT 0x004c3290
+// name: inferred - reads a model file, 0x460be0 does the same with a file in memory
+// open: cannot match. Retail sends the three comparisons of the buffer type and the number of bytes skipped in a material through scrambled
+// checks (0x4c4a60, 0x4c4d70: dead marker or rdtsc, origin unproven). The plain values are those of 0x460be0, which does the same steps without them.
+void ModelFile::Load(const char *name)
+{
+	m_unk0 = 0;
+	m_unk4 = 0;
+	m_unk8 = 0;
+	m_unkC = 0;
+	m_unk10 = NULL;
+	m_models = NULL;
+	m_nodes = NULL;
+	m_dummies = NULL;
+	m_buffers = NULL;
+
+	File file(name, STREAM_READ | FILE_UNK8);
+	int version;	// not checked
+	file.Read(&version, sizeof(version));
+
+	Material *materials[512];
+	MaterialRecord record;
+	int numMaterials;
+	file.Read(&numMaterials, sizeof(numMaterials));
+	for (int i = 0; i < numMaterials; i++)
+	{
+		int unk;
+		file.Read(&unk, sizeof(unk));
+		record.m_name = ReadString(&file);
+		int type;
+		int unk7C[3];
+		file.Read(&record.m_unk74, sizeof(record.m_unk74));
+		file.Read(&record.m_flags, sizeof(record.m_flags));
+		file.Read(&type, sizeof(type));
+		file.Read(&unk7C[0], sizeof(unk7C[0]));
+		file.Read(&unk7C[1], sizeof(unk7C[1]));
+		file.Read(&unk7C[2], sizeof(unk7C[2]));
+		record.m_type = type;
+		record.m_unk7C[0] = unk7C[0];
+		record.m_unk7C[1] = unk7C[1];
+		record.m_unk7C[2] = unk7C[2];
+		file.Skip(5 * sizeof(int));
+		file.Read(record.m_unk90, sizeof(record.m_unk90));
+		file.Read(record.m_unkA0, sizeof(record.m_unkA0));
+		file.Read(record.m_unkB0, sizeof(record.m_unkB0));
+		file.Read(record.m_unkC0, sizeof(record.m_unkC0));
+		file.Read(&record.m_unkD0, sizeof(record.m_unkD0));
+		record.m_textureName = ReadString(&file);
+		record.m_unk38 = ReadString(&file);
+		record.m_unk54 = ReadString(&file);
+		materials[i] = m_makeMaterial(&record, m_object);
+	}
+
+	int numBuffers;
+	file.Read(&numBuffers, sizeof(numBuffers));
+	m_buffers = new ModelBuffer[numBuffers];
+	for (int j = 0; j < numBuffers; j++)
+	{
+		ModelBuffer &buffer = m_buffers[j];
+		int type;
+		file.Read(&type, sizeof(type));
+		if (type == BUFFER_VERTICES)
+		{
+			VertexHeader header;
+			file.Read(&header, sizeof(header));
+			VertexBuffer *vertices = g_renderDevice->CreateVertexBuffer(header.m_format, header.m_vertexSize, header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			if (!vertices)
+				FatalError("Cannot create vertex buffers");
+			void *memory = vertices->Lock(0, 0, 0);
+			if (!memory)
+				FatalError("Cannot lock vertex buffers");
+			file.Read(memory, header.m_vertexSize * header.m_count);
+			vertices->Unlock();
+			buffer.m_type = BUFFER_VERTICES;
+			buffer.m_count = header.m_count;
+			buffer.m_elementSize = header.m_vertexSize;
+			buffer.m_format = header.m_format;
+			buffer.m_vertices = vertices;
+		}
+		else if (type == BUFFER_INDICES)
+		{
+			IndexHeader header;
+			file.Read(&header, sizeof(header));
+			IndexBuffer *indices = g_renderDevice->CreateIndexBuffer(header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			if (!indices)
+				FatalError("Cannot create index buffers");
+			void *memory = indices->Lock(0, 0, 0);
+			if (memory)
+			{
+				file.Read(memory, header.m_count * sizeof(short));
+				indices->Unlock();
+			}
+			buffer.m_type = BUFFER_INDICES;
+			buffer.m_count = header.m_count;
+			buffer.m_elementSize = sizeof(short);
+			buffer.m_format = 0;
+			buffer.m_indices = indices;
+		}
+		else if (type == BUFFER_MEMORY)
+		{
+			MemoryHeader header;
+			file.Read(&header, sizeof(header));
+			char *memory = (char *)malloc(header.m_elementSize * header.m_count);
+			file.Read(memory, header.m_elementSize * header.m_count);
+			buffer.m_type = BUFFER_MEMORY;
+			buffer.m_count = header.m_count;
+			buffer.m_elementSize = header.m_elementSize;
+			buffer.m_format = 0;
+			buffer.m_memory = memory;
+		}
+		else
+			FatalError("Invalid stream in file<%s>", name);
+	}
+
+	int numParts;
+	file.Read(&numParts, sizeof(numParts));
+	if (numParts)
+		m_unk10 = new DrawCall[numParts];
+	m_unk0 = numParts;
+	for (int k = 0; k < numParts; k++)
+	{
+		DrawCall &part = m_unk10[k];
+		PartHeader header;
+		file.Read(&header, sizeof(header));
+		part.m_material = materials[header.m_material];
+		part.m_numVertices = (short)header.m_unk8;
+		part.m_format = header.m_unkC;
+		part.m_numPrimitives = (short)header.m_unk10;
+		part.m_primitiveType = header.m_primitiveType;
+		part.m_numIndices = (short)header.m_unk18;
+		part.m_memory = NULL;
+		part.m_indices = NULL;
+		file.Skip(PART_RECORD_SIZE - sizeof(header));
+		int numUsed;
+		file.Read(&numUsed, sizeof(numUsed));
+		for (int n = 0; n < numUsed; n++)
+		{
+			PartBuffer used;
+			file.Read(&used, sizeof(used));
+			ModelBuffer &buffer = m_buffers[used.m_buffer];
+			switch (buffer.m_type)
+			{
+			case BUFFER_VERTICES:
+				part.m_unk20 = (short)(used.m_offset / buffer.m_elementSize);
+				part.m_vertexSize = buffer.m_elementSize;
+				part.m_vertexBuffer = buffer.m_vertices;
+				break;
+			case BUFFER_INDICES:
+				part.m_firstIndex = (short)(used.m_offset / 2);
+				part.m_indexBuffer = buffer.m_indices;
+				break;
+			case BUFFER_MEMORY:
+				part.m_memory = buffer.m_memory + used.m_offset;
+				break;
+			}
+		}
+		part.m_firstVertex = 0;
+		if (part.m_material->m_unk14)
+		{
+			part.m_unk8 = 0x80000C00;
+			part.m_unk8 |= part.m_material->m_unk90;
+		}
+		else
+		{
+			part.m_unk8 = 0xC00;
+			part.m_unk8 |= part.m_material->m_unk90;
+		}
+	}
+
+	int numModels;
+	file.Read(&numModels, sizeof(numModels));
+	if (numModels)
+		m_models = new Model[numModels];
+	m_unk4 = numModels;
+	for (int m = 0; m < numModels; m++)
+	{
+		Model &model = m_models[m];
+		int unk[2];
+		file.Read(&unk[0], sizeof(unk[0]));
+		file.Read(&unk[1], sizeof(unk[1]));
+		String modelName = ReadString(&file);
+		Vector3 box[2];		// center and half of the size
+		file.Read(box, sizeof(box));
+		file.Skip(sizeof(int));
+		model.m_bounds.m_min = box[0] - box[1];
+		model.m_bounds.m_max = box[0] + box[1];
+		model.m_bounds.m_center = box[0];
+		model.m_bounds.m_radius = box[1].Length();
+		int numUsed;
+		file.Read(&numUsed, sizeof(numUsed));
+		for (int n = 0; n < numUsed; n++)
+		{
+			int index;
+			file.Read(&index, sizeof(index));
+			model.m_parts.Add(&m_unk10[index]);
+		}
+	}
+
+	int numNodes;
+	file.Read(&numNodes, sizeof(numNodes));
+	m_unk8 = numNodes;
+	if (numNodes)
+		m_nodes = new ObjectNode[numNodes];
+	for (int o = 0; o < numNodes; o++)
+	{
+		ObjectNode &node = m_nodes[o];
+		node.m_matrix.SetIdentity();
+		node.m_worldMatrix.SetIdentity();
+		int unk[3];
+		file.Read(&unk[0], sizeof(unk[0]));
+		node.m_name = ReadString(&file);
+		String parentName = ReadString(&file);
+		file.Read(&unk[1], sizeof(unk[1]));
+		file.Read(&unk[2], sizeof(unk[2]));
+		Matrix matrix;
+		file.Read(&matrix, sizeof(matrix));
+		node.m_matrix = matrix;
+		node.m_worldMatrix = matrix;
+		int numLods;
+		file.Read(&numLods, sizeof(numLods));
+		for (int n = 0; n < numLods; n++)
+		{
+			int index;
+			file.Read(&index, sizeof(index));
+			node.m_lods.Add(&m_models[index], n * 10.0f);
+		}
+		Model *model = node.m_lods.m_lods[0].m_model;
+		if (model)
+			node.SetBounds(model->m_bounds);
+	}
+
+	int numDummies;
+	file.Read(&numDummies, sizeof(numDummies));
+	m_unkC = numDummies;
+	if (numDummies)
+		m_dummies = new Dummy[numDummies];
+	for (int d = 0; d < numDummies; d++)
+	{
+		Dummy &dummy = m_dummies[d];
+		dummy.m_matrix.SetIdentity();
+		dummy.m_worldMatrix.SetIdentity();
+		int unk[2];
+		file.Read(&unk[0], sizeof(unk[0]));
+		dummy.m_name = ReadString(&file);
+		String parentName = ReadString(&file);
+		file.Read(&unk[1], sizeof(unk[1]));
+		Matrix matrix;
+		file.Read(&matrix, sizeof(matrix));
+		dummy.m_matrix = matrix;
+		dummy.m_worldMatrix = matrix;
+	}
+	file.Close();
 }
 
 // FUNCTION: FLATOUT 0x004c4700

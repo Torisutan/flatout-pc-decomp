@@ -1,6 +1,7 @@
 // Particles of the effects.
 // File name: string - "DirtParticleSystem" and "SurfaceParticleSystem" in the functions 0x46daf0 and 0x479240.
 #include "ParticleSystem.h"
+#include "RadixSort.h"
 #include "Camera.h"
 #include "Car.h"
 #include "DebrisParticles.h"
@@ -28,6 +29,10 @@ Vector2 g_particleTurns[1024];
 Vector4 g_particleViewPlane;
 Array<ParticleSprite> g_particleSprites;
 Array<float> g_particleDistances;
+ParticlePool<Spark> g_sparks(384);
+ParticlePool<GlassPiece> g_glassPieces(256);
+static Material s_glassMaterial;
+static DrawCall s_glassCall;
 const float g_particleTexturePlaces[17] =
 {
 	0.0f, 0.0625f, 0.125f, 0.1875f, 0.25f, 0.3125f, 0.375f, 0.4375f, 0.5f,
@@ -148,6 +153,15 @@ void DebrisParticleSystem::Draw(int a)
 	g_numParticleSprites = numSprites;
 }
 
+// FUNCTION: FLATOUT 0x0046b2e0
+// name: inferred - see ThrowSplinters, the place lies a little inside the car
+void DebrisParticleSystem::AddSplinters(Car *car, const Contact &contact)
+{
+	Vector3 position = contact.m_position * 0.85f;
+	Vector3 normal = contact.m_normal;
+	ThrowSplinters(this, car, position, normal, contact.m_unk18.Length(), contact.m_strength * car->m_body.m_inverseMass);
+}
+
 // FUNCTION: FLATOUT 0x0046c720
 // name: inferred - draws the particles of the second pool at once
 void DebrisParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &viewY)
@@ -173,6 +187,165 @@ void DebrisParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &vie
 		}
 		DrawParticleSprites(count, sprites);
 	}
+}
+
+// FUNCTION: FLATOUT 0x0046c850
+// name: inferred - moves the sparks to where they are now and draws those within 50 meters; the old ones are removed
+void DrawParticleStrips(const CameraView *view)
+{
+	int count = g_sparks.m_count;
+	if (count <= 0)
+		return;
+	ParticleStrip *strips = (ParticleStrip *)_alloca(count * sizeof(ParticleStrip));
+	int numStrips = count;
+	float stepTime = g_particleRenderer.m_stepTime;
+	float offset = stepTime - g_particleRenderer.m_unk20;
+	ParticleStrip *strip = strips;
+	Spark *spark = g_sparks.m_particles;
+	for (int i = count; i != 0; i--)
+	{
+		float age = (g_particleRenderer.m_numSteps - spark->m_step) * stepTime + spark->m_time + offset;
+		if (*(int *)&age < *(int *)&spark->m_life)
+		{
+			Vector3 distance = spark->m_position - *(const Vector3 *)view->m_matrix.m[3];
+			if (distance.LengthSquared() < 2500.0f)
+			{
+				float share = age / spark->m_life;
+				Vector3 gravity(0.0f, g_sparkGravity, 0.0f);
+				strip->m_unkC = spark->m_unk28;
+				strip->m_velocity = gravity * age + spark->m_velocity;
+				strip->m_position = spark->m_velocity * age + spark->m_position + gravity * 0.5f * (age * age);
+				strip->m_age = age;
+				strip->m_gravity = gravity;
+				int alpha = spark->m_color >> 24;
+				alpha -= (int)(share * share * alpha);
+				strip->m_color = alpha << 24 | (spark->m_color & 0xFFFFFF);
+				strip->m_size = spark->m_size;
+				strip++;
+			}
+			else
+				numStrips--;
+			spark++;
+		}
+		else
+		{
+			g_sparks.Remove(spark);
+			numStrips--;
+		}
+	}
+	if (numStrips > 0)
+		DrawStripVertices(strips, numStrips, view);
+}
+
+// FUNCTION: FLATOUT 0x0046d3d0
+// name: inferred - draws the pieces of broken glass and removes the old ones, "Glass..." are the names of their values in the effect file
+void DrawGlass(const CameraView *view)
+{
+	int count = g_glassPieces.m_count;
+	if (count == 0)
+		return;
+
+	s_glassMaterial.m_texture = NULL;
+	s_glassMaterial.m_unk50 = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+	s_glassMaterial.m_unk20 = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+	s_glassMaterial.m_flags = 1;
+	s_glassMaterial.m_unk14 = 3;
+	s_glassMaterial.m_unk18 = 0;
+	s_glassCall.m_material = &s_glassMaterial;
+	s_glassCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+	s_glassCall.m_vertexSize = sizeof(GlassVertex);
+	s_glassCall.m_primitiveType = D3DPT_TRIANGLELIST;
+	s_glassCall.m_vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(D3DFVF_XYZ | D3DFVF_DIFFUSE, sizeof(GlassVertex));
+	s_glassCall.m_indexBuffer = NULL;
+	s_glassMaterial.m_shader = g_renderDevice->GetShader(16);
+	g_displayAdapter->BeginMaterial(s_glassCall.m_material);
+	g_displayAdapter->BeginPass(0);
+
+	Vector3 viewPosition = *(const Vector3 *)view->m_worldMatrix.m[3];
+	float stepTime = g_particleRenderer.m_stepTime;
+	float offset = stepTime - g_particleRenderer.m_unk20;
+	int step = g_particleRenderer.m_numSteps;
+	GlassPiece *piece = g_glassPieces.m_particles;
+	VertexBuffer *vertexBuffer = s_glassCall.m_vertexBuffer;
+	while (count != 0)
+	{
+		int number = count;
+		if (number > 341)
+			number = 341;
+		int numFree = vertexBuffer->m_freeVertices / 3;
+		if (numFree < number && numFree >= 2)
+			number = numFree;
+		GlassVertex *target = (GlassVertex *)vertexBuffer->Lock(number * 3 * sizeof(GlassVertex));
+		if (target)
+		{
+			for (int i = 0; i < number; i++)
+			{
+				float age = (step - piece->m_startStep) * stepTime + piece->m_startAge + offset;
+				if (*(int *)&age < *(int *)&piece->m_life)
+				{
+					Quaternion rotation;
+					rotation.x = piece->m_rotation.x;
+					rotation.y = piece->m_rotation.y;
+					rotation.z = piece->m_rotation.z;
+					rotation.w = piece->m_rotation.w;
+					float half = age * 0.5f;
+					float x = (rotation.z * piece->m_angleSpeed.y + rotation.w * piece->m_angleSpeed.x - rotation.y * piece->m_angleSpeed.z) * half;
+					float y = (rotation.x * piece->m_angleSpeed.z + rotation.w * piece->m_angleSpeed.y - rotation.z * piece->m_angleSpeed.x) * half;
+					float z = (rotation.y * piece->m_angleSpeed.x - rotation.x * piece->m_angleSpeed.y + rotation.w * piece->m_angleSpeed.z) * half;
+					float w = (-(rotation.x * piece->m_angleSpeed.x) - rotation.y * piece->m_angleSpeed.y - rotation.z * piece->m_angleSpeed.z) * half;
+					rotation.x += x;
+					rotation.y += y;
+					rotation.z += z;
+					rotation.w += w;
+					float scale = 1.0f / sqrtf(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w);
+					rotation.x *= scale;
+					rotation.y *= scale;
+					rotation.z *= scale;
+					rotation.w *= scale;
+					Matrix matrix;
+					matrix.SetFromQuaternion(rotation);
+					Vector3 right = *(const Vector3 *)matrix.m[0] * piece->m_halfWidth;
+					Vector3 up = *(const Vector3 *)matrix.m[1] * piece->m_halfHeight;
+					Vector3 position = piece->m_position + piece->m_velocity * age;
+					position.y -= age * age * 4.0f;
+					GlassVertex vertices[3];
+					vertices[0].m_position = position + up;
+					vertices[1].m_position = position - up + right;
+					vertices[2].m_position = position - up - right;
+					Vector3 direction = viewPosition - position;
+					float square = direction.LengthSquared();
+					if (square >= 1.0f)
+						direction *= 1.0f / sqrtf(square);
+					float shade = 1.0f - fabsf(((const Vector3 *)matrix.m[2])->Dot(direction));
+					float shade2 = shade * shade;
+					shade = shade2 * shade2 * shade * 0.8f + 0.2f;
+					unsigned char value = (unsigned char)(unsigned int)(shade * 255.0f);
+					DWORD color = (((((value << 8) | value) << 8) | value) << 8) | value;
+					vertices[0].m_color = color;
+					vertices[1].m_color = color;
+					vertices[2].m_color = color;
+					memcpy(target, vertices, sizeof(vertices));
+					target += 3;
+					piece++;
+				}
+				else
+				{
+					g_glassPieces.Remove(piece);
+					memset(target, 0, 3 * sizeof(GlassVertex));
+					target += 3;
+				}
+			}
+			s_glassCall.m_numVertices = number * 3;
+			s_glassCall.m_numPrimitives = number;
+			s_glassCall.m_numIndices = 0;
+			s_glassCall.m_firstVertex = vertexBuffer->m_firstVertex;
+			s_glassCall.m_unk20 = 0;
+			vertexBuffer->Unlock();
+			g_displayAdapter->Draw(&s_glassCall, 0);
+		}
+		count -= number;
+	}
+	g_displayAdapter->EndMaterial();
 }
 
 // FUNCTION: FLATOUT 0x0046da30
@@ -613,12 +786,58 @@ void ParticleRenderer::Update(int timeStep)
 	{
 		m_timeLeft -= 40;
 		m_numSteps++;
-		for (ParticleSystem **system = m_unk4.Begin(), **end = m_unk4.End(); system != end; system++)
+		for (ParticleSystem **system = m_unk4.Begin(); system != m_unk4.End(); system++)
 			(*system)->Update(0.04f);
 	}
 	m_unk20 = (40 - m_timeLeft) * 0.001f;
 	m_unk24 = m_unk20 * 25.0f;
 	UpdateParticleRandoms();
+}
+
+// FUNCTION: FLATOUT 0x00475ff0
+// name: inferred - decides after drawing how much of each system is worked on: the nearest and last seen ones get all until 512 particles are reached
+void ParticleRenderer::ChooseDetail()
+{
+	float keys[1024];
+	unsigned int i;
+	for (i = 0; i < m_unk4.GetCount(); i++)
+		keys[i] = m_unk4[i]->m_unk50;
+	RadixSort(keys, (void **)m_unk4.Begin(), m_unk4.GetCount(), 0);
+	for (i = 0; i < m_unk4.GetCount(); i++)
+		((unsigned int *)keys)[i] = m_unk4[i]->m_unk48;
+	RadixSort((unsigned int *)keys, (void **)m_unk4.Begin(), m_unk4.GetCount(), 0);
+	unsigned int numParticles = 0;
+	ParticleSystem **next;
+	for (next = m_unk4.Begin(); next != m_unk4.End(); next++)
+	{
+		ParticleSystem *system = *next;
+		if (system->m_unk48 > 16)
+			system->m_unk44 = system->m_unk48 <= 100;
+		else if (*(int *)&system->m_unk50 < *(int *)&system->m_unk54)
+		{
+			system->m_unk44 = 2;
+			if (system->m_numDrawn > 0 && system->m_unk3C & 1)
+			{
+				unsigned int count = numParticles + system->m_numParticles;
+				if (count < 512 || numParticles == 0)
+				{
+					system->m_unk44 = 3;
+					numParticles = count;
+				}
+			}
+		}
+		else
+			system->m_unk44 = 1;
+	}
+	for (next = m_unk4.Begin(); next != m_unk4.End(); next++)
+	{
+		ParticleSystem *system = *next;
+		system->m_unk48++;
+		if (system->m_unk48 > 65535)
+			system->m_unk48 = 65535;
+		system->m_unk50 = 1.0e9f;
+		system->m_numDrawn = 0;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004761c0
@@ -710,7 +929,7 @@ void ParticleRenderer::Draw(const CameraView *view, Material *material, float ne
 	g_particleDrawCall.m_material = material;
 	material->m_unk14 = 1;
 	g_displayAdapter->ResetWorldMatrix();
-	Unk46d3d0(view);
+	DrawGlass(view);
 	DrawSprites(view);
 	g_particleDrawCall.m_vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(g_particleDrawCall.m_format, g_particleDrawCall.m_vertexSize);
 	g_particleDrawCall.m_indexBuffer = g_displayAdapter->GetQuadIndices();
@@ -720,6 +939,117 @@ void ParticleRenderer::Draw(const CameraView *view, Material *material, float ne
 	g_unk694C38.m_vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(g_unk694C38.m_format, g_unk694C38.m_vertexSize);
 	g_unk694C38.m_indexBuffer = NULL;
 	DrawStrips(view);
+}
+
+// FUNCTION: FLATOUT 0x004767a0
+// name: inferred - collects the sprites of all visible systems and draws them from far to near
+void ParticleRenderer::DrawSprites(const CameraView *view)
+{
+	int numSprites = 0;
+	ParticleSystem **begin = m_systems.Begin();
+	ParticleSystem **end = m_systems.End();
+	ParticleSystem **next;
+	for (next = begin; next != end; next++)
+	{
+		ParticleSystem *system = *next;
+		system->m_unk48 = 0;
+		Vector3 difference = *(const Vector3 *)view->m_matrix.m[3] - system->m_bounds.m_center;
+		float distance = difference.Length() - system->m_bounds.m_radius;
+		if (distance < system->m_unk50)
+			system->m_unk50 = distance;
+		numSprites += system->m_numParticles;
+	}
+	if (numSprites == 0)
+		return;
+	if (numSprites > 4096)
+		numSprites = 4096;
+	g_particleDistances.Clear();
+	g_particleSprites.Clear();
+	g_particleSprites.Resize(numSprites);
+	g_particleDistances.Resize(numSprites);
+	g_numParticleSprites = 0;
+	float width = g_displayAdapter->m_width * (1.0f / 3.0f);
+	g_particleSizeScale = 1.5707964f / view->m_fov * width;
+	for (next = begin; next != end; next++)
+	{
+		if ((int)(g_numParticleSprites + (*next)->m_numParticles) > numSprites)
+			break;
+		(*next)->Draw(63);
+	}
+	int count = g_numParticleSprites;
+	if (count == 0)
+		return;
+
+	ParticleSprite **sprites = (ParticleSprite **)_alloca(count * sizeof(ParticleSprite *));
+	ParticleSprite *place = g_particleSprites.m_begin;
+	int i;
+	for (i = 0; i < count; i++)
+		sprites[i] = place++;
+	RadixSort(g_particleDistances.m_begin, (void **)sprites, count, 1);
+	int first = 0;
+	g_displayAdapter->BeginMaterial(g_particleDrawCall.m_material);
+	g_displayAdapter->BeginPass(0);
+	g_particleDrawCall.m_indexBuffer = g_displayAdapter->GetQuadIndices();
+	VertexBuffer *vertexBuffer = g_displayAdapter->GetDynamicVertexBuffer(g_particleDrawCall.m_format, g_particleDrawCall.m_vertexSize);
+	g_particleDrawCall.m_vertexBuffer = vertexBuffer;
+	while (count != 0)
+	{
+		int number = count;
+		if (number > 1024)
+			number = 1024;
+		int numFree = vertexBuffer->m_freeVertices >> 2;
+		if (numFree < number && numFree >= 32)
+			number = numFree;
+		SpriteVertex *target = (SpriteVertex *)vertexBuffer->Lock(number * 4 * sizeof(SpriteVertex));
+		if (target)
+		{
+			for (i = 0; i < number; i++)
+			{
+				const ParticleSprite *sprite = sprites[first + i];
+				SpriteVertex vertices[4];
+				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
+				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
+				Vector3 right = g_particleViewX * cosine;
+				right += g_particleViewY * sine;
+				Vector3 up = g_particleViewX * -sine;
+				up += g_particleViewY * cosine;
+				Vector3 sum = right + up;
+				Vector3 difference = right - up;
+				vertices[0].m_position = sprite->m_position - difference;
+				vertices[0].m_color = sprite->m_color;
+				vertices[1].m_position = sprite->m_position + sum;
+				vertices[1].m_color = sprite->m_color;
+				vertices[2].m_position = sprite->m_position + difference;
+				vertices[2].m_color = sprite->m_color;
+				vertices[3].m_position = sprite->m_position - sum;
+				vertices[3].m_color = sprite->m_color;
+				float left = g_particleTexturePlaces[sprite->m_unk10 & 31];
+				float top = g_particleTexturePlaces[(sprite->m_unk10 >> 8) & 31];
+				float rightEnd = g_particleTexturePlaces[(sprite->m_unk10 >> 16) & 31];
+				float bottom = g_particleTexturePlaces[(sprite->m_unk10 >> 24) & 31];
+				vertices[0].m_u = left;
+				vertices[0].m_v = top;
+				vertices[1].m_u = rightEnd;
+				vertices[1].m_v = top;
+				vertices[2].m_u = rightEnd;
+				vertices[2].m_v = bottom;
+				vertices[3].m_u = left;
+				vertices[3].m_v = bottom;
+				memcpy(target, vertices, sizeof(vertices));
+				target += 4;
+			}
+			g_particleDrawCall.m_numVertices = number * 4;
+			g_particleDrawCall.m_numPrimitives = number * 2;
+			g_particleDrawCall.m_numIndices = number * 6;
+			g_particleDrawCall.m_firstVertex = vertexBuffer->m_firstVertex;
+			g_particleDrawCall.m_unk20 = 0;
+			vertexBuffer->Unlock();
+			g_displayAdapter->Draw(&g_particleDrawCall, 0);
+		}
+		count -= number;
+		first += number;
+	}
+	g_displayAdapter->EndMaterial();
 }
 
 // FUNCTION: FLATOUT 0x00476cd0
@@ -774,6 +1104,7 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 			const ParticleSprite *sprite = &sprites[first];
 			for (int i = 0; i < number; i++)
 			{
+				SpriteVertex vertices[4];
 				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
 				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
 				Vector3 right = g_particleViewX * cosine;
@@ -782,7 +1113,6 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 				up += g_particleViewY * cosine;
 				Vector3 sum = right + up;
 				Vector3 difference = right - up;
-				SpriteVertex vertices[4];
 				vertices[0].m_position = sprite->m_position - difference;
 				vertices[0].m_color = sprite->m_color;
 				vertices[1].m_position = sprite->m_position + sum;

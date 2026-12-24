@@ -81,8 +81,7 @@ RaceScreens::RaceScreens()
 // name: inferred - destructor
 RaceScreens::~RaceScreens()
 {
-	Camera **end = m_trackCameras.End();
-	for (Camera **camera = m_trackCameras.Begin(); camera != end; camera++)
+	for (Camera **camera = m_trackCameras.Begin(); camera != m_trackCameras.End(); camera++)
 		delete *camera;
 	delete m_ragdollCamera;
 	for (int i = 0; i < m_screens.GetCount(); i++)

@@ -194,9 +194,7 @@ int SessionPlayer::GetName(lua_State *L)
 int SessionPlayer::SetName(lua_State *L)
 {
 	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
-	WideString name = (const wchar_t *)lua_tostring(L, 2);
-	player->m_name = name;
-	player->m_changed = true;
+	player->SetName((const wchar_t *)lua_tostring(L, 2));
 	return 0;
 }
 

@@ -1,5 +1,4 @@
 // File name: inferred, see LuaMemory.h.
-// Not written: 0x4d6ff0 and 0x4d7060, which are luaM_growaux and luaM_realloc of lmem.c from Lua.
 #include "LuaMemory.h"
 
 Heap g_luaHeap;

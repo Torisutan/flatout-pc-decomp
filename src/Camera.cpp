@@ -564,6 +564,17 @@ Vector3 &CameraPosition3::GetOffset(Vector3 &offset)
 	return offset;
 }
 
+// FUNCTION: FLATOUT 0x00481c40
+// name: inferred - moves by the offset, then by the matrix of the car
+void CameraPosition3::GetMatrix(Matrix &matrix)
+{
+	PositionFrame3 frame;
+	GetFrame(m_frame, frame);
+	matrix.SetIdentity();
+	matrix.SetPosition(frame.GetOffset());
+	matrix *= *g_raceScreens->m_carMatrix;
+}
+
 // FUNCTION: FLATOUT 0x00481cc0
 // name: inferred - point on the curve through the frames
 Vector3 CameraTarget1::GetTarget()

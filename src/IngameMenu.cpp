@@ -25,7 +25,7 @@
 #include "Texture.h"
 #include "WindowBorder.h"
 
-int g_countdownNumber;
+int g_countdownNumber = -1;
 IngameMenu *g_ingameMenu;
 
 // FUNCTION: FLATOUT 0x00458130
@@ -615,6 +615,7 @@ int IngameMenu::UpdatePause()
 	int stunt = g_game->m_eventType == EVENTTYPE_STUNT;
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		m_stateChanged = 0;
 		ClearItems();
 		if (stunt)
@@ -640,10 +641,11 @@ int IngameMenu::UpdatePause()
 		move = -1;
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_DOWN))
 		move = 1;
+	int last = m_numItems - 1;
 	m_selectedItem += move;
 	if (m_selectedItem < 0)
-		m_selectedItem = m_numItems - 1;
-	else if (m_selectedItem > m_numItems - 1)
+		m_selectedItem = last;
+	else if (m_selectedItem > last)
 		m_selectedItem = 0;
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
 		state = m_itemStates[m_selectedItem];
@@ -663,6 +665,7 @@ int IngameMenu::UpdateReplayQuit()
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x32B));
 		AddItem(GetPhrase(0x32C));
@@ -728,8 +731,10 @@ int IngameMenu::UpdateReplayQuit()
 // name: inferred - items after the profile was saved
 int IngameMenu::UpdateAfterSave()
 {
+	int state = INGAMEMENU_AFTER_SAVE;
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		if (g_game->m_eventType == EVENTTYPE_STUNT)
 			AddItem(GetPhrase(0x31F));
@@ -755,18 +760,22 @@ int IngameMenu::UpdateAfterSave()
 		switch (m_selectedItem)
 		{
 		case 0:
-			return INGAMEMENU_RESTART;
+			state = INGAMEMENU_RESTART;
+			break;
 		case 1:
 			if (g_game->m_eventType == EVENTTYPE_STUNT && g_game->m_careerMode)
 			{
 				g_scoringManager->m_scoring->Unk1C();
-				return INGAMEMENU_SAVE;
+				state = INGAMEMENU_SAVE;
 			}
-			return INGAMEMENU_QUIT;
+			else
+				state = INGAMEMENU_QUIT;
+			break;
 		}
 	}
-	DrawItems(m_selectedItem, 0.0f, 0.0f, 8.0f);
-	return INGAMEMENU_AFTER_SAVE;
+	if (state == INGAMEMENU_AFTER_SAVE)
+		DrawItems(m_selectedItem, 0.0f, 0.0f, 8.0f);
+	return state;
 }
 
 // FUNCTION: FLATOUT 0x0045a770
@@ -776,6 +785,7 @@ int IngameMenu::UpdateStuntPause()
 	int state = INGAMEMENU_STUNT_PAUSE;
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x31E));
 		m_itemStates.Add(INGAMEMENU_NONE);
@@ -820,6 +830,7 @@ int IngameMenu::UpdateStuntFinish()
 		if (out)
 			g_race->GetLocalPlayer(0)->m_unk334 = 1;
 		g_scoringManager->m_scoring->EnterHighScore();
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x31D));
 		AddItem(GetPhrase(0x32D));
@@ -979,6 +990,7 @@ int IngameMenu::UpdateStart()
 // name: inferred - rules of a derby or stunt event before it starts
 int IngameMenu::UpdateInfo()
 {
+	int state = INGAMEMENU_INFO;
 	if (m_stateChanged)
 	{
 		m_stateChanged = 0;
@@ -1014,9 +1026,9 @@ int IngameMenu::UpdateInfo()
 	{
 		g_scoringManager->m_scoring->m_unk18 = 0;
 		m_infoShown = 1;
-		return INGAMEMENU_START;
+		state = INGAMEMENU_START;
 	}
-	return INGAMEMENU_INFO;
+	return state;
 }
 
 // FUNCTION: FLATOUT 0x0045b150
@@ -1102,9 +1114,12 @@ int IngameMenu::UpdateFinish()
 		m_stateChanged = 0;
 		g_scoringManager->m_scoring->EnterHighScore();
 	}
-	if ((g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN) && g_session->m_raceStarted
-		&& g_scoringManager->IsEveryoneFinished() && !g_session->Unk451ab0())
-		g_session->Unk8(0);
+	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	{
+		Session *session = g_session;
+		if (session->m_raceStarted && g_scoringManager->IsEveryoneFinished() && !session->Unk451ab0())
+			session->Unk8(0);
+	}
 	if (g_application->m_timer.m_time - m_stateTime > 5000)
 		return INGAMEMENU_RESULTS;
 
@@ -1355,8 +1370,6 @@ int IngameMenu::UpdateTimeTrialResults()
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = g_palette[11];
 	device->SetMaterial(m_resultBarMaterial);
-	float right = scaleX * 283.0f;
-	float height = scaleY * 32.0f;
 	quad.m_color.m_value = 0xFFFFFFFF;
 	quad.m_sourceLeft = 0.1f;
 	quad.m_sourceTop = 0.0f;
@@ -1364,7 +1377,9 @@ int IngameMenu::UpdateTimeTrialResults()
 	quad.m_sourceBottom = 1.0f;
 	quad.m_left = 0.0f;
 	quad.m_top = scaleY * 151.0f;
+	float right = scaleX * 283.0f;
 	quad.m_right = right;
+	float height = scaleY * 32.0f;
 	quad.m_bottom = height + quad.m_top;
 	device->DrawQuad(quad);
 	quad.m_top = scaleY * 209.0f;
@@ -1516,6 +1531,7 @@ int IngameMenu::UpdateStuntResults()
 // name: inferred - score and name of the best player of a stunt event
 int IngameMenu::UpdateStuntWinner()
 {
+	int state = INGAMEMENU_RESULTS;
 	RenderDevice *device = g_renderDevice;
 	device->Unk40();
 	Font *font = g_fontManager->GetFont("Ingame12");
@@ -1565,8 +1581,8 @@ int IngameMenu::UpdateStuntWinner()
 	font->m_color.m_value = g_palette[5];
 	DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
-		return g_game->m_careerMode ? INGAMEMENU_AFTER_SAVE : INGAMEMENU_SAVE;
-	return INGAMEMENU_RESULTS;
+		state = g_game->m_careerMode ? INGAMEMENU_AFTER_SAVE : INGAMEMENU_SAVE;
+	return state;
 }
 
 // FUNCTION: FLATOUT 0x0045ce10
@@ -1608,6 +1624,7 @@ int IngameMenu::UpdateConfirmQuit()
 	Font *font = g_fontManager->GetFont("Ingame12");
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x32B));
 		AddItem(GetPhrase(0x32C));
@@ -1627,9 +1644,9 @@ int IngameMenu::UpdateConfirmQuit()
 
 	device->Unk40();
 	DrawWindow();
+	unsigned int oldColor = font->m_color.m_value;
 	float oldScaleX = font->m_scaleX;
 	float oldScaleY = font->m_scaleY;
-	unsigned int oldColor = font->m_color.m_value;
 	float scaleX = g_displayAdapter->m_width * (1.0f / 640.0f);
 	float scaleY = g_displayAdapter->m_height * (1.0f / 480.0f);
 	font->m_scaleX = scaleX;
@@ -1657,9 +1674,14 @@ int IngameMenu::UpdateConfirmQuit()
 	{
 		if (m_selectedItem == 0)
 		{
-			if (g_game->m_eventType == EVENTTYPE_STUNT && (g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsFinished()
-				|| g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsOut()))
-				state = INGAMEMENU_STUNT_FINISH;
+			if (g_game->m_eventType == EVENTTYPE_STUNT)
+			{
+				if (g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsFinished()
+					|| g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsOut())
+					state = INGAMEMENU_STUNT_FINISH;
+				else
+					state = INGAMEMENU_PAUSE;
+			}
 			else
 				state = INGAMEMENU_PAUSE;
 		}
@@ -1695,6 +1717,7 @@ int IngameMenu::UpdateConfirmRestart()
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x32B));
 		AddItem(GetPhrase(0x32C));
@@ -1955,6 +1978,7 @@ int IngameMenu::UpdateSoundOptions()
 	{
 		m_savedMusicVolume = g_settings.m_ingameMusicVolume;
 		m_savedSfxVolume = g_settings.m_ingameSfxVolume;
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x326));
 		AddItem(GetPhrase(0x327));
@@ -2038,8 +2062,8 @@ void IngameMenu::DrawSoundBar(float x, float y, float value)
 	device->DrawQuad(quad);
 
 	float frameTexelWidth = 1.0f / m_itemsSize.x;
-	float frameTexelHeight = 1.0f / m_itemsSize.y;
 	quad.m_sourceLeft = frameTexelWidth * m_soundFrameArea.x;
+	float frameTexelHeight = 1.0f / m_itemsSize.y;
 	quad.m_sourceTop = frameTexelHeight * m_soundFrameArea.y;
 	quad.m_sourceRight = frameTexelWidth * m_soundFrameArea.z + quad.m_sourceLeft;
 	quad.m_sourceBottom = frameTexelHeight * m_soundFrameArea.w + quad.m_sourceTop;
@@ -2514,13 +2538,12 @@ void IngameMenu::DrawInfoMeter()
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = g_palette[10];
-	const wchar_t *text;
 	if (g_game->m_eventType == EVENTTYPE_DERBY)
-		text = GetPhrase(0x36F);
+		font->Draw(scaleX * m_infoMeterTextPosition.x, scaleY * m_infoMeterTextPosition.y, 0, 0, GetPhrase(0x36F));
 	else
-		text = GetPhrase(0x376);
-	font->Draw(scaleX * m_infoMeterTextPosition.x, scaleY * m_infoMeterTextPosition.y, 0, 0, text);
+		font->Draw(scaleX * m_infoMeterTextPosition.x, scaleY * m_infoMeterTextPosition.y, 0, 0, GetPhrase(0x376));
 	Quad quad;
+	quad.m_color.m_value = 0xFFFFFFFF;
 	quad.m_left = scaleX * m_infoMeterArea.x;
 	quad.m_top = scaleY * m_infoMeterArea.y;
 	quad.m_right = scaleX * m_infoMeterArea.z + quad.m_left;
@@ -2529,7 +2552,6 @@ void IngameMenu::DrawInfoMeter()
 	quad.m_sourceTop = 0.0f;
 	quad.m_sourceRight = 1.0f;
 	quad.m_sourceBottom = 1.0f;
-	quad.m_color.m_value = 0xFFFFFFFF;
 	device->SetMaterial(m_infoMeterMaterial);
 	device->DrawQuad(quad);
 	device->Unk44();
@@ -2546,6 +2568,7 @@ int IngameMenu::UpdateStuntConfirmQuit()
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	if (m_stateChanged)
 	{
+		m_selectedItem = 0;
 		ClearItems();
 		AddItem(GetPhrase(0x32B));
 		AddItem(GetPhrase(0x32C));

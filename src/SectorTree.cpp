@@ -69,15 +69,16 @@ int FindCell(const VisibilitySet *set, const Vector3 &point)
 // name: inferred - sets the bits of the sectors that can be seen from the cell, all of them if the cell is unknown
 void GetVisibleSectors(const VisibilitySet *set, int cell, unsigned int *visible)
 {
+	int numSectors = set->m_numSectors;
 	if ((unsigned int)cell >= set->m_numCells)
 	{
-		memset(visible, 0xFF, (set->m_numSectors + 7) >> 3);
+		memset(visible, 0xFF, (numSectors + 7) >> 3);
 		return;
 	}
 	if (set->m_rows[cell] == -1)
 		return;
 	int row = set->m_rows[cell] * set->m_rowSize;
-	for (int i = 0; i < set->m_numSectors; i++)
+	for (int i = 0; i < numSectors; i++)
 	{
 		int column = set->m_columns[i];
 		if (column >= 0)
@@ -87,4 +88,27 @@ void GetVisibleSectors(const VisibilitySet *set, int cell, unsigned int *visible
 				visible[i >> 5] |= 1 << (i & 31);
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004d19b0
+// name: inferred - see PlantTree
+void PlantTree::Load(const char *name)
+{
+	File file;
+	file.Open(name, STREAM_READ | FILE_UNK8);
+	int data[8];
+	file.Read(data, 4 * sizeof(int));
+	int numBoxes = data[3];
+	m_boxes = new SectorBox[numBoxes];
+	file.Read(m_boxes, numBoxes * sizeof(SectorBox));
+	file.Read(data, sizeof(int));
+	file.Read(&m_min, sizeof(m_min));
+	file.Read(&m_max, sizeof(m_max));
+	file.Read(data, sizeof(int));
+	int numNodes = data[0];
+	m_nodes = (TreeNode *)malloc(numNodes * sizeof(TreeNode));
+	file.Read(m_nodes, numNodes * sizeof(TreeNode));
+	m_numNodes = numNodes;
+	m_numBoxes = numBoxes;
+	file.Close();
 }

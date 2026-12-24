@@ -5,10 +5,17 @@
 
 #include "VectorMath.h"
 
+struct Plant;
+
 // name: inferred - part of the track, the walks store the distance to the near plane in it
 struct Sector
 {
-	float m_distance;	// +0x00, more members follow
+	~Sector() {}	// evidence: the array of 0x4bc860 has its size in front of it, so there is a destructor
+
+	float m_distance;	// +0x00
+	int m_unk4;			// +0x04
+	int m_numPlants;	// +0x08
+	const Plant *m_plants;	// +0x0C
 };
 
 class ObjectNode;
@@ -52,12 +59,32 @@ struct SectorGroup
 // name: string - the file is "geometry/track_bvh.gen" (0x4bc4b0)
 struct SectorTree
 {
-	void Load(const char *name);
+	void Load(const char *name);	// 0x004d1620
 
 	SectorBox *m_sectors;		// +0x0
 	SectorGroup *m_groups;		// +0x4
 	int m_numSectors;			// +0x8
 	int m_numGroups;			// +0xC
+};
+
+// name: inferred - node of a binary tree, the lowest two bits are an axis or 3 for a sector
+union TreeNode
+{
+	float m_cut;			// +0x0
+	unsigned int m_bits;	// +0x0
+};
+
+// name: string - the file is "geometry/plant_vdb.gen" (0x4bc860), the sectors that hold the plants
+struct PlantTree
+{
+	void Load(const char *name);	// 0x004d19b0
+
+	TreeNode *m_nodes;			// +0x00, the children of node n are 2 * n and 2 * n + 1, the first one is 1
+	SectorBox *m_boxes;			// +0x04
+	int m_numNodes;				// +0x08
+	int m_numBoxes;				// +0x0C
+	Vector3 m_min;				// +0x10
+	Vector3 m_max;				// +0x1C
 };
 
 enum

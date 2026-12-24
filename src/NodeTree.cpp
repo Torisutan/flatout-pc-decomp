@@ -3,11 +3,12 @@
 
 // FUNCTION: FLATOUT 0x004ef8e0
 // name: inferred - computes the matrices of all nodes in the world, flag 4 leaves a node out
-void UpdateTree(ObjectNode *node)
+void Dummy::UpdateTree()
 {
-	ObjectNode *stack[128];
+	Dummy *node = this;
+	Dummy *stack[128];
 	int depth = 0;
-	bool hasChildren = node->m_firstChild != NULL;
+	int hasChildren = node->m_firstChild != NULL;
 	while (node)
 	{
 		if (!(node->m_flags & 4))
@@ -37,9 +38,9 @@ void UpdateTree(ObjectNode *node)
 
 // FUNCTION: FLATOUT 0x004ef9d0
 // name: inferred - sets flag 2 of all nodes, 0x4ef570 draws nothing for a node that has it
-void HideTree(ObjectNode *node)
+void HideTree(Dummy *node)
 {
-	ObjectNode *stack[MAX_TREE_DEPTH];
+	Dummy *stack[MAX_TREE_DEPTH];
 	if (!node->m_firstChild)
 	{
 		node->m_flags |= 2;
@@ -65,9 +66,9 @@ void HideTree(ObjectNode *node)
 
 // FUNCTION: FLATOUT 0x004efa30
 // name: inferred - clears the flag that 0x4ef9d0 sets
-void ShowTree(ObjectNode *node)
+void ShowTree(Dummy *node)
 {
-	ObjectNode *stack[MAX_TREE_DEPTH];
+	Dummy *stack[MAX_TREE_DEPTH];
 	if (!node->m_firstChild)
 	{
 		node->m_flags &= ~2;

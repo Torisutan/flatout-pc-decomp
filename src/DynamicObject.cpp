@@ -3,9 +3,8 @@
 #include "Car.h"
 #include "Camera.h"
 #include "DynamicObject.h"
+#include "LuaTable.h"
 #include "RenderDevice.h"
-
-int g_lastShapeGroup;
 
 // FUNCTION: FLATOUT 0x00417180
 // name: inferred - constructor without arguments, stores the vtable 0x65dc88
@@ -24,18 +23,18 @@ void DynamicObject::Show(ObjectState *state)
 
 // FUNCTION: FLATOUT 0x00426df0
 // name: inferred - constructor with the owner and the node of the object
-DynamicObject::DynamicObject(Car *car, ObjectNode *node, int a, int b, int c)
+DynamicObject::DynamicObject(Car *car, ObjectNode *node, LuaState *lua, const Dummy *dummies, int numDummies)
 {
 	Init(car, node);
-	Unk30(a, b, c);
+	Load(lua, dummies, numDummies);
 }
 
 // FUNCTION: FLATOUT 0x00426e80
 // name: inferred - destructor, stores the vtable 0x65dc88
 DynamicObject::~DynamicObject()
 {
-	delete m_unk1C;
-	delete m_unk20;
+	delete m_nodeParts[0];
+	delete m_nodeParts[1];
 }
 
 // FUNCTION: FLATOUT 0x00426f00
@@ -49,35 +48,121 @@ void DynamicObject::SetUnk34C(const Vector3 &value)
 // name: inferred - called by both constructors, sets the defaults and takes box and position of the body from the node
 void DynamicObject::Init(Car *car, ObjectNode *node)
 {
-	m_unk28 = 0;
-	m_unk68 = 0;
-	m_unk18 = 0;
-	m_unk1C = 0;
-	m_unk20 = 0;
+	m_joints[0].m_isUsed = 0;
+	m_joints[1].m_isUsed = 0;
+	m_nodes[1] = 0;
+	m_nodeParts[0] = 0;
+	m_nodeParts[1] = 0;
 	m_unk24 = 0;
 	m_parentNode = 0;
 	m_damage = 0.0f;
 	m_unk10 = 0;
 	m_parts = 0;
 	m_car = car;
-	m_unk14 = node;
+	m_nodes[0] = node;
 	m_node = node;
 	m_body.m_shape.m_category = 8;
 	m_body.m_shape.m_mask = 28;
-	m_startPosition = Vector3(node->m_matrix.m[3][0], node->m_matrix.m[3][1], node->m_matrix.m[3][2]);
+	m_startPosition = *(const Vector3 *)node->m_matrix.m[3];
 	m_startMatrix = node->m_matrix;
 	m_body.SetBox((node->m_boxMin + node->m_boxMax) * 0.5f, (node->m_boxMax - node->m_boxMin) * 0.5f);
 	m_body.SetMatrix(node->m_matrix);
 	m_body.m_object = this;
 	m_body.m_applyForces = ApplyGravity;
 	m_body.m_moved = UpdateNode;
-	m_body.m_flags |= 4;
+	m_body.SetFlags(4);
 	m_body.m_shape.m_group = m_car->m_body.m_shape.m_group;
+}
+
+// FUNCTION: FLATOUT 0x004270c0
+// name: inferred - last virtual function, reads mass, strength and joints from the script table with the name of the node
+void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
+{
+	LuaStackGuard guard(lua->m_state);
+	LuaValue table = lua->GetGlobal(m_node->m_name.c_str());
+	if (table.IsNil())
+		FatalError("cannot find panel: %s", m_node->m_name.c_str());
+	m_body.SetMass(table.GetFloat("Mass"));
+	Vector3 size = m_body.m_box.m_halfSize + m_body.m_box.m_halfSize;
+	if (size.x < 0.1f)
+		size.x = 0.1f;
+	if (size.y < 0.1f)
+		size.y = 0.1f;
+	if (size.z < 0.1f)
+		size.z = 0.1f;
+	float carMass = m_car->m_body.m_mass;
+	m_body.SetInertia(Vector3((size.y * size.y + size.z * size.z) * m_body.m_mass * (1.0f / 12.0f),
+		(size.x * size.x + size.z * size.z) * m_body.m_mass * (1.0f / 12.0f),
+		(size.x * size.x + size.y * size.y) * m_body.m_mass * (1.0f / 12.0f)));
+	Vector2 crashMomentum = table.GetVector2("CrashMomentum");
+	m_crashMomentum.x = crashMomentum.x * carMass;
+	m_crashMomentum.y = crashMomentum.y * carMass;
+	Vector2 crashVolume = table.GetVector2("CrashVolume");
+	m_crashVolume = crashVolume;
+	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
+	Vector2 unlockMomentum = table.GetVector2("UnlockMomentum");
+	m_unlockMomentum.x = unlockMomentum.x * carMass;
+	m_unlockMomentum.y = unlockMomentum.y * carMass;
+	m_releaseMomentum = table.GetFloat("ReleaseMomentum") * carMass;
+	if (!table["Parent"].IsNil())
+		m_parentName = table.GetString("Parent");
+	if (!table["Joints"].IsNil())
+	{
+		LuaValue joints = table["Joints"];
+		int count = joints.GetCount();
+		for (int i = 0; i < count; i++)
+		{
+			LuaValue entry = joints[i + 1];
+			PanelJoint &joint = m_joints[i];
+			joint.m_isUsed = 1;
+			const char *name = entry.GetString("Position");
+			const Dummy *dummy = NULL;
+			for (int j = 0; j < numDummies; j++)
+			{
+				if (strcmp(name, dummies[j].m_name.c_str()) == 0)
+				{
+					dummy = &dummies[j];
+					break;
+				}
+			}
+			if (!dummy)
+				FatalError("Cannot find dummy %s for panel %s", name, m_node->m_name.c_str());
+			joint.m_position = *(const Vector3 *)dummy->m_matrix.m[3];
+			Vector3 offset = joint.m_position - m_startPosition;
+			float x = offset.Dot(*(const Vector3 *)m_startMatrix.m[0]);
+			float y = offset.Dot(*(const Vector3 *)m_startMatrix.m[1]);
+			float z = offset.Dot(*(const Vector3 *)m_startMatrix.m[2]);
+			const ObjectNode *node = m_node;
+			if (x < node->m_boxMin.x + 0.03f)
+				x = node->m_boxMin.x + 0.03f;
+			if (x > node->m_boxMax.x - 0.03f)
+				x = node->m_boxMax.x - 0.03f;
+			if (y < node->m_boxMin.y + 0.03f)
+				y = node->m_boxMin.y + 0.03f;
+			if (y > node->m_boxMax.y - 0.03f)
+				y = node->m_boxMax.y - 0.03f;
+			if (z < node->m_boxMin.z + 0.03f)
+				z = node->m_boxMin.z + 0.03f;
+			if (z > node->m_boxMax.z - 0.03f)
+				z = node->m_boxMax.z - 0.03f;
+			joint.m_position = m_startPosition;
+			joint.m_position += *(const Vector3 *)m_startMatrix.m[0] * x;
+			joint.m_position += *(const Vector3 *)m_startMatrix.m[1] * y;
+			joint.m_position += *(const Vector3 *)m_startMatrix.m[2] * z;
+			joint.m_minAngle = entry.GetVector3("MinAngle");
+			joint.m_maxAngle = entry.GetVector3("MaxAngle");
+			joint.m_restAngle = entry.GetVector3("RestAngle");
+			joint.m_stiffness = entry.GetVector3("Stiffness");
+			joint.m_minAngle *= 3.14159265f / 180.0f;
+			joint.m_maxAngle *= 3.14159265f / 180.0f;
+			joint.m_restAngle *= 3.14159265f / 180.0f;
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x00427900
 // name: inferred - third virtual function, finds the parent by its name and makes the start matrix relative to it
-void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, int a, int b)
+void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, const Dummy *dummies, int numDummies)
 {
 	if (m_parentName.size() > 0)
 	{
@@ -119,12 +204,12 @@ void DynamicObject::Unk24(const Array<Contact> &contacts)
 		for (Contact *contact = g_contacts.m_begin; contact != g_contacts.m_end; contact++)
 		{
 			m_damage += contact->m_strength;
-			if (m_damage > m_unk364)
+			if (m_damage > m_releaseMomentum)
 			{
 				Unk2C();
 				break;
 			}
-			if (m_unk28 && m_unk10 == 0 && m_damage > m_unk35C)
+			if (m_joints[0].m_isUsed && m_unk10 == 0 && m_damage > m_unlockMomentum.x)
 				Unk28();
 		}
 		g_contacts.Clear();
@@ -136,7 +221,7 @@ void DynamicObject::Unk24(const Array<Contact> &contacts)
 void ApplyGravity(float time, void *object)
 {
 	RigidBody &body = ((DynamicObject *)object)->m_body;
-	body.m_force = Vector3(body.m_force.x, body.m_force.y + body.m_mass * -9.81f, body.m_force.z);
+	body.m_force += Vector3(0.0f, body.m_mass * -9.81f, 0.0f);
 }
 
 // FUNCTION: FLATOUT 0x004288f0
@@ -173,7 +258,7 @@ void DynamicObject::Unk14(ObjectState *state)
 	m_damage = 0.0f;
 	if (m_parts)
 	{
-		for (ObjectPart **p = m_parts->m_parts.Begin(); p != m_parts->m_parts.End(); p++)
+		for (ObjectPart **p = m_parts->m_parts.Begin(), **end = m_parts->m_parts.End(); p != end; p++)
 			(*p)->Reset();
 	}
 	ShowAtStart();
@@ -196,95 +281,6 @@ void DynamicObject::Hide()
 		g_scene->m_physics->Remove(&m_body);
 }
 
-// FUNCTION: FLATOUT 0x004ab9d0
-// name: inferred - the list of the joints is the only member with a destructor
-RigidBody::~RigidBody()
-{
-}
-
-// FUNCTION: FLATOUT 0x004ab9e0
-// name: inferred - stops the body, position and rotation become those of the update before
-void RigidBody::ClearMotion()
-{
-	m_speed.Clear();
-	m_unk120.Clear();
-	m_force.Clear();
-	m_unk140.Clear();
-	m_unk15C = 0.0f;
-	m_previousPosition.x = m_matrix.m[3][0];
-	m_previousPosition.y = m_matrix.m[3][1];
-	m_previousPosition.z = m_matrix.m[3][2];
-	m_previousRotation.x = m_rotation.x;
-	m_previousRotation.y = m_rotation.y;
-	m_previousRotation.z = m_rotation.z;
-	m_previousRotation.w = m_rotation.w;
-}
-
-// FUNCTION: FLATOUT 0x004ac3b0
-// name: inferred - chains the links of all joints from the first to the last
-void RigidBody::CollectLinks()
-{
-	m_lastLink = NULL;
-	for (ListNode<JointLink *> *node = m_links.m_next; node != &m_links; node = node->m_next)
-	{
-		JointLink *link = node->m_item;
-		link->m_unk8 = m_lastLink;
-		link->m_joint->m_unkC = 0;
-		link->m_unkC = NULL;
-		m_lastLink = link;
-	}
-}
-
-// FUNCTION: FLATOUT 0x004ac3f0
-// name: inferred - takes the entry of the joint out of the list of the body
-void RigidBody::RemoveLink(JointLink *link)
-{
-	ListNode<JointLink *> *node = m_links.Find(link);
-	if (node != &m_links)
-		m_links.Remove(node);
-}
-
-// FUNCTION: FLATOUT 0x004ad3a0
-// name: inferred - constructor
-PhysicsWorld::PhysicsWorld() : m_movedBodies(1024), m_unkEC(1024), m_unkF8(1024), m_pairs(1024)
-{
-	m_track = 0;
-	m_surfaces = NULL;
-	m_numContacts = 0;
-	m_numContactJoints = 0;
-	m_collisionCallback = NULL;
-	m_unk1E138 = 0.1f;
-	m_unk1E134 = 1e-5f;
-	m_unk1E13C = 0.25f;
-	m_unk1E140 = 1.25f;
-}
-
-// FUNCTION: FLATOUT 0x004ad4f0
-// name: inferred - destructor, only the members are destroyed
-PhysicsWorld::~PhysicsWorld()
-{
-}
-
-// FUNCTION: FLATOUT 0x004ad610
-// name: inferred - the body is no longer simulated
-void PhysicsWorld::Remove(RigidBody *body)
-{
-	if (body->m_flags & 0x200)
-	{
-		Deactivate(body);
-		RemoveShape(&body->m_shape);
-		body->m_flags &= ~0x200;
-		if (body->m_flags & 0x1000)
-		{
-			body->m_flags &= ~0x1000;
-			RigidBody **p = m_movedBodies.Begin();
-			while (p != m_movedBodies.End() && *p != body)
-				p++;
-			m_movedBodies.Erase(p);
-		}
-	}
-}
-
 // FUNCTION: FLATOUT 0x004c1900
 // name: inferred - gives the place of the node back, nodes with flag 1 are in a second list
 void ActiveNodes::Remove(ObjectNode *node)
@@ -298,7 +294,7 @@ void ActiveNodes::Remove(ObjectNode *node)
 	}
 	if (node->m_flags & 1)
 	{
-		ObjectNode **p = g_flaggedNodes.Begin();
+		SceneNode **p = g_flaggedNodes.Begin();
 		while (p != g_flaggedNodes.End() && *p != node)
 			p++;
 		if (p != g_flaggedNodes.End())
@@ -312,7 +308,7 @@ SceneNode::~SceneNode()
 {
 	if (m_flags & 1)
 	{
-		ObjectNode **p = g_flaggedNodes.Begin();
+		SceneNode **p = g_flaggedNodes.Begin();
 		while (p != g_flaggedNodes.End() && *p != this)
 			p++;
 		if (p != g_flaggedNodes.End())
@@ -369,7 +365,7 @@ Dummy::~Dummy()
 
 // FUNCTION: FLATOUT 0x004ef870
 // name: inferred - takes the node out of the list of its parent
-void ObjectNode::Detach()
+void Dummy::Detach()
 {
 	if (!m_parent)
 		return;
@@ -377,7 +373,7 @@ void ObjectNode::Detach()
 		m_parent->m_firstChild = m_next;
 	else
 	{
-		for (ObjectNode *node = m_parent->m_firstChild; node->m_next; node = node->m_next)
+		for (Dummy *node = m_parent->m_firstChild; node->m_next; node = node->m_next)
 		{
 			if (node->m_next == this)
 			{
@@ -388,169 +384,4 @@ void ObjectNode::Detach()
 	}
 	m_parent = 0;
 	m_next = 0;
-}
-
-// FUNCTION: FLATOUT 0x004ad6b0
-// name: inferred - puts the body into the list of the active ones
-void PhysicsWorld::Activate(RigidBody *body)
-{
-	if (body->m_flags & 1)
-		return;
-	body->m_flags |= 1;
-	m_activeBodies.Add(body);
-	body->m_activeNode = m_activeBodies.m_previous;
-}
-
-// FUNCTION: FLATOUT 0x004ad590
-// name: inferred - the body is simulated from now on
-void PhysicsWorld::Add(RigidBody *body)
-{
-	if (body->m_flags & 0x200)
-		return;
-	body->m_flags |= 0x230;
-	AddBody(body);
-	body->m_unk1AC.Unk4adb40(body, m_track, 0, 1);
-	if (body->m_moved && !(body->m_flags & 0x1000))
-	{
-		body->m_flags |= 0x1000;
-		m_movedBodies.Add(body);
-	}
-}
-
-// FUNCTION: FLATOUT 0x004ad720
-// name: inferred - the body rests, it leaves the list of the active ones
-void PhysicsWorld::Deactivate(RigidBody *body)
-{
-	if (!(body->m_flags & 1))
-		return;
-	if (!body->m_bonusHit)
-		body->m_cause = NULL;
-	body->ClearMotion();
-	body->m_flags &= ~1;
-	body->m_flags &= ~0x40;
-	m_activeBodies.Remove(body->m_activeNode);
-	body->m_activeNode = NULL;
-}
-
-// FUNCTION: FLATOUT 0x004ad790
-// name: inferred - brings the box of a body up to date that was moved from outside
-void PhysicsWorld::Move(RigidBody *body)
-{
-	if (!(body->m_flags & 0x200) || !(body->m_flags & 0x30))
-		return;
-	body->m_flags &= ~0x30;
-	MoveBody(body);
-	body->m_unk1AC.Unk4adb40(body, m_track, 0, 1);
-	if (body->m_moved && !(body->m_flags & 0x1000))
-	{
-		body->m_flags |= 0x1000;
-		m_movedBodies.Add(body);
-	}
-}
-
-// FUNCTION: FLATOUT 0x004ad880
-// name: inferred - tests the boxes of all pairs of active bodies, whoever an active body touches becomes active too
-void PhysicsWorld::FindPairs()
-{
-	RigidBody *touched[2048];
-	ShapePair *separate[4096];
-	m_pairs.Clear();
-	m_unkEC.Clear();
-	int numTouched = 0;
-	int numSeparate = 0;
-	for (ListNode<RigidBody *> *node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
-	{
-		RigidBody *body = node->m_item;
-		int mask = body->m_shape.m_mask;
-		for (ShapeLink *link = body->m_shape.m_links; link; link = link->m_next)
-		{
-			ShapePair *pair = ShapePair::FromLink(link);
-			CollisionShape *shape = link->GetOther();
-			if (pair->m_isTested || !(shape->m_category & mask))
-				continue;
-			RigidBody *other = shape->m_body;
-			if (body->IsLinkedTo(other))
-				continue;
-			pair->m_isTested = 1;
-			if (body->m_shape.m_box.m_y.GetGap(other->m_shape.m_box.m_y) < 0
-				&& BoxesOverlap(other->m_matrix, other->m_box, body->m_matrix, body->m_box))
-			{
-				m_pairs.Add(pair);
-				if (!(other->m_flags & 0x41))
-				{
-					BodyGroup *group = other->m_group;
-					if (group)
-					{
-						for (int i = 0; i < group->m_count; i++)
-						{
-							group->m_bodies[i]->m_flags |= 0x40;
-							touched[numTouched++] = group->m_bodies[i];
-						}
-					}
-					else
-					{
-						other->m_flags |= 0x40;
-						touched[numTouched++] = other;
-					}
-				}
-			}
-			else
-				separate[numSeparate++] = pair;
-		}
-	}
-	while (numSeparate > 0)
-		separate[--numSeparate]->m_isTested = 0;
-	for (int i = 0; i < numTouched; i++)
-		Activate(touched[i]);
-}
-
-// FUNCTION: FLATOUT 0x004ad810
-// name: inferred - tells the owners of the moved bodies, the list is empty after it
-void PhysicsWorld::CallMoved()
-{
-	RigidBody **end = m_movedBodies.End();
-	for (RigidBody **p = m_movedBodies.Begin(); p != end; p++)
-	{
-		RigidBody *body = *p;
-		body->m_moved(m_seconds, body->m_object);
-		body->m_flags &= ~0x1000;
-	}
-	m_movedBodies.Clear();
-}
-
-// FUNCTION: FLATOUT 0x004ad560
-// name: inferred - number for the shapes of one car, 0 means no group
-int GetNewShapeGroup()
-{
-	int group = g_lastShapeGroup;
-	if (!group)
-		group = 1;
-	g_lastShapeGroup = group + 1;
-	return group;
-}
-
-// FUNCTION: FLATOUT 0x004b5530
-// name: inferred - the bodies no longer belong together
-void BodyGroup::Dissolve()
-{
-	for (int i = 0; i < m_count; i++)
-	{
-		RigidBody *body = m_bodies[i];
-		body->m_group = NULL;
-		body->m_flags &= ~0x40;
-	}
-}
-
-// FUNCTION: FLATOUT 0x004b5570
-// name: inferred - the bodies belong together again
-void BodyGroup::Connect()
-{
-	for (int i = 0; i < m_count; i++)
-		m_bodies[i]->m_group = this;
-}
-
-// FUNCTION: FLATOUT 0x004adae0
-// name: inferred - gives all nodes back, the list is empty after it
-JointList::~JointList()
-{
 }

@@ -4,6 +4,7 @@
 #define TRACKCOLLISION_H
 
 #include "CollisionSpace.h"
+#include "Segment.h"
 
 // name: inferred - a CenterBox axis in the whole numbers of TrackCollision::m_scale
 struct PackedInterval
@@ -40,8 +41,16 @@ struct TrackCollisionNode
 struct TrackVertex
 {
 	Vector3 m_position;		// +0x0
-	unsigned short m_unkC;	// +0xC, 0x4c0900 reads both
-	unsigned short m_unkE;	// +0xE
+	unsigned short m_u;		// +0xC, name: inferred - place in the shadow map, 65535 is 1, see 0x4c0900
+	unsigned short m_v;		// +0xE
+};
+
+// name: inferred - corner of the triangles without flag 0x10
+struct TrackFloatVertex
+{
+	Vector3 m_position;		// +0x0
+	float m_u;				// +0xC
+	float m_v;				// +0x10
 };
 
 // name: inferred - triangle with indices of 24 bits, they count in units of 4 bytes from TrackCollision::m_vertices on
@@ -51,6 +60,7 @@ struct TrackTriangle
 	unsigned int GetIndex0() const { return (m_indices[0] & 0xFFFF) << 8 | m_index0; }
 	unsigned int GetIndex1() const { return (m_indices[1] & 0xFF) << 16 | m_indices[0] >> 16; }
 	unsigned int GetIndex2() const { return m_indices[1] >> 8; }
+	unsigned char GetSurface() const { return m_extremes & 0x3F; }	// name: inferred - expanded in 0x4aa010 and 0x4aa5e0
 	// name: inferred - expanded in 0x4a7af0 and 0x4a80c0
 	void GetPoints(const unsigned char *vertices, const TrackVertex **points) const
 	{
@@ -69,6 +79,27 @@ struct TrackTriangle
 };
 #pragma pack(pop)
 
+// name: inferred - what 0x4aa010 finds
+struct TrackHit
+{
+	Vector3 m_position;		// +0x00
+	Vector3 m_normal;		// +0x0C
+	Vector3 m_unk18;		// +0x18
+	unsigned char m_surface;	// +0x24, name: inferred - lowest six bits of TrackTriangle::m_extremes
+};
+
+struct Ray;
+struct TrackTriangle;
+
+// name: inferred - what 0x4b30c0 finds, 0x4c0900 reads it
+struct RayHit
+{
+	const TrackTriangle *m_triangle;	// +0x00
+	float m_u;				// +0x04, share of the second vertex
+	float m_v;				// +0x08, share of the third vertex
+	float m_distance;		// +0x0C
+};
+
 // name: string - the file is "geometry/track_cdb.gen" (0x4bc7f0), boxes in whole numbers over triangles
 class TrackCollision
 {
@@ -76,6 +107,10 @@ public:
 	TrackCollision();
 	~TrackCollision();
 	bool Load(const char *name);
+	// name: inferred - finds a triangle on the line, contains inline assembly
+	int CastRay(Ray &ray, const Vector3 &start, int a, const Vector3 &direction, RayHit *hit, int flags, const int *b) const;	// 0x004b30c0
+	bool SweepSphere(TrackHit *hit, const Segment &line, float radius, const TrackTriangle *const *triangles, int count, float *fraction, bool pushOut) const;	// 0x004aa010
+	bool TestSphere(TrackHit *hit, const Vector3 &position, float radius, const TrackTriangle *const *triangles, int count, bool pushOut) const;	// 0x004aa5e0
 	// name: inferred - expanded in 0x4a78e0, 0x4a7da0 and 0x4adcd0, center in the whole numbers of the track
 	void GetFixedCenter(const Vector3 &center, FixedBox *result) const
 	{
@@ -100,6 +135,8 @@ public:
 	TrackCollisionNode *m_nodes;	// +0x4C
 	TrackTriangle *m_triangles;	// +0x50
 	int m_unk54;				// +0x54
+
+	static const unsigned char *s_vertices;	// 0x006bd948, m_vertices of the track that is tested
 };
 
 // name: inferred - part of a line from a point in a direction, 0x4b30c0 looks for triangles on it
@@ -117,9 +154,7 @@ struct Ray
 	float m_unk40;			// +0x40
 	float m_distance;		// +0x44, 0x4b26d0 starts with the whole length
 	void *m_unk48;			// +0x48
-	Interval m_x;			// +0x4C
-	Interval m_y;			// +0x54
-	Interval m_z;			// +0x5C
+	FixedBox m_box;			// +0x4C
 	const TrackCollision *m_collision;	// +0x64
 	unsigned char *m_vertices;	// +0x68, of m_collision
 	void *m_unk6C;			// +0x6C
