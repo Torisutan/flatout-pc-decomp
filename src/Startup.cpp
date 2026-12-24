@@ -239,7 +239,8 @@ void RunMenu(int level, int playerCar)
 		g_displayAdapter->EndFrame();
 		g_displayAdapter->Present();
 		delete image;
-		g_game->m_gameMode = g_unk6BD930;
+		int gameMode = g_unk6BD930;	// read before g_game
+		g_game->m_gameMode = gameMode;
 		Sleep(4000);
 	}
 	if (!g_application->m_unk2C)

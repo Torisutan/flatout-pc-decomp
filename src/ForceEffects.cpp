@@ -47,22 +47,6 @@ bool ForceEffects::IsPlaying(int joystick, int effect)
 	return false;
 }
 
-// FUNCTION: FLATOUT 0x00500750
-// name: inferred - sets DIPROP_FFGAIN from a percentage
-void ForceEffects::SetGain(LPDIRECTINPUTDEVICE8 &device, DWORD percent)
-{
-	DIPROPDWORD prop;
-	if (percent > 100)
-		percent = 100;
-	prop.diph.dwSize = sizeof(DIPROPDWORD);
-	prop.diph.dwHeaderSize = sizeof(DIPROPHEADER);
-	prop.diph.dwObj = 0;
-	prop.diph.dwHow = DIPH_DEVICE;
-	prop.dwData = percent * DI_FFNOMINALMAX / 100;
-	if (device)
-		device->SetProperty(DIPROP_FFGAIN, &prop.diph);
-}
-
 // FUNCTION: FLATOUT 0x005007b0
 // name: inferred - destructor, called for the same five members in reverse order in 0x4f1360 and 0x4f1570
 ForceEffects::~ForceEffects()

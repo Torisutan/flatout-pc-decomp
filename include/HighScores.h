@@ -20,6 +20,15 @@ struct HighScore
 class HighScores
 {
 public:
+	// name: inferred - expanded in 0x43d250
+	HighScores()
+	{
+		m_changed = false;
+		Reset();
+	}
+	void Reset();								// 0x004462b0
+	void ReadArcade(const unsigned char *data);	// 0x00446840
+	void WriteArcade(unsigned char *data);		// 0x00446890
 	int Add(HighScore *score, int level, unsigned char car);
 
 	HighScore m_career[80];	// +0x0000

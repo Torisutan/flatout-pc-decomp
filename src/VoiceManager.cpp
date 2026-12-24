@@ -49,8 +49,9 @@ void VoiceManager::OnMessage(const VoiceMessage *message)
 // name: script - registered in the table 0x659ed8
 int VoiceManager::GetPlayer(lua_State *L)
 {
-	VoiceManager *manager = GetObject<VoiceManager>(L, 1);
-	PushObject(L, manager->GetPlayer(*(NetworkId *)LuaValue(L, 2).ToUserData()));
+	LuaState lua(L);
+	VoiceManager *manager = GetObject<VoiceManager>(lua.m_state, 1);
+	PushObject(lua.m_state, manager->GetPlayer(*(NetworkId *)LuaValue(lua.m_state, 2).ToUserData()));
 	return 1;
 }
 
@@ -191,8 +192,9 @@ int VoiceManagerPlayer::SetMode(lua_State *L)
 // name: script - registered in the table 0x659f18
 int VoiceManagerPlayer::PlayerIsMuted(lua_State *L)
 {
-	VoiceManagerPlayer *player = GetObject<VoiceManagerPlayer>(L, 1);
-	lua_pushboolean(L, player->IsMuted(*(NetworkId *)LuaValue(L, 2).ToUserData()));
+	LuaState lua(L);
+	VoiceManagerPlayer *player = GetObject<VoiceManagerPlayer>(lua.m_state, 1);
+	lua_pushboolean(lua.m_state, player->IsMuted(*(NetworkId *)LuaValue(lua.m_state, 2).ToUserData()));
 	return 1;
 }
 

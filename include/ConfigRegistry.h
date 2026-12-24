@@ -19,8 +19,8 @@ enum ConfigType
 // name: inferred - one line of the file
 struct ConfigEntry
 {
-	Vector2 GetVector2() const { return Vector2(m_float[0], m_float[1]); }
-	Vector3 GetVector3() const { return Vector3(m_float[0], m_float[1], m_float[2]); }
+	Vector2 GetVector2() const { return Vector2(m_float); }
+	Vector3 GetVector3() const { return Vector3(m_float); }
 
 	char m_name[28];	// +0x00, name: string - "Too long name (max 27 chars)"
 	int m_type;			// +0x1C, ConfigType

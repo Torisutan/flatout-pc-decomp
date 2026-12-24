@@ -256,6 +256,16 @@ public:
 class RaceLoop
 {
 public:
+	// name: inferred - expanded in 0x43d250
+	RaceLoop()
+	{
+		m_unkC = NULL;
+		m_unk10 = NULL;
+		m_unk14 = NULL;
+		m_watchedPlayer = 0;
+		m_unk4 = 0;
+		m_unkD4 = 0;
+	}
 	int Run(Race *race);						// 0x00451ba0
 	int Drive(SceneRenderer *renderer, int isReplay);	// 0x00452470, name: inferred - returns when the race ends or starts again
 	void LoadSongPicture();						// 0x00451b50

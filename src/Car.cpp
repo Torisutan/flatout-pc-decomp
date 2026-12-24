@@ -14,6 +14,7 @@
 #include "LuaTable.h"
 #include "Network.h"
 #include "NetworkMessage.h"
+#include "Protection.h"
 #include "Race.h"
 #include "Random.h"
 #include "RenderDevice.h"
@@ -700,6 +701,20 @@ void Car::Unk419810(PhysicsWorld *world)
 	Unk417bd0(time);
 }
 
+// FUNCTION: FLATOUT 0x0041ee50
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk41EE50(int a, int b)
+{
+	if (g_unk68FFCC.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68FFCC.m_function;
+		__int64 context = g_unk68FFCC.m_context;
+		Arguments41EE50 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk41F5F0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x0042f100
 // name: inferred - smoke of the exhausts and the burning engine, stronger the more the car is damaged
 void Car::Unk42f100()
@@ -852,6 +867,38 @@ void Car::LoadTextures(const String &directory)
 	m_shadowMaterial.m_flags = 0x4E;
 	m_shadowMaterial.m_unk18 = 1;
 	m_shadowMaterial.m_shader = g_renderDevice->GetShader(15);
+}
+
+// FUNCTION: FLATOUT 0x0041e910
+// name: inferred - see Player::Unk8. Both loops run through the copy protection of the exe, so this one cannot match
+void Car::Reset()
+{
+	for (int i = 0; i < 4; i++)
+		m_skidMarks[i].Clear();
+	m_unk37BC = 0;
+	m_unk12A0 = 0.0f;
+	m_forceTime = 0;
+	m_hitTime = 0;
+	m_hitStrength = 0.0f;
+	m_hitNormal.Clear();
+	m_unk37A8 = m_unk505C = -99999;
+	m_hitForce = 0.0f;
+	m_hitForceFading = 0.0f;
+	m_unk37E8 = 0.0f;
+	m_unk3790 = 0;
+	m_unk3798 = 0;
+	m_unk37A0 = 0.0f;
+	m_unk1E34 = 0;
+	m_unk1E38 = 0;
+	m_unk1E3C = 0;
+	m_unk4FEC.Clear();
+	m_unk37A4 = NULL;
+	for (int i = 0; i < 8; i++)
+	{
+		m_hits[i].m_nitro = 0.0f;
+		m_hits[i].m_time = -1000;
+	}
+	memset(m_unk0, 0, sizeof(m_unk0));
 }
 
 // FUNCTION: FLATOUT 0x0041ed90

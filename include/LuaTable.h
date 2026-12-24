@@ -157,10 +157,13 @@ inline bool LuaValue::IsFunction() const
 	return lua_type(m_state, m_index) == LUA_TFUNCTION;
 }
 
+class LuaState;
+
 // name: inferred - puts the Lua stack back when it goes out of scope, 0x4e4670 does so at every return
 class LuaStackGuard
 {
 public:
+	explicit LuaStackGuard(const LuaState &lua);	// 0x489290 and 0x4d6860 keep no copy of the state beside the member
 	explicit LuaStackGuard(lua_State *state)
 	{
 		m_state = state;
@@ -244,6 +247,7 @@ public:
 	// name: inferred - inlined in the script functions 0x49bdb0 and 0x4a0440: the number goes through the stack slot of the parameter "L"
 	void PushNumber(int value) const { lua_pushnumber(m_state, (lua_Number)value); }
 	void PushNumber(float value) const { lua_pushnumber(m_state, value); }
+	void PushBoolean(bool value) const { lua_pushboolean(m_state, value); }
 
 	void OpenLibraries();						// 0x004d59c0
 	const char *PushFormat(const char *format, ...);	// 0x004d5ab0
@@ -271,6 +275,12 @@ public:
 	lua_State *m_state;		// +0x04
 	int m_unk8;				// +0x08
 };
+
+inline LuaStackGuard::LuaStackGuard(const LuaState &lua)
+{
+	m_state = lua.m_state;
+	m_top = lua_gettop(m_state);
+}
 
 // FUNCTION: FLATOUT 0x00403660
 // name: inferred - global variable by name, the value stays on the Lua stack

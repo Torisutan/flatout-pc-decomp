@@ -6,9 +6,6 @@
 
 SaveDevice *g_saveDevice;
 
-// name: inferred - encodes the options into the saved game
-void __stdcall EncodeOptions(HighScores *source, unsigned char *destination);	// 0x00446890
-
 // FUNCTION: FLATOUT 0x00443d90
 // name: inferred - ends the running request when the device is idle; the states without a name in the scripts are numbers
 int Game::UpdateSaveState()
@@ -92,6 +89,15 @@ int Game::ReadSystemData()
 	return error;
 }
 
+// FUNCTION: FLATOUT 0x00443f60
+// name: inferred - the options have been read
+void Game::FinishReadSystemData()
+{
+	m_highScores.ReadArcade(m_saveFile->m_data);
+	m_saveFile->Close();
+	m_saveFile = 0;
+}
+
 // FUNCTION: FLATOUT 0x00443fc0
 // name: inferred - starts to write the saved game "Options", returns the error of the device
 int Game::WriteSystemData()
@@ -105,7 +111,7 @@ int Game::WriteSystemData()
 	int error = g_saveDevice->m_lastError;
 	if (file && !error)
 	{
-		EncodeOptions(&m_highScores, file->m_data);
+		m_highScores.WriteArcade(file->m_data);
 		file->Write();
 		m_saveFile = file;
 		m_saveState = 10;

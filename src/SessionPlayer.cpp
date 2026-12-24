@@ -251,8 +251,9 @@ int SessionPlayer::GetReady(lua_State *L)
 // name: script - registered in the table 0x659e30
 int SessionPlayer::SetReady(lua_State *L)
 {
-	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
-	player->SetReady(LuaValue(L, 2).ToBool() != 0);
+	LuaState lua(L);
+	SessionPlayer *player = GetObject<SessionPlayer>(lua.m_state, 1);
+	player->SetReady(LuaValue(lua.m_state, 2).ToBool() != 0);
 	return 0;
 }
 
@@ -309,8 +310,9 @@ int SessionPlayer::GetPoints(lua_State *L)
 // name: script - registered in the table 0x659e38
 int SessionPlayer::SetAutoTransmission(lua_State *L)
 {
-	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
-	player->m_autoTransmission = LuaValue(L, 2).ToBool() != 0;
+	LuaState lua(L);
+	SessionPlayer *player = GetObject<SessionPlayer>(lua.m_state, 1);
+	player->m_autoTransmission = LuaValue(lua.m_state, 2).ToBool() != 0;
 	return 0;
 }
 
@@ -318,8 +320,9 @@ int SessionPlayer::SetAutoTransmission(lua_State *L)
 // name: script - registered in the table 0x659e38
 int SessionPlayer::SetController(lua_State *L)
 {
-	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
-	int controller = LuaValue(L, 2).ToInt() - 1;
+	LuaState lua(L);
+	SessionPlayer *player = GetObject<SessionPlayer>(lua.m_state, 1);
+	int controller = LuaValue(lua.m_state, 2).ToInt() - 1;
 	player->m_controller = controller;
 	return 0;
 }

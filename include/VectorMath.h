@@ -10,6 +10,7 @@ struct Vector2
 {
 	Vector2() {}
 	Vector2(float x_, float y_) : x(x_), y(y_) {}
+	explicit Vector2(const float *v) : x(v[0]), y(v[1]) {}	// 0x46ec70 takes the address of the two values first
 	Vector2(const Vector2 &v) : x(v.x), y(v.y) {}
 
 	// name: inferred - copies the members one by one, expanded in 0x4e34a0, 0x4e39c0 and 0x4e6200
@@ -45,6 +46,7 @@ struct Vector3
 {
 	Vector3() {}
 	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+	explicit Vector3(const float *v) : x(v[0]), y(v[1]), z(v[2]) {}
 	Vector3(const Vector3 &v) : x(v.x), y(v.y), z(v.z) {}
 
 	Vector3 &operator=(const Vector3 &v)
@@ -85,6 +87,7 @@ struct Vector4
 
 	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
 	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+	void Clear() { x = y = z = w = 0.0f; }	// name: inferred - expanded five times in 0x4b8a10
 
 	float x;	// +0x0
 	float y;	// +0x4

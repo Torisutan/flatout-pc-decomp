@@ -17,7 +17,7 @@ CameraScript::CameraScript(const char *fileName, PointerList<Camera *> *cameras)
 {
 	m_script = new LuaState("unnamed");
 	m_script->RunFile(fileName, 0);
-	LuaStackGuard guard(m_script->m_state);
+	LuaStackGuard guard(*m_script);
 	m_templateScript.RunFile("data/scripts/cameratemplates.bed", 0);
 	LoadTemplates();
 }

@@ -6,12 +6,14 @@
 #include "Array.h"
 #include "Session.h"
 
+// INSTANCE: FLATOUT 0x004910f0 ??_GSystemLinkSession@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00663318
 // name: inferred - made by the script function StartSystemLink 0x491430
 class SystemLinkSession : public Session
 {
 public:
 	SystemLinkSession() { m_unk10 = NULL; }
+	virtual ~SystemLinkSession() {}
 
 	virtual Session *Reset();		// 0x004910b0
 	virtual bool CreateSession();	// 0x0048b920

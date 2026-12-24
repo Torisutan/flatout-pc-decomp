@@ -54,12 +54,14 @@ extern const wchar_t *g_lettersKeyText;		// 0x00694394
 
 extern const luaL_reg g_virtualKeyboardFunctions[];	// 0x0065b00c
 
+// INSTANCE: FLATOUT 0x004d9fc0 ??_GVirtualKeyboard@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00664fb0
 // name: script - "VirtualKeyboard" 0x665208
 class VirtualKeyboard : public Window
 {
 public:
 	VirtualKeyboard(lua_State *L);		// 0x004d9f60
+	virtual ~VirtualKeyboard() {}
 	static const char *s_className;	// 0x006c52b8
 	static int s_ownedByScripts;		// 0x00695e68
 	static void Register(lua_State *L);

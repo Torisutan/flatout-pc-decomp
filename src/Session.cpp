@@ -229,10 +229,10 @@ Session::~Session()
 		Session::DeleteSession();
 	delete m_unk10;
 
-	lua_State *L = g_scriptHost->m_lua->m_state;
-	lua_pushstring(L, "Session");
-	lua_pushnil(L);
-	lua_settable(L, LUA_GLOBALSINDEX);
+	LuaState lua(g_scriptHost->m_lua->m_state);
+	lua_pushstring(lua.m_state, "Session");
+	lua_pushnil(lua.m_state);
+	lua_settable(lua.m_state, LUA_GLOBALSINDEX);
 
 	unsigned int i;
 	unsigned int j;
@@ -777,9 +777,10 @@ int Session::GetNumPlayers(lua_State *L)
 // name: script - registered in the table 0x659ca8
 int Session::GetPlayer(lua_State *L)
 {
-	Session *session = GetObject<Session>(L, 1);
-	int index = LuaValue(L, 2).ToInt() - 1;
-	PushObject(L, session->m_players[index]);
+	LuaState lua(L);
+	Session *session = GetObject<Session>(lua.m_state, 1);
+	int index = LuaValue(lua.m_state, 2).ToInt() - 1;
+	PushObject(lua.m_state, session->m_players[index]);
 	return 1;
 }
 
@@ -787,9 +788,10 @@ int Session::GetPlayer(lua_State *L)
 // name: script - registered in the table 0x659ca8
 int Session::GetLocalPlayer(lua_State *L)
 {
-	Session *session = GetObject<Session>(L, 1);
-	int index = LuaValue(L, 2).ToInt() - 1;
-	PushObject(L, session->m_localPlayers[index]);
+	LuaState lua(L);
+	Session *session = GetObject<Session>(lua.m_state, 1);
+	int index = LuaValue(lua.m_state, 2).ToInt() - 1;
+	PushObject(lua.m_state, session->m_localPlayers[index]);
 	return 1;
 }
 
@@ -823,8 +825,9 @@ int Session::GetNumLocalPlayers(lua_State *L)
 // name: script - registered in the table 0x659ca8
 int Session::UseOldSessionId(lua_State *L)
 {
-	Session *session = GetObject<Session>(L, 1);
-	session->m_useNewSessionId = !LuaValue(L, 2).ToBool();
+	LuaState lua(L);
+	Session *session = GetObject<Session>(lua.m_state, 1);
+	session->m_useNewSessionId = !LuaValue(lua.m_state, 2).ToBool();
 	return 0;
 }
 

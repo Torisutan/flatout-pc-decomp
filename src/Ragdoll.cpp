@@ -4,6 +4,7 @@
 #include "BallJoint.h"
 #include "File.h"
 #include "Material.h"
+#include "Protection.h"
 #include "Random.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
@@ -632,4 +633,46 @@ RagdollTemplate *LoadRagdollTemplate(const char *name)
 	RagdollTemplate *ragdoll = new RagdollTemplate;
 	ragdoll->Load(name);
 	return ragdoll;
+}
+
+// FUNCTION: FLATOUT 0x004cfd70
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CFD70(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments4CFD70 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0400(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004d0290
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4D0290(int a, int b)
+{
+	if (g_unk68DB6C.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68DB6C.m_function;
+		__int64 context = g_unk68DB6C.m_context;
+		Arguments4D0290 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0580(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004d0300
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4D0300(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments4D0300 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0790(a, b);
 }

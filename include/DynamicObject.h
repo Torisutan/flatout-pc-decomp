@@ -613,7 +613,7 @@ class LoadingScreen;
 
 // VTABLE: FLATOUT 0x006641c4
 // INSTANCE: FLATOUT 0x004b8e90 ??_GScene@@UAEPAXI@Z
-// name: inferred - the scene the objects are in, its constructor 0x4b8a10 makes it the g_scene
+// name: inferred - the scene the objects are in
 class Scene : public SceneContents
 {
 public:

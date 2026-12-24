@@ -397,10 +397,11 @@ void InitDirtParticles(const char *fileName)
 		{
 			LuaStackGuard rowGuard(lua.m_state);
 			LuaValue row = type["Units"][j + 1];
-			g_dirtUnits[i][j].m_size = row.GetVector2("Size");
-			g_dirtUnits[i][j].m_grow = row.GetVector2("Grow");
-			g_dirtUnits[i][j].m_angleSpeed = row.GetFloat("AngleSpeed");
-			g_dirtUnits[i][j].m_angleSpeedVelGain = row.GetVector2("AngleSpeedVelGain");
+			DirtUnit &unit = g_dirtUnits[i][j];
+			unit.m_size = row.GetVector2("Size");
+			unit.m_grow = row.GetVector2("Grow");
+			unit.m_angleSpeed = row.GetFloat("AngleSpeed");
+			unit.m_angleSpeedVelGain = row.GetVector2("AngleSpeedVelGain");
 		}
 	}
 	g_dirtBounds.SetSize(50.0f);
@@ -1226,10 +1227,11 @@ void InitSurfaceTypes(const char *fileName)
 		{
 			LuaStackGuard rowGuard(lua.m_state);
 			LuaValue row = type["Rows"][j + 1];
-			g_surfaceRows[i][j].m_size = row.GetVector2("Size");
-			g_surfaceRows[i][j].m_damping = row.GetVector2("Damping");
-			g_surfaceRows[i][j].m_angleSpeed = row.GetFloat("AngleSpeed");
-			g_surfaceRows[i][j].m_angleSpeedVelGain = row.GetVector2("AngleSpeedVelGain");
+			SurfaceRow &surfaceRow = g_surfaceRows[i][j];
+			surfaceRow.m_size = row.GetVector2("Size");
+			surfaceRow.m_damping = row.GetVector2("Damping");
+			surfaceRow.m_angleSpeed = row.GetFloat("AngleSpeed");
+			surfaceRow.m_angleSpeedVelGain = row.GetVector2("AngleSpeedVelGain");
 		}
 	}
 }

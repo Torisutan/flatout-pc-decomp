@@ -888,6 +888,7 @@ public:
 };
 
 // name: inferred - changes the parts of one camera
+// INSTANCE: FLATOUT 0x00489260 ??_GCameraEditor@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00662d28
 class CameraEditor
 {
@@ -1001,6 +1002,7 @@ public:
 };
 
 // name: inferred - reads the cameras of a script and writes them back
+// INSTANCE: FLATOUT 0x004893d0 ??_GCameraScript@@UAEPAXI@Z
 // VTABLE: FLATOUT 0x00662c58
 class CameraScript : public CameraEditor
 {

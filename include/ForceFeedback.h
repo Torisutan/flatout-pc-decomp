@@ -140,6 +140,22 @@ inline HRESULT ForceEffects::Unload(LPDIRECTINPUTDEVICE8 &device, int joystick, 
 	return hr;
 }
 
+// FUNCTION: FLATOUT 0x00500750
+// name: inferred - sets DIPROP_FFGAIN from a percentage, expanded in 0x4fd300, called in 0x4fdf70
+inline void ForceEffects::SetGain(LPDIRECTINPUTDEVICE8 &device, DWORD percent)
+{
+	DIPROPDWORD prop;
+	if (percent > 100)
+		percent = 100;
+	prop.diph.dwSize = sizeof(DIPROPDWORD);
+	prop.diph.dwHeaderSize = sizeof(DIPROPHEADER);
+	prop.diph.dwObj = 0;
+	prop.diph.dwHow = DIPH_DEVICE;
+	prop.dwData = percent * DI_FFNOMINALMAX / 100;
+	if (device)
+		device->SetProperty(DIPROP_FFGAIN, &prop.diph);
+}
+
 // name: inferred - created with DirectInput8Create in 0x4fb640
 extern LPDIRECTINPUT8 g_directInput;	// 0x006c00bc
 // name: inferred - window passed to SetCooperativeLevel in 0x5001f0

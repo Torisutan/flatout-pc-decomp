@@ -12,10 +12,6 @@ enum
 	SAVE_MESSAGE_TIME = 1000	// name: inferred - milliseconds, 0x444620 and 0x444c10 wait so long after formatting
 };
 
-// name: inferred - options part of a saved game
-void __stdcall DecodeOptions(HighScores *destination, const unsigned char *source);	// 0x00446840
-void __stdcall EncodeOptions(HighScores *source, unsigned char *destination);	// 0x00446890
-
 // FUNCTION: FLATOUT 0x00444240
 // name: inferred - asks the device for its state, 0 while it is still working
 int Game::UpdateDeviceStatus()
@@ -667,7 +663,7 @@ int Game::AdvanceLoadOptions()
 				m_unk2918 = 1;
 			if (!g_saveDevice->m_lastError)
 			{
-				DecodeOptions(&m_highScores, m_saveFile->m_data);
+				m_highScores.ReadArcade(m_saveFile->m_data);
 				m_saveFile->Close();
 				m_saveFile = 0;
 				if (m_unk2930)
@@ -772,7 +768,7 @@ int Game::AdvanceSaveOptions()
 		{
 			if (!g_saveDevice->m_lastError)
 			{
-				EncodeOptions(&m_highScores, m_saveFile->m_data);
+				m_highScores.WriteArcade(m_saveFile->m_data);
 				m_saveFile->Write();
 				m_unk293C = g_application->m_timer.m_time;
 				m_saveFlowStep = 42;

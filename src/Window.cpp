@@ -35,6 +35,13 @@ const char *EditText::s_className;
 const char *StatusBar::s_className;
 const char *ProgressBar::s_className;
 
+// EXPANDED: FLATOUT 0x0045e280 0x004df1c0 0x004e4bf0
+// name: inferred - packs the four parts; in a file without /Oa: 0x45e280 reads the item text again after a call
+Color::Color(int r, int g, int b, int a)
+{
+	m_value = (a << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+}
+
 // FUNCTION: FLATOUT 0x004dd0e0
 // name: inferred - constructor, stores the virtual table 0x665290
 WindowManager::WindowManager()

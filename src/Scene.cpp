@@ -10,12 +10,52 @@
 #include "Image.h"
 #include "LoadingScreen.h"
 #include "LuaTable.h"
+#include "Protection.h"
 #include "Random.h"
 #include "RenderDevice.h"
 #include "TrackCollision.h"
 #include "TrackObject.h"
 #include "VectorTools.h"
 #include "Water.h"
+
+// FUNCTION: FLATOUT 0x004b8a10
+// name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
+Scene::Scene()
+{
+	m_unk0 = NULL;
+	m_unk4 = NULL;
+	m_unk8 = NULL;
+	m_shadowMap = NULL;
+	m_collision = NULL;
+	m_ambientColor.Clear();
+	m_ambientBlack.Clear();
+	m_unkD60.Clear();
+	m_fogColor.Clear();
+	m_sunColor.Clear();
+	m_sunIntensity = 1.0f;
+	m_lightMatrix.SetIdentity();
+	m_objects = NULL;
+	m_water = NULL;
+	m_flares = NULL;
+	m_physics = NULL;
+	for (int i = 0; i < NUM_PLANT_KINDS; i++)
+	{
+		m_plants.m_minSizes[i].x = 0.1f;
+		m_plants.m_minSizes[i].y = 0.1f;
+		m_plants.m_maxSizes[i].x = 1.0f;
+		m_plants.m_maxSizes[i].y = 1.0f;
+	}
+	m_plants.m_x.m_min = 0.0f;
+	m_plants.m_x.m_max = 1.0f;
+	m_plants.m_y.m_min = 0.0f;
+	m_plants.m_y.m_max = 1.0f;
+	m_plants.m_z.m_min = 0.0f;
+	m_plants.m_z.m_max = 1.0f;
+	m_plants.m_plants = NULL;
+	m_plants.m_sectors = NULL;
+	m_makeMaterial = NULL;
+	m_makeMaterialObject = NULL;
+}
 
 // FUNCTION: FLATOUT 0x004b8eb0
 // name: inferred - see SceneContents
@@ -444,14 +484,13 @@ void Scene::LoadObjects(const char *stage, const char *objects, float progress, 
 }
 
 // FUNCTION: FLATOUT 0x004bc710
-// name: inferred - a square picture without a header, one byte for each texel.
-// Missing: the format of the picture, the exe gets it out of the copy protection (0x4bd7f0), so this one cannot match
+// name: inferred - a square picture without a header, one byte for each texel. The copy protection holds the number of the format
 void Scene::LoadShadowMap(const char *name)
 {
 	File file(name, STREAM_READ | FILE_UNK8);
 	int size = file.GetSize();
 	int edge = FloatToInt(sqrtf((float)size));
-	Image *image = new Image(edge, edge, FORMAT_A8);
+	Image *image = new Image(edge, edge, Unk4BD7F0(0x0ACAE39C, 0x0ACAE39C));
 	file.Read(image->m_pixels, size);
 	file.Close();
 	m_shadowMap = image;
@@ -467,8 +506,7 @@ void Scene::LoadCollision()
 }
 
 // FUNCTION: FLATOUT 0x004bc860
-// name: inferred - the plants of the track and their colors in this weather.
-// Missing: m_flags, m_unk14 and m_unk18 of the material, the exe gets their values out of the copy protection (0x4bd710, 0x4bd780 and 0x4bd7f0), so this one cannot match
+// name: inferred - the plants of the track and their colors in this weather. The copy protection holds three numbers of the material
 void Scene::LoadPlants()
 {
 	String folder = m_path + "textures/";
@@ -480,6 +518,9 @@ void Scene::LoadPlants()
 	m_plants.m_material.m_texture = texture;
 	texture->m_unk44 += 0.25f;
 	texture->m_unk48 += 1.5f;
+	m_plants.m_material.m_flags = Unk4BD710(0x05925081, 0x05925081);
+	m_plants.m_material.m_unk14 = Unk4BD780(0xB0C8972A, 0xB0C8972A);
+	m_plants.m_material.m_unk18 = Unk4BD7F0(0xEA1E8033, 0xEA1E8033);
 	m_plants.m_material.m_shader = g_renderDevice->GetShader(18);
 
 	String treeName = m_unk111C + "geometry/plant_vdb.gen";
@@ -528,6 +569,76 @@ void Scene::LoadPlants()
 	for (i = 0; i < m_nodes.m_plantTree.m_numBoxes; i++)
 		m_nodes.m_plantTree.m_boxes[i].m_sector = &sectors[i];
 	m_plants.m_sectors = sectors;
+}
+
+// FUNCTION: FLATOUT 0x004bd2b0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD2B0(int a, int b)
+{
+	if (g_unk691990.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691990.m_function;
+		__int64 context = g_unk691990.m_context;
+		Arguments4BD2B0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BD8F0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004bd320
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD320(int a, int b)
+{
+	if (g_unk690150.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690150.m_function;
+		__int64 context = g_unk690150.m_context;
+		Arguments4BD320 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BDA90(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004bd6a0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD6A0(int a, int b)
+{
+	if (g_unk691990.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691990.m_function;
+		__int64 context = g_unk691990.m_context;
+		Arguments4BD6A0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BDD90(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004bd710
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD710(int a, int b)
+{
+	if (g_unk68C93C.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C93C.m_function;
+		__int64 context = g_unk68C93C.m_context;
+		Arguments4BD710 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BDF10(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004bd7f0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD7F0(int a, int b)
+{
+	if (g_unk690150.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690150.m_function;
+		__int64 context = g_unk690150.m_context;
+		Arguments4BD7F0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BE390(a, b);
 }
 
 // FUNCTION: FLATOUT 0x004c6860

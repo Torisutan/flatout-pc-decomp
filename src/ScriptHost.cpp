@@ -27,7 +27,7 @@ bool ScriptHost::Init()
 		delete m_lua;
 	}
 	m_lua = new LuaState("unnamed");
-	LuaStackGuard guard(m_lua->m_state);
+	LuaStackGuard guard(*m_lua);
 	RegisterObject(m_lua->m_state, "host");
 	AddClassFunctions(m_lua->m_state, s_className, g_hostFunctions);
 

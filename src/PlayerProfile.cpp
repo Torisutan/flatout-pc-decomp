@@ -6,6 +6,7 @@
 #include "LuaObject.h"
 #include "LuaScript.h"
 #include "PlayerProfile.h"
+#include "Protection.h"
 #include "ScriptHost.h"
 #include "Window.h"
 
@@ -729,3 +730,16 @@ const luaL_reg g_playerProfileFunctions[] =
 	{ NULL, NULL }
 };
 
+// FUNCTION: FLATOUT 0x0044f330
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk44F330(int a, int b)
+{
+	if (g_unk691380.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691380.m_function;
+		__int64 context = g_unk691380.m_context;
+		Arguments44F330 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk44F440(a, b);
+}

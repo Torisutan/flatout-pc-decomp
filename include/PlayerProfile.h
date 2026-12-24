@@ -135,10 +135,6 @@ public:
 	int m_unk184;						// +0x184, set by 0x44d760, StartCareer sets m_unkF8
 };
 
-// name: inferred - purpose not proven, takes one constant twice; the money is taken away when it returns something else than 0. It reads the
-// time stamp counter with inline assembly further down, so it is not written.
-int Unk44F330(int a, int b);	// 0x0044f330
-
 typedef void (*ProfileUnlockFunction)(int);
 extern ProfileUnlockFunction g_unk6C0064;	// 0x006c0064, the constructor of the profile sets it
 extern const luaL_reg g_playerProfileFunctions[];	// 0x006598c0

@@ -17,6 +17,7 @@
 #include "RaceLoop.h"
 #include "Scoring.h"
 #include "Settings.h"
+#include "Protection.h"
 #include "SkidMarks.h"
 #include "Sound.h"
 #include "TrackObject.h"
@@ -27,7 +28,6 @@ int g_raceSpeed;
 
 // FUNCTION: FLATOUT 0x0044a810
 // name: inferred - constructor
-// Missing: m_unk1E1D4 comes from the function 0x44d360, whose purpose is not known.
 Race::Race()
 {
 	m_unk1E23C = 1;
@@ -43,6 +43,7 @@ Race::Race()
 	m_localPlayers.Reserve(8);
 	m_numViewports = -1;
 	SetNumViewports(1);
+	m_unk1E1D4 = Unk44D360(0x31985034, 0x31985034);
 	m_loadingScreen = NULL;
 }
 
@@ -54,6 +55,53 @@ Race::~Race()
 	for (int i = 0; i < m_players.GetCount(); i++)
 		m_players[i]->Free();
 	delete m_unk1E248;
+}
+
+// FUNCTION: FLATOUT 0x0044aa30
+// name: inferred - divides the screen. The counter of the loop is encoded: 0x190AA5A0 is the start and the result of the comparison that ends it.
+// Missing: the exe keeps the test of this loop at the top and jumps back to it
+void Race::SetNumViewports(int count)
+{
+	if (count == m_numViewports)
+		return;
+	for (int i = 0x190AA5A0; Unk44D260(i, 0x9A58219C) != 0x190AA5A0; i = Unk44D3D0(i, 0x38588589))
+		m_viewports[Unk44D440(i, i)].m_player = NULL;
+	int width = g_renderDevice->m_width;
+	int height = g_renderDevice->m_height;
+	m_numViewports = count;
+	m_viewports[0].m_x = 0;
+	m_viewports[0].m_y = 0;
+	switch (count)
+	{
+	default:
+		m_viewports[0].m_width = width;
+		m_viewports[0].m_height = height;
+		break;
+	case 4:
+		m_viewports[0].m_width = width / 2;
+		m_viewports[0].m_height = height / 2;
+		m_viewports[1].m_x = width / 2;
+		m_viewports[1].m_y = 0;
+		m_viewports[1].m_width = width / 2;
+		m_viewports[1].m_height = height / 2;
+		m_viewports[2].m_x = 0;
+		m_viewports[2].m_y = height / 2;
+		m_viewports[2].m_width = width / 2;
+		m_viewports[2].m_height = height / 2;
+		m_viewports[3].m_x = width / 2;
+		m_viewports[3].m_y = height / 2;
+		m_viewports[3].m_width = width / 2;
+		m_viewports[3].m_height = height / 2;
+		break;
+	case 2:
+		m_viewports[0].m_width = width;
+		m_viewports[0].m_height = height / 2;
+		m_viewports[1].m_x = 0;
+		m_viewports[1].m_y = height / 2;
+		m_viewports[1].m_width = width;
+		m_viewports[1].m_height = height / 2;
+		break;
+	}
 }
 
 // FUNCTION: FLATOUT 0x0044ab10
@@ -676,4 +724,32 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 	font->m_scaleY = scaleY;
 	font->m_color = color;
 	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x0044d360
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk44D360(int a, int b)
+{
+	if (g_unk68D0D0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D0D0.m_function;
+		__int64 context = g_unk68D0D0.m_context;
+		Arguments44D360 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C4D70(a, b);
+}
+
+// FUNCTION: FLATOUT 0x0044d440
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk44D440(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments44D440 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0790(a, b);
 }

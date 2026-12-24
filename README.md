@@ -23,22 +23,22 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **34.63 %** of game code bytes `##########....................`  
-Byte-identical: **69.49 %** of game functions `#####################.........`
+Byte-identical: **36.23 %** of game code bytes `###########...................`  
+Byte-identical: **71.96 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,077 (69.49 %) | 339,753 (34.63 %) |
+| Byte-identical with the original | 2,148 (71.96 %) | 355,375 (36.23 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 581 | 420,703 |
-| Not yet written | 331 | 220,589 |
-| **Game code total** | **2,989** | **981,045** |
+| Written, not yet byte-identical | 560 | 414,288 |
+| Not yet written | 277 | 211,207 |
+| **Game code total** | **2,985** | **980,870** |
 
 Library code (C runtime, Lua, DirectX, FMOD, zlib, STL, unchanged functions of the Open Dynamics Engine) is excluded from the totals.
 
 Copy protection is excluded as well since 24 December 2026: 195 functions with 35,847 bytes that no C++ source can give. They are not matched. This raised the percentage without new code.
 
-Functions that nobody wrote are excluded as well once they are proved identical: 196 made by the compiler (deleting destructors, implicit constructors and the like) and 219 from
+Functions that nobody wrote are excluded as well once they are proved identical: 200 made by the compiler (deleting destructors, implicit constructors and the like) and 219 from
 templates of the C++ library. They are compared too, but are no progress. The total therefore shrinks a little as more of them are found.
 Functions made from templates of the game itself count (104 so far, row `templates` below). *This way of counting is new since 23 December 2026: it raised the figure by about*
 *six percentage points of functions without new code.*
@@ -70,7 +70,7 @@ Bugbear changed much of this code.
 | `include/Car.h` | 1/1 | 100.0 % |
 | `include/Controller.h` | 1/1 | 100.0 % |
 | `include/Font.h` | 1/2 | 35.8 % |
-| `include/ForceFeedback.h` | 2/2 | 100.0 % |
+| `include/ForceFeedback.h` | 3/3 | 100.0 % |
 | `include/LuaTable.h` | 14/14 | 100.0 % |
 | `include/Material.h` | 1/1 | 100.0 % |
 | `include/Phrases.h` | 1/1 | 100.0 % |
@@ -83,14 +83,14 @@ Bugbear changed much of this code.
 | `src/ActiveNodes.cpp` | 5/14 | 11.4 % |
 | `src/BallJoint.cpp` | 0/1 | 0.0 % |
 | `src/BaseLibrary.cpp` | 9/9 | 100.0 % |
-| `src/Bfs.cpp` | 45/49 | 84.7 % |
+| `src/Bfs.cpp` | 46/49 | 91.9 % |
 | `src/BodyRecord.cpp` | 1/3 | 1.6 % |
 | `src/BoxBox.cpp` | 0/1 | 0.0 % |
 | `src/BoxCuller.cpp` | 1/1 | 100.0 % |
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
 | `src/Camera.cpp` | 54/62 | 62.7 % |
 | `src/CameraEditor.cpp` | 31/34 | 76.4 % |
-| `src/Car.cpp` | 18/40 | 20.3 % |
+| `src/Car.cpp` | 19/42 | 19.9 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
 | `src/CarEquipment.cpp` | 7/15 | 20.1 % |
 | `src/CarLid.cpp` | 1/2 | 15.3 % |
@@ -108,30 +108,30 @@ Bugbear changed much of this code.
 | `src/Controller.cpp` | 44/45 | 86.4 % |
 | `src/Credits.cpp` | 1/1 | 100.0 % |
 | `src/DeviceBuffers.cpp` | 12/12 | 100.0 % |
-| `src/DeviceTexture.cpp` | 17/30 | 36.9 % |
+| `src/DeviceTexture.cpp` | 18/31 | 37.5 % |
 | `src/DisplayModes.cpp` | 1/3 | 6.7 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
 | `src/DynamicObject.cpp` | 11/19 | 20.1 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
-| `src/Engine.cpp` | 3/6 | 5.5 % |
+| `src/Engine.cpp` | 10/13 | 23.2 % |
 | `src/EngineSound.cpp` | 3/9 | 5.0 % |
 | `src/File.cpp` | 9/9 | 100.0 % |
 | `src/Flares.cpp` | 1/4 | 5.8 % |
 | `src/Font.cpp` | 13/13 | 100.0 % |
 | `src/FontManager.cpp` | 7/7 | 100.0 % |
-| `src/ForceEffects.cpp` | 11/11 | 100.0 % |
+| `src/ForceEffects.cpp` | 10/10 | 100.0 % |
 | `src/ForceFeedback.cpp` | 22/25 | 86.8 % |
 | `src/FullScreenImage.cpp` | 2/5 | 10.7 % |
 | `src/GUI.cpp` | 60/69 | 67.6 % |
-| `src/Game.cpp` | 13/18 | 46.0 % |
-| `src/GameScript.cpp` | 45/47 | 94.8 % |
+| `src/Game.cpp` | 14/19 | 49.9 % |
+| `src/GameScript.cpp` | 54/54 | 100.0 % |
 | `src/GameSpy.cpp` | 6/6 | 100.0 % |
 | `src/Gearbox.cpp` | 3/7 | 13.0 % |
-| `src/HighScores.cpp` | 0/1 | 0.0 % |
+| `src/HighScores.cpp` | 3/5 | 13.5 % |
 | `src/HingedObject.cpp` | 3/5 | 50.6 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 17/45 | 17.1 % |
+| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 9/9 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -172,38 +172,38 @@ Bugbear changed much of this code.
 | `src/PackedVector.cpp` | 1/2 | 57.7 % |
 | `src/PacketSocket.cpp` | 4/5 | 66.5 % |
 | `src/PacketStatistics.cpp` | 2/2 | 100.0 % |
-| `src/ParticleSystem.cpp` | 23/47 | 13.3 % |
-| `src/Phrases.cpp` | 2/4 | 54.5 % |
-| `src/PhysicsWorld.cpp` | 12/17 | 54.2 % |
+| `src/ParticleSystem.cpp` | 25/47 | 26.2 % |
+| `src/Phrases.cpp` | 5/7 | 74.8 % |
+| `src/PhysicsWorld.cpp` | 13/18 | 54.3 % |
 | `src/Player.cpp` | 9/18 | 31.4 % |
 | `src/PlayerHud.cpp` | 7/12 | 22.2 % |
-| `src/PlayerProfile.cpp` | 63/64 | 98.3 % |
-| `src/Race.cpp` | 12/20 | 16.0 % |
+| `src/PlayerProfile.cpp` | 64/65 | 98.4 % |
+| `src/Race.cpp` | 14/23 | 17.3 % |
 | `src/RaceLocal.cpp` | 2/2 | 100.0 % |
 | `src/RaceLoop.cpp` | 5/7 | 12.8 % |
 | `src/RaceMessages.cpp` | 16/23 | 38.7 % |
 | `src/RaceScreens.cpp` | 15/16 | 84.2 % |
 | `src/RaceViewport.cpp` | 2/2 | 100.0 % |
 | `src/RadixSort.cpp` | 0/2 | 0.0 % |
-| `src/Ragdoll.cpp` | 18/26 | 55.6 % |
+| `src/Ragdoll.cpp` | 21/29 | 57.3 % |
 | `src/Random.cpp` | 2/2 | 100.0 % |
 | `src/RenderDevice.cpp` | 67/79 | 58.1 % |
 | `src/Replay.cpp` | 2/6 | 3.6 % |
 | `src/Samples.cpp` | 4/4 | 100.0 % |
 | `src/SaveDevice.cpp` | 19/22 | 73.3 % |
 | `src/SaveFlow.cpp` | 6/12 | 15.6 % |
-| `src/SaveGame.cpp` | 6/7 | 64.5 % |
+| `src/SaveGame.cpp` | 7/8 | 67.2 % |
 | `src/SaveScript.cpp` | 29/29 | 100.0 % |
-| `src/Scene.cpp` | 7/13 | 10.1 % |
+| `src/Scene.cpp` | 13/19 | 13.5 % |
 | `src/SceneRenderer.cpp` | 7/11 | 14.8 % |
 | `src/Scoring.cpp` | 27/36 | 31.6 % |
 | `src/ScriptError.cpp` | 2/2 | 100.0 % |
-| `src/ScriptHost.cpp` | 7/9 | 51.0 % |
+| `src/ScriptHost.cpp` | 8/9 | 89.5 % |
 | `src/SectorTree.cpp` | 3/4 | 69.3 % |
 | `src/Segment.cpp` | 2/3 | 42.5 % |
-| `src/Session.cpp` | 47/59 | 55.0 % |
-| `src/SessionList.cpp` | 17/21 | 67.8 % |
-| `src/SessionPlayer.cpp` | 20/25 | 71.8 % |
+| `src/Session.cpp` | 51/59 | 61.4 % |
+| `src/SessionList.cpp` | 19/21 | 77.0 % |
+| `src/SessionPlayer.cpp` | 22/25 | 78.2 % |
 | `src/Settings.cpp` | 8/10 | 61.2 % |
 | `src/Setup.cpp` | 10/13 | 63.8 % |
 | `src/Shader.cpp` | 4/5 | 66.7 % |
@@ -214,19 +214,19 @@ Bugbear changed much of this code.
 | `src/Sound.cpp` | 11/12 | 46.7 % |
 | `src/SoundBank.cpp` | 4/6 | 59.9 % |
 | `src/SoundFader.cpp` | 1/1 | 100.0 % |
-| `src/Startup.cpp` | 14/19 | 40.7 % |
+| `src/Startup.cpp` | 16/19 | 50.8 % |
 | `src/StateMachine.cpp` | 12/13 | 59.8 % |
 | `src/Steering.cpp` | 5/7 | 22.3 % |
 | `src/SurfaceSounds.cpp` | 3/4 | 39.5 % |
-| `src/SystemLink.cpp` | 15/18 | 47.4 % |
+| `src/SystemLink.cpp` | 16/18 | 55.1 % |
 | `src/Texture.cpp` | 10/11 | 87.8 % |
 | `src/Timer.cpp` | 3/3 | 100.0 % |
 | `src/Track.cpp` | 4/9 | 23.3 % |
-| `src/TrackCameras.cpp` | 28/30 | 86.8 % |
+| `src/TrackCameras.cpp` | 29/30 | 90.5 % |
 | `src/TrackCollision.cpp` | 5/5 | 100.0 % |
 | `src/TrackMap.cpp` | 0/6 | 0.0 % |
 | `src/TrackNodes.cpp` | 2/6 | 20.8 % |
-| `src/TrackObject.cpp` | 14/25 | 25.9 % |
+| `src/TrackObject.cpp` | 21/32 | 32.5 % |
 | `src/TrackSection.cpp` | 4/5 | 89.3 % |
 | `src/VectorMath.cpp` | 6/10 | 49.2 % |
 | `src/VideoPlayer.cpp` | 24/31 | 54.5 % |
@@ -234,7 +234,7 @@ Bugbear changed much of this code.
 | `src/VirtualKeyboard.cpp` | 15/16 | 88.7 % |
 | `src/VoiceManager.cpp` | 16/18 | 88.3 % |
 | `src/Water.cpp` | 1/2 | 26.7 % |
-| `src/Wheel.cpp` | 4/6 | 56.5 % |
+| `src/Wheel.cpp` | 7/9 | 63.3 % |
 | `src/Window.cpp` | 275/298 | 79.7 % |
 | `src/WindowBorder.cpp` | 3/3 | 100.0 % |
 | `src/WorldStep.cpp` | 3/5 | 58.9 % |

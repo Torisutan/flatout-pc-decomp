@@ -2,6 +2,7 @@
 #include "DeviceTexture.h"
 #include "File.h"
 #include "Image.h"
+#include "Protection.h"
 #include "RenderDevice.h"
 
 BlockList<DeviceTexture *> g_deviceTextures;
@@ -869,8 +870,8 @@ Texture *RenderDevice::LoadTexture(const char *name, int flags)
 }
 
 // FUNCTION: FLATOUT 0x0050b060
-// name: inferred - slot 0xF4, the pixels from the .dds file beside the name, or else from the .tga file itself.
-// Missing: the exe gets the first four letters of a DDS file out of the copy protection (0x50c690), so this one cannot match
+// name: inferred - slot 0xF4, the pixels from the .dds file beside the name, or else from the .tga file itself. The copy protection holds the
+// first four letters of a DDS file
 Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int flags)
 {
 	DeviceTexture *deviceTexture = (DeviceTexture *)texture;
@@ -892,7 +893,7 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 		file.Open(fileName, STREAM_READ | FILE_UNK8);
 		DWORD magic;
 		file.Read(&magic, sizeof(magic));
-		if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
+		if (magic != (DWORD)Unk50C690(0x69F597B4, 0x69F597B4))
 		{
 			file.Close();
 			return NULL;
@@ -915,7 +916,7 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 			created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
 		if (SUCCEEDED(created))
 		{
-			created = deviceTexture->LoadLevels(desc, &file) ? S_OK : S_FALSE;
+			created = !deviceTexture->LoadLevels(desc, &file);
 			if (created == S_OK)
 				result = deviceTexture;
 		}
@@ -937,8 +938,8 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 }
 
 // FUNCTION: FLATOUT 0x0050b410
-// name: inferred - slot 0xF8, a texture from a DDS file in memory; "mem" is the name of a new one.
-// Missing: the exe gets the first four letters of a DDS file out of the copy protection (0x50c700), so this one cannot match
+// name: inferred - slot 0xF8, a texture from a DDS file in memory; "mem" is the name of a new one. The copy protection holds the
+// first four letters of a DDS file
 Texture *RenderDevice::LoadTextureFromMemory(Texture *texture, const void *data, unsigned int size, int flags)
 {
 	DeviceTexture *deviceTexture = (DeviceTexture *)texture;
@@ -948,16 +949,15 @@ Texture *RenderDevice::LoadTextureFromMemory(Texture *texture, const void *data,
 		g_deviceTextures.Add(deviceTexture);
 	}
 	Texture *result = NULL;
-	const unsigned char *bytes = (const unsigned char *)data;
-	DWORD magic = *(const DWORD *)bytes;
-	bytes += sizeof(magic);
-	if (magic != MAKEFOURCC('D', 'D', 'S', ' '))
+	const DWORD *words = (const DWORD *)data;
+	DWORD magic = *words++;
+	if (magic != (DWORD)Unk50C700(0xA3922F58, 0xA3922F58))
 	{
 		FatalError("Cannot create texture from memory!!");
 		return NULL;
 	}
-	DDSURFACEDESC2 desc = *(const DDSURFACEDESC2 *)bytes;
-	bytes += sizeof(desc);
+	const DDSURFACEDESC2 *header = (const DDSURFACEDESC2 *)words;
+	DDSURFACEDESC2 desc = *header++;
 	int format = FindFileFormat(desc.ddpfPixelFormat);
 	unsigned int width = desc.dwWidth;
 	unsigned int height = desc.dwHeight;
@@ -973,7 +973,7 @@ Texture *RenderDevice::LoadTextureFromMemory(Texture *texture, const void *data,
 		created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || desc.dwMipMapCount == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
 	if (SUCCEEDED(created))
 	{
-		created = deviceTexture->LoadLevels(desc, bytes) ? S_OK : S_FALSE;
+		created = !deviceTexture->LoadLevels(desc, (const unsigned char *)header);
 		if (created == S_OK)
 			result = deviceTexture;
 	}
@@ -1504,4 +1504,18 @@ int FindFileFormat(const DDPIXELFORMAT &format)
 		}
 	}
 	return result;
+}
+
+// FUNCTION: FLATOUT 0x0050c690
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk50C690(int a, int b)
+{
+	if (g_unk68D6E0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D6E0.m_function;
+		__int64 context = g_unk68D6E0.m_context;
+		Arguments50C690 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk50C820(a, b);
 }

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "Image.h"
 #include "LoadingScreen.h"
+#include "Protection.h"
 #include "Ragdoll.h"
 #include "Scoring.h"
 #include "TrackCollision.h"
@@ -178,6 +179,20 @@ void ResetSmashObjects()
 		g_smashObjects[i] = g_unk6BD9E0[i];
 }
 
+// FUNCTION: FLATOUT 0x004c5ee0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4C5EE0(int a, int b)
+{
+	if (g_unk68D6E0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D6E0.m_function;
+		__int64 context = g_unk68D6E0.m_context;
+		Arguments4C5EE0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C6760(a, b);
+}
+
 // FUNCTION: FLATOUT 0x004c8b50
 // name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
 TrackObjects::TrackObjects()
@@ -318,6 +333,90 @@ TrackObject *TrackObjects::Create(const char *name, LuaState *lua, ObjectNode *n
 	}
 	m_objects.Add(object);
 	return object;
+}
+
+// FUNCTION: FLATOUT 0x004cd900
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CD900(int a, int b)
+{
+	if (g_unk68F9BC.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F9BC.m_function;
+		__int64 context = g_unk68F9BC.m_context;
+		Arguments4CD900 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CDB60(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cd970
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CD970(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments4CD970 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk432AA0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cda50
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CDA50(int a, int b)
+{
+	if (g_unk68F9BC.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F9BC.m_function;
+		__int64 context = g_unk68F9BC.m_context;
+		Arguments4CDA50 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CDFE0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cdc50
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CDC50(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments4CDC50 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk432DA0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cdd30
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CDD30(int a, int b)
+{
+	if (g_unk68F9BC.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F9BC.m_function;
+		__int64 context = g_unk68F9BC.m_context;
+		Arguments4CDD30 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CE370(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cdda0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CDDA0(int a, int b)
+{
+	if (g_unk68F9BC.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F9BC.m_function;
+		__int64 context = g_unk68F9BC.m_context;
+		Arguments4CDDA0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CE4F0(a, b);
 }
 
 // FUNCTION: FLATOUT 0x004d4d30

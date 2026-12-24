@@ -117,6 +117,13 @@ int GetNewShapeGroup()
 	return group;
 }
 
+// FUNCTION: FLATOUT 0x004ad580
+// name: inferred - the ground of the track that the bodies touch
+void PhysicsWorld::SetTrack(TrackCollision *track)
+{
+	m_track = track;
+}
+
 // FUNCTION: FLATOUT 0x004ad590
 // name: inferred - the body is simulated from now on
 void PhysicsWorld::Add(RigidBody *body)

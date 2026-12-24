@@ -995,6 +995,12 @@
   "size": 976,
   "status": "DIFF"
  },
+ "0x0041e910": {
+  "file": "src/Car.cpp",
+  "name": "Car::Reset",
+  "size": 1046,
+  "status": "DIFF"
+ },
  "0x0041ed30": {
   "file": "src/Car.cpp",
   "name": "Car::SetReflection",
@@ -1005,6 +1011,12 @@
   "file": "src/Car.cpp",
   "name": "Car::FindPart",
   "size": 161,
+  "status": "MATCHED"
+ },
+ "0x0041ee50": {
+  "file": "src/Car.cpp",
+  "name": "Unk41EE50",
+  "size": 100,
   "status": "MATCHED"
  },
  "0x00422520": {
@@ -1499,6 +1511,48 @@
   "size": 56,
   "status": "MATCHED"
  },
+ "0x00431f80": {
+  "file": "src/Engine.cpp",
+  "name": "Unk431F80",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00432060": {
+  "file": "src/Engine.cpp",
+  "name": "Unk432060",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00432140": {
+  "file": "src/Engine.cpp",
+  "name": "Unk432140",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004321b0": {
+  "file": "src/Engine.cpp",
+  "name": "Unk4321B0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00432740": {
+  "file": "src/Engine.cpp",
+  "name": "Unk432740",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004327b0": {
+  "file": "src/Engine.cpp",
+  "name": "Unk4327B0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00432820": {
+  "file": "src/Engine.cpp",
+  "name": "Unk432820",
+  "size": 100,
+  "status": "MATCHED"
+ },
  "0x00433220": {
   "file": "src/Gearbox.cpp",
   "name": "Gearbox::Load",
@@ -1611,6 +1665,24 @@
   "file": "src/Wheel.cpp",
   "name": "CarWheel::Process",
   "size": 460,
+  "status": "MATCHED"
+ },
+ "0x00435cf0": {
+  "file": "src/Wheel.cpp",
+  "name": "Unk435CF0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00435d60": {
+  "file": "src/Wheel.cpp",
+  "name": "Unk435D60",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004363c0": {
+  "file": "src/Wheel.cpp",
+  "name": "Unk4363C0",
+  "size": 100,
   "status": "MATCHED"
  },
  "0x00436d50": {
@@ -1829,6 +1901,12 @@
   "size": 99,
   "status": "DIFF"
  },
+ "0x0043a8c0": {
+  "file": "src/Phrases.cpp",
+  "name": "LoadPhrases",
+  "size": 510,
+  "status": "MATCHED"
+ },
  "0x0043aac0": {
   "file": "include/Phrases.h",
   "name": "GetPhrase",
@@ -1846,6 +1924,18 @@
   "name": "WStringConcat",
   "size": 301,
   "status": "DIFF"
+ },
+ "0x0043b380": {
+  "file": "src/Phrases.cpp",
+  "name": "Unk43B380",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0043b3f0": {
+  "file": "src/Phrases.cpp",
+  "name": "Unk43B3F0",
+  "size": 100,
+  "status": "MATCHED"
  },
  "0x0043ba10": {
   "file": "src/Inventory.cpp",
@@ -1937,6 +2027,12 @@
   "size": 37,
   "status": "MATCHED"
  },
+ "0x0043d250": {
+  "file": "src/Game.cpp",
+  "name": "Game::Game",
+  "size": 609,
+  "status": "DIFF"
+ },
  "0x0043d4c0": {
   "file": "src/Game.cpp",
   "name": "Game::~Game",
@@ -2025,7 +2121,7 @@
   "file": "src/Game.cpp",
   "name": "Game::LoadStuntData",
   "size": 919,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00440e40": {
   "file": "src/Game.cpp",
@@ -2151,7 +2247,7 @@
   "file": "src/GameScript.cpp",
   "name": "SetLocalPlayerIsAI",
   "size": 77,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00441ca0": {
   "file": "src/GameScript.cpp",
@@ -2319,12 +2415,54 @@
   "file": "src/GameScript.cpp",
   "name": "GetPaletteColor",
   "size": 250,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00442c30": {
   "file": "src/GameScript.cpp",
   "name": "GetPartUpgradeString",
   "size": 139,
+  "status": "MATCHED"
+ },
+ "0x00442d30": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk442D30",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00442da0": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk442DA0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00442e80": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk442E80",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00443390": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk443390",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00443400": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk443400",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x00443470": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk443470",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004434e0": {
+  "file": "src/GameScript.cpp",
+  "name": "Unk4434E0",
+  "size": 100,
   "status": "MATCHED"
  },
  "0x00443d10": {
@@ -2349,6 +2487,12 @@
   "file": "src/SaveGame.cpp",
   "name": "Game::ReadSystemData",
   "size": 75,
+  "status": "MATCHED"
+ },
+ "0x00443f60": {
+  "file": "src/SaveGame.cpp",
+  "name": "Game::FinishReadSystemData",
+  "size": 88,
   "status": "MATCHED"
  },
  "0x00443fc0": {
@@ -2627,11 +2771,35 @@
   "size": 15,
   "status": "MATCHED"
  },
+ "0x004462b0": {
+  "file": "src/HighScores.cpp",
+  "name": "HighScores::Reset",
+  "size": 1421,
+  "status": "DIFF"
+ },
+ "0x00446840": {
+  "file": "src/HighScores.cpp",
+  "name": "HighScores::ReadArcade",
+  "size": 75,
+  "status": "MATCHED"
+ },
+ "0x00446890": {
+  "file": "src/HighScores.cpp",
+  "name": "HighScores::WriteArcade",
+  "size": 75,
+  "status": "MATCHED"
+ },
  "0x004468e0": {
   "file": "src/HighScores.cpp",
   "name": "HighScores::Add",
   "size": 187,
   "status": "DIFF"
+ },
+ "0x00446e00": {
+  "file": "src/HighScores.cpp",
+  "name": "Unk446E00",
+  "size": 100,
+  "status": "MATCHED"
  },
  "0x00447680": {
   "file": "src/Player.cpp",
@@ -2753,6 +2921,12 @@
   "size": 126,
   "status": "MATCHED"
  },
+ "0x0044aa30": {
+  "file": "src/Race.cpp",
+  "name": "Race::SetNumViewports",
+  "size": 224,
+  "status": "DIFF"
+ },
  "0x0044ab10": {
   "file": "src/Race.cpp",
   "name": "Race::GetNumLocalPlayers",
@@ -2860,6 +3034,18 @@
   "name": "Race::DrawNames",
   "size": 1527,
   "status": "DIFF"
+ },
+ "0x0044d360": {
+  "file": "src/Race.cpp",
+  "name": "Unk44D360",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0044d440": {
+  "file": "src/Race.cpp",
+  "name": "Unk44D440",
+  "size": 100,
+  "status": "MATCHED"
  },
  "0x0044d760": {
   "file": "src/PlayerProfile.cpp",
@@ -3243,6 +3429,12 @@
   "file": "src/PlayerProfile.cpp",
   "name": "FinishedClass",
   "size": 86,
+  "status": "MATCHED"
+ },
+ "0x0044f330": {
+  "file": "src/PlayerProfile.cpp",
+  "name": "Unk44F330",
+  "size": 100,
   "status": "MATCHED"
  },
  "0x0044f6b0": {
@@ -3663,25 +3855,25 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdatePause",
   "size": 568,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045a300": {
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateReplayQuit",
   "size": 725,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045a5e0": {
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateAfterSave",
   "size": 397,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045a770": {
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntPause",
   "size": 456,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045a940": {
   "file": "src/IngameMenu.cpp",
@@ -3741,7 +3933,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -3759,7 +3951,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateConfirmQuit",
   "size": 830,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045d240": {
   "file": "src/IngameMenu.cpp",
@@ -3783,7 +3975,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateSoundOptions",
   "size": 745,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045de50": {
   "file": "src/IngameMenu.cpp",
@@ -3885,7 +4077,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntConfirmQuit",
   "size": 779,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045fa50": {
   "file": "src/IngameMenu.cpp",
@@ -4707,7 +4899,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "InitDirtParticles",
   "size": 1436,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046e090": {
   "file": "src/ParticleSystem.cpp",
@@ -4983,7 +5175,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "InitSurfaceTypes",
   "size": 1326,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00479770": {
   "file": "src/ParticleSystem.cpp",
@@ -5967,7 +6159,7 @@
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::CameraScript",
   "size": 316,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004893f0": {
   "file": "src/TrackCameras.cpp",
@@ -7005,7 +7197,7 @@
   "file": "src/Session.cpp",
   "name": "Session::~Session",
   "size": 559,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00497860": {
   "file": "src/Session.cpp",
@@ -7179,13 +7371,13 @@
   "file": "src/Session.cpp",
   "name": "Session::GetPlayer",
   "size": 126,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00498ea0": {
   "file": "src/Session.cpp",
   "name": "Session::GetLocalPlayer",
   "size": 126,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00498f20": {
   "file": "src/Session.cpp",
@@ -7203,7 +7395,7 @@
   "file": "src/Session.cpp",
   "name": "Session::UseOldSessionId",
   "size": 93,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00499090": {
   "file": "src/Session.cpp",
@@ -7329,7 +7521,7 @@
   "file": "src/SessionList.cpp",
   "name": "SessionList::SessionList",
   "size": 106,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049bca0": {
   "file": "src/SessionList.cpp",
@@ -7437,7 +7629,7 @@
   "file": "src/SessionList.cpp",
   "name": "SessionList::JoinSession",
   "size": 120,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049c3d0": {
   "file": "src/SessionList.cpp",
@@ -7461,7 +7653,7 @@
   "file": "src/SystemLink.cpp",
   "name": "SystemLinkSessionList::~SystemLinkSessionList",
   "size": 108,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049c900": {
   "file": "src/SystemLink.cpp",
@@ -7683,13 +7875,13 @@
   "file": "src/SessionPlayer.cpp",
   "name": "SessionPlayer::SetAutoTransmission",
   "size": 92,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049d830": {
   "file": "src/SessionPlayer.cpp",
   "name": "SessionPlayer::SetController",
   "size": 87,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a01d0": {
   "file": "src/VoiceManager.cpp",
@@ -8487,7 +8679,7 @@
   "file": "src/Startup.cpp",
   "name": "RunMenu",
   "size": 240,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a75b0": {
   "file": "src/Startup.cpp",
@@ -8529,7 +8721,7 @@
   "file": "src/Startup.cpp",
   "name": "CreateGame",
   "size": 83,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a7840": {
   "file": "src/Startup.cpp",
@@ -8813,6 +9005,12 @@
   "size": 24,
   "status": "MATCHED"
  },
+ "0x004ad580": {
+  "file": "src/PhysicsWorld.cpp",
+  "name": "PhysicsWorld::SetTrack",
+  "size": 7,
+  "status": "MATCHED"
+ },
  "0x004ad590": {
   "file": "src/PhysicsWorld.cpp",
   "name": "PhysicsWorld::Add",
@@ -9053,6 +9251,12 @@
   "size": 153,
   "status": "DIFF"
  },
+ "0x004b8a10": {
+  "file": "src/Scene.cpp",
+  "name": "Scene::Scene",
+  "size": 1152,
+  "status": "DIFF"
+ },
  "0x004b8eb0": {
   "file": "src/Scene.cpp",
   "name": "SceneContents::SceneContents",
@@ -9105,7 +9309,7 @@
   "file": "src/Scene.cpp",
   "name": "Scene::LoadShadowMap",
   "size": 216,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004bc7f0": {
   "file": "src/Scene.cpp",
@@ -9118,6 +9322,36 @@
   "name": "Scene::LoadPlants",
   "size": 2632,
   "status": "DIFF"
+ },
+ "0x004bd2b0": {
+  "file": "src/Scene.cpp",
+  "name": "Unk4BD2B0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004bd320": {
+  "file": "src/Scene.cpp",
+  "name": "Unk4BD320",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004bd6a0": {
+  "file": "src/Scene.cpp",
+  "name": "Unk4BD6A0",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004bd710": {
+  "file": "src/Scene.cpp",
+  "name": "Unk4BD710",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004bd7f0": {
+  "file": "src/Scene.cpp",
+  "name": "Unk4BD7F0",
+  "size": 100,
+  "status": "MATCHED"
  },
  "0x004be500": {
   "file": "src/Ragdoll.cpp",
@@ -9497,6 +9731,12 @@
   "size": 15,
   "status": "MATCHED"
  },
+ "0x004c5ee0": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4C5EE0",
+  "size": 100,
+  "status": "MATCHED"
+ },
  "0x004c6860": {
   "file": "src/Scene.cpp",
   "name": "Scene::UpdateWires",
@@ -9611,6 +9851,42 @@
   "size": 805,
   "status": "DIFF"
  },
+ "0x004cd900": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CD900",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cd970": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CD970",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cda50": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CDA50",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cdc50": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CDC50",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cdd30": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CDD30",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cdda0": {
+  "file": "src/TrackObject.cpp",
+  "name": "Unk4CDDA0",
+  "size": 100,
+  "status": "MATCHED"
+ },
  "0x004ce5f0": {
   "file": "src/Ragdoll.cpp",
   "name": "RagdollTemplate::RagdollTemplate",
@@ -9628,6 +9904,24 @@
   "name": "LoadRagdollTemplate",
   "size": 123,
   "status": "DIFF"
+ },
+ "0x004cfd70": {
+  "file": "src/Ragdoll.cpp",
+  "name": "Unk4CFD70",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004d0290": {
+  "file": "src/Ragdoll.cpp",
+  "name": "Unk4D0290",
+  "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004d0300": {
+  "file": "src/Ragdoll.cpp",
+  "name": "Unk4D0300",
+  "size": 100,
+  "status": "MATCHED"
  },
  "0x004d0880": {
   "file": "src/ActiveNodes.cpp",
@@ -9933,7 +10227,7 @@
   "file": "src/ScriptHost.cpp",
   "name": "ScriptHost::Init",
   "size": 611,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d6ad0": {
   "file": "src/ScriptHost.cpp",
@@ -14103,7 +14397,7 @@
   "file": "src/Bfs.cpp",
   "name": "BfsStream::FillBuffer",
   "size": 436,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ff460": {
   "file": "src/Bfs.cpp",
@@ -14328,7 +14622,7 @@
   "status": "MATCHED"
  },
  "0x00500750": {
-  "file": "src/ForceEffects.cpp",
+  "file": "include/ForceFeedback.h",
   "name": "ForceEffects::SetGain",
   "size": 92,
   "status": "MATCHED"
@@ -15291,6 +15585,12 @@
   "file": "src/DeviceTexture.cpp",
   "name": "FindFileFormat",
   "size": 165,
+  "status": "MATCHED"
+ },
+ "0x0050c690": {
+  "file": "src/DeviceTexture.cpp",
+  "name": "Unk50C690",
+  "size": 100,
   "status": "MATCHED"
  },
  "0x0050cb00": {

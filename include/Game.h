@@ -171,7 +171,8 @@ public:
 		m_levelSelected = 1;
 	}
 
-	char m_pad0[8];				// +0x000
+	int m_unk0;					// +0x000
+	int m_unk4;					// +0x004
 	int m_quit;					// +0x008
 	int m_scriptsLoaded;		// +0x00C
 	int m_unk10;				// +0x010
@@ -210,10 +211,15 @@ public:
 	bool m_localPlayerIsAI;		// +0x28F8
 	void *m_unk28FC;			// +0x28FC, only its release in 0x43d4c0 is known
 	Race *m_race;				// +0x2900
-	char m_pad2904[8];			// +0x2904
+	int m_unk2904;				// +0x2904
+	int m_unk2908;				// +0x2908
 	Array<Player *> m_unk290C;	// +0x290C, 0x43efc0 adds the drivers it makes
 	int m_unk2918;				// +0x2918, read by SaveOptions
-	char m_pad291C[0x14];		// +0x291C
+	int m_unk291C;				// +0x291C
+	int m_unk2920;				// +0x2920
+	int m_unk2924;				// +0x2924
+	int m_unk2928;				// +0x2928
+	int m_unk292C;				// +0x292C
 	int m_unk2930;				// +0x2930
 	int m_saveFlowSlot;			// +0x2934, argument of LoadPlayerProfile and SavePlayerProfile
 	int m_unk2938;				// +0x2938

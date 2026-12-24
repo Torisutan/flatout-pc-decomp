@@ -13,6 +13,8 @@
 // INSTANCE: FLATOUT 0x0048bf20 ?underflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAEHXZ
 // INSTANCE: FLATOUT 0x0048bf80 ?seekoff@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@JHH@Z
 // INSTANCE: FLATOUT 0x0048c100 ?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@V32@H@Z
+// INSTANCE: FLATOUT 0x0048c1e0 ??0?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z
+// INSTANCE: FLATOUT 0x0048c310 ??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z
 // INSTANCE: FLATOUT 0x0048c280 ??_G?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0048c2b0 ??_G?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0048c3a0 ?_Tidy@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@IAEXXZ
@@ -85,7 +87,8 @@
 // INSTANCE: FLATOUT 0x0049a330 ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@_K@Z
 // INSTANCE: FLATOUT 0x0049a730 ?put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_K@Z
 // INSTANCE: FLATOUT 0x0048f980 ??1facet@locale@std@@UAE@XZ
-// INSTANCE: FLATOUT 0x0049a4f0 ??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@PAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
+// INSTANCE: FLATOUT 0x0049a4f0 ??0?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z
+// INSTANCE: FLATOUT 0x0049a5e0 ??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z
 // INSTANCE: FLATOUT 0x0049a580 ??_G?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x0049a650 ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@2@XZ
 // INSTANCE: FLATOUT 0x0049a760 ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MBE?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AAVios_base@2@D_N@Z
@@ -113,7 +116,8 @@
 // INSTANCE: FLATOUT 0x0049c660 ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_J@Z
 // INSTANCE: FLATOUT 0x0049c800 ?get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QBE?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AAVios_base@2@AAHAA_J@Z
 // INSTANCE: FLATOUT 0x0049d890 ??6?$basic_ostream@GU?$char_traits@G@std@@@std@@QAEAAV01@_J@Z
-// INSTANCE: FLATOUT 0x0049da50 ??0?$basic_ostream@GU?$char_traits@G@std@@@std@@QAE@PAV?$basic_streambuf@GU?$char_traits@G@std@@@1@_N@Z
+// INSTANCE: FLATOUT 0x0049da50 ??0?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z
+// INSTANCE: FLATOUT 0x0049e0b0 ??0?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z
 // INSTANCE: FLATOUT 0x0049dae0 ?overflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGG@Z
 // INSTANCE: FLATOUT 0x0049dce0 ?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGG@Z
 // INSTANCE: FLATOUT 0x0049dd40 ?underflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAEGXZ
@@ -198,6 +202,8 @@
 // INSTANCE: FLATOUT 0x006c5434 ?_Stz@?$fpos@H@std@@0HA
 // INSTANCE: FLATOUT 0x00632e74 ?_BADOFF@std@@3JB
 // Parts of the libraries that the functions above use
+// INSTANCE: FLATOUT 0x00521c31 ??0_Mutex@std@@QAE@XZ
+// INSTANCE: FLATOUT 0x0052205a ??0locale@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00521c49 ??1_Mutex@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00521c5e ?_Lock@_Mutex@std@@QAEXXZ
 // INSTANCE: FLATOUT 0x00521c67 ?_Unlock@_Mutex@std@@QAEXXZ

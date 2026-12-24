@@ -10,6 +10,7 @@
 #include "LoadingScreen.h"
 #include "NetworkPlayer.h"
 #include "Player.h"
+#include "Protection.h"
 #include "Race.h"
 #include "RaceLoop.h"
 #include "Scoring.h"
@@ -177,7 +178,7 @@ void Player::Unk447f30()
 
 // FUNCTION: FLATOUT 0x00448600
 // name: inferred - slot 4 of the vtable, reads the controller of the player: axes first, buttons when the axis is in the middle
-// Missing: when the protected function 0x44a6d0 returns something else than 0, the cars 9 and 15 only steer to one side after two minutes.
+// When the copy protection has failed (0x44a6d0), the cars 9 and 15 only steer to one side after two minutes.
 void Player::Unk10(int a, int b)
 {
 	Car *car = m_car;
@@ -256,8 +257,16 @@ void Player::Unk10(int a, int b)
 		m_analogSteering = 0.0f;
 	else
 	{
-		m_steerLeft = controller->IsMenuButtonDown(0);
-		m_steerRight = controller->IsMenuButtonDown(1);
+		if (Unk44A6D0(0xA9C8C681, 0xA9C8C681) && (m_unk2C4 == 15 || m_unk2C4 == 9) && a > 120000)
+		{
+			m_steerLeft = controller->IsMenuButtonDown(0) || controller->IsMenuButtonDown(1);
+			m_steerRight = 0;
+		}
+		else
+		{
+			m_steerLeft = controller->IsMenuButtonDown(0);
+			m_steerRight = controller->IsMenuButtonDown(1);
+		}
 		m_digitalSteering = 1;
 	}
 	if (throttle != 0.0f)

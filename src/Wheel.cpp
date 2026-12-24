@@ -2,13 +2,15 @@
 // File name: inferred, see CarWheel in Car.h.
 #include <math.h>
 #include "Car.h"
+#include "Protection.h"
 
 // FUNCTION: FLATOUT 0x00434a30
-// name: inferred - the exe gets the values of m_node and m_unkC out of the copy protection, so this one cannot match
+// name: inferred - constructor. The copy protection holds the values of m_node and m_unkC.
+// Missing: the calls of 0x435e40 to 0x436350 in front of them, which work on data of the protection
 CarWheel::CarWheel()
 {
-	m_node = NULL;
-	m_unkC = 0;
+	m_node = (ObjectNode *)Unk4363C0(0x5CBEEFBB, 0x5CBEEFBB);
+	m_unkC = Unk436430(0x6EA94304, 0x6EA94304);
 	m_name = "tire null obj";
 	Reset();
 	m_unk170 = 0;
@@ -124,4 +126,46 @@ void CarWheel::Process(float time)
 		m_angle -= 6.28318548f;
 	while (m_angle < 0.0f)
 		m_angle += 6.28318548f;
+}
+
+// FUNCTION: FLATOUT 0x00435cf0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk435CF0(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments435CF0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4360D0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00435d60
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk435D60(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments435D60 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk436250(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004363c0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4363C0(int a, int b)
+{
+	if (g_unk690150.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690150.m_function;
+		__int64 context = g_unk690150.m_context;
+		Arguments4363C0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BE390(a, b);
 }

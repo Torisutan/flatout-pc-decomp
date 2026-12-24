@@ -14,6 +14,7 @@
 #include "NetworkRace.h"
 #include "NetworkScript.h"
 #include "Phrases.h"
+#include "Protection.h"
 #include "Race.h"
 #include "Random.h"
 #include "SaveScript.h"
@@ -46,6 +47,52 @@ const wchar_t *g_driverNames[7] =
 	L"PAUL MCGUIRE",
 	L"SETH BELLING"
 };
+
+// FUNCTION: FLATOUT 0x0043d250
+// name: inferred - constructor
+// Missing: the exe also gives the address of a local variable, which points to 0x68bc58, to 0x4434e0, and 0x68bcb4 twice to 0x442e80. Their meaning is not known.
+Game::Game() : m_unk290C(8)
+{
+	m_localPlayer = NULL;
+	m_localPlayerIsAI = false;
+	m_currentLevel = 0;
+	m_unk140 = NULL;
+	m_playerCar = 0;
+	m_playerCarSkin = 0;
+	m_unk28FC = NULL;
+	m_unk2908 = 0;
+	m_unk0 = 0;
+	m_unk4 = 0;
+	m_quit = 0;
+	m_unk2904 = 0;
+	m_gameMode = 0;
+	m_eventType = 0;
+	m_subEventType = 0;
+	m_unk2C = 1;
+	m_unk10 = 0;
+	m_careerMode = 0;
+	m_unk2944 = 1;
+	m_unk2C90 = 0;
+	m_unk2C84 = 5;
+	int number = Unk442D30(0x6CFB0113, Unk442E80(4, 4));
+	int size = Unk443470(0x26859EB1, 0x26859EB1);
+	Unk442E10(0xCDBA003F, Unk4434E0(0x10, 0x10));
+	m_scriptsLoaded = Unk443390(0x633CB0BC, 0x633CB0BC);
+	number = Unk442DA0(number, 0x8A5C3575);
+	m_race = (Race *)Unk443400(0xFC6E7ED0, 0xFC6E7ED0);
+	m_unk291C = Unk443400(0xA1F34B21, 0xA1F34B21);
+	m_unk2928 = Unk443390(0x633CB0BC, 0x633CB0BC);
+	m_unk2920 = Unk443470(number, number);
+	memset(m_saveGameInfo, 0, size);
+	m_unk2C7C = 0;
+	m_saveFlowResult = 0;
+	m_saveFlowState = 0;
+	m_saveFlowDeviceStatus = 0;
+	m_saveGameInfoValid = 0;
+	m_unk2954 = 0;
+	m_unk2918 = 0;
+	m_unk292C = 1;
+}
 
 // FUNCTION: FLATOUT 0x0043d4c0
 // name: inferred - destructor
@@ -833,13 +880,13 @@ void Game::LoadStuntData()
 	}
 	if (m_eventType == EVENTTYPE_STUNT || m_eventType == 1)
 	{
-		LuaStackGuard guard(g_scriptHost->m_lua->m_state);
+		LuaStackGuard guard(*g_scriptHost->m_lua);
 		LuaValue level = (*g_scriptHost->m_lua)["Levels"][m_currentLevel];
 		LuaValue scores = level["Score"];
 		LuaValue winnings = level["Winnings"];
 		for (int i = 0; i < 7; i++)
 		{
-			LuaStackGuard entryGuard(g_scriptHost->m_lua->m_state);
+			LuaStackGuard entryGuard(*g_scriptHost->m_lua);
 			m_eventInfo.m_unk464[i] = 0;
 			m_eventInfo.m_unk480[i] = 0;
 			if (scores.IsTable())

@@ -41,23 +41,23 @@ SessionList::SessionList()
 {
 	m_sessionNum = 0;
 	g_sessionList = this;
-	lua_State *L = g_scriptHost->m_lua->m_state;
-	PushObject(L, this);
-	int object = lua_gettop(L);
-	lua_pushstring(L, "SessionList");
-	lua_pushvalue(L, object);
-	lua_settable(L, LUA_GLOBALSINDEX);
+	LuaState lua(g_scriptHost->m_lua->m_state);
+	PushObject(lua.m_state, this);
+	int object = lua_gettop(lua.m_state);
+	lua_pushstring(lua.m_state, "SessionList");
+	lua_pushvalue(lua.m_state, object);
+	lua_settable(lua.m_state, LUA_GLOBALSINDEX);
 }
 
 // FUNCTION: FLATOUT 0x0049bca0
 // name: inferred - destructor. The function at this address is the one that deletes the object, it and 0x49c890 have the destructor expanded
 SessionList::~SessionList()
 {
-	lua_State *L = g_scriptHost->m_lua->m_state;
+	LuaState lua(g_scriptHost->m_lua->m_state);
 	g_sessionList = NULL;
-	lua_pushstring(L, "SessionList");
-	lua_pushnil(L);
-	lua_settable(L, LUA_GLOBALSINDEX);
+	lua_pushstring(lua.m_state, "SessionList");
+	lua_pushnil(lua.m_state);
+	lua_settable(lua.m_state, LUA_GLOBALSINDEX);
 }
 
 // FUNCTION: FLATOUT 0x0049bcf0
@@ -228,8 +228,9 @@ int SessionList::GetSessionId(lua_State *L)
 int SessionList::JoinSession(lua_State *L)
 {
 	SessionList *list = GetObject<SessionList>(L, 1);
+	LuaState lua(L);
 	Session *session = g_session;
-	lua_pushboolean(L, session->JoinSession(list->GetNetId(), list->GetSessionId()));
+	lua.PushBoolean(session->JoinSession(list->GetNetId(), list->GetSessionId()));
 	return 1;
 }
 

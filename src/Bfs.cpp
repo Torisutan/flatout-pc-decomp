@@ -720,10 +720,11 @@ void BfsStream::FillBuffer()
 	if (m_packed)
 	{
 		unsigned int available;
-		m_zlib.next_in = (unsigned char *)g_bfsManager->GetData(m_archive, m_filePosition + m_offset, &available);
-		m_zlib.avail_in = available;
+		unsigned char *data = (unsigned char *)g_bfsManager->GetData(m_archive, m_filePosition + m_offset, &available);
 		m_zlib.next_out = (unsigned char *)m_buffer;
 		m_zlib.avail_out = STREAM_BUFFER_SIZE;
+		m_zlib.next_in = data;
+		m_zlib.avail_in = available;
 		int result = inflate(&m_zlib, Z_PARTIAL_FLUSH);
 		unsigned int used = available - m_zlib.avail_in;
 		m_filePosition += used;

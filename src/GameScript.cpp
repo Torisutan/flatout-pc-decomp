@@ -13,6 +13,7 @@
 #include "NetworkPlayer.h"
 #include "NetworkScript.h"
 #include "Phrases.h"
+#include "Protection.h"
 #include "Race.h"
 #include "Random.h"
 #include "SaveScript.h"
@@ -279,7 +280,8 @@ int LocalPlayerIsAI(lua_State *L)
 int SetLocalPlayerIsAI(lua_State *L)
 {
 	int top = lua_gettop(L);
-	g_game->m_localPlayerIsAI = LuaValue(L, 2).ToBool() != 0;
+	bool isAI = LuaValue(L, 2).ToBool() != 0;
+	GetGame()->m_localPlayerIsAI = isAI;
 	lua_settop(L, top);
 	return 0;
 }
@@ -592,18 +594,19 @@ int GetPlayerLevelHighscore(lua_State *L)
 // name: string - RegisterScript 0x43d770 stores it under this name
 int GetPaletteColor(lua_State *L)
 {
-	int index = (int)luaL_checknumber(L, 1);
+	LuaState lua(L);
+	int index = (int)luaL_checknumber(lua.m_state, 1);
 	unsigned int color = g_palette[index];
-	lua_newtable(L);
-	int table = lua_gettop(L);
-	lua_pushnumber(L, (lua_Number)((color >> 16) & 0xFF));
-	lua_rawseti(L, table, 1);
-	lua_pushnumber(L, (lua_Number)((color >> 8) & 0xFF));
-	lua_rawseti(L, table, 2);
-	lua_pushnumber(L, (lua_Number)(color & 0xFF));
-	lua_rawseti(L, table, 3);
-	lua_pushnumber(L, (lua_Number)(color >> 24));
-	lua_rawseti(L, table, 4);
+	lua_newtable(lua.m_state);
+	int table = lua_gettop(lua.m_state);
+	lua_pushnumber(lua.m_state, (lua_Number)((color >> 16) & 0xFF));
+	lua_rawseti(lua.m_state, table, 1);
+	lua_pushnumber(lua.m_state, (lua_Number)((color >> 8) & 0xFF));
+	lua_rawseti(lua.m_state, table, 2);
+	lua_pushnumber(lua.m_state, (lua_Number)(color & 0xFF));
+	lua_rawseti(lua.m_state, table, 3);
+	lua_pushnumber(lua.m_state, (lua_Number)(color >> 24));
+	lua_rawseti(lua.m_state, table, 4);
 	return 1;
 }
 
@@ -620,4 +623,102 @@ int GetPartUpgradeString(lua_State *L)
 	swprintf(text, L"YOU ARE ABOUT TO UPGRADE YOUR CAR WITH\n%s.\nARE YOU SURE?", part);
 	PushWideString(L, text);
 	return 1;
+}
+
+// FUNCTION: FLATOUT 0x00442d30
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk442D30(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments442D30 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk443110(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00442da0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk442DA0(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments442DA0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk443290(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00442e80
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk442E80(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments442E80 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk443760(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00443390
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk443390(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments443390 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk432DA0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00443400
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk443400(int a, int b)
+{
+	if (g_unk68D6E0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D6E0.m_function;
+		__int64 context = g_unk68D6E0.m_context;
+		Arguments443400 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C6760(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00443470
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk443470(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments443470 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk443A00(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004434e0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4434E0(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments4434E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk443B80(a, b);
 }

@@ -1121,6 +1121,18 @@
   "size": 63,
   "status": "MATCHED"
  },
+ "0x00489260": {
+  "kind": "compiler",
+  "name": "??_GCameraEditor@@UAEPAXI@Z",
+  "size": 31,
+  "status": "MATCHED"
+ },
+ "0x004893d0": {
+  "kind": "compiler",
+  "name": "??_GCameraScript@@UAEPAXI@Z",
+  "size": 30,
+  "status": "MATCHED"
+ },
  "0x0048b590": {
   "kind": "own",
   "name": "??0?$RunningAverage@$0CI@@@QAE@XZ",
@@ -1205,6 +1217,12 @@
   "size": 217,
   "status": "MATCHED"
  },
+ "0x0048c1e0": {
+  "kind": "library",
+  "name": "??0?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z",
+  "size": 147,
+  "status": "DIFF"
+ },
  "0x0048c280": {
   "kind": "compiler",
   "name": "??_G?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
@@ -1216,6 +1234,12 @@
   "name": "??_G?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
   "size": 94,
   "status": "MATCHED"
+ },
+ "0x0048c310": {
+  "kind": "library",
+  "name": "??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z",
+  "size": 132,
+  "status": "CANDIDATE"
  },
  "0x0048c3a0": {
   "kind": "library",
@@ -1655,6 +1679,12 @@
   "size": 4,
   "status": "MATCHED"
  },
+ "0x004910f0": {
+  "kind": "compiler",
+  "name": "??_GSystemLinkSession@@UAEPAXI@Z",
+  "size": 20,
+  "status": "MATCHED"
+ },
  "0x00491670": {
   "kind": "own",
   "name": "??$RegisterMetaTable@UNetId@@@@YAXABVLuaState@@PBD@Z",
@@ -1765,7 +1795,7 @@
  },
  "0x0049a4f0": {
   "kind": "library",
-  "name": "??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QAE@PAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z",
+  "name": "??0?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z",
   "size": 142,
   "status": "DIFF"
  },
@@ -1774,6 +1804,12 @@
   "name": "??_G?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
   "size": 94,
   "status": "MATCHED"
+ },
+ "0x0049a5e0": {
+  "kind": "library",
+  "name": "??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z",
+  "size": 104,
+  "status": "CANDIDATE"
  },
  "0x0049a650": {
   "kind": "library",
@@ -1957,7 +1993,7 @@
  },
  "0x0049da50": {
   "kind": "library",
-  "name": "??0?$basic_ostream@GU?$char_traits@G@std@@@std@@QAE@PAV?$basic_streambuf@GU?$char_traits@G@std@@@1@_N@Z",
+  "name": "??0?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z",
   "size": 143,
   "status": "DIFF"
  },
@@ -2002,6 +2038,12 @@
   "name": "??_G?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@UAEPAXI@Z",
   "size": 43,
   "status": "MATCHED"
+ },
+ "0x0049e0b0": {
+  "kind": "library",
+  "name": "??0?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z",
+  "size": 104,
+  "status": "CANDIDATE"
  },
  "0x0049e120": {
   "kind": "library",
@@ -2535,6 +2577,12 @@
   "kind": "library",
   "name": "??$transform@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@V?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@3@P6ADE@Z@std@@YA?AV?$back_insert_iterator@V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@@0@Vconst_iterator@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@0@0V10@P6ADE@Z@Z",
   "size": 117,
+  "status": "MATCHED"
+ },
+ "0x004d9fc0": {
+  "kind": "compiler",
+  "name": "??_GVirtualKeyboard@@UAEPAXI@Z",
+  "size": 94,
   "status": "MATCHED"
  },
  "0x004dcae0": {

@@ -822,7 +822,7 @@ int IngameMenu::UpdateStuntPause()
 // name: inferred - items after an attempt in a stunt event
 int IngameMenu::UpdateStuntFinish()
 {
-	int out = g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsOut();
+	int out = g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsOut();
 	if (m_stateChanged)
 	{
 		m_stateTime = g_application->m_timer.m_time;
@@ -869,11 +869,9 @@ int IngameMenu::UpdateStuntFinish()
 				state = INGAMEMENU_RESULTS;
 			break;
 		case 1:
-			state = INGAMEMENU_START_REPLAY;
-			break;
+			return INGAMEMENU_START_REPLAY;
 		case 2:
-			state = INGAMEMENU_CONFIRM_QUIT;
-			break;
+			return INGAMEMENU_CONFIRM_QUIT;
 		}
 	}
 	if (state != INGAMEMENU_STUNT_FINISH)
@@ -1137,12 +1135,12 @@ int IngameMenu::UpdateFinish()
 	if (g_game->m_eventType == EVENTTYPE_DERBY)
 	{
 		Player *player = g_race->GetLocalPlayer(0);
-		if (g_scoringManager->m_scoring->GetResult(player->m_index)->IsOut())
+		if (g_scoringManager->GetResult(player->m_index)->IsOut())
 			font->DrawFormatted(512.0f * g_screenScaleX, 384.0f * g_screenScaleY, GetPhrase(0x36B));
 		else if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
 		{
 			player = g_race->GetLocalPlayer(0);
-			if (g_scoringManager->m_scoring->GetResult(player->m_index)->m_position == 1)
+			if (g_scoringManager->GetResult(player->m_index)->m_position == 1)
 				font->DrawFormatted(512.0f * g_screenScaleX, 384.0f * g_screenScaleY, GetPhrase(0x36C));
 		}
 		else
@@ -1669,9 +1667,9 @@ int IngameMenu::UpdateConfirmQuit()
 		font->DrawWrapped(scaleX * 193.0f, y, scaleX * 220.0f, GetPhrase(0x307));
 	}
 	device->Unk44();
-	font->SetAlignment(alignment);
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
+	font->SetAlignment(alignment);
 	font->m_color.m_value = oldColor;
 
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
@@ -1680,8 +1678,8 @@ int IngameMenu::UpdateConfirmQuit()
 		{
 			if (g_game->m_eventType == EVENTTYPE_STUNT)
 			{
-				if (g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsFinished()
-					|| g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsOut())
+				if (g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsOut()
+					|| g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsFinished())
 					state = INGAMEMENU_STUNT_FINISH;
 				else
 					state = INGAMEMENU_PAUSE;
