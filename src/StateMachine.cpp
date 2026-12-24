@@ -54,9 +54,9 @@ void Fsm::Register(lua_State *L)
 // name: inferred - makes an empty table of states
 Fsm::Fsm(lua_State *L)
 {
-	m_lua = L;
 	m_restart = 0;
 	m_current = 1;
+	m_lua = L;
 	s_ownedByScripts = 0;
 	Reset();
 	m_keepInList = 0;

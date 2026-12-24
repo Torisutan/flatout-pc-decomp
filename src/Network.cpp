@@ -98,11 +98,49 @@ int NetworkClock::GetSmallestDelay(int count) const
 {
 	if (count == 0)
 		count = 1;
+	int numValues = m_delays.GetCount();
 	int values[65];
 	int *value = &values[1];
 	for (RingBufferIterator<int, 64> i = m_delays.m_first; i != m_delays.m_last; ++i)
 		*value++ = *i;
-	return Select(count, m_delays.GetCount(), values);
+
+	// Selection by partitions as in "select" of Numerical Recipes in C, only the part that holds the wanted place is looked at again.
+	int left = 1;
+	int right = numValues;
+	while (right > left + 1)
+	{
+		std::swap(values[(left + right) >> 1], values[left + 1]);
+		if (values[left] > values[right])
+			std::swap(values[left], values[right]);
+		if (values[left + 1] > values[right])
+			std::swap(values[left + 1], values[right]);
+		if (values[left] > values[left + 1])
+			std::swap(values[left], values[left + 1]);
+		int i = left + 1;
+		int j = right;
+		int middle = values[left + 1];
+		for (;;)
+		{
+			do
+				i++;
+			while (values[i] < middle);
+			do
+				j--;
+			while (values[j] > middle);
+			if (j < i)
+				break;
+			std::swap(values[i], values[j]);
+		}
+		values[left + 1] = values[j];
+		values[j] = middle;
+		if (j >= count)
+			right = j - 1;
+		if (j <= count)
+			left = i;
+	}
+	if (right == left + 1 && values[right] < values[left])
+		std::swap(values[left], values[right]);
+	return values[count];
 }
 
 // FUNCTION: FLATOUT 0x00494b30

@@ -51,7 +51,7 @@ struct RiffChunk
 		m_start = start;
 		m_size = size;
 		m_listType = listType;
-		m_next = start;
+		m_next = m_start;
 	}
 	int GetEnd() const { return m_start + m_size; }
 	void SetNext(int position)

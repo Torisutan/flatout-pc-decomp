@@ -1173,7 +1173,7 @@
   "kind": "library",
   "name": "??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_K@Z",
   "size": 406,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048bcd0": {
   "kind": "library",
@@ -1197,25 +1197,25 @@
   "kind": "library",
   "name": "?seekoff@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
   "size": 376,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c100": {
   "kind": "library",
   "name": "?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
   "size": 217,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c280": {
   "kind": "compiler",
   "name": "??_G?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
   "size": 43,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c2b0": {
   "kind": "compiler",
   "name": "??_G?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
   "size": 94,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c3a0": {
   "kind": "library",
@@ -1353,7 +1353,7 @@
   "kind": "library",
   "name": "?widen@?$basic_ios@DU?$char_traits@D@std@@@std@@QBEDD@Z",
   "size": 146,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048ebd0": {
   "kind": "library",
@@ -1467,7 +1467,7 @@
   "kind": "library",
   "name": "??$use_facet@V?$ctype@D@std@@@std@@YAABV?$ctype@D@0@ABVlocale@0@@Z",
   "size": 208,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f720": {
   "kind": "library",
@@ -1533,7 +1533,7 @@
   "kind": "compiler",
   "name": "??_G?$basic_streambuf@DU?$char_traits@D@std@@@std@@UAEPAXI@Z",
   "size": 30,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f930": {
   "kind": "library",
@@ -1551,7 +1551,7 @@
   "kind": "library",
   "name": "?seekoff@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
   "size": 42,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048f980": {
   "kind": "library",
@@ -1581,13 +1581,13 @@
   "kind": "library",
   "name": "??1?$basic_streambuf@DU?$char_traits@D@std@@@std@@UAE@XZ",
   "size": 104,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048fa90": {
   "kind": "library",
   "name": "?_Ipfx@?$basic_istream@DU?$char_traits@D@std@@@std@@QAE_N_N@Z",
   "size": 347,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048fbf0": {
   "kind": "library",
@@ -1773,7 +1773,7 @@
   "kind": "compiler",
   "name": "??_G?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@UAEPAXI@Z",
   "size": 94,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049a650": {
   "kind": "library",
@@ -1923,7 +1923,7 @@
   "kind": "library",
   "name": "??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_J@Z",
   "size": 406,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049c800": {
   "kind": "library",
@@ -1983,25 +1983,25 @@
   "kind": "library",
   "name": "?seekoff@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAE?AV?$fpos@H@2@JHH@Z",
   "size": 389,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049df30": {
   "kind": "library",
   "name": "?seekpos@?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
   "size": 230,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e020": {
   "kind": "compiler",
   "name": "??_G?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@UAEPAXI@Z",
   "size": 94,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e080": {
   "kind": "compiler",
   "name": "??_G?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@UAEPAXI@Z",
   "size": 43,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e120": {
   "kind": "library",
@@ -2301,7 +2301,7 @@
   "kind": "compiler",
   "name": "??_G?$basic_streambuf@GU?$char_traits@G@std@@@std@@UAEPAXI@Z",
   "size": 30,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004a0050": {
   "kind": "library",
@@ -2319,7 +2319,7 @@
   "kind": "library",
   "name": "?seekpos@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@V32@H@Z",
   "size": 42,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004a00a0": {
   "kind": "compiler",
@@ -2337,7 +2337,7 @@
   "kind": "library",
   "name": "??1?$basic_streambuf@GU?$char_traits@G@std@@@std@@UAE@XZ",
   "size": 104,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004a0180": {
   "kind": "library",
@@ -2457,7 +2457,7 @@
   "kind": "compiler",
   "name": "??_EObjectNode@@UAEPAXI@Z",
   "size": 170,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004c4910": {
   "kind": "compiler",

@@ -111,8 +111,8 @@ void Differential::Process(float time)
 	if (!m_unk48)
 	{
 		m_angularVelocity += m_angularAcceleration * time;
-		m_children[0]->m_angularVelocity = m_angularVelocity;
-		m_children[1]->m_angularVelocity = m_angularVelocity;
+		for (int i = 0; i < 2; i++)
+			m_children[i]->m_angularVelocity = m_angularVelocity;
 	}
 	else
 	{

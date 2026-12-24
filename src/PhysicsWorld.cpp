@@ -54,6 +54,37 @@ void RigidBody::RemoveLink(JointLink *link)
 		m_links.Remove(node);
 }
 
+// FUNCTION: FLATOUT 0x004ac430
+// name: inferred - takes the body out of its contacts, the other bodies then touch something that does not move. The other body becomes the first one, so the normal turns around
+void RigidBody::LeaveContacts()
+{
+	JointLink *link = m_lastLink;
+	while (link)
+	{
+		RigidBody *other = link->m_body;
+		JointLink *next = link->m_unk8;
+		if (other && link->m_joint->m_type == 0)
+		{
+			ContactJoint *joint = (ContactJoint *)link->m_joint;
+			if (link == &joint->m_links[1])
+			{
+				joint->m_links[1].m_unk8 = joint->m_links[0].m_unk8;
+				joint->m_links[1].m_unkC = joint->m_links[0].m_unkC;
+				if (joint->m_links[1].m_unk8)
+					joint->m_links[1].m_unk8->m_unkC = &joint->m_links[1];
+				if (joint->m_links[1].m_unkC)
+					joint->m_links[1].m_unkC->m_unk8 = &joint->m_links[1];
+				ContactPoint *contact = joint->m_contact;
+				contact->m_normal = Vector3(-contact->m_normal.x, -contact->m_normal.y, -contact->m_normal.z);
+				joint->m_contact->m_unk18 = joint->m_contact->m_unk24;
+				joint->m_links[0].m_body = other;
+			}
+			joint->m_links[1].m_body = NULL;
+		}
+		link = next;
+	}
+}
+
 // FUNCTION: FLATOUT 0x004ad3a0
 // name: inferred - constructor
 PhysicsWorld::PhysicsWorld() : m_movedBodies(1024), m_unkEC(1024), m_unkF8(1024), m_pairs(1024)
@@ -203,7 +234,7 @@ void PhysicsWorld::FindPairs()
 				continue;
 			pair->m_isTested = 1;
 			if (body->m_shape.m_box.m_y.GetGap(other->m_shape.m_box.m_y) < 0
-				&& BoxesOverlap(other->m_matrix, other->m_box, body->m_matrix, body->m_box))
+				&& other->m_box.Overlaps(other->m_matrix, body->m_box, body->m_matrix))
 			{
 				m_pairs.Add(pair);
 				if (!(other->m_flags & 0x41))

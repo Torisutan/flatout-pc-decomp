@@ -288,8 +288,8 @@ void Shader::DrawBuffers(DrawCall *call)
 	if (!call)
 		return;
 	int firstVertex = call->m_firstVertex;
-	int minVertex = call->m_unk20;
 	int firstIndex = call->m_firstIndex;
+	int minVertex = call->m_unk20;
 	VertexBuffer *buffer = call->m_vertexBuffer;
 	if (!buffer)
 	{
@@ -351,6 +351,6 @@ void Shader::DrawBuffers(DrawCall *call)
 		if (g_indices != indices)
 			g_direct3DDevice->SetIndices(indices);
 		g_indices = indices;
-		g_direct3DDevice->DrawIndexedPrimitive(call->m_primitiveType, firstVertex, call->m_unk20, call->m_numVertices, firstIndex, call->m_numPrimitives);
+		g_direct3DDevice->DrawIndexedPrimitive(call->m_primitiveType, firstVertex, minVertex, call->m_numVertices, firstIndex, call->m_numPrimitives);
 	}
 }

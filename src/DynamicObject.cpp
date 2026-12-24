@@ -97,10 +97,9 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 	Vector2 crashMomentum = table.GetVector2("CrashMomentum");
 	m_crashMomentum.x = crashMomentum.x * carMass;
 	m_crashMomentum.y = crashMomentum.y * carMass;
-	Vector2 crashVolume = table.GetVector2("CrashVolume");
-	m_crashVolume = crashVolume;
+	m_crashVolume = table.GetVector2("CrashVolume");
 	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
-	Vector2 unlockMomentum = table.GetVector2("UnlockMomentum");
+	const Vector2 &unlockMomentum = table.GetVector2("UnlockMomentum");
 	m_unlockMomentum.x = unlockMomentum.x * carMass;
 	m_unlockMomentum.y = unlockMomentum.y * carMass;
 	m_releaseMomentum = table.GetFloat("ReleaseMomentum") * carMass;

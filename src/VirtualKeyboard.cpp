@@ -129,7 +129,7 @@ void VirtualKeyboard::HandleKey(int key)
 		break;
 	case BUTTON_START:
 		StartMenuSound(1);
-		PressKey(m_row, m_column);
+		PressKey(m_column, m_row);
 		break;
 	case BUTTON_LEFT:
 		StartMenuSound(0);
@@ -167,7 +167,7 @@ void VirtualKeyboard::HandleKey(int key)
 
 // FUNCTION: FLATOUT 0x004da3b0
 // name: inferred - adds the character of the key to the text or does what the code of the key stands for
-void VirtualKeyboard::PressKey(int row, int column)
+void VirtualKeyboard::PressKey(int column, int row)
 {
 	KeyboardKey key = GetKey(row, column);
 	switch (key.m_code)

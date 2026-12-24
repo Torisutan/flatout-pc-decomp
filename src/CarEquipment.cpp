@@ -402,3 +402,53 @@ void Car::FindEnginePlaces()
 	if (dummy)
 		GetTranslation(dummy->m_matrix, m_smokePosition);
 }
+
+// FUNCTION: FLATOUT 0x0042ed00
+// name: inferred - the wheels that turn on the ground throw the particles of the two effects of its kind
+void Car::Unk42ed00()
+{
+	for (int i = 0; i < 4; i++)
+	{
+		if (m_wheels[i].m_unk170)
+		{
+			const GroundKind &ground = g_scene->m_groundKinds[m_wheelSurfaces[i]];
+			if (ground.m_effects[0][0])
+			{
+				switch (ground.m_effects[0][0])
+				{
+				case 1:
+					m_unk1D34->AddSpray(this, &m_wheels[i]);
+					m_unk1D38->AddFromWheel(this, ground.m_effects[0][1] - 1, &m_wheels[i]);
+					break;
+				case 2:
+					m_dirt.AddFromWheel(this, ground.m_effects[0][1] - 1, &m_wheels[i]);
+					break;
+				case 3:
+					m_unk1D34->AddSpray(this, &m_wheels[i]);
+					break;
+				case 4:
+					m_unk1D34->AddDrops(i, &m_wheels[i], this);
+					break;
+				}
+			}
+			if (ground.m_effects[1][0])
+			{
+				switch (ground.m_effects[1][0])
+				{
+				case 1:
+					m_unk1D38->AddFromWheel(this, ground.m_effects[1][1] - 1, &m_wheels[i]);
+					break;
+				case 2:
+					m_dirt.AddFromWheel(this, ground.m_effects[1][1] - 1, &m_wheels[i]);
+					break;
+				case 3:
+					m_unk1D34->AddSpray(this, &m_wheels[i]);
+					break;
+				case 4:
+					m_unk1D34->AddDrops(i, &m_wheels[i], this);
+					break;
+				}
+			}
+		}
+	}
+}

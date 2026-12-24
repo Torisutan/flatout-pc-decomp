@@ -142,13 +142,13 @@ int ControllerManager::Init()
 
 	ForceFeedback *forceFeedback = new ForceFeedback(g_window);
 	m_forceFeedback = forceFeedback;
-	if (forceFeedback->m_joysticks.m_devices[0] && !g_unk6BF350[0])
+	if (forceFeedback->m_joysticks.IsUsable(0))
 	{
 		JoystickController *joystick = new JoystickController(forceFeedback, 0);
 		joystick->Init(1);
 		m_controllers[1] = joystick;
 		m_numControllers = 2;
-		if (forceFeedback->m_joysticks.m_devices[1] && !g_unk6BF350[1])
+		if (forceFeedback->m_joysticks.IsUsable(1))
 		{
 			joystick = new JoystickController(forceFeedback, 1);
 			joystick->Init(2);
@@ -173,8 +173,8 @@ int ControllerManager::Init()
 	}
 	if (i == m_numControllers)
 	{
-		g_selectedController.m_guid = keyboard->m_guid;
 		g_selectedController.m_index = 0;
+		g_selectedController.m_guid = keyboard->m_guid;
 		strcpy(g_selectedController.m_guidText, GuidToString((const unsigned char *)&g_selectedController.m_guid));
 	}
 	m_initialized = 1;
@@ -782,19 +782,3 @@ float Controller::Unk44()
 	return 0.0f;
 }
 
-// FUNCTION: FLATOUT 0x004fb5d0
-// name: inferred - base constructor, stores the vtable 0x667390, called by both derived constructors
-Controller::Controller()
-{
-	m_unk11C = 0;
-	m_unk120 = 0;
-	m_initialized = 0;
-	m_active = false;
-	m_hasForces = 0;
-	m_type = CONTROLLER_TYPE_NONE;
-	m_unk128 = 0;
-	m_unk798 = 0;
-	m_remapAction = -1;
-	m_layout = 0;
-	memcpy(m_menuButtons, g_menuButtonMaps[0], sizeof(m_menuButtons));
-}

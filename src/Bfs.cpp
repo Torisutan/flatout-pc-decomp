@@ -118,10 +118,9 @@ void BfsManager::ReadAhead(const char *name, int enable)
 // name: inferred - looks in all archives, the last one first
 bool BfsManager::FindFile(const char *name, BfsFile &file)
 {
-	int i = m_archives.GetCount() - 1;
-	for (BfsArchive **p = &m_archives[i]; i >= 0; i--, p--)
+	for (int i = m_archives.GetCount() - 1; i >= 0; i--)
 	{
-		BfsArchive *archive = *p;
+		BfsArchive *archive = m_archives[i];
 		BfsEntry *entry = archive->FindEntry(name);
 		if (entry)
 		{

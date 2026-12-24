@@ -8,14 +8,13 @@ void SectorTree::Load(const char *name)
 {
 	File file;
 	file.Open(name, STREAM_READ | FILE_UNK8);
-	int header[3];
-	file.Read(header, sizeof(header));
-	m_numSectors = header[2];
+	int data[4];
+	file.Read(data, 3 * sizeof(int));
+	m_numSectors = data[2];
 	m_sectors = (SectorBox *)malloc(m_numSectors * sizeof(SectorBox));
 	file.Read(m_sectors, m_numSectors * sizeof(SectorBox));
-	int numGroups;
-	file.Read(&numGroups, sizeof(numGroups));
-	m_numGroups = numGroups;
+	file.Read(data, sizeof(int));
+	m_numGroups = data[0];
 	m_groups = (SectorGroup *)malloc(m_numGroups * sizeof(SectorGroup));
 	file.Read(m_groups, m_numGroups * sizeof(SectorGroup));
 	for (int i = 0; i < m_numGroups; i++)
@@ -25,7 +24,6 @@ void SectorTree::Load(const char *name)
 		else
 			m_groups[i].m_groups = (SectorGroup *)((char *)m_groups + m_groups[i].m_offset);
 	}
-	file.Close();
 }
 
 // FUNCTION: FLATOUT 0x004d1790

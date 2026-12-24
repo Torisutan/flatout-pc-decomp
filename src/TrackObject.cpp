@@ -222,9 +222,9 @@ TrackObjects::~TrackObjects()
 // name: inferred - see Scene::SetFolders
 void TrackObjects::SetFolders(const char *a, const char *b, const char *c)
 {
-	m_folders[0] = a;
-	m_folders[1] = b;
-	m_folders[2] = c;
+	m_unk0 = a;
+	m_unk1C = b;
+	m_unk38 = c;
 }
 
 // FUNCTION: FLATOUT 0x004c9430

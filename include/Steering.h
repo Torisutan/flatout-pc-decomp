@@ -3,6 +3,15 @@
 #ifndef STEERING_H
 #define STEERING_H
 
+// name: inferred - limits a value in place, expanded in 0x40a360
+inline void LimitTo(float &value, float low, float high)
+{
+	if (value > high)
+		value = high;
+	else if (value < low)
+		value = low;
+}
+
 enum
 {
 	NUM_STEERING_SLOTS = 32		// name: inferred - loop count in 0x40a320, limit in 0x40aa90

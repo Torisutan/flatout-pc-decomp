@@ -44,7 +44,7 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 		if (fixed.Test(shape->m_box) < 0 && (shape->m_category & categories) && (!group || group != shape->m_group))
 		{
 			RigidBody *body = shape->m_body;
-			if (body && BoxesOverlap(body->m_matrix, body->m_box, matrix, box))
+			if (body && body->m_box.Overlaps(body->m_matrix, box, matrix))
 				return 1;
 		}
 	}
@@ -55,7 +55,7 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 		if (fixed.Test(shape->m_box) < 0 && (shape->m_category & categories) && (!group || group != shape->m_group))
 		{
 			RigidBody *body = shape->m_body;
-			if (body && BoxesOverlap(body->m_matrix, body->m_box, matrix, box))
+			if (body && body->m_box.Overlaps(body->m_matrix, box, matrix))
 				return 1;
 		}
 	}
@@ -442,10 +442,10 @@ void CollisionSpace::InsertEnd(ShapeEnd *start, ShapeEnd *end, int axis)
 	{
 		end->m_previous = start->m_previous;
 		end->m_next = start;
-		if (start->m_previous)
-			start->m_previous->m_next = end;
-		else
+		if (!start->m_previous)
 			m_firstEnds[axis] = end;
+		else
+			start->m_previous->m_next = end;
 		start->m_previous = end;
 	}
 	else
@@ -576,63 +576,59 @@ void CollisionSpace::RemovePair(CollisionShape *a, CollisionShape *b)
 }
 
 // FUNCTION: FLATOUT 0x004b4740
-// name: inferred - the axes of both boxes, then the nine products of them; the center of a is taken into the system of b
-bool BoxesOverlap(const Matrix &a, const CenterBox &aBox, const Matrix &b, const CenterBox &bBox)
+// name: inferred - exact test of two turned boxes: the axes of both, then the nine products of them; a member, since it clears the stack itself
+bool CenterBox::Overlaps(const Matrix &matrix, const CenterBox &box, const Matrix &boxMatrix) const
 {
 	Matrix r;
-	r.SetRelative(a, b);
+	r.SetRelative(matrix, boxMatrix);
 	Matrix abs;
 	for (int i = 0; i < 3; i++)
 		for (int j = 0; j < 3; j++)
 			abs.m[i][j] = fabsf(r.m[i][j]) + 0.000001f;
-	const Vector3 &center = aBox.m_center;
-	const Vector3 &aHalf = aBox.m_halfSize;
-	const Vector3 &bHalf = bBox.m_halfSize;
-	Vector3 d;
-	d.x = center.x * r.m[0][0] + center.y * r.m[1][0] + center.z * r.m[2][0] + r.m[3][0] - bBox.m_center.x;
-	if (IsBeyond(d.x, aHalf.x * abs.m[0][0] + aHalf.y * abs.m[1][0] + aHalf.z * abs.m[2][0] + bHalf.x))
+	float x = m_center.x * r.m[0][0] + m_center.y * r.m[1][0] + m_center.z * r.m[2][0] + r.m[3][0] - box.m_center.x;
+	if (IsBeyond(m_halfSize.x * abs.m[0][0] + m_halfSize.y * abs.m[1][0] + m_halfSize.z * abs.m[2][0] + box.m_halfSize.x, x))
 		return false;
-	d.y = center.x * r.m[0][1] + center.y * r.m[1][1] + center.z * r.m[2][1] + r.m[3][1] - bBox.m_center.y;
-	if (IsBeyond(d.y, aHalf.x * abs.m[0][1] + aHalf.y * abs.m[1][1] + aHalf.z * abs.m[2][1] + bHalf.y))
+	float y = m_center.x * r.m[0][1] + m_center.y * r.m[1][1] + m_center.z * r.m[2][1] + r.m[3][1] - box.m_center.y;
+	if (IsBeyond(m_halfSize.x * abs.m[0][1] + m_halfSize.y * abs.m[1][1] + m_halfSize.z * abs.m[2][1] + box.m_halfSize.y, y))
 		return false;
-	d.z = center.x * r.m[0][2] + center.y * r.m[1][2] + center.z * r.m[2][2] + r.m[3][2] - bBox.m_center.z;
-	if (IsBeyond(d.z, aHalf.x * abs.m[0][2] + aHalf.y * abs.m[1][2] + aHalf.z * abs.m[2][2] + bHalf.z))
+	float z = m_center.x * r.m[0][2] + m_center.y * r.m[1][2] + m_center.z * r.m[2][2] + r.m[3][2] - box.m_center.z;
+	if (IsBeyond(m_halfSize.x * abs.m[0][2] + m_halfSize.y * abs.m[1][2] + m_halfSize.z * abs.m[2][2] + box.m_halfSize.z, z))
 		return false;
-	if (IsBeyond(d.x * r.m[0][0] + d.y * r.m[0][1] + d.z * r.m[0][2],
-		bHalf.x * abs.m[0][0] + bHalf.y * abs.m[0][1] + bHalf.z * abs.m[0][2] + aHalf.x))
+	if (IsBeyond(box.m_halfSize.x * abs.m[0][0] + box.m_halfSize.y * abs.m[0][1] + box.m_halfSize.z * abs.m[0][2] + m_halfSize.x,
+		x * r.m[0][0] + y * r.m[0][1] + z * r.m[0][2]))
 		return false;
-	if (IsBeyond(d.x * r.m[1][0] + d.y * r.m[1][1] + d.z * r.m[1][2],
-		bHalf.x * abs.m[1][0] + bHalf.y * abs.m[1][1] + bHalf.z * abs.m[1][2] + aHalf.y))
+	if (IsBeyond(box.m_halfSize.x * abs.m[1][0] + box.m_halfSize.y * abs.m[1][1] + box.m_halfSize.z * abs.m[1][2] + m_halfSize.y,
+		x * r.m[1][0] + y * r.m[1][1] + z * r.m[1][2]))
 		return false;
-	if (IsBeyond(d.x * r.m[2][0] + d.y * r.m[2][1] + d.z * r.m[2][2],
-		bHalf.x * abs.m[2][0] + bHalf.y * abs.m[2][1] + bHalf.z * abs.m[2][2] + aHalf.z))
+	if (IsBeyond(box.m_halfSize.x * abs.m[2][0] + box.m_halfSize.y * abs.m[2][1] + box.m_halfSize.z * abs.m[2][2] + m_halfSize.z,
+		x * r.m[2][0] + y * r.m[2][1] + z * r.m[2][2]))
 		return false;
-	if (IsBeyond(d.z * r.m[0][1] - d.y * r.m[0][2],
-		aHalf.y * abs.m[2][0] + aHalf.z * abs.m[1][0] + bHalf.y * abs.m[0][2] + bHalf.z * abs.m[0][1]))
+	if (IsBeyond(m_halfSize.y * abs.m[2][0] + m_halfSize.z * abs.m[1][0] + box.m_halfSize.y * abs.m[0][2] + box.m_halfSize.z * abs.m[0][1],
+		z * r.m[0][1] - y * r.m[0][2]))
 		return false;
-	if (IsBeyond(d.z * r.m[1][1] - d.y * r.m[1][2],
-		aHalf.x * abs.m[2][0] + aHalf.z * abs.m[0][0] + bHalf.y * abs.m[1][2] + bHalf.z * abs.m[1][1]))
+	if (IsBeyond(m_halfSize.x * abs.m[2][0] + m_halfSize.z * abs.m[0][0] + box.m_halfSize.y * abs.m[1][2] + box.m_halfSize.z * abs.m[1][1],
+		z * r.m[1][1] - y * r.m[1][2]))
 		return false;
-	if (IsBeyond(d.z * r.m[2][1] - d.y * r.m[2][2],
-		aHalf.x * abs.m[1][0] + aHalf.y * abs.m[0][0] + bHalf.y * abs.m[2][2] + bHalf.z * abs.m[2][1]))
+	if (IsBeyond(m_halfSize.x * abs.m[1][0] + m_halfSize.y * abs.m[0][0] + box.m_halfSize.y * abs.m[2][2] + box.m_halfSize.z * abs.m[2][1],
+		z * r.m[2][1] - y * r.m[2][2]))
 		return false;
-	if (IsBeyond(d.x * r.m[0][2] - d.z * r.m[0][0],
-		aHalf.y * abs.m[2][1] + aHalf.z * abs.m[1][1] + bHalf.x * abs.m[0][2] + bHalf.z * abs.m[0][0]))
+	if (IsBeyond(m_halfSize.y * abs.m[2][1] + m_halfSize.z * abs.m[1][1] + box.m_halfSize.x * abs.m[0][2] + box.m_halfSize.z * abs.m[0][0],
+		x * r.m[0][2] - z * r.m[0][0]))
 		return false;
-	if (IsBeyond(d.x * r.m[1][2] - d.z * r.m[1][0],
-		aHalf.x * abs.m[2][1] + aHalf.z * abs.m[0][1] + bHalf.x * abs.m[1][2] + bHalf.z * abs.m[1][0]))
+	if (IsBeyond(m_halfSize.x * abs.m[2][1] + m_halfSize.z * abs.m[0][1] + box.m_halfSize.x * abs.m[1][2] + box.m_halfSize.z * abs.m[1][0],
+		x * r.m[1][2] - z * r.m[1][0]))
 		return false;
-	if (IsBeyond(d.x * r.m[2][2] - d.z * r.m[2][0],
-		aHalf.x * abs.m[1][1] + aHalf.y * abs.m[0][1] + bHalf.x * abs.m[2][2] + bHalf.z * abs.m[2][0]))
+	if (IsBeyond(m_halfSize.x * abs.m[1][1] + m_halfSize.y * abs.m[0][1] + box.m_halfSize.x * abs.m[2][2] + box.m_halfSize.z * abs.m[2][0],
+		x * r.m[2][2] - z * r.m[2][0]))
 		return false;
-	if (IsBeyond(d.y * r.m[0][0] - d.x * r.m[0][1],
-		aHalf.y * abs.m[2][2] + aHalf.z * abs.m[1][2] + bHalf.x * abs.m[0][1] + bHalf.y * abs.m[0][0]))
+	if (IsBeyond(m_halfSize.y * abs.m[2][2] + m_halfSize.z * abs.m[1][2] + box.m_halfSize.x * abs.m[0][1] + box.m_halfSize.y * abs.m[0][0],
+		y * r.m[0][0] - x * r.m[0][1]))
 		return false;
-	if (IsBeyond(d.y * r.m[1][0] - d.x * r.m[1][1],
-		aHalf.x * abs.m[2][2] + aHalf.z * abs.m[0][2] + bHalf.x * abs.m[1][1] + bHalf.y * abs.m[1][0]))
+	if (IsBeyond(m_halfSize.x * abs.m[2][2] + m_halfSize.z * abs.m[0][2] + box.m_halfSize.x * abs.m[1][1] + box.m_halfSize.y * abs.m[1][0],
+		y * r.m[1][0] - x * r.m[1][1]))
 		return false;
-	if (IsBeyond(d.y * r.m[2][0] - d.x * r.m[2][1],
-		aHalf.x * abs.m[1][2] + aHalf.y * abs.m[0][2] + bHalf.x * abs.m[2][1] + bHalf.y * abs.m[2][0]))
+	if (IsBeyond(m_halfSize.x * abs.m[1][2] + m_halfSize.y * abs.m[0][2] + box.m_halfSize.x * abs.m[2][1] + box.m_halfSize.y * abs.m[2][0],
+		y * r.m[2][0] - x * r.m[2][1]))
 		return false;
 	return true;
 }

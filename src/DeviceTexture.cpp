@@ -286,9 +286,11 @@ HRESULT DeviceTexture::CreateDepthSurface(int format, unsigned int width, unsign
 	m_deviceFormat = D3DFMT_UNKNOWN;
 	m_unk8 = TEXTURE_SURFACE;
 	g_direct3DDevice->EvictManagedResources();
-	int bytes = 2;
+	int bytes;
 	if (format == FORMAT_X8R8G8B8 || format == FORMAT_A8R8G8B8)
 		bytes = 4;
+	else
+		bytes = 2;
 	D3DFORMAT display = g_presentParameters.BackBufferFormat;
 	if (bytes == 2)
 	{
@@ -310,9 +312,9 @@ HRESULT DeviceTexture::CreateDepthSurface(int format, unsigned int width, unsign
 	}
 	HRESULT result = g_direct3DDevice->CreateDepthStencilSurface(width, height, m_deviceFormat, D3DMULTISAMPLE_NONE, 0, FALSE,
 		(IDirect3DSurface9 **)&m_texture, NULL);
-	m_flags = TEXTURE_LOADED;
 	if (SUCCEEDED(result))
 		m_size = 0;
+	m_flags = TEXTURE_LOADED;
 	return result;
 }
 

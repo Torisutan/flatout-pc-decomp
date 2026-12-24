@@ -315,9 +315,8 @@ void ForceFeedback::PlaySquare0(int joystick, int magnitude)
 {
 	struct _timeb now;
 	_ftime(&now);
-	int seconds = now.time - m_unk4FF0[joystick];
-	if ((seconds == 0 && now.millitm - m_unk4FF8[joystick] <= 150) ||
-		(seconds == 1 && now.millitm + 1000 - m_unk4FF8[joystick] <= 150))
+	if ((now.time - m_unk4FF0[joystick] == 0 && now.millitm - m_unk4FF8[joystick] <= 150) ||
+		(now.time - m_unk4FF0[joystick] == 1 && now.millitm + 1000 - m_unk4FF8[joystick] <= 150))
 		magnitude += m_unk5010[joystick];
 	if (magnitude > DI_FFNOMINALMAX)
 		magnitude = DI_FFNOMINALMAX;
@@ -461,13 +460,15 @@ void ForceFeedback::PlayCondition2(int joystick, int coefficient)
 {
 	if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
 	{
-		StopDamper(joystick);
+		if (m_joysticks.m_numForceAxes[joystick])
+			StopForce(joystick, FORCE_DAMPER);
 		m_conditions.m_started[joystick][CONDITION_DAMPER] = false;
 		m_resumeDamper[joystick] = true;
 	}
 	if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
 	{
-		StopSpring(joystick);
+		if (m_joysticks.m_numForceAxes[joystick])
+			StopForce(joystick, FORCE_SPRING);
 		m_conditions.m_started[joystick][CONDITION_SPRING] = false;
 		m_resumeSpring[joystick] = true;
 	}

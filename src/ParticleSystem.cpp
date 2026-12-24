@@ -11,6 +11,7 @@
 #include "LuaTable.h"
 #include "Random.h"
 #include "Setup.h"
+#include "VectorTools.h"
 #include <malloc.h>
 
 const char *g_effectParameterFile = "data/particle/effectparams.txt";
@@ -1284,4 +1285,212 @@ void SurfaceParticleSystem::Draw(int a)
 	}
 	m_numDrawn += numSprites - g_numParticleSprites;
 	g_numParticleSprites = numSprites;
+}
+
+// FUNCTION: FLATOUT 0x00478390
+// name: inferred - decides by chance whether a wheel throws a particle of this type, and from where and how fast. Contains inline assembly in the
+// original (the place in the world and the speed of a turning body), so it stays open
+bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Car *car, bool surface, Vector3 *position, Vector3 *velocity)
+{
+	const float chances[4] = { 0.05f, 0.1f, 1.0f, 1.0f };
+	float chance = chances[detail] * type.m_propability;
+	float speed = car->m_body.m_speed.Length();
+	float lateral = fabsf(wheel->m_unk164);
+	float longitudinal = fabsf(wheel->m_unk160);
+	float combined = wheel->m_unk16C;
+
+	float rate = 0.0f;
+	if (speed < type.m_emitRateLin.y)
+	{
+		if (speed > type.m_emitRateLin.x)
+			rate = (speed - type.m_emitRateLin.x) * type.m_emitRateLin.z / (type.m_emitRateLin.y - type.m_emitRateLin.x);
+	}
+	else
+		rate = type.m_emitRateLin.z;
+	if (lateral < type.m_emitRateLat.y)
+	{
+		if (speed > type.m_emitRateLat.x)	// evidence: 0x47845e loads the speed of the car here, not that of the wheel
+			rate += (lateral - type.m_emitRateLat.x) * type.m_emitRateLat.z / (type.m_emitRateLat.y - type.m_emitRateLat.x);
+	}
+	else
+		rate += type.m_emitRateLat.z;
+	if (longitudinal < type.m_emitRateLon.y)
+	{
+		if (longitudinal > type.m_emitRateLon.x)
+			rate += (longitudinal - type.m_emitRateLon.x) * type.m_emitRateLon.z / (type.m_emitRateLon.y - type.m_emitRateLon.x);
+	}
+	else
+		rate += type.m_emitRateLon.z;
+	if (combined < type.m_emitRateCom.y)
+	{
+		if (combined > type.m_emitRateCom.x)
+			rate += (combined - type.m_emitRateCom.x) * type.m_emitRateCom.z / (type.m_emitRateCom.y - type.m_emitRateCom.x);
+	}
+	else
+		rate += type.m_emitRateCom.z;
+	if (rate > 1.0f)
+		rate = 1.0f;
+	if (rate * chance <= GetRandomFloat())
+		return false;
+
+	Vector3 local(wheel->m_matrix.m[3][0], wheel->m_matrix.m[3][1] - wheel->m_radius, wheel->m_matrix.m[3][2]);
+	local.x += (GetRandomFloat() * 2.0f - 1.0f) * 0.05f;
+	const Matrix &matrix = car->m_body.m_matrix;
+	Vector3 point(local.x * matrix.m[0][0] + local.y * matrix.m[1][0] + local.z * matrix.m[2][0] + matrix.m[3][0],
+		local.x * matrix.m[0][1] + local.y * matrix.m[1][1] + local.z * matrix.m[2][1] + matrix.m[3][1],
+		local.x * matrix.m[0][2] + local.y * matrix.m[1][2] + local.z * matrix.m[2][2] + matrix.m[3][2]);
+
+	float factor = GetRandomFloat();
+	float turn = GetInRange(type.m_rotVelInit, factor);
+	factor = GetRandomFloat();
+	float linear = GetInRange(type.m_linVelInit, factor);
+	Vector3 arm(point.x - matrix.m[3][0], point.y - matrix.m[3][1], point.z - matrix.m[3][2]);
+	Vector3 turning;
+	SetCross(turning, car->m_body.m_unk120, arm);
+	Vector3 result = car->m_body.m_speed * linear + turning * turn;
+	factor = GetRandomFloat();
+	float up = GetInRange(type.m_velAddY, factor);
+	factor = GetRandomFloat();
+	up += GetInRange(type.m_velGainLinY, factor) * speed;
+	factor = GetRandomFloat();
+	up += GetInRange(type.m_velGainLatY, factor) * lateral;
+	factor = GetRandomFloat();
+	up += GetInRange(type.m_velGainLonY, factor) * longitudinal;
+	factor = GetRandomFloat();
+	up += GetInRange(type.m_velGainComY, factor) * combined;
+
+	float side;
+	float forward;
+	if (surface)
+	{
+		const Vector2 *sideGain;
+		const Vector2 *forwardGain;
+		int index = wheel->m_index;
+		if (index == 1 || index == 2)
+			sideGain = wheel->m_unk164 > 0.0f ? &type.m_velGainLatOut : &type.m_velGainLatIn;
+		else
+			sideGain = wheel->m_unk164 > 0.0f ? &type.m_velGainLatIn : &type.m_velGainLatOut;
+		if (index == 0 || index == 1)
+			forwardGain = wheel->m_unk160 > 0.0f ? &type.m_velGainLonIn : &type.m_velGainLonOut;
+		else
+			forwardGain = wheel->m_unk160 > 0.0f ? &type.m_velGainLonOut : &type.m_velGainLonIn;
+		factor = GetRandomFloat();
+		side = wheel->m_unk164 * GetInRange(*sideGain, factor);
+		factor = GetRandomFloat();
+		forward = -(wheel->m_unk160 * GetInRange(*forwardGain, factor));
+		switch (index)
+		{
+		case 0:
+			factor = GetRandomFloat();
+			side += GetInRange(type.m_velAddXL, factor);
+			factor = GetRandomFloat();
+			forward += GetInRange(type.m_velAddZF, factor);
+			break;
+		case 1:
+			factor = GetRandomFloat();
+			side += GetInRange(type.m_velAddXR, factor);
+			factor = GetRandomFloat();
+			forward += GetInRange(type.m_velAddZF, factor);
+			break;
+		case 2:
+			factor = GetRandomFloat();
+			side += GetInRange(type.m_velAddXR, factor);
+			factor = GetRandomFloat();
+			forward += GetInRange(type.m_velAddZR, factor);
+			break;
+		case 3:
+			factor = GetRandomFloat();
+			side += GetInRange(type.m_velAddXL, factor);
+			factor = GetRandomFloat();
+			forward += GetInRange(type.m_velAddZR, factor);
+			break;
+		}
+	}
+	else
+	{
+		float strength = sqrtf(wheel->m_unk160 * wheel->m_unk160 + wheel->m_unk164 * wheel->m_unk164) * 0.3f;
+		float angle = atan2f(-wheel->m_unk160, wheel->m_unk164);
+		factor = GetRandomFloat();
+		angle += GetSigned(factor) * (3.1415927f / 18.0f);
+		side = cosf(angle) * strength;
+		forward = cosf(angle - HALF_PI) * strength;
+	}
+	*position = point;
+	result += Vector3(matrix.m[0][0] * side, matrix.m[0][1] * side, matrix.m[0][2] * side);
+	result += Vector3(matrix.m[2][0] * forward, matrix.m[2][1] * forward, matrix.m[2][2] * forward);
+	*velocity = result + wheel->m_unk188 * up;
+	return true;
+}
+
+// FUNCTION: FLATOUT 0x0046e820
+// name: inferred - a wheel of the car throws dirt, called in 0x42ed00 with the number in "RoadEffect1" or "RoadEffect2"
+void DirtParticleSystem::AddFromWheel(Car *car, int type, CarWheel *wheel)
+{
+	m_position.x = car->m_body.m_matrix.m[3][0];
+	m_position.y = car->m_body.m_matrix.m[3][1];
+	m_position.z = car->m_body.m_matrix.m[3][2];
+	if (!m_unk44)
+		return;
+	Vector3 position;
+	Vector3 velocity;
+	const ParticleType &dirt = g_dirtTypes[type];
+	if (!EmitWheelParticle(dirt, m_unk44, wheel, car, false, &position, &velocity))
+		return;
+	SmokeParticle particle;
+	particle.m_time = g_particleRenderer.m_unk20;
+	float factor = GetRandomFloat();
+	particle.m_life = GetInRange(dirt.m_lifeTime, factor);
+	unsigned int random = GetRandomInt() & 0xFFFF;
+	unsigned int column = (random & 2) | (type * 4);
+	unsigned int row = ((random & 4) | 0x10) >> 1;
+	particle.m_unkC = (row + 2) << 24 | (column + 2) << 16 | row << 8 | column;
+	particle.m_color = m_color;
+	const DirtUnit &unit = g_dirtUnits[type][((column >> 1) & 1) + (row & 2)];
+	factor = GetRandomFloat();
+	float size = GetInRange(unit.m_size, factor);
+	factor = GetRandomFloat();
+	particle.m_grow = GetInRange(unit.m_grow, factor) * g_particleRenderer.m_stepTime;
+	particle.m_angle = (float)(GetRandomInt() & 0x3FF);
+	factor = GetRandomFloat();
+	particle.m_angleSpeed = (factor * 2.0f - 1.0f) * unit.m_angleSpeed * g_particleRenderer.m_stepTime;
+	particle.m_size = (1.0f - g_particleRenderer.m_unk24) * particle.m_grow + size;
+	particle.m_position = velocity * g_particleRenderer.m_unk20 + position;
+	particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
+	m_particles.Add(particle);
+}
+
+// FUNCTION: FLATOUT 0x00479f50
+// name: inferred - a wheel of the car throws a particle of the surface, called in 0x42ed00 like the one for the dirt
+void SurfaceParticleSystem::AddFromWheel(Car *car, int type, CarWheel *wheel)
+{
+	m_position.x = car->m_body.m_matrix.m[3][0];
+	m_position.y = car->m_body.m_matrix.m[3][1];
+	m_position.z = car->m_body.m_matrix.m[3][2];
+	if ((unsigned int)m_unk44 < 2)
+		return;
+	Vector3 position;
+	Vector3 velocity;
+	const ParticleType &surface = g_surfaceTypes[type];
+	if (!EmitWheelParticle(surface, 0, wheel, car, true, &position, &velocity))
+		return;
+	SurfaceParticle *particle = m_particles.Add();
+	particle->m_time = g_particleRenderer.m_unk20;
+	float factor = GetRandomFloat();
+	particle->m_life = GetInRange(surface.m_lifeTime, factor);
+	unsigned int random = GetRandom();
+	unsigned int column = (type & 3) << 2 | (random & 3);
+	unsigned int row = (((random >> 2) ^ type) & 3) ^ type;
+	particle->m_unkC = (row + 1) << 24 | (column + 1) << 16 | row << 8 | column;
+	particle->m_color = m_color | 0xFF000000;
+	const SurfaceRow &values = g_surfaceRows[type][row & 3];
+	factor = GetRandomFloat();
+	particle->m_size = GetInRange(values.m_size, factor);
+	factor = GetRandomFloat();
+	particle->m_damping = 1.0f - GetInRange(values.m_damping, factor) * g_particleRenderer.m_stepTime;
+	particle->m_angle = (float)(GetRandom() & 0x3FF);
+	factor = GetRandomFloat();
+	particle->m_angleSpeed = GetSigned(factor) * values.m_angleSpeed * g_particleRenderer.m_stepTime;
+	particle->m_position = velocity * g_particleRenderer.m_unk20 + position;
+	particle->m_velocity = velocity;
+	particle->m_velocity *= g_particleRenderer.m_stepTime;
 }

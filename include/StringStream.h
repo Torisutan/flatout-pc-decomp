@@ -196,6 +196,7 @@
 // INSTANCE: FLATOUT 0x00663cc0 ??_7?$num_put@GV?$ostreambuf_iterator@GU?$char_traits@G@std@@@std@@@std@@6B@
 // INSTANCE: FLATOUT 0x00663ce4 ??_7?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@6B@
 // INSTANCE: FLATOUT 0x006c5434 ?_Stz@?$fpos@H@std@@0HA
+// INSTANCE: FLATOUT 0x00632e74 ?_BADOFF@std@@3JB
 // Parts of the libraries that the functions above use
 // INSTANCE: FLATOUT 0x00521c49 ??1_Mutex@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00521c5e ?_Lock@_Mutex@std@@QAEXXZ

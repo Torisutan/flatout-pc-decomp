@@ -110,23 +110,27 @@ void MenuCar::Load(int car, int skin)
 	m_carBuffer.m_number = car;
 	m_skinBuffer.m_number = skin;
 	int model = FindCar(car);
-	if (model == -1)
+	if (model != -1)
+	{
+		m_modelIndex = model;
+		int index = FindSkin(car, skin);
+		if (index != -1)
+		{
+			m_skinIndex = index;
+			m_state = MENUCAR_LOADED;
+			m_loading = MENUCAR_READY;
+		}
+		else
+		{
+			m_loading = MENUCAR_LOADING_SKIN;
+			StartLoadingSkin(car, skin);
+		}
+	}
+	else
 	{
 		StartLoadingCar(car);
 		m_loading = MENUCAR_LOADING_CAR;
-		return;
 	}
-	m_modelIndex = model;
-	int index = FindSkin(car, skin);
-	if (index == -1)
-	{
-		m_loading = MENUCAR_LOADING_SKIN;
-		StartLoadingSkin(car, skin);
-		return;
-	}
-	m_skinIndex = index;
-	m_state = MENUCAR_LOADED;
-	m_loading = MENUCAR_READY;
 }
 
 // FUNCTION: FLATOUT 0x00460780
@@ -138,19 +142,20 @@ void MenuCar::SetSkin(int skin)
 	m_carBuffer.m_number = m_car;
 	m_skinBuffer.m_number = skin;
 	int index = FindSkin(m_car, skin);
-	if (index == -1)
+	if (index != -1)
 	{
-		StartLoadingSkin(m_car, skin);
-		return;
+		m_skinIndex = index;
+		m_skin = skin;
+		MenuModel &model = m_models[m_modelIndex];
+		MenuSkin &menuSkin = m_skins[index];
+		model.m_materials[model.m_skinMaterial].m_texture = menuSkin.m_texture;
+		model.m_materials[model.m_skinMaterial].m_unk8 = menuSkin.m_texture;
+		m_state = MENUCAR_READY;
+		m_skinOrder.Remove(m_skinOrder.Find(index));
+		m_skinOrder.Add(index);
 	}
-	m_skinIndex = index;
-	m_skin = skin;
-	MenuModel &model = m_models[m_modelIndex];
-	model.m_materials[model.m_skinMaterial].m_texture = m_skins[index].m_texture;
-	model.m_materials[model.m_skinMaterial].m_unk8 = m_skins[index].m_texture;
-	m_state = MENUCAR_READY;
-	m_skinOrder.Remove(m_skinOrder.Find(index));
-	m_skinOrder.Add(index);
+	else
+		StartLoadingSkin(m_car, skin);
 }
 
 // FUNCTION: FLATOUT 0x00460890

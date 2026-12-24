@@ -458,7 +458,7 @@ class Resource
 public:
 	Resource(const char *name, int type, const char *fileName, int loadState, const void *data);	// 0x004e2160
 	virtual ~Resource();
-	int Load();					// 0x004e23e0
+	int Load(int unused = 0);	// 0x004e23e0
 	int Unload();				// 0x004e2640
 	float GetWidth() const;		// 0x004e2320
 	float GetHeight() const;	// 0x004e2370
@@ -738,8 +738,10 @@ struct ListCell
 {
 	int m_row;			// +0x00
 	int m_column;		// +0x04
-	Vector2 m_position;	// +0x08, relative to the list
-	Vector2 m_size;		// +0x10
+	float m_x;			// +0x08, relative to the list
+	float m_y;			// +0x0C
+	float m_width;		// +0x10
+	float m_height;		// +0x14
 	Window *m_window;	// +0x18
 };
 
@@ -957,7 +959,7 @@ public:
 	virtual bool OnKeyPressed(int character, int key, int flags);
 
 	void InsertCharacter(int character, int unk);	// 0x004ed350
-	void HandleKey(int key);						// 0x004ed0c0
+	void HandleKey(int key, int unk);				// 0x004ed0c0
 
 	void ResetTextBuffer();						// 0x004ed040
 	void SetTextBufferSize(int size);			// 0x004ecec0

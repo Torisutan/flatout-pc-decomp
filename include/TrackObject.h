@@ -53,6 +53,7 @@ public:
 		m_unk344 = 0.0f;
 		m_unk348 = 0;
 	}
+	~Wire() {}	// evidence: 0x4c9100 tests the pointer before it frees a wire, so there is a destructor
 	void Init(const Vector3 &start, const Vector3 &end, const RigidBody *startBody, const RigidBody *endBody);	// 0x004d1ae0, contains inline assembly
 	void Update(float time);	// 0x004d23c0
 	void Reset();				// 0x004d1cf0, contains inline assembly
@@ -185,7 +186,9 @@ public:
 	void CreateWires(const Dummy *dummies, int count);	// 0x004c97c0
 	void Reset(PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);	// 0x004c9510
 
-	String m_folders[3];			// +0x000, see Scene::SetFolders
+	String m_unk0;					// +0x000, folders, see Scene::SetFolders. 0x4c9100 destroys them one by one, so they are no array
+	String m_unk1C;					// +0x01C
+	String m_unk38;					// +0x038
 	int m_unk54[3];					// +0x054
 	Matrix m_unk60;					// +0x060, 0x44ad00 copies it to the start of the PhysicsWorld
 	PointerList<TrackObject *> m_objects;	// +0x0A0

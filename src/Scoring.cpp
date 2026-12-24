@@ -234,10 +234,11 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 		m_unk24 = 1e9f;
 	}
 
-	int eventType = g_game->m_eventType;
+	Game *game = g_game;
+	int eventType = game->m_eventType;
 	if (eventType == EVENTTYPE_RACE)
 	{
-		if (g_game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
+		if (game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
 		{
 			if (time >= 300000)
 				m_finished = true;
@@ -258,17 +259,17 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 					{
 						m_endTime = m_time;
 						m_finished = true;
-						if (g_game->m_subEventType == SUBEVENTTYPE_RACE_CAREER)
+						if (game->m_subEventType == SUBEVENTTYPE_RACE_CAREER)
 						{
 							Car *car = g_race->GetLocalPlayer(0)->m_car;
 							for (int i = 0; i < 10; i++)
 							{
-								g_game->m_profile.m_smashScores[i].m_unk0 = car->m_unk0[i];
-								g_game->m_profile.m_smashScores[i].m_money = (int)(car->m_unk0[i] * g_smashMoney[i]);
+								game->m_profile.m_smashScores[i].m_unk0 = car->m_unk0[i];
+								game->m_profile.m_smashScores[i].m_money = (int)(car->m_unk0[i] * g_smashMoney[i]);
 							}
 						}
 					}
-					else if (m_position > 1 || g_game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL)
+					else if (m_position > 1 || game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL)
 					{
 						m_unkC = 1;
 						m_unk14 = m_time;
@@ -495,10 +496,8 @@ void LocalScoring::EnterHighScore()
 		if (g_game->m_subEventType >= SUBEVENTTYPE_STUNT_LONGJUMP && g_game->m_subEventType <= SUBEVENTTYPE_STUNT_HIGHJUMP)
 			score.m_score = m_results[0]->GetUnk38Sum();
 		else
-		{
 			score.m_score = m_results[0]->GetUnk4CSum();
-			score.m_time = 36000;
-		}
+		score.m_time = 36000;
 		m_isHighScore = g_game->m_highScores.Add(&score, g_game->m_currentLevel, 0);
 	}
 }

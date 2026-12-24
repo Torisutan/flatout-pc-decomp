@@ -51,10 +51,8 @@ void RadixSort(const float *keys, void **values, unsigned int count, int descend
 	}
 
 	// the counters become the place before the first entry of each value
-	int sum0 = 0;
-	int sum1 = 0;
-	int sum2 = 0;
-	int sum3 = 0;
+	int sum0, sum1, sum2, sum3;
+	sum0 = sum1 = sum2 = sum3 = 0;
 	for (i = 0; i < 256; i++)
 	{
 		int next0 = positions[0][i] + sum0;
@@ -143,10 +141,8 @@ void RadixSort(const unsigned int *keys, void **values, unsigned int count, int 
 	}
 
 	// the counters become the place before the first entry of each value
-	int sum0 = 0;
-	int sum1 = 0;
-	int sum2 = 0;
-	int sum3 = 0;
+	int sum0, sum1, sum2, sum3;
+	sum0 = sum1 = sum2 = sum3 = 0;
 	for (i = 0; i < 256; i++)
 	{
 		int next0 = positions[0][i] + sum0;

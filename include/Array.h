@@ -18,7 +18,7 @@ template <class T> class Array
 {
 public:
 	Array() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
-	// name: inferred - expanded in 0x4828f0, 0x480530, 0x480640 and 0x4809b0
+	// name: inferred - expanded in 0x4565c0, the only place in the exe
 	Array(const Array &array) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) { *this = array; }
 	// name: inferred - with room for so many elements, expanded in 0x4918e0
 	explicit Array(unsigned int capacity) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL)

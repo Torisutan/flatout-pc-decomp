@@ -8,6 +8,7 @@
 #include "RaceLoop.h"
 #include "Random.h"
 #include "SoundMath.h"
+#include "TrackCollision.h"
 
 Heap g_cameraHeap;
 unsigned int g_cameraMemory;
@@ -677,9 +678,12 @@ float CameraZoom2::GetFov(float value)
 }
 
 // FUNCTION: FLATOUT 0x004828f0
-// name: inferred - copy constructor
-CameraArea::CameraArea(const CameraArea &area) : m_points(area.m_points), m_min(area.m_min), m_max(area.m_max)
+// name: inferred - copy constructor; the points are built empty and assigned, the exe compares the empty array with the new size
+CameraArea::CameraArea(const CameraArea &area)
 {
+	m_points = area.m_points;
+	m_min = area.m_min;
+	m_max = area.m_max;
 }
 
 // FUNCTION: FLATOUT 0x004829a0
@@ -809,6 +813,26 @@ void CameraTracker3::Reset(CameraView *view, const Matrix *carMatrix, const Matr
 	m_unk30 = 0;
 	m_unk28 = 1.7f;
 	m_unk2C = 1.4f;
+}
+
+// FUNCTION: FLATOUT 0x00487890
+// name: inferred - height of the track under a point, false if there is none. 0x4883e0 keeps the camera above it
+bool CameraTracker3::FindGround(const Vector3 &position, float *height)
+{
+	Ray ray;
+	RayHit hit;
+	Vector3 start = position;
+	start.y += 12.5f;
+	Vector3 direction(0.0f, -1.0f, 0.0f);
+	ray.m_length = 25.0f;
+	ray.m_unk40 = 1.0f / 25.0f;
+	ray.m_unk75 = true;
+	if (g_race->m_world.m_track->CastRay(ray, start, 0, direction, &hit, 2, NULL))
+	{
+		*height = start.y - hit.m_distance;
+		return true;
+	}
+	return false;
 }
 
 // FUNCTION: FLATOUT 0x004f2f70

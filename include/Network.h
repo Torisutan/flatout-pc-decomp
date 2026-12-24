@@ -492,8 +492,9 @@ public:
 	}
 	void Add(int value)
 	{
-		m_sum = m_sum - m_values[m_index] + value;
+		m_sum -= m_values[m_index];
 		m_values[m_index] = value;
+		m_sum += value;
 		m_index = (m_index + 1) % N;
 		int sum = m_sum + m_rest;
 		m_average = sum / N;
@@ -564,52 +565,6 @@ public:
 	float m_frameSeconds;	// +0x0C
 	int m_unk10;			// +0x10
 };
-
-// name: inferred - the element that would be at place k of the sorted array, which starts at index 1. "select" of Numerical Recipes in C
-inline int Select(int k, int n, int *values)
-{
-	int l = 1;
-	int ir = n;
-	for (;;)
-	{
-		if (ir <= l + 1)
-		{
-			if (ir == l + 1 && values[ir] < values[l])
-				std::swap(values[l], values[ir]);
-			return values[k];
-		}
-		int middle = (l + ir) >> 1;
-		std::swap(values[middle], values[l + 1]);
-		if (values[l] > values[ir])
-			std::swap(values[l], values[ir]);
-		if (values[l + 1] > values[ir])
-			std::swap(values[l + 1], values[ir]);
-		if (values[l] > values[l + 1])
-			std::swap(values[l], values[l + 1]);
-		int i = l + 1;
-		int j = ir;
-		int a = values[l + 1];
-		for (;;)
-		{
-			do
-				i++;
-			while (values[i] < a);
-			do
-				j--;
-			while (values[j] > a);
-			if (j < i)
-				break;
-			std::swap(values[i], values[j]);
-		}
-		values[l + 1] = values[j];
-		values[j] = a;
-		if (j >= k)
-			ir = j - 1;
-		if (j <= k)
-			l = i;
-	}
-}
-
 
 extern MemoryPool g_connectionPool;		// 0x00694d5c, name: inferred - 0x4a1ac0 takes the memory of a connection from it
 extern MemoryPool g_packetPool;			// 0x00694d74

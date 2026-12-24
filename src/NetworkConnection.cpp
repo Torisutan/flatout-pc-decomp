@@ -325,19 +325,20 @@ void NetworkConnection::ReadPacket(NetworkPacket *packet, FixedArray<NetworkPack
 		if (message->m_type == 2)
 		{
 			const PacketMessage *inside = (const PacketMessage *)message;
-			const PacketHeader *header = (const PacketHeader *)inside->m_data;
 			EnterCriticalSection(&g_packetLock);
 			NetworkPacket *inner = (NetworkPacket *)g_packetPool.Alloc();
 			if (inner)
 			{
+				const PacketHeader *header = (const PacketHeader *)inside->m_data;
 				inner->m_numReferences = 1;
 				inner->m_header.m_reliable = header->m_reliable;
 				inner->m_header.m_sequence = header->m_sequence;
-				inner->m_size = inside->m_size - (int)sizeof(PacketHeader);
+				int size = inside->m_size;
+				inner->m_size = size - sizeof(PacketHeader);
 				inner->m_writePosition = 0;
 				inner->m_position = 0;
 				inner->m_voiceSize = 0;
-				memcpy(&inner->m_header, header, inside->m_size);
+				memcpy(&inner->m_header, header, size);
 				inner->m_id = 0;
 			}
 			LeaveCriticalSection(&g_packetLock);

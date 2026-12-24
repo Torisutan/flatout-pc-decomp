@@ -61,7 +61,7 @@ public:
 	float m_unk160;					// +0x160
 	float m_unk164;					// +0x164
 	float m_angle;					// +0x168, 0 to 2 pi
-	char m_pad16C[4];				// +0x16C
+	float m_unk16C;					// +0x16C, 0x478390 takes it as a speed
 	int m_unk170;					// +0x170, 0x407ff0 and 0x408160 look for an entry where it is set
 	float m_brakeHealth;			// +0x174, 1 is new, half of the torque is left at 0
 	float m_unk178;					// +0x178, 1 is new
@@ -477,7 +477,7 @@ public:
 	Material m_shadowMaterial;		// +0x1C90, 0x41e400 gives it "shadow.tga"
 	ObjectNode *m_unk1D30;			// +0x1D30, moves with m_unkE50
 	WaterParticleSystem *m_unk1D34;	// +0x1D34
-	ParticleSystem *m_unk1D38;		// +0x1D38, a SurfaceParticleSystem
+	SurfaceParticleSystem *m_unk1D38;	// +0x1D38
 	DebrisParticleSystem *m_debris;	// +0x1D3C, name: inferred - see 0x46ca80
 	DirtParticleSystem m_dirt;		// +0x1D40
 	ExhaustParticleSystem m_exhaustSmoke;	// +0x1DB0

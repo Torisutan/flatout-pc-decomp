@@ -5,7 +5,9 @@
 
 #include "TrackCollision.h"
 
+struct ContactPoint;
 struct SurfaceProperties;
+class RigidBody;
 
 // name: inferred - expanded in 0x4a9d60, the part that turns without signs
 inline void GetAbsolute(const Matrix &matrix, Matrix *result)
@@ -30,8 +32,12 @@ public:
 	int FindTriangles(const TrackCollision *track, const TrackCollisionNode *const *nodes, const CenterBox &box, const Matrix &matrix,
 		const TrackTriangle **results, const SurfaceProperties *surfaces, int categories, int maxResults);	// 0x004a7da0
 
+	int FindContacts(const TrackCollision *track, const TrackCollisionNode *const *nodes, const RigidBody *body, ContactPoint *contacts,
+		const SurfaceProperties *surfaces, int categories, int maxContacts);	// 0x004a9a50
+
 	static const unsigned char *s_vertices;	// 0x006bd934, of m_track
 	static const TrackTriangle *s_triangles;	// 0x006bd938, of m_track
+	static const RigidBody *s_body;				// 0x006bd93c, the one that FindContacts looks at
 	static int s_categories;				// 0x006bd940, name: inferred - only nodes and triangles with one of these bits
 	static const SurfaceProperties *s_surfaces;					// 0x006bd944
 	static Vector3 s_low;					// 0x006c3f8c
@@ -42,6 +48,8 @@ private:
 	void FindInTreeTurned(const TrackCollisionNode *root);	// 0x004a7f40
 	bool OverlapsTriangle(const TrackTriangle *triangle) const;	// 0x004a80c0
 	bool OverlapsNode(const TrackCollisionNode *node) const;	// 0x004a8400
+	// name: inferred - adds the contacts of the body with one triangle and returns their number, contains inline assembly
+	int CollideTriangle(const TrackTriangle *triangle);	// 0x004a87d0
 	void SetBox(const CenterBox &box, const Matrix &matrix);	// 0x004a9d60
 
 	// name: inferred - expanded in 0x4a78e0 and 0x4a9d60
@@ -64,7 +72,7 @@ public:
 	CenterBox m_bounds;			// +0x0FC, name: inferred - box along the axes around the turned one
 	FixedBox m_fixedBox;		// +0x114, in the whole numbers of the track
 	const TrackCollision *m_track;	// +0x12C
-	int m_unk130;				// +0x130
+	ContactPoint *m_contacts;	// +0x130, place for the next one
 	const TrackTriangle **m_results;	// +0x134, place for the next one
 	int m_numFree;				// +0x138, places that are left
 };

@@ -72,7 +72,7 @@ public:
 	virtual void OnInit();
 
 	void HandleKey(int key);				// 0x004da200
-	void PressKey(int row, int column);		// 0x004da3b0
+	void PressKey(int column, int row);		// 0x004da3b0
 	void CheckCheatCodes();					// 0x004da520
 	void DrawKeys();						// 0x004da5b0
 	void SetLetters();						// 0x004daaa0

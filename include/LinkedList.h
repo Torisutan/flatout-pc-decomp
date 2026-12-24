@@ -88,7 +88,8 @@ template <class T> class PooledList : public ListNode<T>
 {
 public:
 	// name: inferred - memory for more nodes
-	void AddBlock()
+	// evidence: always expanded, e.g. in 0x004c1d80, 0x004c6970 and 0x00507d90 (15 functions), never a function of its own
+	__forceinline void AddBlock()
 	{
 		int count = m_blockSize;
 		if (!count)
@@ -102,16 +103,24 @@ public:
 		nodes[count - 1].m_next = m_free;
 		m_free = nodes;
 	}
-	// name: inferred - new last item
-	void Add(const T &item)
+	// name: inferred - takes a node off the list of the free ones
+	// evidence: always expanded, e.g. in 0x004c1d80, 0x004c6970 and 0x00507d90 (15 functions), never a function of its own
+	__forceinline ListNode<T> *TakeNode()
 	{
-		ListNode<T> *previous = m_previous;
 		if (!m_free)
 			AddBlock();
 		ListNode<T> *node = m_free;
-		m_free = node->m_next;
-		node->m_next = this;
+		m_free = m_free->m_next;
+		return node;
+	}
+	// name: inferred - new last item
+	// evidence: always expanded, e.g. in 0x004c1d80, 0x004c6970 and 0x00507d90 (15 functions), never a function of its own
+	__forceinline void Add(const T &item)
+	{
+		ListNode<T> *previous = m_previous;
+		ListNode<T> *node = TakeNode();
 		node->m_previous = previous;
+		node->m_next = this;
 		node->m_item = item;
 		m_previous->m_next = node;
 		m_previous = node;

@@ -11,7 +11,7 @@ Verdicts: MATCHED  bytes identical and every address operand verified
           CANDIDATE bytes identical, some operand could not be verified (listed)
           DIFF     anything else
 """
-import bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, zipfile
+import bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, types, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')); import common as C, status
 BUILD = os.environ.get('FO_BUILD', C.P('build')); MADE = C.P('docs', 'instances.json'); LEDGER = C.P('docs', 'ledger.json'); ATT = C.P('docs', 'attempts.json'); JOURNAL = C.P('docs', 'journal.jsonl')
@@ -38,14 +38,18 @@ def prefixes(q):
 
 def strip(s): return re.sub(r'//.*', '', s)
 
+LOCAL = re.compile(r'\s+static\s+(?!const\b)[\w:<>*& ]+?\w+(?:\[[^\]]*\])*\s*(?:=[^;]*)?;\s*//\s*(0x[0-9a-fA-F]{8})\b')      # a variable inside a function, with its address
+
 def declared(files):
     """[(qualified name, retail address, kind, where)] from markers and trailing `// 0xADDR` comments."""
     out = []
     for f in files:
-        L = open(f, encoding='latin1').read().split('\n'); scope = []; depth = 0; rel = os.path.relpath(f, C.ROOT).replace('\\', '/'); pend = None
+        L = open(f, encoding='latin1').read().split('\n'); scope = []; depth = 0; rel = os.path.relpath(f, C.ROOT).replace('\\', '/'); pend = None; inside = 0
         for i, l in enumerate(L):
             c = strip(l); m = FMARK.match(l); v = VMARK.match(l); t = IMARK.match(l)
             if t: out.append((t.group(2), int(t.group(1), 16), 'inst', '%s:%d' % (rel, i + 1)))
+            z = LOCAL.match(l); inside = int(m.group(1), 16) if m else 0 if l.startswith('}') else inside
+            if z and inside: out.append((str(inside), int(z.group(1), 16), 'local', '%s:%d' % (rel, i + 1)))
             if m:
                 head = ' '.join(strip(x) for x in L[i + 1:i + 10]).split('{')[0]
                 g = re.search(r'((?:\w+::)*(?:operator\s*(?:\(\)|\[\]|[^\s\w(]+|(?:new|delete)(?:\s*\[\])?)|~?\w+))\s*\(', head)
@@ -108,7 +112,7 @@ class Checker:
     def __init__(self, img, decl, stubs):
         self.i = img; self.F = C.functions(); self.starts = sorted(self.F); self.known = {}; self.lib = {}; self.stubs = stubs; self.errors = []
         for r in C.rows('libsyms.tsv'): self.lib.setdefault(r['name'], set()).add(int(r['addr'], 16))
-        self.where = {}; every = [(n, a) for a, ns in img.syms.items() for n in ns]; self.marked = {}; self.frames = []
+        self.where = {}; every = [(n, a) for a, ns in img.syms.items() for n in ns]; self.marked = {}; self.frames = []; self.local = {}; self.placed = []; self.users = None
         self.cuts = [a for a in img.addrs if not all(n.startswith('$L') for n in img.syms[a])]           # a $L name is a catch block inside a function
         order = sorted((n, k) for k, (n, _) in enumerate(every)); names = [n for n, _ in order]
         def find(ps):
@@ -119,6 +123,7 @@ class Checker:
             return [every[k] for k in sorted(o)]
         self.inst = {}; self.proved = {}
         for q, a, kind, w in decl:
+            if kind == 'local': self.local.setdefault(int(q), []).append(a); continue
             if kind == 'inst':
                 for n, x in find([q]):
                     if n == q: self.inst.setdefault(x, set()).add(a)
@@ -212,9 +217,13 @@ class Checker:
     def target(self, t, rt, size, src, ret, n, refs=(), starts=(), step=0):
         """Does our address t mean retail address rt? None = yes, otherwise the reason. Prefix '?' = unverified.
         refs, starts: for the constant of a cmp, the addresses the function uses and those it loads as constants.
-        step: for an access with a register in its address, what the register is multiplied by."""
+        step: for an access with a register in its address, how far the register can be ahead, see reach()."""
         if src <= t < src + n: return None if rt - ret == t - src else 'jumps to +%x, retail +%x' % (t - src, rt - ret)
+        for t0, A, top in self.placed:
+            if t0 <= t < top: return None if rt - A == t - t0 else 'variable of the function at %08x, retail uses %08x' % (t - t0 + A, rt)
         k = bisect.bisect_right(self.i.addrs, t) - 1; b = self.i.addrs[k]; off = t - b; ns = self.i.syms[b]; nm = ns[0]
+        if self.placed and off == 0 and re.match(r'_\$E\d+$', nm) and rt in self.F:           # the routine that destroys that variable at the end of the program
+            v, why = self.compare(t, rt)[:2]; return None if v == 'MATCHED' else '?cleanup routine: ' + why[0]
         if off == 0 and k and refs:     # loop bound `p < &array[N]`: one past the end is the address of whatever our linker put behind the array
             q = self.i.addrs[k - 1]
             if rt - (t - q) in self.known.get(q, ()) and any(q <= r < t for r in refs): return None
@@ -230,6 +239,8 @@ class Checker:
         if b in self.inst:
             if rt - off not in self.inst[b]: return 'operand %s is declared as the instance at %s, retail uses %08x' % (nm, '/'.join('%08x' % x for x in self.inst[b]), rt)
             if self.i.writable(b) and rt - off >= C.TEXT_END: return None              # a variable: declared like every other global
+            if rt >= C.TEXT_END and size and off == 0 and not nm.startswith('??_7'):           # a constant of the library: at the declared address and with equal content
+                x, y = self.i.read(t, size), C.retail(rt, size); return None if x == y else 'constant %s, retail %s' % (x.hex(), y.hex())
             return None if self.instance(b, rt - off) else '?instance %s differs from retail %08x' % (nm, rt)
         if b in self.known: 
             if rt - off in self.known[b]: return None
@@ -248,11 +259,47 @@ class Checker:
             a = self.i.read(t, 4096).split(b'\0')[0]; z = C.retail(rt, len(a) + 1)
             return None if a + b'\0' == z and (len(a) or nm.startswith('??_C')) else 'string %r, retail %r' % (a[:40], z[:40])
         return '?%s has no declared address (retail %08x)' % (nm, rt)
+    def place(self, fields, b, x, va):
+        """(our address, retail address, our end) of the one variable declared inside the function at va, or None. The linker map does not name it, so
+        the declared address counts only when every access lies at the same distance on both sides (the flag `already constructed` follows the
+        variable) and nobody else uses that memory: in ours only the function and its cleanup routine `_$E`, in retail no function we know."""
+        A, = self.local[va]; rt = lambda p: struct.unpack_from('<I', b, p)[0]; F = {p: t for p, (t, kind, _) in fields.items() if kind == 'abs' and p + 4 <= len(b)}
+        T = {t for p, t in F.items() if rt(p) == A}
+        if len(T) != 1: return None
+        t0, = T; k = bisect.bisect_right(self.i.addrs, t0); hi = self.i.addrs[k] if k < len(self.i.addrs) else t0 + 4096
+        if t0 in self.i.syms or not self.i.writable(t0): return None
+        used = {p: t for p, t in F.items() if t0 <= t < hi}; top = max(used.values()) + 4
+        if any(rt(p) - A != t - t0 for p, t in used.items()): return None
+        if self.users is None: self.users = sorted((struct.unpack('<I', self.i.read(r, 4))[0], r) for r in self.i.rel)
+        for v, r in self.users[bisect.bisect_left(self.users, (t0, 0)):bisect.bisect_left(self.users, (top, 0))]:
+            c = self.cuts[bisect.bisect_right(self.cuts, r) - 1]
+            if c != x and not re.match(r'_\$E\d+$', self.i.syms[c][0]): return None
+        for v in {t - t0 + A for t in used.values()}:
+            w = struct.pack('<I', v); q = C.RETAIL.find(w)
+            while 0 <= q < C.TEXT_END - C.BASE:
+                f = self.starts[bisect.bisect_right(self.starts, q + C.BASE) - 1]
+                if f != va and f in self.marked: return None
+                q = C.RETAIL.find(w, q + 1)
+        return t0, A, top
+    @staticmethod
+    def reach(i, ahead):
+        """How many bytes before an array the address in instruction i may stand: what its register is multiplied by, or what the function adds to
+        that register (`add eax, 4` before `mov [eax + array - 4], ecx`). ahead: {register: largest constant added to it}. 0 without a register."""
+        m = next((q.mem for q in i.operands if q.type == 3), None)
+        return max(m.scale * max(1, ahead.get(m.index, 0)) if m.index else 0, max(1, ahead.get(m.base, 0)) if m.base and (not m.index or m.base in ahead) else 0) if m else 0
+    @staticmethod
+    def ahead(code):
+        """{register: largest constant that `add register, constant` or `inc register` adds to it}; the stack pointer does not count."""
+        o = {}
+        for i in code:
+            r = i.operands[0].reg if i.mnemonic in ('add', 'inc') and i.operands[0].type == 1 and i.operands[0].size == 4 else 0
+            if r and i.reg_name(r) != 'esp' and (i.mnemonic == 'inc' or i.operands[1].type == 2): o[r] = max(o.get(r, 0), 1 if i.mnemonic == 'inc' else i.operands[1].imm)
+        return o
     def compare(self, x, va, a=None, n=None):
         a = a or self.ours(x); n = n or self.end(va) - va; b = C.retail(va, n); why = []; unk = []
         if len(a) != n: why.append('length %d, retail %d' % (len(a), n))
-        fields = {}; bounds = set(); loads = set(); steps = {}
-        for i in self.code(a, x, self.i.rel):
+        fields = {}; bounds = set(); loads = set(); steps = {}; code = self.code(a, x, self.i.rel); ahead = self.ahead(code)
+        for i in code:
             o = i.address - x; r = bytes(i.bytes)
             if (r[0] in (0xE8, 0xE9) and i.size == 5) or (r[0] == 0x0F and i.size == 6 and 0x80 <= r[1] <= 0x8F):
                 p = o + i.size - 4; t = i.address + i.size + struct.unpack('<i', r[-4:])[0]
@@ -261,7 +308,7 @@ class Checker:
                 if x + p in self.i.rel:
                     s = next((q.size for q in i.operands if q.type == 3), 4) if i.disp_offset and p == o + i.disp_offset else 0
                     fields[p] = (struct.unpack_from('<I', a, p)[0], 'abs', s)
-                    if s and p == o + i.disp_offset: steps[p] = next((q.mem.scale if q.mem.index else 1 if q.mem.base else 0 for q in i.operands if q.type == 3), 0)
+                    if s and p == o + i.disp_offset: steps[p] = self.reach(i, ahead)
                     if i.mnemonic == 'cmp' and i.imm_offset and p == o + i.imm_offset: bounds.add(p)
                     if i.mnemonic == 'mov' and i.imm_offset and p == o + i.imm_offset and i.operands[0].type == 1: loads.add(p)
         for p in range(len(a) - 3):                                  # jump tables after the code
@@ -272,12 +319,14 @@ class Checker:
         if not why:
             refs = [t for p, (t, kind, _) in fields.items() if kind == 'abs' and p not in bounds]
             starts = [fields[p][0] for p in loads]
-            self.frames.append((x, va, n))
+            self.frames.append((x, va, n)); spot = self.place(fields, b, x, va) if len(self.local.get(va, ())) == 1 else None
+            if spot: self.placed.append(spot)
             for p, (t, kind, s) in sorted(fields.items()):
                 v = struct.unpack_from('<I', b, p)[0]; rt = (va + p + 4 + struct.unpack_from('<i', b, p)[0]) if kind == 'rel' else v
                 e = self.target(t, rt, s, x, va, len(a), *((refs, starts) if p in bounds else ()), step=steps.get(p, 0))
                 if e: (unk if e[0] == '?' else why).append('+%x: %s' % (p, e.lstrip('?')))
             self.frames.pop()
+            if spot: self.placed.pop()
         same = max(0.0, 1 - (len(bad) + abs(len(a) - n)) / max(n, 1))
         return ('DIFF' if why else 'CANDIDATE' if unk else 'MATCHED'), why or unk, n, same
     def check(self, va):
@@ -469,14 +518,19 @@ template <class T> bool Cmp<T>::Other(const T &a, const T &b) { return a != b; }
 template struct Cmp<int>;
 // INSTANCE: FLATOUT 0x00420650 ?Same@?$Cmp@H@@SA_NABH0@Z
 // INSTANCE: FLATOUT 0x00420650 ?Other@?$Cmp@H@@SA_NABH0@Z
-int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<int>::Same(c, *(int *)v[0]) + Cmp<int>::Other(c, *(int *)v[0]); }
+// INSTANCE: FLATOUT 0x00632e74 ?g_minus@@3JB
+// INSTANCE: FLATOUT 0x00632e74 ?g_two@@3JB
+extern const long g_minus = -1, g_two = 2;
+int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v[0], v[0], c); return Cmp<int>::Same(c, *(int *)v[0]) + Cmp<int>::Other(c, *(int *)v[0]) + (&g_minus)[c] + (&g_two)[c]; }
 """)
     img, st = build([f], [], os.path.join(d, 'b')); c = Checker(img, declared([f]), st); shutil.rmtree(d, ignore_errors=True)
     slot = lambda T, n: next(a for a, (_, x) in T.items() if x == n); at = lambda n: next(a for a, ns in img.syms.items() if n in ns); say = lambda t, rt: (lambda e: 'ok' if e is None else 'unverified' if e[0] == '?' else 'wrong')(c.target(t, rt, 4, 0, 0, 0))
     ours, ret = (lambda n: slot(img.imports, n)), (lambda n: slot(C.IMPORTS, n)); same, other = at('?Same@?$Cmp@H@@SA_NABH0@Z'), at('?Other@?$Cmp@H@@SA_NABH0@Z')
     for tag, got, want in (('import kernel32', say(ours('Sleep'), ret('Sleep')), 'ok'), ('import user32', say(ours('MessageBoxA'), ret('MessageBoxA')), 'ok'), ('wrong import', say(ours('Sleep'), ret('ExitProcess')), 'wrong'),
                            ('import against function', say(ours('Sleep'), 0x420650), 'wrong'), ('function against import', say(same, ret('Sleep')), 'wrong'), ('good instance', say(same, 0x420650), 'ok'),
-                           ('instance at another address', say(same, 0x4B26B0), 'wrong'), ('instance with other code', say(other, 0x420650), 'unverified')):
+                           ('instance at another address', say(same, 0x4B26B0), 'wrong'), ('instance with other code', say(other, 0x420650), 'unverified'),
+                           ('library constant', say(at('?g_minus@@3JB'), 0x632E74), 'ok'), ('constant with other content', say(at('?g_two@@3JB'), 0x632E74), 'wrong'),
+                           ('constant at another address', say(at('?g_minus@@3JB'), 0x632E78), 'wrong')):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag, want)
     # one past the end of an array, switch tables, library names
@@ -489,7 +543,19 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
         bad.append(one('info', F) or one('throw', 0x668864)); fake.clear()
     c.i.read = old; c.target = keep
     q = at('?g_arr@@3PAHA'); b4 = lambda *z, step: c.target(*z, 4, 0, 0, 0, step=step) is None; k = img.addrs[img.addrs.index(q) - 1]
-    for tag, got, want in (('exception tables', good, (None, None)), ('changed exception tables', [bool(x) for x in bad], [True] * 5), ('one before the array', b4(q - 4, 0x6A7F14, step=4) and k <= q - 4, True),
+    def far(h): z = list(C.cs.disasm(bytes.fromhex(h), 0)); return Checker.reach(z[-1], Checker.ahead(z))       # the last instruction is the access
+    steps = [far(h) for h in ('83c004d99804226b00', 'd99804226b00', '83c104d99804226b00', '83e804d99804226b00', '03c1d99804226b00', '83c404d99c2404226b00', '83c004d91d04226b00', '40d91c8504226b00')]
+    # a variable inside a function: the exe's own 0x4237c0 stands for ours, its variable moved to 0x600010 of a made-up image with one named variable in front
+    va, A, B = 0x4237C0, 0x6C607C, 0x600010; code = C.retail(va, c.F[va]); own = {p: struct.unpack_from('<I', code, p)[0] for p in range(len(code) - 3) if A <= struct.unpack_from('<I', code, p)[0] < A + 32}
+    def place(other='_$E2', shift=0, named=(), marked=(), addr=A, second=0):
+        rel = {0x500000: B + 4, 0x510000: B + 20}; ns = {0x500000: ['?f@@YAXXZ'], 0x510000: [other], 0x600000: ['g'], 0x600100: ['h'], **{a: ['n'] for a in named}}
+        f = {p: (v - A + B + (shift if v != A else 0), 'abs', 4) for p, v in own.items()}
+        if second: f[next(p for p, v in own.items() if v == A)] = (B + second, 'abs', 4)
+        m = types.SimpleNamespace(addrs=sorted(ns), syms=ns, writable=lambda a: a >= 0x600000, rel=set(rel), read=lambda a, n: struct.pack('<I', rel[a]))
+        k = types.SimpleNamespace(i=m, local={va: [addr]}, users=None, cuts=[0x500000, 0x510000, 0x600000], starts=c.starts, marked=dict.fromkeys(marked)); return Checker.place(k, f, code, 0x500000, va)
+    spots = [bool(place()), place(shift=4), place(other='?g@@YAXXZ'), place(marked=[0x62FCB0]), place(named=[B]), place(addr=A + 1), place(second=64)]
+    names = [bool(LOCAL.match(x)) for x in ('\tstatic String text;\t// 0x006c607c', '\tstatic int s_a[4][2] = { 0 }; // 0x006c607c', '\tstatic String text;', '\tstatic const float k = 1; // 0x006c607c', 'static int g_a; // 0x006c607c', '\tString text; // 0x006c607c')]
+    for tag, got, want in (('variable of a function', spots, [True] + [None] * 6), ('declaration of such a variable', names, [True, True, False, False, False, False]), ('register advanced before the access', steps, [4, 1, 1, 1, 1, 1, 0, 4]), ('exception tables', good, (None, None)), ('changed exception tables', [bool(x) for x in bad], [True] * 5), ('one before the array', b4(q - 4, 0x6A7F14, step=4) and k <= q - 4, True),
                            ('two before the array', b4(q - 8, 0x6A7F10, step=4), False), ('before the array without a register', b4(q - 4, 0x6A7F14, step=0), False), ('before another array', b4(q - 4, 0x6C008C, step=4), False)):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag)

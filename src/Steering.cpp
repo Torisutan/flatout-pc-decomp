@@ -104,17 +104,31 @@ void Steering::Unk40a360(const AIDriver *driver)
 		{
 			int first = (int)(other->m_unk3BC * NUM_STEERING_SLOTS);
 			int last = (int)(other->m_unk3C0 * NUM_STEERING_SLOTS);
-			if (distance > 0.0f)
+			if (distance <= 0.0f)
+			{
+				speed += 1.0f;
+				if (speed > 0.0f)
+				{
+					speed *= 0.2f;
+					float weight = (-20.0f - distance) * -0.05f;
+					for (int slot = first; slot < last; slot++)
+					{
+						if (weight > m_unk280[slot])
+						{
+							m_unk280[slot] = weight;
+							m_unk200[slot] = speed;
+						}
+					}
+				}
+			}
+			else
 			{
 				speed -= 2.0f;
 				if (speed > 0.0f)
 					speed *= 0.125f;
 				else
 					speed *= 0.2f;
-				if (speed > 1.0f)
-					speed = 1.0f;
-				else if (speed < -1.0f)
-					speed = -1.0f;
+				LimitTo(speed, -1.0f, 1.0f);
 				float weight = (40.0f - distance) * 0.025f;
 				for (int slot = first; slot < last; slot++)
 				{
@@ -130,23 +144,6 @@ void Steering::Unk40a360(const AIDriver *driver)
 					{
 						m_unk100[slot] = weight;
 						m_unk80[slot] = speed;
-					}
-				}
-			}
-			else
-			{
-				speed += 1.0f;
-				if (speed > 0.0f)
-				{
-					speed *= 0.2f;
-					float weight = (-20.0f - distance) * -0.05f;
-					for (int slot = first; slot < last; slot++)
-					{
-						if (weight > m_unk280[slot])
-						{
-							m_unk280[slot] = weight;
-							m_unk200[slot] = speed;
-						}
 					}
 				}
 			}

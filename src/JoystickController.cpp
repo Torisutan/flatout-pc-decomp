@@ -460,7 +460,8 @@ void JoystickController::PlaySurface(int force, int magnitude, int period)
 // name: inferred - vtable slot 0xAC, stops the spring effect
 void JoystickController::StopSpring()
 {
-	m_forceFeedback->StopSpring(m_joystick);
+	if (m_forceFeedback->HasForces(m_joystick))
+		m_forceFeedback->StopForce(m_joystick, FORCE_SPRING);
 }
 
 // FUNCTION: FLATOUT 0x004fe330
@@ -474,7 +475,8 @@ void JoystickController::StopConstant()
 // name: inferred - vtable slot 0xB4, stops the damper effect
 void JoystickController::StopDamper()
 {
-	m_forceFeedback->StopDamper(m_joystick);
+	if (m_forceFeedback->HasForces(m_joystick))
+		m_forceFeedback->StopForce(m_joystick, FORCE_DAMPER);
 }
 
 // FUNCTION: FLATOUT 0x004fe3a0

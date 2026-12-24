@@ -823,8 +823,12 @@ void Game::LoadStuntData()
 			{
 				int key = lua_gettop(state) - 1;
 				LuaValue value(state);
-				if (!strncmp(lua_tostring(state, key), "Dummy_HiJump_", 13))
-					m_eventInfo.m_positions[numPositions++] = value.ToVector3();
+				const char *name = lua_tostring(state, key);
+				if (!strncmp(name, "Dummy_HiJump_", 13))
+				{
+					m_eventInfo.m_positions[numPositions] = value.ToVector3();
+					numPositions++;
+				}
 				lua_settop(state, -2);
 			}
 			break;

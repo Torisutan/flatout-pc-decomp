@@ -94,8 +94,9 @@ bool TrackCollision::Load(const char *name)
 			file.Read(vertices, size);
 			m_vertices = vertices;
 			file.Read(&value, sizeof(value));
-			m_triangles = (TrackTriangle *)malloc(value * sizeof(TrackTriangle));
-			file.Read(m_triangles, value * sizeof(TrackTriangle));
+			int trianglesSize = value * sizeof(TrackTriangle);
+			m_triangles = (TrackTriangle *)malloc(trianglesSize);
+			file.Read(m_triangles, trianglesSize);
 			file.Read(m_unk30, sizeof(m_unk30));
 			file.Read(&m_scale, sizeof(m_scale));
 			file.Read(&m_halfSizeScale, sizeof(m_halfSizeScale));

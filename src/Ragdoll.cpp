@@ -426,13 +426,12 @@ void Ragdoll::SetRandomPose(const Matrix &matrix)
 	m_state.m_unk0 = true;
 	m_state.m_unk4 = 0;
 	const Matrix *pose = m_template->m_poses[GetRandom() & (NUM_RAGDOLL_POSES - 1)];
-	RigidBody *body = m_bodies;
-	for (int i = 0; i < count; i++, body++)
+	for (int i = 0; i < count; i++)
 	{
 		Matrix place;
 		place.SetProduct(pose[i], matrix);
-		body->SetMatrix(place);
-		body->ClearMotion();
+		m_bodies[i].SetMatrix(place);
+		m_bodies[i].ClearMotion();
 	}
 }
 
@@ -491,15 +490,16 @@ int Ragdoll::Touches(RigidBody *body)
 		const CenterBox &box = body->m_boxes[1];
 		for (int i = 0; i < count; i++)
 		{
-			if (BoxesOverlap(m_bodies[i].m_matrix, m_bodies[i].m_box, body->m_matrix, box))
+			if (m_bodies[i].m_box.Overlaps(m_bodies[i].m_matrix, box, body->m_matrix))
 				return 1;
 		}
 	}
 	else
 	{
+		const CenterBox &box = body->m_box;
 		for (int i = 0; i < count; i++)
 		{
-			if (BoxesOverlap(m_bodies[i].m_matrix, m_bodies[i].m_box, body->m_matrix, body->m_box))
+			if (m_bodies[i].m_box.Overlaps(m_bodies[i].m_matrix, box, body->m_matrix))
 				return 1;
 		}
 	}

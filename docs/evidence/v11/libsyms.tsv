@@ -418,6 +418,7 @@ addr	size	lib	name
 00521a64	66	libcpmt	?_Tidy@ios_base@std@@AAEXXZ
 00521aa6	64	libcpmt	??1ios_base@std@@UAE@XZ
 00521b0d	198	libcpmt	?clear@ios_base@std@@QAEXH_N@Z
+00521bd3	24	libcpmt	??0failure@ios_base@std@@QAE@ABV012@@Z
 00521beb	70	libcpmt	?_Init@ios_base@std@@IAEXXZ
 00521c70	52	libcpmt	__Stod
 00521ca4	21	libcpmt	__Stof
@@ -2431,9 +2432,10 @@ addr	size	lib	name
 005e67c2	61	libcmt	??0exception@@QAE@ABQBD@Z
 005e67ff	74	libcmt	??0exception@@QAE@ABV0@@Z
 005e685f	13	libcmt	?what@exception@@UBEPBDXZ
+005e686c	25	libcpmt	??0bad_alloc@std@@QAE@PBD@Z
 005e686c	25	libcmt	??0bad_cast@@QAE@PBD@Z
 005e686c	25	libcmt	??0bad_typeid@@QAE@PBD@Z
-005e686c	25	libcpmt	??0bad_alloc@std@@QAE@PBD@Z
+005e6885	24	libcmt	??0bad_cast@@QAE@ABV0@@Z
 005e68e0	70	libcmt	??1type_info@@UAE@XZ
 005e6950	134	libcmt	_strstr
 005e69d6	433	libcmt	___wcstombs_mt

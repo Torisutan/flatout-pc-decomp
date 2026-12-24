@@ -14,6 +14,7 @@
 
 class CameraView;
 class Car;
+class CarWheel;
 struct Contact;
 
 class ConfigRegistry;
@@ -44,6 +45,16 @@ public:
 	{
 		m_count--;
 		memcpy(particle, &m_particles[m_count], sizeof(T));
+	}
+
+	// name: inferred - place for a new particle, the last one is used again when all are taken. Expanded in 0x46e820 and 0x479f50
+	T *Add() { return m_count < (unsigned int)m_capacity - 1 ? &m_particles[m_count++] : &m_particles[m_capacity - 1]; }
+	void Add(const T &particle)
+	{
+		if (m_count < (unsigned int)m_capacity - 1)
+			m_particles[m_count++] = particle;
+		else
+			m_particles[m_capacity - 1] = particle;
 	}
 
 	T *m_particles;		// +0x00
@@ -157,6 +168,8 @@ public:
 	virtual void Update(float time);	// 0x0046e0c0
 	virtual void Draw(int a);
 
+	void AddFromWheel(Car *car, int type, CarWheel *wheel);	// 0x0046e820
+
 	ParticlePool<SmokeParticle> m_particles;	// +0x58
 	Vector3 m_position;							// +0x64
 };
@@ -194,6 +207,8 @@ public:
 	virtual void Update(float time);
 	virtual void Draw(int a);
 
+	void AddDrops(int index, CarWheel *wheel, Car *car);	// 0x0046f280, name: inferred - at a wheel, "RoadEffect1" or "RoadEffect2" 4
+	void AddSpray(Car *car, CarWheel *wheel);	// 0x0046f7a0, name: inferred - at a wheel, "RoadEffect1" or "RoadEffect2" 1 and 3
 	void AddSplash(Car *car, int a, const Contact &contact);	// 0x00470030, name: inferred - at the strongest contact with water
 
 	ParticlePool<SmokeParticle> m_particles;	// +0x58
@@ -251,7 +266,7 @@ struct SurfaceParticle
 	float m_size;			// +0x28
 	DWORD m_color;			// +0x2C
 	float m_angleSpeed;		// +0x30
-	int m_unk34;			// +0x34
+	float m_damping;		// +0x34, name: inferred - from "Damping" in 0x479240, what is left of the speed after a step
 };
 
 // VTABLE: FLATOUT 0x00662868
@@ -273,9 +288,17 @@ public:
 	virtual void Update(float time);	// 0x00479820
 	virtual void Draw(int a);
 
+	void AddFromWheel(Car *car, int type, CarWheel *wheel);	// 0x00479f50
+
 	ParticlePool<SurfaceParticle> m_particles;	// +0x58
 	Vector3 m_position;							// +0x64
 };
+
+// name: inferred - from x at 0 to y at 1, expanded in 0x46e820, 0x478390 and 0x479f50 with a random number
+inline float GetInRange(const Vector2 &range, float t) { return (range.y - range.x) * t + range.x; }
+
+// name: inferred - 0 to 1 becomes -1 to 1, expanded in 0x478390 and 0x479f50 with a random number
+inline float GetSigned(float t) { return t * 2.0f - 1.0f; }
 
 // name: string - the members are named after the values that 0x46daf0 and 0x479240 read
 struct ParticleType
@@ -378,6 +401,8 @@ struct ParticleStrip
 
 // name: inferred - throws splinters and sparks from a place on the car. Contains inline assembly; whether it is a member is not known
 void ThrowSplinters(DebrisParticleSystem *system, Car *car, const Vector3 &position, const Vector3 &normal, float speed, float strength);	// 0x0046b370
+
+bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Car *car, bool surface, Vector3 *position, Vector3 *velocity);	// 0x00478390
 
 extern ParticlePool<Spark> g_sparks;			// 0x006c0474
 extern ParticlePool<GlassPiece> g_glassPieces;	// 0x006c0480

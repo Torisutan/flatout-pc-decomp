@@ -308,7 +308,7 @@ Resource *WindowManager::FindResourceByName(const char *name)
 int WindowManager::LoadResources(int unused)
 {
 	for (Resource **resource = m_resources.Begin(); resource != m_resources.End(); resource++)
-		if (!(*resource)->Load())
+		if (!(*resource)->Load(unused))
 			return 0;
 	return 1;
 }
@@ -1070,7 +1070,7 @@ float Resource::GetHeight() const
 
 // FUNCTION: FLATOUT 0x004e23e0
 // name: inferred - loads the file or takes the texture
-int Resource::Load()
+int Resource::Load(int unused)
 {
 	if (m_loadState != RESOURCE_LOADED)
 	{
@@ -1630,16 +1630,19 @@ int Window::HandleEvent(Event *event, int unk)
 	WindowManager *manager = g_windowManager;
 	if (m_unkEC & 1)
 	{
-		handled = manager->m_windowHandler->HandleEvent(this, event);
+		WindowEventHandler *handler = manager->m_windowHandler;
+		handled = handler->HandleEvent(this, event);
 		if (handled)
 			return 1;
 	}
 	if (!m_visible)
 		return 0;
-	if (m_unkEC & 2)
-		handled = manager->m_mouseHandler->HandleEvent(this, event);
-	if (!handled && (m_unkEC & 4) && m_visible)
-		handled = manager->m_keyHandler->HandleEvent(this, event);
+	// the exe looks at the result only after a call of the mouse handler, so both stand in one condition
+	if (!(m_unkEC & 2) || !(handled = manager->m_mouseHandler->HandleEvent(this, event)))
+	{
+		if ((m_unkEC & 4) && m_visible)
+			handled = manager->m_keyHandler->HandleEvent(this, event);
+	}
 	if (!m_type || !unk || !HasChild((Window *)unk))
 		handled |= SendToChildren(event, unk);
 	return handled;
@@ -3984,10 +3987,9 @@ int ListBox::SetSelectedRow(lua_State *L)
 	ListBox *listBox = *ToObject<ListBox>(L, 1);
 	int row;
 	if (lua_type(L, 2) == LUA_TSTRING)
-		row = atoi(lua_tostring(L, 2));
+		row = atoi(lua_tostring(L, 2)) - 1;
 	else
-		row = LuaValue(L, 2).ToInt();
-	row--;
+		row = LuaValue(L, 2).ToInt() - 1;
 	int position = -1;
 	if (lua_type(L, 3) != LUA_TNIL)
 		position = LuaValue(L, 3).ToInt() - 1;
@@ -4229,10 +4231,10 @@ void List::SetLayout(int numColumns, int numRows, Vector2 itemSize)
 				ListCell *cell = &m_cells[row * m_numColumns + column];
 				cell->m_row = row;
 				cell->m_column = column;
-				cell->m_position.x = (column + 1) * m_padding.x + column * itemSize.x;
-				cell->m_position.y = (row + 1) * m_padding.y + row * itemSize.y;
-				cell->m_size.x = itemSize.x;
-				cell->m_size.y = itemSize.y;
+				cell->m_x = (column + 1) * m_padding.x + column * itemSize.x;
+				cell->m_y = (row + 1) * m_padding.y + row * itemSize.y;
+				cell->m_width = itemSize.x;
+				cell->m_height = itemSize.y;
 				cell->m_window = NULL;
 			}
 		}
@@ -4298,8 +4300,8 @@ void List::Draw(unsigned int layer)
 				Window *window = cell.m_window;
 				if (window)
 				{
-					window->SetPosition(position.x + cell.m_position.x, position.y + cell.m_position.y);
-					window->SetSize(cell.m_size.x, cell.m_size.y);
+					window->SetPosition(position.x + cell.m_x, position.y + cell.m_y);
+					window->SetSize(cell.m_width, cell.m_height);
 					window->Draw(layer);
 				}
 			}
@@ -4312,19 +4314,18 @@ void List::Draw(unsigned int layer)
 // name: inferred - the script function "ListAddItem" calls it. The item stays hidden until its page is shown.
 int List::AddItem(Window *item)
 {
-	if (m_cells)
+	if (!m_cells)
+		return 0;
+	WindowManager::Get()->PostEvent(item, MakeEvent(EVENT_HIDE_WINDOW, NULL, 0));
+	if (FindInList(m_items, item) == m_items.End())
 	{
-		WindowManager::Get()->PostEvent(item, MakeEvent(EVENT_HIDE_WINDOW, NULL, 0));
-		if (FindInList(m_items, item) == m_items.End())
+		m_items.Add(item);
+		if (++m_itemsOnLastPage > m_itemsPerPage)
 		{
-			m_items.Add(item);
-			if (++m_itemsOnLastPage > m_itemsPerPage)
-			{
-				m_numPages++;
-				m_itemsOnLastPage = 0;
-				if (m_slider)
-					m_slider->m_maximum = m_numPages - 1;
-			}
+			m_numPages++;
+			m_itemsOnLastPage = 0;
+			if (m_slider)
+				m_slider->m_maximum = m_numPages - 1;
 		}
 	}
 	return 0;
@@ -4934,7 +4935,7 @@ void EditText::ResetTextBuffer()
 
 // FUNCTION: FLATOUT 0x004ed0c0
 // name: inferred - the keys that change the text without a character. The text is ready with the return key.
-void EditText::HandleKey(int key)
+void EditText::HandleKey(int key, int unk)
 {
 	switch (key)
 	{
@@ -5028,7 +5029,7 @@ void EditText::InsertCharacter(int character, int unk)
 	{
 	case '\b':
 	case '\r':
-		HandleKey(character);
+		HandleKey(character, unk);
 		break;
 	case '\t':
 		break;
@@ -5060,7 +5061,7 @@ bool EditText::OnKeyPressed(int character, int key, int flags)
 	if (character)
 		InsertCharacter(character, flags);
 	else
-		HandleKey(key);
+		HandleKey(key, flags);
 	return true;
 }
 

@@ -1080,16 +1080,9 @@ static int PlayVideo(lua_State *L)
 	{
 		g_controllerManager->Poll();
 		g_controllerManager->ClearPressed();
-		if (gui->m_video.m_player->m_file)
-			gui->m_videoPlaying = gui->m_video.m_player->Play();
-		else
-			gui->m_videoPlaying = 1;
 		VideoPlayer *player = gui->m_video.m_player;
-		if (player->m_file)
-		{
-			delete player->m_file;
-			player->m_file = NULL;
-		}
+		gui->m_videoPlaying = player->m_file ? player->Play() : 1;
+		gui->m_video.m_player->CloseFile();
 		gui->m_videoPlaying = 0;
 	}
 	return 0;

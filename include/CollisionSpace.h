@@ -15,13 +15,11 @@ class RigidBody;
 struct CenterBox
 {
 	void SetTransformed(const Matrix &matrix, const Vector3 &center, const Vector3 &halfSize);	// 0x004b45e0
+	bool Overlaps(const Matrix &matrix, const CenterBox &box, const Matrix &boxMatrix) const;	// 0x004b4740
 
 	Vector3 m_center;	// +0x00
 	Vector3 m_halfSize;	// +0x0C
 };
-
-// name: inferred - exact test of two turned boxes with the 15 axes that can separate them
-bool BoxesOverlap(const Matrix &a, const CenterBox &aBox, const Matrix &b, const CenterBox &bBox);
 
 // name: inferred - whole number for a coordinate, expanded in 0x4aa870, 0x4aab90, 0x4aaeb0 and 0x4ab010
 inline int ToFixed(float value)
@@ -30,7 +28,7 @@ inline int ToFixed(float value)
 }
 
 // name: inferred - compares the number without its sign as an integer, expanded 15 times in 0x4b4740
-inline bool IsBeyond(const float &distance, const float &limit)
+inline bool IsBeyond(const float &limit, const float &distance)
 {
 	return (*(int *)&distance & 0x7FFFFFFF) > *(int *)&limit;
 }

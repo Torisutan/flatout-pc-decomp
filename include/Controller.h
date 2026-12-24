@@ -199,6 +199,23 @@ public:
 	int m_unk798;								// +0x798
 };
 
+// FUNCTION: FLATOUT 0x004fb5d0
+// name: inferred - base constructor, stores the vtable 0x667390, called by both derived constructors. Both keep this in esi over the call
+inline Controller::Controller()
+{
+	m_unk11C = 0;
+	m_unk120 = 0;
+	m_initialized = 0;
+	m_active = false;
+	m_hasForces = 0;
+	m_type = CONTROLLER_TYPE_NONE;
+	m_unk128 = 0;
+	m_unk798 = 0;
+	m_remapAction = -1;
+	m_layout = 0;
+	memcpy(m_menuButtons, g_menuButtonMaps[0], sizeof(m_menuButtons));
+}
+
 // VTABLE: FLATOUT 0x00667470
 // INSTANCE: FLATOUT 0x004fadb0 ??_GKeyboardController@@UAEPAXI@Z
 // name: string - "KeyboardController::Unable to hook keyboard" 0x66754c

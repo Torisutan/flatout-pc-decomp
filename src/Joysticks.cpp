@@ -95,10 +95,10 @@ BOOL Joysticks::AddDevice(const DIDEVICEINSTANCE *instance)
 			switch (GET_DIDEVICE_TYPE(instance->dwDevType))
 			{
 			case DI8DEVTYPE_JOYSTICK:
-				g_unk6BF354[i] = true;
+				g_unk6BF35C[i] = true;
 				break;
 			case DI8DEVTYPE_GAMEPAD:
-				g_unk6BF35C[i] = true;
+				g_unk6BF354[i] = true;
 				break;
 			case DI8DEVTYPE_DRIVING:
 				g_unk6BF358[i] = true;
@@ -107,7 +107,7 @@ BOOL Joysticks::AddDevice(const DIDEVICEINSTANCE *instance)
 			strcpy(m_names[i], instance->tszProductName);
 			m_productGuids[i] = instance->guidProduct;
 			g_foundDevices[i]->SetProperty(DIPROP_AUTOCENTER, &prop.diph);
-			return DIENUM_CONTINUE;
+			break;
 		}
 	}
 	return DIENUM_CONTINUE;

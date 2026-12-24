@@ -788,6 +788,7 @@ public:
 	virtual void Update(float time, CameraView *view);	// 0x004883e0
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488c60
 	virtual int GetType();
+	bool FindGround(const Vector3 &position, float *height);	// 0x00487890
 
 	Vector3 m_unk8;				// +0x08, offset of the camera with x and z negated, m_unk8.y follows the ground in Update
 	Vector3 m_unk14;			// +0x14, angles, y is the direction of the car

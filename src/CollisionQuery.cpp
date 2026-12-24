@@ -1,12 +1,15 @@
 // Search for the triangles of the track in a box.
 // File name: inferred, see CollisionQuery.h.
+#define NOMINMAX	// std::min and std::max below
 #include <algorithm>
 #include "CollisionQuery.h"
+#include "DynamicObject.h"
 #include "FloatToInt.h"
 #include "VectorTools.h"
 
 const unsigned char *CollisionQuery::s_vertices;
 const TrackTriangle *CollisionQuery::s_triangles;
+const RigidBody *CollisionQuery::s_body;
 int CollisionQuery::s_categories;
 const SurfaceProperties *CollisionQuery::s_surfaces;
 Vector3 CollisionQuery::s_low;
@@ -304,6 +307,80 @@ bool CollisionQuery::OverlapsNode(const TrackCollisionNode *node) const
 	if (fabsf(delta.y * m_matrix.m[2][0] - delta.x * m_matrix.m[2][1]) > halfSize.y * m_absolute.m[2][0] + halfSize.x * m_absolute.m[2][1] + m_edgeSizes[2].z)
 		return false;
 	return true;
+}
+
+// FUNCTION: FLATOUT 0x004a9a50
+// name: inferred - contacts of a body with the triangles of the track, returns their number
+int CollisionQuery::FindContacts(const TrackCollision *track, const TrackCollisionNode *const *nodes, const RigidBody *body, ContactPoint *contacts, const SurfaceProperties *surfaces, int categories, int maxContacts)
+{
+	const TrackCollisionNode *stack[512];
+	unsigned int leaves[512];
+	unsigned int numLeaves = 0;
+	unsigned int count = 0;
+	m_contacts = contacts;
+	m_numFree = maxContacts;
+	m_track = track;
+	s_surfaces = surfaces;
+	s_categories = categories;
+	s_body = body;
+	s_triangles = track->m_triangles;
+	s_vertices = track->m_vertices;
+	if (nodes)
+	{
+		for (int i = 0; i < 4; i++)
+		{
+			if (nodes[i])
+				stack[count++] = nodes[i];
+		}
+		if (count == 0)
+			return 0;
+	}
+	else
+	{
+		stack[0] = track->m_nodes;
+		count = 1;
+	}
+	SetBox(body->m_box, body->m_matrix);
+	track->GetFixedCenter(m_bounds.m_center, &m_fixedBox);
+	Vector3 halfSize(m_bounds.m_halfSize.x, m_bounds.m_halfSize.y, m_bounds.m_halfSize.z);
+	halfSize.x += fabsf(m_fixedBox.m_x.m_center * track->m_inverseScale.x - m_bounds.m_center.x);
+	halfSize.y += fabsf(m_fixedBox.m_y.m_center * track->m_inverseScale.y - m_bounds.m_center.y);
+	halfSize.z += fabsf(m_fixedBox.m_z.m_center * track->m_inverseScale.z - m_bounds.m_center.z);
+	track->GetFixedHalfSize(halfSize, &m_fixedBox);
+	do
+	{
+		const TrackCollisionNode *node = stack[--count];
+		if ((node->m_flags & categories) && (node->Test(m_fixedBox) & 0x80000000))
+		{
+			if (node->m_flags & TrackCollisionNode::LEAF)
+			{
+				if (OverlapsNode(node))
+					leaves[numLeaves++] = node->m_flags;
+			}
+			else
+			{
+				const TrackCollisionNode *children = node->GetChildren();
+				stack[count + 1] = children;
+				stack[count] = children + 1;
+				count += 2;
+			}
+		}
+	} while (count > 0);
+	if (numLeaves > 0)
+	{
+		for (unsigned int i = 0; i < numLeaves; i++)
+		{
+			int numTriangles = ((leaves[i] >> 5) & 0x7F) + 1;
+			const TrackTriangle *triangle = s_triangles + (leaves[i] >> 12);
+			do
+			{
+				if ((triangle->m_flags & categories) && CollideTriangle(triangle) && m_numFree == 0)
+					return maxContacts - m_numFree;
+				triangle++;
+			} while (--numTriangles);
+		}
+	}
+	return maxContacts - m_numFree;
 }
 
 // FUNCTION: FLATOUT 0x004a9d60

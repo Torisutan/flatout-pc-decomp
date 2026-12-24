@@ -193,6 +193,18 @@ void Matrix::SetFromAxisAngle(const Vector3 &axis, float angle)
 	m[3][2] = 0.0f;
 }
 
+// FUNCTION: FLATOUT 0x00502250
+// name: inferred - a times the inverse of b, where b only turns and moves
+void Matrix::SetRelative(const Matrix &a, const Matrix &b)
+{
+	Matrix inverse;
+	inverse.SetInverseColumn(0, b);
+	inverse.SetInverseColumn(1, b);
+	inverse.SetInverseColumn(2, b);
+	inverse.SetLastColumn();
+	SetProduct(a, inverse);
+}
+
 // FUNCTION: FLATOUT 0x00502700
 // name: inferred - quaternion of the rotation part, from the trace or the largest diagonal element
 void Matrix::GetRotation(Quaternion &q) const

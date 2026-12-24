@@ -102,12 +102,11 @@ void Player::Load(LoadingScreen *screen, bool a)
 		flags |= 0x40;
 	if (m_unk2BC)
 		flags |= 0x10;
-	Car *car = new Car(this, flags, screen);
-	car->m_player = this;
-	m_car = car;
-	car->m_unk37B1 = m_unk2CD;
-	car->m_unk37B0 = m_unk2CC;
-	car->Load(screen);
+	m_car = new Car(this, flags, screen);
+	m_car->m_player = this;
+	m_car->m_unk37B1 = m_unk2CD;
+	m_car->m_unk37B0 = m_unk2CC;
+	m_car->Load(screen);
 	m_car->LoadSounds();
 	if (screen)
 		screen->AddProgress(0.05f);
@@ -586,6 +585,10 @@ void Player::Unk8()
 	car->m_steering = 0.0f;
 	car->m_unk12B0 = 0.0f;
 	Unk449c40();
+	int count = 0;
+	for (int i = 0; i < 10; i++)
+		count += g_smashObjects[i];
+	int total = (int)(count * 0.75f);
 	m_unk35C = 0;
 	m_unk374 = 0;
 	m_unk378 = 0;
@@ -609,20 +612,17 @@ void Player::Unk8()
 	m_unk314 = 0.0f;
 	m_smashNitro = 0.0f;
 	m_unk318 = 0;
-	m_unk4C0 = 0.0f;
-	m_unk330 = 0;
-	int count = 0;
-	for (int i = 0; i < 10; i++)
-		count += g_smashObjects[i];
-	m_unk2E0 = (int)(count * 0.75f);
-	m_unk2E4 = 5;
+	m_unk2E0 = total;
 	m_unk2E8 = 0;
 	m_unk2EC[0] = (float)(m_unk2E0 / 10);
 	m_unk2EC[1] = (float)(m_unk2E0 / 5);
 	m_unk2EC[2] = (float)(m_unk2E0 / 2);
 	m_unk2EC[3] = (float)m_unk2E0;
 	m_unk2EC[4] = (float)m_unk2E0;
+	m_unk4C0 = 0.0f;
+	m_unk330 = 0;
 	m_unk300 = 1;
+	m_unk2E4 = 5;
 }
 
 // FUNCTION: FLATOUT 0x00449c40

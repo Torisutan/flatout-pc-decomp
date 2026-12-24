@@ -128,7 +128,7 @@ void Font::DrawWrapped(float x, float y, float width, const wchar_t *text)
 	WideString line;
 	WideString rest(text);
 	WideString::iterator current = rest.begin();
-	WideString::iterator lineStart = current;
+	WideString::iterator lineStart = rest.begin();
 	WideString::iterator lineEnd = rest.begin();
 	float lineY = y;
 	while (current != rest.end())
@@ -169,8 +169,8 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 		m_y = 4286578688.0f;
 	}
 	m_depth++;
-	flags |= m_flags;
 	int newLine = 1;
+	flags |= m_flags;
 	if (m_numCommands >= MAX_FONT_COMMANDS)
 	{
 		Flush(1);
@@ -179,17 +179,17 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 	}
 	const Glyph &dot = m_glyphs[m_glyphIndices['.']];
 	float dots = (dot.m_unk10 + dot.m_unk14) * m_scaleX * 3.0f;
-	if (maxWidth > 0.0f)
+	if (maxWidth <= 0.0f)
+	{
+		flags &= ~FONT_DOTS;
+	}
+	else
 	{
 		float width = 0.0f;
 		float height = 0.0f;
 		GetTextSize(text, &width, &height, 1);
 		if (maxWidth > width)
 			flags &= ~FONT_DOTS;
-	}
-	else
-	{
-		flags &= ~FONT_DOTS;
 	}
 	if (x != m_x || y != m_y)
 	{
@@ -207,15 +207,14 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 			return;
 		if (newLine)
 		{
-			unsigned int align = flags & 3;
-			if (align)
+			if (flags & 3)
 			{
 				float width = 0.0f;
 				float height = 0.0f;
 				GetTextSize(text, &width, &height, 1);
-				if (align == 1)
+				if ((flags & 3) == 1)
 					m_x = x - width * 0.5f;
-				if (align == 2)
+				if ((flags & 3) == 2)
 					m_x = x - width;
 				m_commands[command].m_type = FONT_MOVE;
 				m_commands[++m_numCommands].m_position = m_x;
@@ -239,13 +238,14 @@ void Font::Draw(float x, float y, unsigned int flags, float maxWidth, const wcha
 			const Glyph &glyph = m_glyphs[index];
 			float left = glyph.m_unk10 * m_scaleX;
 			float right = glyph.m_unk14 * m_scaleX;
-			if ((flags & FONT_DOTS) && x + maxWidth < glyph.m_unk12 * m_scaleX + left + dots + m_x)
+			if ((flags & FONT_DOTS) && glyph.m_unk12 * m_scaleX + left + dots + m_x > x + maxWidth)
 			{
 				unsigned int oldFlags = m_flags;
 				m_flags = 0;
 				Draw(m_x, m_y, 0, 0.0f, L"...");
 				m_flags = oldFlags;
-				break;
+				Flush(0);
+				return;
 			}
 			m_commands[m_numCommands].m_type = FONT_CHARACTER;
 			m_commands[m_numCommands].m_glyph = index;

@@ -47,7 +47,6 @@ void GUI::LoadCredits()
 	LuaValue pictures = lua["Pictures"];
 	m_numCreditsPictures = pictures.GetCount();
 	m_creditsPictures = new String[m_numCreditsPictures];
-	int numPictures = m_numCreditsPictures;
-	for (int j = 0; j < numPictures; j++)
+	for (int j = 0, count = m_numCreditsPictures; j < count; j++)
 		m_creditsPictures[j] = pictures[j + 1].ToString();
 }

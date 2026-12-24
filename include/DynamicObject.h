@@ -73,6 +73,7 @@ public:
 	void ClearMotion();
 	void CollectLinks();
 	void RemoveLink(JointLink *link);
+	void LeaveContacts();
 	void Unk4abfd0(float time, const Matrix &inverseInertia);	// 0x004abfd0, name: inferred - turns force and torque into speed, moves and turns the body
 	void Unk4aba80(float time);	// 0x004aba80, name: inferred - moves and turns the body by its speed
 
@@ -288,6 +289,7 @@ public:
 
 // INSTANCE: FLATOUT 0x00666ea0 ??_7ObjectNode@@6B@
 // INSTANCE: FLATOUT 0x004c4860 ??_EObjectNode@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004ef820 ??1ObjectNode@@UAE@XZ
 // name: inferred - node with models
 class ObjectNode : public Dummy
 {

@@ -36,6 +36,7 @@ struct LoadBuffer
 	void Clear()
 	{
 		m_state = LOAD_NONE;
+		m_number = 0;
 		m_size = 0;
 	}
 
@@ -187,9 +188,7 @@ private:
 	{
 		m_file.Close();
 		m_carBuffer.Clear();
-		m_skinBuffer.m_state = LOAD_NONE;
-		m_skinBuffer.m_number = 0;
-		m_skinBuffer.m_size = 0;
+		m_skinBuffer.Clear();
 	}
 
 public:

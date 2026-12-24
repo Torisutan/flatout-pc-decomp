@@ -27,9 +27,10 @@ struct VisibleList
 {
 	VisibleList()
 	{
-		m_begin = (char *)malloc(0x10000);
-		m_end = m_begin;
-		m_limit = m_begin + 0x10000;
+		char *memory = (char *)malloc(0x10000);
+		m_limit = memory + 0x10000;
+		m_begin = memory;
+		m_end = memory;
 	}
 	~VisibleList() { free(m_begin); }
 
