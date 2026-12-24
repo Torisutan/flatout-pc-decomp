@@ -265,12 +265,6 @@ void PhysicsWorld::FindPairs()
 		Activate(touched[i]);
 }
 
-// FUNCTION: FLATOUT 0x004adae0
-// name: inferred - gives all nodes back, the list is empty after it
-JointList::~JointList()
-{
-}
-
 // FUNCTION: FLATOUT 0x004b5530
 // name: inferred - the bodies no longer belong together
 void BodyGroup::Dissolve()

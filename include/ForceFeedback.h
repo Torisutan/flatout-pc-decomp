@@ -166,8 +166,6 @@ public:
 	}
 	~Joysticks() { Close(); }	// expanded in 0x4f1570 behind the five ForceEffects destructors
 	void Reset();
-	// name: inferred - found and allowed to play forces, expanded twice in 0x4f1360
-	bool IsUsable(int joystick) const { return m_devices[joystick] && !g_unk6BF350[joystick]; }
 	// name: inferred - expanded in 0x4fd920
 	unsigned char IsButtonDown(int joystick, int button)
 	{
@@ -251,28 +249,43 @@ public:
 	void PlayPeriodic(int joystick, int type, int magnitude, int period);
 	void StopForce(int joystick, int force);
 	bool HasForces(int joystick) { return m_joysticks.m_numForceAxes[joystick] != 0; }
-	void StopSpring(int joystick)	// no standalone copy in the exe, expanded in 0x4fd000
+	// name: inferred - the test of StopForce for the same nine forces, expanded in 0x4fd000 and 0x4fe100
+	bool IsForcePlaying(int joystick, int force)
 	{
-		if (m_joysticks.m_numForceAxes[joystick])
+		switch (force)
 		{
-			if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
-				m_conditions.Stop(m_joysticks.m_devices[joystick], joystick, CONDITION_SPRING);
+		case FORCE_SPRING:
+			return m_conditions.IsPlaying(joystick, CONDITION_SPRING);
+		case FORCE_CONSTANT:
+			return m_constants.IsPlaying(joystick, 0);
+		case FORCE_DAMPER:
+			return m_conditions.IsPlaying(joystick, CONDITION_DAMPER);
+		case FORCE_UNK3:
+			return m_constants.IsPlaying(joystick, 1);
+		case FORCE_UNK4:
+			return m_surfaces.IsPlaying(joystick, SURFACE_UNK0);
+		case FORCE_SINE:
+			return m_surfaces.IsPlaying(joystick, SURFACE_SINE);
+		case FORCE_SQUARE:
+			return m_surfaces.IsPlaying(joystick, SURFACE_SQUARE);
+		case FORCE_CONDITION2:
+			return m_conditions.IsPlaying(joystick, CONDITION_UNK2);
+		case FORCE_PERIODIC:
+			return m_surfaces.IsPlaying(joystick, SURFACE_PERIODIC);
 		}
+		return false;
+	}
+	void StopSpring(int joystick)	// no standalone copy in the exe, expanded in 0x4fc8b0 and 0x4fe310
+	{
+		if (HasForces(joystick))
+			StopForce(joystick, FORCE_SPRING);
+	}
+	void StopDamper(int joystick)	// no standalone copy in the exe, expanded in 0x4fc8b0 and 0x4fe380
+	{
+		if (HasForces(joystick))
+			StopForce(joystick, FORCE_DAMPER);
 	}
 	void StopConstant(int joystick);
-	void StopDamper(int joystick)	// no standalone copy in the exe, expanded in 0x4fd000
-	{
-		if (m_joysticks.m_numForceAxes[joystick])
-		{
-			if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
-				m_conditions.Stop(m_joysticks.m_devices[joystick], joystick, CONDITION_DAMPER);
-		}
-	}
-	void StopSquare0(int joystick)	// no standalone copy in the exe, expanded in 0x4fe480, which loads both arguments before the test
-	{
-		if (m_surfaces.IsPlaying(joystick, SURFACE_UNK0))
-			m_surfaces.Stop(m_joysticks.m_devices[joystick], joystick, SURFACE_UNK0);
-	}
 	void StopSine(int joystick);
 	void StopSquare(int joystick);
 	void StopCondition2(int joystick);

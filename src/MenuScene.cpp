@@ -15,6 +15,7 @@
 #include "Setup.h"
 #include "Texture.h"
 #include "TrackObject.h"
+#include "VectorTools.h"
 #include "Window.h"
 
 const char *MenuScene::s_className;
@@ -76,7 +77,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	m_gui = gui;
 	m_loaded = 0;
 	m_carNumber = -1;
-	m_unk2170[0] = 0;
+	m_unk2170 = 0;
 	SceneRenderer *renderer = new SceneRenderer;
 	m_renderer = renderer;
 	m_scene = new Scene;
@@ -96,7 +97,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	m_coordinateMode = 0;
 	m_setCoordinateMode = 0;
 	m_unk210C = 0;
-	m_unk2170[1] = 0;
+	m_carNode = NULL;
 	m_cameraFov = 77.4f * 0.017453292f;
 	m_cameraTargetOffset.Clear();
 	m_cameraPositionOffset = Vector3(1.0f, 1.0f, 1.0f);
@@ -173,7 +174,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	m_unk1EE4 = 0;
 	m_loaded = 1;
 	m_car.Init();
-	m_fadeSpeed = 0.0f;
+	m_fadeTime = 0.0f;
 	m_unk1EDC = 0.0f;
 }
 
@@ -227,6 +228,178 @@ void MenuScene::Unload()
 	while (HasBfsRequests())
 		g_bfsManager->UpdateRequests();
 	m_car.Clear();
+}
+
+// FUNCTION: FLATOUT 0x00465a50
+// name: inferred - takes over what the scripts have set while the picture is black, then moves the car, the fade and the camera.
+// Stays open: the exe has the products of vectors and matrices in inline assembly.
+void MenuScene::Update(float frameTime)
+{
+	if (m_fading)
+		m_fadeTime += frameTime;
+	if (m_fadeOnRequested)
+		m_unk1EDC += frameTime;
+	if (m_setSmoke && m_fade == 1.0f)
+	{
+		m_smoke = m_newSmoke;
+		m_setSmoke = 0;
+		if (m_smoke)
+			g_particleRenderer.Add(m_particles);
+		else
+			g_particleRenderer.Remove(m_particles);
+	}
+	if (m_setCameraTarget && m_fade == 1.0f)
+	{
+		m_targetPosition = m_newTargetPosition;
+		m_targetMatrix = m_newTargetMatrix;
+		m_setCameraTarget = 0;
+	}
+	if (m_moveTargetOffset && m_fade == 1.0f)
+	{
+		m_moveTargetOffset = 0;
+		if (m_coordinateMode == 0)
+		{
+			m_cameraTargetOffset = m_moveOffsetEnd;
+			m_unk210C = 0;
+		}
+		else
+			m_unk210C = 1;
+	}
+	if (m_unk210C)
+	{
+		m_moveOffsetTime += frameTime;
+		float part = m_moveOffsetTime * 2.5f;
+		if (part >= 1.0f)
+		{
+			m_cameraTargetOffset = m_moveOffsetEnd;
+			m_unk210C = 0;
+		}
+		else
+			m_cameraTargetOffset = (m_moveOffsetEnd - m_moveOffsetStart) * part + m_moveOffsetStart;
+	}
+	if (m_setCameraFov && m_fade == 1.0f)
+	{
+		m_cameraFov = m_newCameraFov;
+		m_setCameraFov = 0;
+		m_moveCameraFov = 0;
+	}
+	if (m_moveCameraFov)
+	{
+		m_moveFovTime += frameTime;
+		float part = m_moveOffsetTime * 2.5f;	// the exe reads the time of the other movement here
+		if (part >= 1.0f)
+		{
+			m_cameraFov = m_moveFovEnd;
+			m_moveCameraFov = 0;
+		}
+		else
+			m_cameraFov = (m_moveFovEnd - m_moveFovStart) * part + m_moveFovStart;
+	}
+	if (m_setCoordinateMode && m_fade == 1.0f)
+	{
+		m_coordinateMode = m_newCoordinateMode;
+		m_setCoordinateMode = 0;
+	}
+	if (m_unk1EEC && m_fade == 1.0f)
+	{
+		m_spline.SetPoint(0, m_newSpline.m_points[0]);
+		m_spline.SetPoint(1, m_newSpline.m_points[1]);
+		m_spline.SetPoint(2, m_newSpline.m_points[2]);
+		m_unk1EEC = 0;
+	}
+	if (m_setPositionOffset && m_fade == 1.0f)
+	{
+		m_cameraPositionOffset = m_newPositionOffset;
+		m_setPositionOffset = 0;
+	}
+	if (m_setTargetOffset && m_fade == 1.0f)
+	{
+		m_cameraTargetOffset = m_newTargetOffset;
+		m_setTargetOffset = 0;
+	}
+	if (m_resetCar && m_fade > 0.9f && m_car.m_state == MENUCAR_READY && m_carNode)
+	{
+		m_resetCar = 0;
+		m_carNode->m_matrix = m_newCarMatrix;
+		m_carNode->m_matrix.SetPosition(m_newCarPosition);
+		m_carNode->UpdateTree();
+	}
+	if (!m_loaded)
+		return;
+
+	if (m_coordinateMode == 0)
+		m_cameraPositionOffset = m_spline.GetPoint((cosf(m_gui->m_unk18 * 0.31415927f - 1.5707964f) + 1.0f) * 0.5f);
+	m_car.Update();
+	if (m_car.m_state == MENUCAR_LOADED && m_fade > 0.9f && !m_unk10)
+	{
+		if (m_carNode)
+			m_scene->m_nodes.Remove(m_carNode);
+		ObjectNode *node = m_car.GetNode();
+		m_carNode = node;
+		m_scene->m_nodes.m_list.Add(node, -1.0f);
+		node->m_matrix = m_newCarMatrix;
+		node->m_matrix.SetPosition(m_newCarPosition);
+		node->UpdateTree();
+		m_fadeOnRequested = 1;
+		m_unk1EDC = 0.0f;
+	}
+	if (m_fadeOnRequested && m_gui->m_fading && m_gui->m_backgroundVisible)
+		m_unk1EDC = 0.0f;
+	if (m_fadeOnRequested && m_fade == 1.0f && !m_unk10 && !m_gui->m_fading && m_car.m_state == MENUCAR_READY)
+	{
+		StartFadeOn();
+		m_fadeOnRequested = 0;
+	}
+	if (m_fading)
+	{
+		float part = m_fadeTime * 3.3333333f;
+		if (part >= 1.0f)
+		{
+			m_fade = m_fadeTarget;
+			m_fading = 0;
+		}
+		else
+			m_fade = (m_fadeTarget - m_fadeStart) * part + m_fadeStart;
+	}
+
+	Vector3 &right = *(Vector3 *)m_camera->m_matrix.m[0];
+	Vector3 &up = *(Vector3 *)m_camera->m_matrix.m[1];
+	Vector3 &front = *(Vector3 *)m_camera->m_matrix.m[2];
+	Vector3 position = m_cameraPositionOffset;
+	Vector3 target;
+	float side = sqrtf((1.0f - 0.999f * 0.999f) * 0.5f);
+	Vector3 above(side, 0.999f, side);
+	if (m_coordinateMode == 0)
+	{
+		position = m_spline.GetPoint((cosf(m_gui->m_unk18 * 0.31415927f - 1.5707964f) + 1.0f) * 0.5f);
+		TransformPoint(*(Vector3 *)m_camera->m_matrix.m[3], m_targetMatrix, position);
+		TransformPoint(target, m_targetMatrix, m_cameraTargetOffset);
+	}
+	else
+	{
+		m_camera->m_matrix.SetPosition(position);
+		target = m_cameraTargetOffset;
+	}
+	front.SetDifference(target, *(const Vector3 *)m_camera->m_matrix.m[3]);
+	float square = front.LengthSquared();
+	if (square > 0.0f)
+	{
+		front *= 1.0f / sqrtf(square);
+		SetCross(right, above, front);
+		Normalize(right);
+		SetCross(up, front, right);
+	}
+	else if (m_coordinateMode == 0)
+	{
+		TransformPoint(target, m_targetMatrix, position);
+		m_camera->m_matrix.Reset();
+		m_camera->m_matrix.SetPosition(target);
+	}
+	else
+	{
+		m_camera->m_matrix.SetIdentity();
+		m_camera->m_matrix.SetPosition(position);
+	}
 }
 
 // FUNCTION: FLATOUT 0x00466430
@@ -302,7 +475,7 @@ void MenuScene::StartFadeOff()
 	m_fadeOnRequested = 0;
 	m_fadeStart = m_fade;
 	m_fadeTarget = 1.0f;
-	m_fadeSpeed = m_fade * 0.3f;
+	m_fadeTime = m_fade * 0.3f;
 	m_fading = 1;
 }
 
@@ -312,6 +485,6 @@ void MenuScene::StartFadeOn()
 {
 	m_fadeStart = m_fade;
 	m_fadeTarget = 0.0f;
-	m_fadeSpeed = (1.0f - m_fade) * 0.3f;
+	m_fadeTime = (1.0f - m_fade) * 0.3f;
 	m_fading = 1;
 }

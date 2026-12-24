@@ -120,17 +120,8 @@ void VoiceManagerPlayer::SetUnk13(bool unk)
 	if (unk == m_unk13)
 		return;
 	m_unk13 = unk;
-	if (!m_unk1C)
-		return;
-	VoiceMessage message;
-	message.m_unk13 = m_unk13;
-	message.m_unk11 = m_unk11;
-	message.m_userId = m_userId.m_id;
-	message.m_passOn = false;
-	message.m_toAll = true;
-	message.m_connection = -1;
-	if (g_network)
-		g_network->SendToAll(&message, 1, g_noConnections);
+	if (m_unk1C)
+		SendState(-1, false, true);
 }
 
 // FUNCTION: FLATOUT 0x004a0560

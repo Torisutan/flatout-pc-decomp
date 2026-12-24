@@ -156,8 +156,14 @@ Material *MakeSkinMaterial(const MaterialRecord *record, void *object)
 
 // FUNCTION: FLATOUT 0x004beb40
 // name: inferred - empty, but already in the cache
-SkinModel::SkinModel() : m_model(NULL), m_buffers(NULL), m_unk38(NULL), m_models(NULL), m_nodes(NULL), m_dummies(NULL)
+SkinModel::SkinModel()
 {
+	m_model = NULL;
+	m_buffers = NULL;
+	m_unk38 = NULL;
+	m_models = NULL;
+	m_nodes = NULL;
+	m_dummies = NULL;
 	g_skinModelCache.Add(this);
 }
 
@@ -442,8 +448,8 @@ void Ragdoll::SetSimulated(int isSimulated)
 	if (m_isSimulated == isSimulated)
 		return;
 	m_isSimulated = isSimulated;
-	ActiveNodes &nodes = g_scene->m_nodes;
 	PhysicsWorld *physics = g_scene->m_physics;
+	ActiveNodes &nodes = g_scene->m_nodes;
 	if (isSimulated)
 	{
 		int count = m_template->m_numBodies;
@@ -589,7 +595,7 @@ void Ragdoll::SetPose(const Matrix &matrix, float position)
 	}
 	m_state.m_unk0 = true;
 	node->m_flags |= 0x200;
-	m_state.m_unk8 = Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
+	m_state.m_unk8 = *(const Vector3 *)matrix.m[3];
 	m_template->m_skeleton->Animate(0, m_node, (position + 1.0f) * 0.5f, m_boneMatrices);
 	m_node->m_bones.m_matrices = m_boneMatrices;
 	m_node->m_bones.m_count = m_numBodies;

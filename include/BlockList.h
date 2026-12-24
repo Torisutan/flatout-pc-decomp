@@ -59,10 +59,8 @@ public:
 	// name: inferred - the node goes back to the free ones, expanded in 0x50bc60 without a test for the head
 	void Remove(ListNode<T> *node)
 	{
-		ListNode<T> *previous = node->m_previous;
-		ListNode<T> *next = node->m_next;
-		next->m_previous = previous;
-		previous->m_next = next;
+		node->m_previous->m_next = node->m_next;
+		node->m_next->m_previous = node->m_previous;
 		node->m_next = m_free;
 		m_free = node;
 		m_count--;

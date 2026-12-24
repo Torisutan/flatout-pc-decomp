@@ -377,12 +377,6 @@
   "size": 68,
   "status": "MATCHED"
  },
- "0x0043ce60": {
-  "kind": "own",
-  "name": "?Add@PointerArray@@QAEXPAX@Z",
-  "size": 35,
-  "status": "MATCHED"
- },
  "0x0043cfa0": {
   "kind": "compiler",
   "name": "??0GUI@@QAE@XZ",
@@ -459,6 +453,12 @@
   "kind": "own",
   "name": "?RefreshPoints@Session@@UAEXXZ",
   "size": 1,
+  "status": "MATCHED"
+ },
+ "0x0044f270": {
+  "kind": "own",
+  "name": "?RegisterObject@?$ScriptObject@VPlayerProfile@@@@QAEXPAUlua_State@@PBD@Z",
+  "size": 181,
   "status": "MATCHED"
  },
  "0x004519b0": {
@@ -2423,6 +2423,12 @@
   "size": 92,
   "status": "CANDIDATE"
  },
+ "0x004adae0": {
+  "kind": "own",
+  "name": "??1?$PhysicsList@PAUJointLink@@@@QAE@XZ",
+  "size": 48,
+  "status": "MATCHED"
+ },
  "0x004b8e90": {
   "kind": "compiler",
   "name": "??_GScene@@UAEPAXI@Z",
@@ -2487,12 +2493,6 @@
   "kind": "compiler",
   "name": "??_GJointTrackObject@@UAEPAXI@Z",
   "size": 30,
-  "status": "MATCHED"
- },
- "0x004d59a0": {
-  "kind": "own",
-  "name": "??1LuaState@@QAE@XZ",
-  "size": 22,
   "status": "MATCHED"
  },
  "0x004d6ee0": {

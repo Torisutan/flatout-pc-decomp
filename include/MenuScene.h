@@ -13,6 +13,7 @@
 class GUI;
 class LoadingScreen;
 class CameraView;
+class ObjectNode;
 class ExhaustParticleSystem;
 class SceneRenderer;
 class PhysicsWorld;
@@ -50,7 +51,7 @@ public:
 	int m_fading;					// +0x0018
 	int m_unk1C;					// +0x001C
 	MenuCar m_car;					// +0x0020
-	float m_fadeSpeed;				// +0x1ED0
+	float m_fadeTime;				// +0x1ED0, name: inferred - grows by the time of the frame while it fades
 	float m_fadeStart;				// +0x1ED4
 	float m_fadeTarget;				// +0x1ED8
 	float m_unk1EDC;				// +0x1EDC, seconds since m_fadeOnRequested was set
@@ -97,7 +98,8 @@ public:
 	int m_newSmoke;					// +0x215C
 	int m_smoke;					// +0x2160
 	Vector3 m_smokePosition;		// +0x2164
-	int m_unk2170[2];				// +0x2170
+	int m_unk2170;					// +0x2170
+	ObjectNode *m_carNode;			// +0x2174, the car that is in the scene
 	GUI *m_gui;						// +0x2178
 	ExhaustParticleSystem *m_particles;	// +0x217C, smoke of the exhaust
 };

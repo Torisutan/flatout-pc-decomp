@@ -418,38 +418,38 @@ void JoystickController::PlaySurface(int force, int magnitude, int period)
 	switch (force)
 	{
 	case FORCE_SINE:
-		if (m_forceFeedback->m_conditions.IsPlaying(m_joystick, CONDITION_UNK2))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_CONDITION2))
 			m_forceFeedback->StopCondition2(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SQUARE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SQUARE))
 			m_forceFeedback->StopSquare(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_PERIODIC))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_PERIODIC))
 			m_forceFeedback->StopPeriodic(m_joystick);
 		m_forceFeedback->PlaySine(m_joystick, magnitude);
 		break;
 	case FORCE_SQUARE:
-		if (m_forceFeedback->m_conditions.IsPlaying(m_joystick, CONDITION_UNK2))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_CONDITION2))
 			m_forceFeedback->StopCondition2(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SINE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SINE))
 			m_forceFeedback->StopSine(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_PERIODIC))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_PERIODIC))
 			m_forceFeedback->StopPeriodic(m_joystick);
 		m_forceFeedback->PlaySquare(m_joystick, magnitude);
 		break;
 	case FORCE_CONDITION2:
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SINE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SINE))
 			m_forceFeedback->StopSine(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SQUARE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SQUARE))
 			m_forceFeedback->StopSquare(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_PERIODIC))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_PERIODIC))
 			m_forceFeedback->StopPeriodic(m_joystick);
 		m_forceFeedback->PlayCondition2(m_joystick, magnitude);
 		break;
 	default:
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SINE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SINE))
 			m_forceFeedback->StopSine(m_joystick);
-		if (m_forceFeedback->m_conditions.IsPlaying(m_joystick, CONDITION_UNK2))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_CONDITION2))
 			m_forceFeedback->StopCondition2(m_joystick);
-		if (m_forceFeedback->m_surfaces.IsPlaying(m_joystick, SURFACE_SQUARE))
+		if (m_forceFeedback->IsForcePlaying(m_joystick, FORCE_SQUARE))
 			m_forceFeedback->StopSquare(m_joystick);
 		m_forceFeedback->PlayPeriodic(m_joystick, force, magnitude, period);
 		break;
@@ -460,8 +460,7 @@ void JoystickController::PlaySurface(int force, int magnitude, int period)
 // name: inferred - vtable slot 0xAC, stops the spring effect
 void JoystickController::StopSpring()
 {
-	if (m_forceFeedback->HasForces(m_joystick))
-		m_forceFeedback->StopForce(m_joystick, FORCE_SPRING);
+	m_forceFeedback->StopSpring(m_joystick);
 }
 
 // FUNCTION: FLATOUT 0x004fe330
@@ -475,8 +474,7 @@ void JoystickController::StopConstant()
 // name: inferred - vtable slot 0xB4, stops the damper effect
 void JoystickController::StopDamper()
 {
-	if (m_forceFeedback->HasForces(m_joystick))
-		m_forceFeedback->StopForce(m_joystick, FORCE_DAMPER);
+	m_forceFeedback->StopDamper(m_joystick);
 }
 
 // FUNCTION: FLATOUT 0x004fe3a0
@@ -500,7 +498,7 @@ void JoystickController::StopSurfaces()
 // name: inferred - vtable slot 0xC0, stops the effect created in 0x4fc2d0
 void JoystickController::StopSurface0()
 {
-	m_forceFeedback->StopSquare0(m_joystick);
+	m_forceFeedback->StopForce(m_joystick, FORCE_UNK4);
 }
 
 // FUNCTION: FLATOUT 0x004fe4c0

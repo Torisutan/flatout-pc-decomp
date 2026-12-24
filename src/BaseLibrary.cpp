@@ -21,6 +21,14 @@ LuaState::LuaState(const char *name)
 	m_unk8 = 1;
 }
 
+// FUNCTION: FLATOUT 0x004d59a0
+// name: inferred - a state that belongs to somebody else is not closed, so nothing is left of it in the functions that expand it, such as 0x439620
+LuaState::~LuaState()
+{
+	if (m_unk8 && m_state)
+		lua_close(m_state);
+}
+
 // FUNCTION: FLATOUT 0x004d59c0
 // name: inferred - opens the libraries of Lua and replaces some functions of the base library
 void LuaState::OpenLibraries()

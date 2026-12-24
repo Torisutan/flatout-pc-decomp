@@ -264,11 +264,8 @@ void ForceFeedback::PlayConstantAt(int joystick, int magnitude, int angle)
 // name: inferred - stops the effect created with GUID_ConstantForce
 void ForceFeedback::StopConstant(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick])
-	{
-		if (m_constants.IsPlaying(joystick, 0))
-			m_constants.Stop(m_joysticks.m_devices[joystick], joystick, 0);
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_CONSTANT);
 }
 
 // FUNCTION: FLATOUT 0x004fc0e0
@@ -400,11 +397,8 @@ void ForceFeedback::PlaySine(int joystick, int magnitude)
 // name: inferred - stops the effect created with GUID_Sine in 0x4fc4f0
 void ForceFeedback::StopSine(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick])
-	{
-		if (m_surfaces.IsPlaying(joystick, SURFACE_SINE))
-			m_surfaces.Stop(m_joysticks.m_devices[joystick], joystick, SURFACE_SINE);
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_SINE);
 }
 
 // FUNCTION: FLATOUT 0x004fc6d0
@@ -447,11 +441,8 @@ void ForceFeedback::PlaySquare(int joystick, int magnitude)
 // name: inferred - stops the effect created with GUID_Square in 0x4fc6d0
 void ForceFeedback::StopSquare(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick])
-	{
-		if (m_surfaces.IsPlaying(joystick, SURFACE_SQUARE))
-			m_surfaces.Stop(m_joysticks.m_devices[joystick], joystick, SURFACE_SQUARE);
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_SQUARE);
 }
 
 // FUNCTION: FLATOUT 0x004fc8b0
@@ -460,15 +451,13 @@ void ForceFeedback::PlayCondition2(int joystick, int coefficient)
 {
 	if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
 	{
-		if (m_joysticks.m_numForceAxes[joystick])
-			StopForce(joystick, FORCE_DAMPER);
+		StopDamper(joystick);
 		m_conditions.m_started[joystick][CONDITION_DAMPER] = false;
 		m_resumeDamper[joystick] = true;
 	}
 	if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
 	{
-		if (m_joysticks.m_numForceAxes[joystick])
-			StopForce(joystick, FORCE_SPRING);
+		StopSpring(joystick);
 		m_conditions.m_started[joystick][CONDITION_SPRING] = false;
 		m_resumeSpring[joystick] = true;
 	}
@@ -508,23 +497,8 @@ void ForceFeedback::PlayCondition2(int joystick, int coefficient)
 // name: inferred - stops condition 2 and plays the damper and spring again that it replaced
 void ForceFeedback::StopCondition2(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick])
-	{
-		if (m_conditions.IsPlaying(joystick, CONDITION_UNK2))
-			m_conditions.Stop(m_joysticks.m_devices[joystick], joystick, CONDITION_UNK2);
-		if (m_resumeDamper[joystick])
-		{
-			PlayDamper(joystick, m_damper[joystick]);
-			m_conditions.m_started[joystick][CONDITION_DAMPER] = true;
-			m_resumeDamper[joystick] = false;
-		}
-		if (m_resumeSpring[joystick])
-		{
-			PlaySpring(joystick, m_spring[joystick][0], m_spring[joystick][1], m_spring[joystick][2]);
-			m_conditions.m_started[joystick][CONDITION_SPRING] = true;
-			m_resumeSpring[joystick] = false;
-		}
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_CONDITION2);
 }
 
 // FUNCTION: FLATOUT 0x004fcba0
@@ -618,11 +592,8 @@ void ForceFeedback::PlayPeriodic(int joystick, int type, int magnitude, int peri
 // name: inferred - stops the periodic effect created in 0x4fcba0
 void ForceFeedback::StopPeriodic(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick])
-	{
-		if (m_surfaces.IsPlaying(joystick, SURFACE_PERIODIC))
-			m_surfaces.Stop(m_joysticks.m_devices[joystick], joystick, SURFACE_PERIODIC);
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_PERIODIC);
 }
 
 // FUNCTION: FLATOUT 0x004fcfc0
@@ -639,37 +610,39 @@ void ForceFeedback::Pause(int joystick)
 	if (m_joysticks.m_devices[joystick] && !g_unk6BF350[joystick] && !m_paused[joystick] && m_joysticks.m_numForceAxes[joystick])
 	{
 		m_paused[joystick] = true;
-		if (m_conditions.IsPlaying(joystick, CONDITION_SPRING))
+		if (IsForcePlaying(joystick, FORCE_SPRING))
 		{
-			StopSpring(joystick);
+			if (HasForces(joystick))
+				StopForce(joystick, FORCE_SPRING);
 			m_wasPlaying[joystick][FORCE_SPRING] = true;
 		}
-		if (m_constants.IsPlaying(joystick, 0))
+		if (IsForcePlaying(joystick, FORCE_CONSTANT))
 		{
 			StopConstant(joystick);
 			m_wasPlaying[joystick][FORCE_CONSTANT] = true;
 		}
-		if (m_conditions.IsPlaying(joystick, CONDITION_DAMPER))
+		if (IsForcePlaying(joystick, FORCE_DAMPER))
 		{
-			StopDamper(joystick);
+			if (HasForces(joystick))
+				StopForce(joystick, FORCE_DAMPER);
 			m_wasPlaying[joystick][FORCE_DAMPER] = true;
 		}
-		if (m_surfaces.IsPlaying(joystick, SURFACE_SINE))
+		if (IsForcePlaying(joystick, FORCE_SINE))
 		{
 			StopSine(joystick);
 			m_wasPlaying[joystick][FORCE_SINE] = true;
 		}
-		if (m_surfaces.IsPlaying(joystick, SURFACE_SQUARE))
+		if (IsForcePlaying(joystick, FORCE_SQUARE))
 		{
 			StopSquare(joystick);
 			m_wasPlaying[joystick][FORCE_SQUARE] = true;
 		}
-		if (m_conditions.IsPlaying(joystick, CONDITION_UNK2))
+		if (IsForcePlaying(joystick, FORCE_CONDITION2))
 		{
 			StopCondition2(joystick);
 			m_wasPlaying[joystick][FORCE_CONDITION2] = true;
 		}
-		if (m_surfaces.IsPlaying(joystick, SURFACE_PERIODIC))
+		if (IsForcePlaying(joystick, FORCE_PERIODIC))
 		{
 			StopPeriodic(joystick);
 			m_wasPlaying[joystick][FORCE_PERIODIC] = true;
@@ -681,25 +654,8 @@ void ForceFeedback::Pause(int joystick)
 // name: inferred - plays the forces again that 0x4fd000 stopped
 void ForceFeedback::Resume(int joystick)
 {
-	if (m_joysticks.m_numForceAxes[joystick] && m_paused[joystick] == true)
-	{
-		m_paused[joystick] = false;
-		if (m_wasPlaying[joystick][FORCE_SPRING] == true)
-			PlaySpring(joystick, m_spring[joystick][0], m_spring[joystick][1], m_spring[joystick][2]);
-		if (m_wasPlaying[joystick][FORCE_CONSTANT] == true)
-			PlayConstantAt(joystick, m_constant[joystick][0], m_constant[joystick][1]);
-		if (m_wasPlaying[joystick][FORCE_DAMPER] == true)
-			PlayDamper(joystick, m_damper[joystick]);
-		if (m_wasPlaying[joystick][FORCE_SINE] == true)
-			PlaySine(joystick, m_sine[joystick]);
-		if (m_wasPlaying[joystick][FORCE_SQUARE] == true)
-			PlaySquare(joystick, m_square[joystick]);
-		if (m_wasPlaying[joystick][FORCE_CONDITION2] == true)
-			PlayCondition2(joystick, m_condition2[joystick]);
-		if (m_wasPlaying[joystick][FORCE_PERIODIC] == true)
-			PlayPeriodic(joystick, m_periodic[joystick][0], m_periodic[joystick][1], m_periodic[joystick][2]);
-		ZeroMemory(m_wasPlaying[joystick], sizeof(m_wasPlaying[joystick]));
-	}
+	if (HasForces(joystick))
+		StopForce(joystick, FORCE_PAUSED);
 }
 
 // FUNCTION: FLATOUT 0x004fd300

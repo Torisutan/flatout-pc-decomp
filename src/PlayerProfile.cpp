@@ -58,7 +58,7 @@ PlayerProfile::~PlayerProfile()
 // name: inferred - makes the global "PlayerProfile" for the scripts
 void PlayerProfile::RegisterScript()
 {
-	RegisterObject(g_scriptHost->m_lua->m_state, "PlayerProfile", this);
+	RegisterObject(g_scriptHost->m_lua->m_state, "PlayerProfile");
 	AddClassFunctions(g_scriptHost->m_lua->m_state, s_className, g_playerProfileFunctions);
 }
 
@@ -729,30 +729,3 @@ const luaL_reg g_playerProfileFunctions[] =
 	{ NULL, NULL }
 };
 
-// FUNCTION: FLATOUT 0x0044f270
-// name: inferred - makes the metatable and a global userdata with the pointer to the object
-void PlayerProfile::RegisterObject(lua_State *L, const char *name, PlayerProfile *object)
-{
-	s_className = name;
-	if (!name)
-	{
-		lua_pushstring(L, "Class name not given!");
-		lua_error(L);
-	}
-	lua_newtable(L);
-	int methods = lua_gettop(L);
-	luaL_newmetatable(L, name);
-	int metatable = lua_gettop(L);
-	lua_pushliteral(L, "__index");
-	lua_pushvalue(L, methods);
-	lua_settable(L, metatable);
-	lua_pushliteral(L, "__newindex");
-	lua_pushvalue(L, methods);
-	lua_settable(L, metatable);
-	lua_settop(L, -3);
-	lua_pushstring(L, name);
-	*(PlayerProfile **)lua_newuserdata(L, sizeof(PlayerProfile *)) = object;
-	luaL_getmetatable(L, name);
-	lua_setmetatable(L, -2);
-	lua_settable(L, LUA_GLOBALSINDEX);
-}

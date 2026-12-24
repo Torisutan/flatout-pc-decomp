@@ -29,6 +29,7 @@ public:
 	// INSTANCE: FLATOUT 0x004d6ee0 ?RegisterObject@?$ScriptObject@VScriptHost@@@@QAEXPAUlua_State@@PBD@Z
 	// INSTANCE: FLATOUT 0x004df2c0 ?RegisterObject@?$ScriptObject@VWindowManager@@@@QAEXPAUlua_State@@PBD@Z
 	// INSTANCE: FLATOUT 0x00467a00 ?RegisterObject@?$ScriptObject@VMenuScene@@@@QAEXPAUlua_State@@PBD@Z
+	// INSTANCE: FLATOUT 0x0044f270 ?RegisterObject@?$ScriptObject@VPlayerProfile@@@@QAEXPAUlua_State@@PBD@Z
 	void RegisterObject(lua_State *L, const char *name)
 	{
 		T::s_className = name;

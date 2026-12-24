@@ -193,7 +193,6 @@ struct ScriptReader
 const char *ReadScript(lua_State *L, void *data, size_t *size);	// 0x004d5ee0
 
 // INSTANCE: FLATOUT 0x004d5960 ??0LuaState@@QAE@PBD@Z
-// INSTANCE: FLATOUT 0x004d59a0 ??1LuaState@@QAE@XZ
 // name: inferred - owner of a lua_State (0x4d6090 reads it at +0x04), created in 0x4d6860 with the name "unnamed"
 class LuaState
 {
@@ -205,12 +204,7 @@ public:
 		m_unk8 = 0;
 	}
 	explicit LuaState(const char *name);	// in BaseLibrary.cpp
-	// name: inferred - expanded in 0x410ed0 and 0x4d6860. A state that belongs to somebody else is not closed, so nothing is left of it in 0x439590
-	~LuaState()
-	{
-		if (m_unk8 && m_state)
-			lua_close(m_state);
-	}
+	~LuaState();						// in BaseLibrary.cpp
 	LuaValue operator[](const char *name) const;	// 0x00403660
 
 	void SetFunction(const char *name, lua_CFunction function)

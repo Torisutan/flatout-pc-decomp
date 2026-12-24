@@ -823,7 +823,6 @@ int IngameMenu::UpdateStuntPause()
 int IngameMenu::UpdateStuntFinish()
 {
 	int out = g_scoringManager->m_scoring->GetResult(g_game->m_unk30 + 1)->IsOut();
-	int state;
 	if (m_stateChanged)
 	{
 		m_stateTime = g_application->m_timer.m_time;
@@ -859,6 +858,7 @@ int IngameMenu::UpdateStuntFinish()
 		m_selectedItem = 2;
 	else if (m_selectedItem > 2)
 		m_selectedItem = 0;
+	int state = INGAMEMENU_STUNT_FINISH;
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
 	{
 		switch (m_selectedItem)
@@ -867,13 +867,17 @@ int IngameMenu::UpdateStuntFinish()
 			state = INGAMEMENU_RESTART;
 			if (!g_scoringManager->m_scoring->IsPlayerLeft() && !g_scoringManager->m_scoring->IsRoundLeft())
 				state = INGAMEMENU_RESULTS;
-			return state;
+			break;
 		case 1:
-			return INGAMEMENU_START_REPLAY;
+			state = INGAMEMENU_START_REPLAY;
+			break;
 		case 2:
-			return INGAMEMENU_CONFIRM_QUIT;
+			state = INGAMEMENU_CONFIRM_QUIT;
+			break;
 		}
 	}
+	if (state != INGAMEMENU_STUNT_FINISH)
+		return state;
 	DrawItems(m_selectedItem, 0.0f, 0.0f, 8.0f);
 	return INGAMEMENU_STUNT_FINISH;
 }
@@ -2589,9 +2593,9 @@ int IngameMenu::UpdateStuntConfirmQuit()
 	device->Unk40();
 	DrawWindow();
 	float lineHeight = scaleY * font->m_lineHeight;
+	unsigned int oldColor = font->m_color.m_value;
 	float oldScaleX = font->m_scaleX;
 	float oldScaleY = font->m_scaleY;
-	unsigned int oldColor = font->m_color.m_value;
 	float y = scaleY * 228.0f;
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;

@@ -40,14 +40,12 @@ void *g_sessionListMemory = malloc(0x18);	// 0x62f330, the size of a SystemLinkS
 SessionList::SessionList()
 {
 	m_sessionNum = 0;
-	lua_State *L = g_scriptHost->m_lua->m_state;
 	g_sessionList = this;
-	*(SessionList **)lua_newuserdata(L, sizeof(SessionList *)) = this;
-	luaL_getmetatable(L, s_className);
-	lua_setmetatable(L, -2);
-	int userdata = lua_gettop(L);
+	lua_State *L = g_scriptHost->m_lua->m_state;
+	PushObject(L, this);
+	int object = lua_gettop(L);
 	lua_pushstring(L, "SessionList");
-	lua_pushvalue(L, userdata);
+	lua_pushvalue(L, object);
 	lua_settable(L, LUA_GLOBALSINDEX);
 }
 

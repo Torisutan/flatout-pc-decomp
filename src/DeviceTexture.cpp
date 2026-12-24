@@ -1082,9 +1082,9 @@ Texture *RenderDevice::CreateTexture(Texture *texture, unsigned int width, unsig
 		deviceTexture = new DeviceTexture("BDX9 custom", flags);
 		g_deviceTextures.Add(deviceTexture);
 	}
+	int textureFormat = FindTextureFormat(format, 2, usage, flags);
 	unsigned int textureWidth = width;
 	unsigned int textureHeight = height;
-	int textureFormat = FindTextureFormat(format, 2, usage, flags);
 	FitTextureSize(&textureWidth, &textureHeight, (flags & TEXTURE_ONE_LEVEL) ? 0 : 2, flags);
 	if (FAILED(deviceTexture->Create(textureFormat, textureWidth, textureHeight, numLevels, usage, (D3DPOOL)pool)))
 	{

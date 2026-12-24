@@ -359,7 +359,7 @@ static int ResetFadeOn(lua_State *L)
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
 	scene->m_fade = 0.0f;
 	scene->m_fadeTarget = 0.0f;
-	scene->m_fadeSpeed = 0.0f;
+	scene->m_fadeTime = 0.0f;
 	scene->m_fading = 0;
 	return 0;
 }
@@ -371,7 +371,7 @@ static int ResetFadeOff(lua_State *L)
 	MenuScene *scene = *CheckObject<MenuScene>(L, 1);
 	scene->m_fade = 1.0f;
 	scene->m_fadeTarget = 1.0f;
-	scene->m_fadeSpeed = 0.0f;
+	scene->m_fadeTime = 0.0f;
 	scene->m_fading = 0;
 	return 0;
 }

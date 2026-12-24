@@ -294,16 +294,8 @@ int Game::Run(int level, int playerCar)
 		CreateRaceScreens();
 		g_scriptHost->RunFile("data/Scripts/GameFlow.bed");
 		g_scriptHost->m_lua->CollectGarbage();
-		Network *network = g_networkScript;
-		if (network && network->m_thread)
-		{
-			SetEvent(network->m_stopEvent);
-			WaitForSingleObject(network->m_thread, INFINITE);
-			CloseHandle(network->m_thread);
-			CloseHandle(network->m_stopEvent);
-			network->m_thread = NULL;
-			network->m_stopEvent = NULL;
-		}
+		if (g_networkScript)
+			g_networkScript->StopUpdateThread();
 		g_scriptHost->Call("main");
 		FSOUND_SetSFXMasterVolume(0);
 		g_sfxMuted = true;

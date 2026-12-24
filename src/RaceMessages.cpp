@@ -332,7 +332,7 @@ void RaceMessageNode::Receive(const NetworkMessage *message, int connection, boo
 			if (index != -1)
 				m_messages->m_nodes[index]->Receive(message, connection, true);
 		}
-		else if (FindReceiver(relay->m_connection) == m_receivers.m_end)
+		else if (FindReceiver(relay->m_connection) == m_receivers.GetEnd())
 			m_receivers.Add(RaceMessageReceiver(connection, relay->m_frame));
 	}
 	if (message->m_type == 0x7E)

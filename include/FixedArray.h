@@ -25,7 +25,7 @@ public:
 	T *GetEnd() const { return m_end; }
 	unsigned int GetCount() const { return GetEnd() - GetBegin(); }
 	T &operator[](unsigned int index) const { return GetBegin()[index]; }
-	T *Find(const T &element) const { return std::find(m_begin, m_end, element); }	// expanded in 0x4a4640
+	template <class U> T *Find(const U &element) const { return std::find(m_begin, m_end, element); }	// expanded in 0x4a4640
 	bool IsEmpty() const { return m_end == m_begin; }
 	T &GetLast() const { return m_end[-1]; }
 	void RemoveLast() { m_end--; }

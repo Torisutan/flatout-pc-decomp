@@ -344,9 +344,9 @@ void ScoringManager::Start(int numResults, int numRounds, int takeTurns)
 // name: inferred - 1 when no driver is still on the way
 int ScoringManager::IsEveryoneFinished() const
 {
+	bool finished = true;
 	Scoring *scoring = m_scoring;
 	int count = scoring->m_numResults;
-	bool finished = true;
 	for (int i = 0; i < count; i++)
 		finished = finished && (scoring->GetResults()[i]->IsFinished() || scoring->GetResults()[i]->Unk18());
 	return finished;

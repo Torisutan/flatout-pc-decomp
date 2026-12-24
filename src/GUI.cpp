@@ -29,6 +29,8 @@
 #include <string.h>
 #include <wchar.h>
 
+int g_unk695948;
+
 unsigned int GUI::s_restTime;
 RenderDevice *GUI::s_lostDevice;
 const char *GUI::s_className;
@@ -290,11 +292,11 @@ void GUI::LoadResources()
 	m_musicBar.m_unk18 = 0;
 	m_musicBar.m_flags = 14;
 	g_windowManager->LoadResources(0);
+	TextureManager *textures = g_textureManager;
 	m_menuScene->Load(this, loadingScreen);
 
-	TextureManager *textures = g_textureManager;
 	int numTextures = textures->m_groups[0].m_textures.m_count + textures->m_groups[1].m_textures.m_count + textures->m_groups[2].m_textures.m_count;
-	for (int group = 0; group < NUM_TEXTURE_GROUPS; group++)
+	for (int group = 0; group < 3; group++)
 	{
 		for (int i = 0; i < textures->m_groups[group].m_textures.m_count; i++)
 		{
@@ -313,6 +315,7 @@ void GUI::LoadResources()
 	loadingScreen->EndPart();
 	loadingScreen->End();
 	delete loadingScreen;
+	g_unk695948 = 0;
 	LoadCredits();
 }
 
@@ -1082,7 +1085,7 @@ static int PlayVideo(lua_State *L)
 		g_controllerManager->ClearPressed();
 		VideoPlayer *player = gui->m_video.m_player;
 		gui->m_videoPlaying = player->m_file ? player->Play() : 1;
-		gui->m_video.m_player->CloseFile();
+		gui->m_video.CloseFile();
 		gui->m_videoPlaying = 0;
 	}
 	return 0;

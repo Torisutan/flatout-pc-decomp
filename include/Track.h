@@ -23,6 +23,17 @@ inline float Interpolate(float a, float b, float c, float d, const float &t, con
 	return (1.5f * b + before - 1.5f * c + after) * t3 + (a - 2.5f * b + 2.0f * c - after) * t2 + (0.5f * c + before) * t + b;
 }
 
+// name: inferred - a place on such a curve with its powers. Four functions keep the square and the cube at the same place, in the last 16 bytes of the stack
+// frame, and never touch the last four: 0x409d00, 0x409e10, 0x404c30 and 0x484230 (Spline). The place of m_time is empty too, t is read from elsewhere; only
+// in 0x404c30 a later Vector3 lies over it. Not Vector4: that is aligned to 16 bytes, the frames here are not. What the fourth float is stays open.
+struct CurveTime
+{
+	float m_time;		// +0x0
+	float m_square;		// +0x4
+	float m_cube;		// +0x8
+	float m_unkC;		// +0xC, never read
+};
+
 // name: inferred - piece of the track in a list that is linked both ways, 0x4092d0 looks ahead through the pointer at +0x00
 struct TrackSection
 {

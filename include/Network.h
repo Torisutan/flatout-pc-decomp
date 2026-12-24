@@ -816,10 +816,7 @@ public:
 	int GetConnectionId() const;	// expanded in 0x4a3f70 and 0x4a41b0
 
 	// name: inferred - expanded twice in 0x4a4ad0
-	RaceMessageReceiver *FindReceiver(int connection) const
-	{
-		return std::find(m_receivers.m_begin, m_receivers.m_end, connection);
-	}
+	RaceMessageReceiver *FindReceiver(int connection) const { return m_receivers.Find(connection); }
 
 	RaceMessageQueue m_queue;		// +0x004
 	NetworkConnection *m_connection;	// +0x410, NULL for this machine

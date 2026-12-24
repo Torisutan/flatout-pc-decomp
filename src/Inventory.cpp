@@ -74,6 +74,13 @@ void EquipmentList::Clear(int all)
 	m_end = m_begin;
 }
 
+// FUNCTION: FLATOUT 0x0043ce60
+// name: inferred - appends the entry, only 0x43bd20 calls it
+void EquipmentList::Add(Equipment *equipment)
+{
+	PointerArray::Add(equipment);
+}
+
 // FUNCTION: FLATOUT 0x0043ce90
 // name: inferred - takes the entry out of the list without deleting it
 void EquipmentList::Remove(Equipment *equipment)

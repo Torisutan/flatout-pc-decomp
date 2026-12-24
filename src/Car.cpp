@@ -845,12 +845,8 @@ void Car::LoadTextures(const String &directory)
 	m_litTexture = textures->Load("lights_glowlit.tga", 2, 0x100);
 	Texture *damagedWindows = textures->Load("windows_damaged.tga", 2, 0x41);
 	CarWindow *window = m_windows;
-	int count = 4;
-	do
-	{
+	for (int i = 0; i < 4; i++, window++)
 		window->m_brokenTexture = damagedWindows;
-		window++;
-	} while (--count);
 	m_shadowMaterial.m_texture = textures->Load("shadow.tga", 2, 0x46);
 	m_shadowMaterial.m_unk14 = 6;
 	m_shadowMaterial.m_flags = 0x4E;

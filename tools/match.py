@@ -93,7 +93,10 @@ def build(src, inc, out=None, extra=()):
             os.remove(part)
             if not os.path.exists(kept): return None, 'cannot write ' + kept
         open(o + '.key', 'w').write(key); return o, '\n'.join(x for x in t.split('\n') if 'warning' in x)
-    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src, key=lambda f: (os.path.basename(f) != 'Font.cpp', f))))      # by path; Font.cpp first: it supplies wstring::_Copy, where two loads change places with the number of symbols in front of it, see docs/FACTS.md
+    def place(f):                           # by the lowest address of the file's functions, as the files lie in the exe. Font.cpp first: it supplies
+        a = re.findall(r'^// FUNCTION: FLATOUT (0x[0-9a-fA-F]+)', open(f, encoding='latin1').read(), re.M)      # wstring::_Copy, see docs/FACTS.md
+        return os.path.basename(f) != 'Font.cpp', min([int(x, 16) for x in a] or [1 << 32]), f
+    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, sorted(src, key=place)))
     bad = [t for o, t in R if not o]
     if bad: print('\n'.join(bad)); sys.exit(2)
     for _, t in R:
@@ -361,7 +364,7 @@ def record(new, chk, lost, texts, dry, made={}):
     now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'); led = load(LEDGER); att = load(ATT); ev = []
     for k, r in new.items():
         a = att.setdefault(k, {'tries': 0, 'best': 0.0, 'stale': 0, 'src': ''}); h = texts.get(k, '')
-        if r['status'] in ('MATCHED', 'DONE'): a.update(best=100.0, stale=0, src=h, why=''); continue
+        if r['status'] in ('MATCHED', 'DONE'): a.update(best=100.0, stale=0, src=h, why=''); a.pop('withdrawn', None); continue
         if h != a['src']:
             up = r['same'] > a['best'] + 0.05; a.update(tries=a['tries'] + 1, stale=0 if up else a['stale'] + 1, best=max(a['best'], r['same']), src=h)
         a['why'] = r['why']; a['now'] = r['same']          # best may come from another state of the other files
@@ -375,7 +378,7 @@ def record(new, chk, lost, texts, dry, made={}):
         if o.get('status') == 'DONE' and r['status'] == 'MATCHED' and o.get('src') == texts.get(k): r.update(status='DONE', review=o.get('review'))
         r['src'] = texts.get(k, '')
         if o.get('status') != r['status']: ev.append({'t': now, 'fn': k, 'name': r['name'], 'from': o.get('status', 'OPEN'), 'to': r['status'], 'size': r['size'], 'tries': att[k]['tries']})
-    for k in set(led) - set(new): ev.append({'t': now, 'fn': k, 'name': led[k]['name'], 'from': led[k]['status'], 'to': 'OPEN'})
+    for k in set(led) - set(new): ev.append({'t': now, 'fn': k, 'name': led[k]['name'], 'from': led[k]['status'], 'to': made.get(k, {}).get('status', 'OPEN')})
     keep = lambda r: {x: r[x] for x in ('name', 'file', 'size', 'status', 'src', 'review') if x in r}
     json.dump({k: {x: r[x] for x in ('name', 'kind', 'size', 'status')} for k, r in made.items()}, open(MADE, 'w', newline='\n'), indent=1, sort_keys=True)
     json.dump({k: keep(r) for k, r in new.items()}, open(LEDGER, 'w', newline='\n'), indent=1, sort_keys=True)
@@ -421,6 +424,11 @@ def instances(chk, files):
     return o
 
 MAY_BREAK = {'0x0045c710'}          # IngameMenu::UpdateStuntResults, 4 bytes swing with unrelated code elsewhere. It counts only while it matches
+def dropped(led, new, made, att={}):
+    """Earlier matches that do not match now. A function that is made from our own template since then is compared behind its INSTANCE line instead.
+    One that was withdrawn on purpose is not among them; the mark goes when the function matches again."""
+    own = lambda k: made.get(k, {}).get('kind') == 'own' and made[k]['status'] == 'MATCHED' and k not in new
+    return [k for k, r in led.items() if r['status'] in ('MATCHED', 'DONE') and new.get(k, {}).get('status') != 'MATCHED' and not own(k) and not (k in new and att.get(k, {}).get('withdrawn'))]
 def broken(lost): return [k for k in lost if k not in MAY_BREAK]
 
 def load(p): return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
@@ -440,6 +448,10 @@ def main():
     av = sys.argv[1:]
     if '--selftest' in av: sys.exit(selftest())
     want = [int(x, 16) for x in av if re.fullmatch('0x[0-9A-Fa-f]+', x)]; note = av[av.index('--note') + 1] if '--note' in av else ''
+    if '--withdraw' in av:          # only ever lowers: a match whose source does not hold under Rule 0 may differ again, with the reason. The next run records it
+        k = '0x%08x' % want[0] if want else ''; att = load(ATT)
+        if load(LEDGER).get(k, {}).get('status') not in ('MATCHED', 'DONE') or not note: print('needs a MATCHED function and --note "<why the source does not hold>"'); sys.exit(1)
+        att[k]['withdrawn'] = note; json.dump(att, open(ATT, 'w', newline='\n'), indent=1, sort_keys=True); print(k, 'withdrawn: change the source, then run match.py'); return
     if '--review' in av:
         k = '0x%08x' % want[0]; led = load(LEDGER)
         if led.get(k, {}).get('status') != 'MATCHED' or not note: print('needs a MATCHED function and --note "<what was reviewed>"'); sys.exit(1)
@@ -464,9 +476,8 @@ def main():
         for l in open(f, encoding='latin1').read().split('\n'):
             m = XMARK.match(l)
             if m and not any(new.get(a.lower(), {}).get('status') == 'MATCHED' for a in m.group(1).split()): print('NOT RECORDED: none of the functions is MATCHED: %s: %s' % (os.path.relpath(f, C.ROOT), l.strip())); sys.exit(1)
-    lost = [k for k, r in led.items() if r['status'] in ('MATCHED', 'DONE') and new.get(k, {}).get('status') != 'MATCHED']
     print('total: ' + ', '.join('%s %d (%d bytes)' % (s, len(z), sum(z)) for s, z in sorted(T.items())))
-    made = instances(chk, inc + src); old = load(MADE); gone = [k for k, r in old.items() if r['status'] == 'MATCHED' and (made.get(k) or new.get(k) or {}).get('status') not in ('MATCHED', 'DONE')]
+    made = instances(chk, inc + src); lost = dropped(led, new, made, load(ATT)); old = load(MADE); gone = [k for k, r in old.items() if r['status'] == 'MATCHED' and (made.get(k) or new.get(k) or {}).get('status') not in ('MATCHED', 'DONE')]
     for d in ('own', 'compiler', 'library'): z = [r['status'] for r in made.values() if r['kind'] == d]; print('made by the compiler, %-8s ' % d + ', '.join('%s %d' % (s, z.count(s)) for s in sorted(set(z))))
     for k in want: 
         if '0x%08x' % k in made: r = made['0x%08x' % k]; print('0x%08x %s %s, %s: %s' % (k, r['status'], r['name'], r['kind'], r['why']))
@@ -555,7 +566,9 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
         k = types.SimpleNamespace(i=m, local={va: [addr]}, users=None, cuts=[0x500000, 0x510000, 0x600000], starts=c.starts, marked=dict.fromkeys(marked)); return Checker.place(k, f, code, 0x500000, va)
     spots = [bool(place()), place(shift=4), place(other='?g@@YAXXZ'), place(marked=[0x62FCB0]), place(named=[B]), place(addr=A + 1), place(second=64)]
     names = [bool(LOCAL.match(x)) for x in ('\tstatic String text;\t// 0x006c607c', '\tstatic int s_a[4][2] = { 0 }; // 0x006c607c', '\tstatic String text;', '\tstatic const float k = 1; // 0x006c607c', 'static int g_a; // 0x006c607c', '\tString text; // 0x006c607c')]
-    for tag, got, want in (('variable of a function', spots, [True] + [None] * 6), ('declaration of such a variable', names, [True, True, False, False, False, False]), ('register advanced before the access', steps, [4, 1, 1, 1, 1, 1, 0, 4]), ('exception tables', good, (None, None)), ('changed exception tables', [bool(x) for x in bad], [True] * 5), ('one before the array', b4(q - 4, 0x6A7F14, step=4) and k <= q - 4, True),
+    was = {'a': {'status': 'MATCHED'}}; made = lambda kind, st: {'a': {'kind': kind, 'status': st}}
+    moved = [dropped(was, {}, made('own', 'MATCHED')), dropped(was, {}, made('own', 'DIFF')), dropped(was, {}, made('compiler', 'MATCHED')), dropped(was, {}, {}), dropped(was, {'a': {'status': 'DIFF'}}, made('own', 'MATCHED')), dropped(was, was, {}), dropped(was, {'a': {'status': 'DIFF'}}, {}, {'a': {'withdrawn': 'why'}}), dropped(was, {}, {}, {'a': {'withdrawn': 'why'}}), dropped(was, {'a': {'status': 'DIFF'}}, {}, {'b': {'withdrawn': 'why'}})]
+    for tag, got, want in (('function now made from a template', moved, [[], ['a'], ['a'], ['a'], ['a'], [], [], ['a'], ['a']]), ('variable of a function', spots, [True] + [None] * 6), ('declaration of such a variable', names, [True, True, False, False, False, False]), ('register advanced before the access', steps, [4, 1, 1, 1, 1, 1, 0, 4]), ('exception tables', good, (None, None)), ('changed exception tables', [bool(x) for x in bad], [True] * 5), ('one before the array', b4(q - 4, 0x6A7F14, step=4) and k <= q - 4, True),
                            ('two before the array', b4(q - 8, 0x6A7F10, step=4), False), ('before the array without a register', b4(q - 4, 0x6A7F14, step=0), False), ('before another array', b4(q - 4, 0x6C008C, step=4), False)):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag)

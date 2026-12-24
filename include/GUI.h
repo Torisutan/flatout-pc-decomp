@@ -206,6 +206,7 @@ public:
 
 // name: inferred - passed to luaL_openlib in 0x461690
 extern const luaL_reg g_guiFunctions[];	// 0x00659a80
+extern int g_unk695948;	// 0x00695948, only GUI::LoadResources writes it, always 0
 
 // name: inferred - number of line ends in a text, expanded in 0x463250
 inline int CountLines(const wchar_t *text)

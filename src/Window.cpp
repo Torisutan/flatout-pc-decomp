@@ -440,6 +440,15 @@ void WindowManager::ActivateWindow(Window *window)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004de0b0
+// name: inferred - puts an event for a window into the queue
+void WindowManager::PostEvent(Window *window, Event *event, int unk)
+{
+	event->m_window = window;
+	event->m_unk14 = unk;
+	m_events.push_back(event);
+}
+
 // FUNCTION: FLATOUT 0x004de0d0
 // name: inferred - gives the waiting events to their windows, then the reposted ones wait for the next call
 void WindowManager::DispatchEvents()
@@ -5333,7 +5342,7 @@ int ProgressBar::SetGradientColor(lua_State *L)
 				int g = color[2].ToInt();
 				int b = color[3].ToInt();
 				int a = color[4].ToInt();
-				bar->m_gradientColors[index] = Color(r, g, b, a);
+				bar->m_gradientColors[index].m_value = D3DCOLOR_ARGB(a, r, g, b);
 			}
 		}
 	}

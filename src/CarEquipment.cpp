@@ -159,31 +159,27 @@ void Car::SetUpWheels()
 	m_axleSuspension[1].m_unk40 = m_axleTires[1].m_suspensionLift + m_axleSuspension[1].m_restLength - weight / m_axleSuspension[1].m_springRate;
 	for (int i = 0; i < 4; i++)
 	{
-		const AxleTires &tires = m_axleTires[i >> 1];
 		const AxleSuspension &axle = m_axleSuspension[i >> 1];
-		CarWheel &wheel = m_wheels[i];
-		WheelSuspension &suspension = m_wheelSuspension[i];
-		float radius = tires.m_radius;
-		float inertia = tires.m_momentOfInertia;
-		wheel.m_inertia = inertia;
-		wheel.m_mass = tires.m_mass;
-		wheel.m_invInertia = 1.0f / inertia;
-		wheel.m_radius = radius;
-		wheel.m_inverseRadius = 1.0f / radius;
-		wheel.m_unk1B0 = 1.0f / (radius * 3.14159265f);
-		wheel.m_unk1B4 = wheel.m_unk1B0 * 10.0f;
-		float lift = tires.m_suspensionLift;
-		suspension.m_position = Vector3(suspension.m_position.x, wheel.m_radius - m_centerOfMass.y, suspension.m_position.z);
-		wheel.m_unk130 = suspension.m_position;
-		suspension.m_restLength = lift + axle.m_restLength;
-		suspension.m_minLength = lift + axle.m_minLength;
-		suspension.m_maxLength = lift + axle.m_maxLength;
-		suspension.m_springRate = axle.m_springRate;
-		suspension.m_bumpDamp = axle.m_bumpDamp;
-		suspension.m_reboundDamp = axle.m_reboundDamp;
-		suspension.m_bumperStart = axle.m_bumperLength + axle.m_minLength + lift;
-		suspension.m_bumperConst = axle.m_bumperConst;
-		suspension.m_bumperRestitution = axle.m_bumperRestitution;
+		float radius = m_axleTires[i >> 1].m_radius;
+		m_wheels[i].SetInertia(m_axleTires[i >> 1].m_momentOfInertia);
+		m_wheels[i].m_mass = m_axleTires[i >> 1].m_mass;
+		m_wheels[i].m_radius = radius;
+		m_wheels[i].m_inverseRadius = 1.0f / radius;
+		m_wheels[i].m_unk1B0 = 1.0f / (radius * 3.14159265f);
+		m_wheels[i].m_unk1B4 = m_wheels[i].m_unk1B0 * 10.0f;
+		float lift = m_axleTires[i >> 1].m_suspensionLift;
+		Vector3 position(m_wheelSuspension[i].m_position.x, m_wheels[i].m_radius - m_centerOfMass.y, m_wheelSuspension[i].m_position.z);
+		m_wheelSuspension[i].m_position = position;
+		m_wheels[i].m_unk130 = position;
+		m_wheelSuspension[i].m_restLength = lift + axle.m_restLength;
+		m_wheelSuspension[i].m_minLength = lift + axle.m_minLength;
+		m_wheelSuspension[i].m_maxLength = lift + axle.m_maxLength;
+		m_wheelSuspension[i].m_springRate = axle.m_springRate;
+		m_wheelSuspension[i].m_bumpDamp = axle.m_bumpDamp;
+		m_wheelSuspension[i].m_reboundDamp = axle.m_reboundDamp;
+		m_wheelSuspension[i].m_bumperStart = axle.m_bumperLength + axle.m_minLength + lift;
+		m_wheelSuspension[i].m_bumperConst = axle.m_bumperConst;
+		m_wheelSuspension[i].m_bumperRestitution = axle.m_bumperRestitution;
 	}
 }
 

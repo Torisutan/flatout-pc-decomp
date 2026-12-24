@@ -159,7 +159,11 @@ struct WindowStyle
 class WindowArea
 {
 public:
-	WindowArea() : m_position(0.0f, 0.0f), m_size(0.0f, 0.0f) {}
+	WindowArea()
+	{
+		SetPosition(0.0f, 0.0f);
+		SetSize(0.0f, 0.0f);
+	}
 	virtual ~WindowArea() {}
 
 	int IsOutside(const WindowArea &other) const;
@@ -1323,15 +1327,6 @@ inline void WindowManager::Create()
 	if (!g_windowManager && s_numUsers == 0)
 		g_windowManager = new WindowManager;
 	s_numUsers++;
-}
-
-// FUNCTION: FLATOUT 0x004de0b0
-// name: inferred - puts an event for a window into the queue
-inline void WindowManager::PostEvent(Window *window, Event *event, int unk)
-{
-	event->m_window = window;
-	event->m_unk14 = unk;
-	m_events.push_back(event);
 }
 
 int wmNewWindowStyle(lua_State *L);	// 0x004e6100

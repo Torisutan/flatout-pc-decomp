@@ -142,13 +142,13 @@ int ControllerManager::Init()
 
 	ForceFeedback *forceFeedback = new ForceFeedback(g_window);
 	m_forceFeedback = forceFeedback;
-	if (forceFeedback->m_joysticks.IsUsable(0))
+	if (forceFeedback->m_joysticks.m_devices[0] && !g_unk6BF350[0])
 	{
 		JoystickController *joystick = new JoystickController(forceFeedback, 0);
 		joystick->Init(1);
 		m_controllers[1] = joystick;
 		m_numControllers = 2;
-		if (forceFeedback->m_joysticks.IsUsable(1))
+		if (forceFeedback->m_joysticks.m_devices[1] && !g_unk6BF350[1])
 		{
 			joystick = new JoystickController(forceFeedback, 1);
 			joystick->Init(2);

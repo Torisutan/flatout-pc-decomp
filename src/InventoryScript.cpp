@@ -58,7 +58,8 @@ void EquipmentManager::LoadEquipment(Player *player)
 		else
 		{
 			list->Clear(0);
-			LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][player->m_unk2C4 + 1];
+			int index = player->m_unk2C4 + 1;
+			LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][index];
 			if (owned.IsNil())
 				return;
 			equipment = m_equipment[0].Find(owned["Body"].ToString());
@@ -96,39 +97,39 @@ void EquipmentManager::LoadEquipment(Player *player)
 	else
 	{
 		list->Clear(0);
-		LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][player->m_unk2C4 + 1];
-		if (!owned.IsNil())
+		int index = player->m_unk2C4 + 1;
+		LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][index];
+		if (owned.IsNil())
+			return;
+		equipment = m_equipment[0].Find(owned["Body"].ToString());
+		if (equipment)
 		{
-			equipment = m_equipment[0].Find(owned["Body"].ToString());
-			if (equipment)
-			{
-				equipment->m_unk4 = 0;
-				list->Add(equipment);
-			}
-			equipment = m_equipment[0].Find(owned["Engine"].ToString());
-			if (equipment)
-			{
-				equipment->m_unk4 = 0;
-				list->Add(equipment);
-			}
-			equipment = m_equipment[0].Find(owned["Gearbox"].ToString());
-			if (equipment)
-			{
-				equipment->m_unk4 = 0;
-				list->Add(equipment);
-			}
-			equipment = m_equipment[0].Find(owned["Suspension"].ToString());
-			if (equipment)
-			{
-				equipment->m_unk4 = 0;
-				list->Add(equipment);
-			}
-			equipment = m_equipment[0].Find(owned["Tires"].ToString());
-			if (equipment)
-			{
-				equipment->m_unk4 = 0;
-				list->Add(equipment);
-			}
+			equipment->m_unk4 = 0;
+			list->Add(equipment);
+		}
+		equipment = m_equipment[0].Find(owned["Engine"].ToString());
+		if (equipment)
+		{
+			equipment->m_unk4 = 0;
+			list->Add(equipment);
+		}
+		equipment = m_equipment[0].Find(owned["Gearbox"].ToString());
+		if (equipment)
+		{
+			equipment->m_unk4 = 0;
+			list->Add(equipment);
+		}
+		equipment = m_equipment[0].Find(owned["Suspension"].ToString());
+		if (equipment)
+		{
+			equipment->m_unk4 = 0;
+			list->Add(equipment);
+		}
+		equipment = m_equipment[0].Find(owned["Tires"].ToString());
+		if (equipment)
+		{
+			equipment->m_unk4 = 0;
+			list->Add(equipment);
 		}
 	}
 }
@@ -139,9 +140,9 @@ void EquipmentManager::LoadPlayerEquipment(Player *player)
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	LuaStackGuard guard(L);
-	int profile = player->m_unk2C4;
+	int profile = player->m_unk2C4 + 1;
 	int index = player->m_index;
-	LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][profile + 1];
+	LuaValue owned = LuaValue(L, LUA_GLOBALSINDEX)["Players"][profile];
 	if (owned.IsNil())
 		return;
 	EquipmentList *list = &m_equipment[index];
@@ -216,55 +217,55 @@ static int GetPlayerInventory(lua_State *L)
 	lua_newtable(L);
 	int result = lua_gettop(L);
 
-	Equipment *equipment = list->Find(1);
+	Equipment *body = list->Find(1);
 	lua_newtable(L);
-	int table = lua_gettop(L);
+	int bodyTable = lua_gettop(L);
 	lua_pushstring(L, "BODY");
-	lua_pushvalue(L, table);
+	lua_pushvalue(L, bodyTable);
 	lua_settable(L, result);
-	SetString(L, table, "Class", equipment->GetTypeTable());
-	SetString(L, table, "Name", equipment->GetName());
-	SetInteger(L, table, "ID", 0);
+	SetString(L, bodyTable, "Class", body->GetTypeTable());
+	SetString(L, bodyTable, "Name", body->GetName());
+	SetInteger(L, bodyTable, "ID", 0);
 
-	equipment = list->Find(2);
+	Equipment *engine = list->Find(2);
 	lua_newtable(L);
-	table = lua_gettop(L);
+	int engineTable = lua_gettop(L);
 	lua_pushstring(L, "ENGINE");
-	lua_pushvalue(L, table);
+	lua_pushvalue(L, engineTable);
 	lua_settable(L, result);
-	SetString(L, table, "Class", equipment->GetTypeTable());
-	SetString(L, table, "Name", equipment->GetName());
-	SetInteger(L, table, "ID", 1);
+	SetString(L, engineTable, "Class", engine->GetTypeTable());
+	SetString(L, engineTable, "Name", engine->GetName());
+	SetInteger(L, engineTable, "ID", 1);
 
-	equipment = list->Find(4);
+	Equipment *suspension = list->Find(4);
 	lua_newtable(L);
-	table = lua_gettop(L);
+	int suspensionTable = lua_gettop(L);
 	lua_pushstring(L, "SUSPENSION");
-	lua_pushvalue(L, table);
+	lua_pushvalue(L, suspensionTable);
 	lua_settable(L, result);
-	SetString(L, table, "Class", equipment->GetTypeTable());
-	SetString(L, table, "Name", equipment->GetName());
-	SetInteger(L, table, "ID", 5);
+	SetString(L, suspensionTable, "Class", suspension->GetTypeTable());
+	SetString(L, suspensionTable, "Name", suspension->GetName());
+	SetInteger(L, suspensionTable, "ID", 5);
 
-	equipment = list->Find(3);
+	Equipment *gearbox = list->Find(3);
 	lua_newtable(L);
-	table = lua_gettop(L);
+	int gearboxTable = lua_gettop(L);
 	lua_pushstring(L, "GEARBOX");
-	lua_pushvalue(L, table);
+	lua_pushvalue(L, gearboxTable);
 	lua_settable(L, result);
-	SetString(L, table, "Class", equipment->GetTypeTable());
-	SetString(L, table, "Name", equipment->GetName());
-	SetInteger(L, table, "ID", 3);
+	SetString(L, gearboxTable, "Class", gearbox->GetTypeTable());
+	SetString(L, gearboxTable, "Name", gearbox->GetName());
+	SetInteger(L, gearboxTable, "ID", 3);
 
-	equipment = list->Find(5);
+	Equipment *tires = list->Find(5);
 	lua_newtable(L);
-	table = lua_gettop(L);
+	int tiresTable = lua_gettop(L);
 	lua_pushstring(L, "TIRES");
-	lua_pushvalue(L, table);
+	lua_pushvalue(L, tiresTable);
 	lua_settable(L, result);
-	SetString(L, table, "Class", equipment->GetTypeTable());
-	SetString(L, table, "Name", equipment->GetName());
-	SetInteger(L, table, "ID", 4);
+	SetString(L, tiresTable, "Class", tires->GetTypeTable());
+	SetString(L, tiresTable, "Name", tires->GetName());
+	SetInteger(L, tiresTable, "ID", 4);
 
 	lua_pushvalue(L, result);
 	return 1;
@@ -275,17 +276,18 @@ static int GetPlayerInventory(lua_State *L)
 static int SetPlayerInventory(lua_State *L)
 {
 	EquipmentList *list = g_playerInventory->GetEquipmentList(LuaValue(L, 1).ToInt());
-	LuaValue part = LuaValue(L, 2)["ENGINE"];
+	EquipmentList *available = &g_playerInventory->m_equipment[0];
+	LuaValue engine = LuaValue(L, 2)["ENGINE"];
 	list->Remove(list->Find(2));
-	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
-	part = LuaValue(L, 2)["SUSPENSION"];
+	list->Add(available->Find(engine["Name"].ToString()));
+	LuaValue suspension = LuaValue(L, 2)["SUSPENSION"];
 	list->Remove(list->Find(4));
-	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
-	part = LuaValue(L, 2)["GEARBOX"];
+	list->Add(available->Find(suspension["Name"].ToString()));
+	LuaValue gearbox = LuaValue(L, 2)["GEARBOX"];
 	list->Remove(list->Find(3));
-	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
-	part = LuaValue(L, 2)["TIRES"];
+	list->Add(available->Find(gearbox["Name"].ToString()));
+	LuaValue tires = LuaValue(L, 2)["TIRES"];
 	list->Remove(list->Find(5));
-	list->Add(g_playerInventory->m_equipment[0].Find(part["Name"].ToString()));
+	list->Add(available->Find(tires["Name"].ToString()));
 	return 0;
 }

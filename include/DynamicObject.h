@@ -44,14 +44,19 @@ template <class T> inline void RemovePointer(Array<T *> &array, T **element)
 	array.m_end--;
 }
 
-// name: inferred - a body knows its joints through such a list
-class JointList : public LinkedList<JointLink *>
+// name: inferred - list of the physics: a body knows its joints through one, the world its moving bodies. The destructor is a function of its own,
+// 0x4ab9d0 and 0x4ad4f0 call it at the same address: the linker folded the two instances
+template <class T> class PhysicsList : public LinkedList<T>
 {
 public:
-	~JointList();
+	~PhysicsList();
 };
 
-class RigidBody;
+// INSTANCE: FLATOUT 0x004adae0 ??1?$PhysicsList@PAVRigidBody@@@@QAE@XZ
+// INSTANCE: FLATOUT 0x004adae0 ??1?$PhysicsList@PAUJointLink@@@@QAE@XZ
+template <class T> PhysicsList<T>::~PhysicsList()
+{
+}
 
 // name: inferred - bodies that belong together, 0x4c95e0 fills it
 struct BodyGroup
@@ -189,7 +194,7 @@ public:
 	int m_bonusType;			// +0x174
 	RigidBody *m_cause;			// +0x178, the body that set this one in motion
 	Array<Contact> *m_contacts;	// +0x17C, list of the car
-	JointList m_links;			// +0x180
+	PhysicsList<JointLink *> m_links;			// +0x180
 	void *m_object;				// +0x190, DynamicObject or TrackObject, given to the callbacks
 	Ragdoll *m_ragdoll;		// +0x194, used by the callback 0x4c01c0
 	BodyCallback m_applyForces;	// +0x198
@@ -724,7 +729,7 @@ public:
 	void AddContactJoint(RigidBody *a, RigidBody *b, ContactPoint *contact, unsigned int flags);
 
 	PointerList<RigidBody *> m_movedBodies;	// +0x0D0, bodies with flag 0x1000
-	LinkedList<RigidBody *> m_activeBodies;	// +0x0DC, bodies with flag 1
+	PhysicsList<RigidBody *> m_activeBodies;	// +0x0DC, bodies with flag 1
 	PointerList<RigidBody *> m_unkEC;		// +0x0EC, 0x4b3e20 collects the bodies of an island and then the ones that fall asleep
 	PointerList<Joint *> m_unkF8;			// +0x0F8, joints of an island
 	PointerList<ShapePair *> m_pairs;		// +0x104, of the active bodies, found by 0x4ad880

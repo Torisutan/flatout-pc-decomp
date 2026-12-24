@@ -104,7 +104,7 @@ bool TrackCollision::Load(const char *name)
 			file.Read(&m_inverseHalfSizeScale, sizeof(m_inverseHalfSizeScale));
 			int count;
 			file.Read(&count, sizeof(count));
-			m_nodes = (TrackCollisionNode *)malloc(count * sizeof(TrackCollisionNode));
+			m_nodes = new TrackCollisionNode[count];
 			file.Read(m_nodes, count * sizeof(TrackCollisionNode));
 		}
 	}

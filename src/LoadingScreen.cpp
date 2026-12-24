@@ -109,9 +109,9 @@ void LoadingScreen::Draw(int time, float progress)
 	m_image->Draw(1.0f);
 	device->Flush(3);
 	float width = (float)device->m_width;
-	float scaleX = width * (1.0f / 640.0f);
+	float scaleX = device->m_width * (1.0f / 640.0f);
 	float height = (float)device->m_height;
-	float scaleY = height * (1.0f / 480.0f);
+	float scaleY = device->m_height * (1.0f / 480.0f);
 	float offset = 1.0f - (time & 1023) * (1.0f / 1024.0f);
 	Quad quad;
 	quad.m_color.m_value = 0xFFFFFFFF;
@@ -135,7 +135,7 @@ void LoadingScreen::Draw(int time, float progress)
 		font->m_scaleX = width * (1.0f / 640.0f);
 		font->m_scaleY = height * (1.0f / 480.0f);
 		font->m_color.m_value = 0xFFFFFFFF;
-		font->Draw(136.0f * scaleX, 68.0f * scaleY, 0, 0.0f, m_text);
+		font->Draw(68.0f * scaleX, 136.0f * scaleY, 0, 0.0f, m_text);
 		font->m_color = oldColor;
 		font->m_scaleX = oldScaleX;
 		font->m_scaleY = oldScaleY;

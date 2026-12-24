@@ -375,13 +375,13 @@
   "file": "src/TrackSection.cpp",
   "name": "TrackSection::GetLinePoint",
   "size": 268,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00409e10": {
   "file": "src/TrackSection.cpp",
   "name": "TrackSection::GetPoint",
   "size": 398,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0040a220": {
   "file": "src/TrackSection.cpp",
@@ -987,7 +987,7 @@
   "file": "src/Car.cpp",
   "name": "Car::LoadTextures",
   "size": 314,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0041e540": {
   "file": "src/Car.cpp",
@@ -1881,19 +1881,19 @@
   "file": "src/InventoryScript.cpp",
   "name": "EquipmentManager::LoadEquipment",
   "size": 1325,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043c250": {
   "file": "src/InventoryScript.cpp",
   "name": "EquipmentManager::LoadPlayerEquipment",
   "size": 689,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043c510": {
   "file": "src/InventoryScript.cpp",
   "name": "AddEquipment",
   "size": 369,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043c690": {
   "file": "src/InventoryScript.cpp",
@@ -1905,12 +1905,18 @@
   "file": "src/InventoryScript.cpp",
   "name": "SetPlayerInventory",
   "size": 656,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043ce10": {
   "file": "src/Inventory.cpp",
   "name": "EquipmentList::Clear",
   "size": 67,
+  "status": "MATCHED"
+ },
+ "0x0043ce60": {
+  "file": "src/Inventory.cpp",
+  "name": "EquipmentList::Add",
+  "size": 35,
   "status": "MATCHED"
  },
  "0x0043ce90": {
@@ -2325,7 +2331,7 @@
   "file": "include/LuaTable.h",
   "name": "LuaValue::ToBool",
   "size": 81,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00443d70": {
   "file": "include/LuaTable.h",
@@ -2745,7 +2751,7 @@
   "file": "src/Race.cpp",
   "name": "Race::~Race",
   "size": 126,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044ab10": {
   "file": "src/Race.cpp",
@@ -2865,7 +2871,7 @@
   "file": "src/PlayerProfile.cpp",
   "name": "PlayerProfile::PlayerProfile",
   "size": 80,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044d7f0": {
   "file": "src/PlayerProfile.cpp",
@@ -2877,7 +2883,7 @@
   "file": "src/PlayerProfile.cpp",
   "name": "PlayerProfile::RegisterScript",
   "size": 105,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044d8f0": {
   "file": "src/PlayerProfile.cpp",
@@ -3239,12 +3245,6 @@
   "size": 86,
   "status": "MATCHED"
  },
- "0x0044f270": {
-  "file": "src/PlayerProfile.cpp",
-  "name": "PlayerProfile::RegisterObject",
-  "size": 181,
-  "status": "MATCHED"
- },
  "0x0044f6b0": {
   "file": "src/LuaObject.cpp",
   "name": "UnregisterLuaClass",
@@ -3447,7 +3447,7 @@
   "file": "src/Scoring.cpp",
   "name": "ScoringManager::IsEveryoneFinished",
   "size": 80,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004544f0": {
   "file": "src/Scoring.cpp",
@@ -3507,7 +3507,7 @@
   "file": "src/Scoring.cpp",
   "name": "LocalScoring::Update",
   "size": 110,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00454ab0": {
   "file": "src/Scoring.cpp",
@@ -3741,7 +3741,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -4035,7 +4035,7 @@
   "file": "src/GUI.cpp",
   "name": "GUI::DeinitMenuLoop",
   "size": 217,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004620f0": {
   "file": "src/GUI.cpp",
@@ -4413,7 +4413,7 @@
   "file": "src/MenuScene.cpp",
   "name": "MenuScene::~MenuScene",
   "size": 136,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00465320": {
   "file": "src/MenuScene.cpp",
@@ -4425,6 +4425,12 @@
   "file": "src/MenuScene.cpp",
   "name": "MenuScene::Unload",
   "size": 314,
+  "status": "MATCHED"
+ },
+ "0x00465a50": {
+  "file": "src/MenuScene.cpp",
+  "name": "MenuScene::Update",
+  "size": 2526,
   "status": "DIFF"
  },
  "0x00466430": {
@@ -5967,7 +5973,7 @@
   "file": "src/TrackCameras.cpp",
   "name": "CameraScript::~CameraScript",
   "size": 361,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00489560": {
   "file": "src/TrackCameras.cpp",
@@ -7689,7 +7695,7 @@
   "file": "src/VoiceManager.cpp",
   "name": "VoiceManager::OnMessage",
   "size": 60,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a0210": {
   "file": "src/VoiceManager.cpp",
@@ -7737,7 +7743,7 @@
   "file": "src/VoiceManager.cpp",
   "name": "VoiceManagerPlayer::SetUnk13",
   "size": 103,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a0560": {
   "file": "src/VoiceManager.cpp",
@@ -7761,7 +7767,7 @@
   "file": "src/VoiceManager.cpp",
   "name": "VoiceManagerPlayer::SetVoiceThroughSpeakers",
   "size": 97,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a0740": {
   "file": "src/VoiceManager.cpp",
@@ -7779,7 +7785,7 @@
   "file": "src/VoiceManager.cpp",
   "name": "VoiceManagerPlayer::SetPlayerMuted",
   "size": 129,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a08e0": {
   "file": "src/VoiceManager.cpp",
@@ -8799,7 +8805,7 @@
   "file": "src/PhysicsWorld.cpp",
   "name": "PhysicsWorld::~PhysicsWorld",
   "size": 100,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ad560": {
   "file": "src/PhysicsWorld.cpp",
@@ -8848,12 +8854,6 @@
   "name": "PhysicsWorld::FindPairs",
   "size": 596,
   "status": "DIFF"
- },
- "0x004adae0": {
-  "file": "src/PhysicsWorld.cpp",
-  "name": "JointList::~JointList",
-  "size": 48,
-  "status": "MATCHED"
  },
  "0x004adb10": {
   "file": "src/BodyRecord.cpp",
@@ -8943,7 +8943,7 @@
   "file": "src/TrackCollision.cpp",
   "name": "TrackCollision::Load",
   "size": 405,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004b4740": {
   "file": "src/CollisionSpace.cpp",
@@ -9153,7 +9153,7 @@
   "file": "src/Ragdoll.cpp",
   "name": "SkinModel::SkinModel",
   "size": 220,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004bec40": {
   "file": "src/Ragdoll.cpp",
@@ -9549,7 +9549,7 @@
   "file": "src/SkyDome.cpp",
   "name": "SkyDomeOwner::Load",
   "size": 1491,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c8a80": {
   "file": "src/SkyDome.cpp",
@@ -9657,7 +9657,7 @@
   "file": "src/SectorTree.cpp",
   "name": "FindCell",
   "size": 361,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d1900": {
   "file": "src/SectorTree.cpp",
@@ -9761,6 +9761,12 @@
   "size": 54,
   "status": "MATCHED"
  },
+ "0x004d59a0": {
+  "file": "src/BaseLibrary.cpp",
+  "name": "LuaState::~LuaState",
+  "size": 22,
+  "status": "MATCHED"
+ },
  "0x004d59c0": {
   "file": "src/BaseLibrary.cpp",
   "name": "LuaState::OpenLibraries",
@@ -9849,7 +9855,7 @@
   "file": "src/LuaTable.cpp",
   "name": "LuaState::GetVector3",
   "size": 102,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d61a0": {
   "file": "src/LuaTable.cpp",
@@ -9915,7 +9921,7 @@
   "file": "src/LuaTable.cpp",
   "name": "LuaValue::GetVector3",
   "size": 187,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d6770": {
   "file": "src/LuaTable.cpp",
@@ -10377,7 +10383,7 @@
   "file": "src/CommandLine.cpp",
   "name": "CommandLine::Parse",
   "size": 560,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d9af0": {
   "file": "src/CommandLine.cpp",
@@ -10533,7 +10539,7 @@
   "file": "src/Window.cpp",
   "name": "WindowManager::WindowManager",
   "size": 439,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004dd2c0": {
   "file": "src/Window.cpp",
@@ -10650,7 +10656,7 @@
   "status": "MATCHED"
  },
  "0x004de0b0": {
-  "file": "include/Window.h",
+  "file": "src/Window.cpp",
   "name": "WindowManager::PostEvent",
   "size": 32,
   "status": "MATCHED"
@@ -13707,7 +13713,7 @@
   "file": "src/ForceFeedback.cpp",
   "name": "ForceFeedback::StopForce",
   "size": 936,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fbc50": {
   "file": "src/ForceFeedback.cpp",
@@ -13779,7 +13785,7 @@
   "file": "src/ForceFeedback.cpp",
   "name": "ForceFeedback::PlayCondition2",
   "size": 556,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fcae0": {
   "file": "src/ForceFeedback.cpp",
@@ -13815,7 +13821,7 @@
   "file": "src/ForceFeedback.cpp",
   "name": "ForceFeedback::Resume",
   "size": 315,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fd300": {
   "file": "src/ForceFeedback.cpp",
@@ -13965,13 +13971,13 @@
   "file": "src/JoystickController.cpp",
   "name": "JoystickController::PlaySurface",
   "size": 517,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fe310": {
   "file": "src/JoystickController.cpp",
   "name": "JoystickController::StopSpring",
   "size": 32,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fe330": {
   "file": "src/JoystickController.cpp",
@@ -13983,7 +13989,7 @@
   "file": "src/JoystickController.cpp",
   "name": "JoystickController::StopDamper",
   "size": 32,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fe3a0": {
   "file": "src/JoystickController.cpp",

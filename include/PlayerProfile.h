@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include "GameString.h"
+#include "LuaObject.h"
 #include "LuaScript.h"
 
 // name: inferred - the part that is written to the saved game, 0xFC bytes. Members are named after the script functions that use them.
@@ -48,14 +49,13 @@ struct SmashScore
 };
 
 // name: string - "PlayerProfile"
-class PlayerProfile
+class PlayerProfile : public ScriptObject<PlayerProfile>
 {
 public:
 	PlayerProfile();
 	~PlayerProfile();					// 0x0044d7f0
 	void Reset();
 	void RegisterScript();
-	void RegisterObject(lua_State *L, const char *name, PlayerProfile *object);
 	void SetLevelCompleted(int level);
 	unsigned int AddMoney(int money);
 	int GetLevelPosition(int level) const;

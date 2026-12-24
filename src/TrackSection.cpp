@@ -35,12 +35,14 @@ Vector3 TrackSection::GetLinePoint(float t) const
 	const TrackSection *next = m_next;
 	const TrackSection *previous = m_previous;
 	const TrackSection *last = next->m_next;
-	float t2 = t * t;
-	float t3 = t2 * t;
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
 	Vector3 point;
-	point.x = Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, t, t2, t3);
+	point.x = Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, time.m_time, time.m_square, time.m_cube);
 	point.y = 0.0f;
-	point.z = Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, t, t2, t3);
+	point.z = Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, time.m_time, time.m_square, time.m_cube);
 	return point;
 }
 
@@ -51,8 +53,10 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 	const TrackSection *previous = m_previous;
 	const TrackSection *next = m_next;
 	const TrackSection *last = next->m_next;
-	float t2 = t * t;
-	float t3 = t2 * t;
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
 	float left = 1.0f - side;
 	float x0 = previous->m_left.x * left + previous->m_right.x * side;
 	float z0 = previous->m_left.z * left + previous->m_right.z * side;
@@ -63,9 +67,9 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 	float x3 = last->m_left.x * left + last->m_right.x * side;
 	float z3 = last->m_left.z * left + last->m_right.z * side;
 	Vector3 point;
-	point.x = Interpolate(x0, x1, x2, x3, t, t2, t3);
+	point.x = Interpolate(x0, x1, x2, x3, time.m_time, time.m_square, time.m_cube);
 	point.y = 0.0f;
-	point.z = Interpolate(z0, z1, z2, z3, t, t2, t3);
+	point.z = Interpolate(z0, z1, z2, z3, time.m_time, time.m_square, time.m_cube);
 	return point;
 }
 

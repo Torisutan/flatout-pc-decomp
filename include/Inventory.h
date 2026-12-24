@@ -51,7 +51,7 @@ public:
 	Equipment *Find(int type) const;	// 0x0043cf70
 	Equipment *Find(const char *name) const;
 	void Clear(int all);
-	void Add(Equipment *equipment) { PointerArray::Add(equipment); }
+	void Add(Equipment *equipment);		// 0x0043ce60
 	void Remove(Equipment *equipment);
 };
 

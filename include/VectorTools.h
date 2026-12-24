@@ -22,6 +22,17 @@ inline void SetCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
 	result.z = z;
 }
 
+// name: inferred - moves a point into the space of the matrix, expanded three times in 0x465a50. The original has inline assembly here
+inline void TransformPoint(Vector3 &result, const Matrix &matrix, const Vector3 &v)
+{
+	float x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0] + matrix.m[3][0];
+	float y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1] + matrix.m[3][1];
+	float z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2] + matrix.m[3][2];
+	result.x = x;
+	result.y = y;
+	result.z = z;
+}
+
 Vector3 Refract(Vector3 normal, Vector3 direction, float index);	// 0x004bafa0
 
 // name: inferred - turns a vector without moving it, expanded twice in 0x4ad150. The original has inline assembly here
