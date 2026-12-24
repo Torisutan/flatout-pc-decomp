@@ -257,16 +257,33 @@ struct RaceValueMessage : public RaceMessage
 	float m_value;			// +0x07
 };
 
+// name: inferred - one bit of an array of bytes. The shift uses "index & 8" and not "index & 7".
+// evidence: 0x4a4ad0 calculates the address of the byte and does not use it, 0x4a4040 keeps four bytes more on the stack than the message needs
+class BitReference
+{
+public:
+	BitReference(unsigned char *byte, unsigned char shift) : m_byte(byte), m_shift(shift) {}
+	BitReference &operator=(unsigned char value)
+	{
+		*m_byte |= value << m_shift;
+		return *this;
+	}
+	operator bool() const { return (*m_byte >> m_shift) & 1; }
+
+	unsigned char *m_byte;	// +0x0
+	unsigned char m_shift;	// +0x4
+};
+
 // name: inferred - sent by 0x4a4740 every 500 units of time and by 0x4a4040
 struct RaceTimeMessage : public NetworkMessage
 {
 	RaceTimeMessage() : NetworkMessage(0x73, 0x0E) {}
-	// name: inferred - expanded twice in 0x4a4740 and once in 0x4a4040 and 0x4a4d90. The shift uses "index & 8" and not "index & 7"
-	void SetDisconnected(int index, bool disconnected) { m_disconnected[index / 8] |= disconnected << (index & 8); }
-	bool IsDisconnected(int index) const { return (m_disconnected[index / 8] >> (index & 8)) & 1; }
+	// name: inferred - expanded twice in 0x4a4740 and once in 0x4a4040, 0x4a4ad0 and 0x4a4d90
+	BitReference Disconnected(int index) { return BitReference(&m_disconnected[index / 8], index & 8); }
 
 	unsigned char m_numFrames[12];	// +0x02, lowest byte of RaceMessageNode::m_numFrames, one for each entry of RaceMessages::m_nodes
 	unsigned char m_disconnected[2];	// +0x0E, bits
+	unsigned char m_unk10;			// +0x10, not part of the length: 0x4a4040, 0x4a4740 and 0x4a4d90 all reserve 20 bytes for the message
 };
 
 // name: inferred - a machine is gone, read by 0x492770, 0x4936b0 and 0x494070
@@ -543,6 +560,8 @@ public:
 };
 
 extern NetworkClock g_networkClock;	// 0x006c3dd8
+extern bool g_firewallChecked;		// 0x006c0034, name: inferred - only the first NetworkManager minimizes the window
+extern NetId g_unk6B3260;			// 0x006b3260, only cleared by the constructor of NetworkManager
 
 // name: inferred - follows the time of g_networkClock, 0x452470 has one among its variables
 class NetworkTimer
@@ -776,6 +795,23 @@ public:
 	int m_sendFrame;						// +0x408
 };
 
+// name: inferred - number of a frame.
+// evidence: 0x4a4d90 compares and counts through the address of the number (lea, cmp [eax], inc [eax]), other members are read directly
+class FrameNumber
+{
+public:
+	FrameNumber() {}
+	FrameNumber(unsigned int number) : m_number(number) {}
+	operator unsigned int() const { return m_number; }
+	FrameNumber &operator++()
+	{
+		m_number++;
+		return *this;
+	}
+
+	unsigned int m_number;	// +0x0
+};
+
 // name: inferred - a machine that wants the messages of another one, see RelayMessage
 struct RaceMessageReceiver
 {
@@ -784,7 +820,7 @@ struct RaceMessageReceiver
 	bool operator==(int connection) const { return m_connection == connection; }
 
 	int m_connection;		// +0x00
-	unsigned int m_frame;	// +0x04, next one to send
+	FrameNumber m_frame;	// +0x04, next one to send
 };
 
 // name: inferred - what a machine knows about another one, from the message 0x73
@@ -829,7 +865,7 @@ public:
 	int m_relay;					// +0x48C, name: inferred - connection that passes on the messages, -1 for none, 0x4a4f90
 	bool m_unk490;					// +0x490
 	int m_lostTime;					// +0x494, -1 before
-	unsigned int m_numFrames;		// +0x498, name: inferred - counts the messages 0x73, 0x4a4ad0
+	FrameNumber m_numFrames;		// +0x498, name: inferred - counts the messages 0x73, 0x4a4ad0
 	RaceNodeState m_states[12];		// +0x49C, one for each entry of RaceMessages::m_nodes
 	int m_connections[12];			// +0x4FC, from RaceStartMessage
 	bool m_unk52C;					// +0x52C, set by the message 0x75
@@ -912,6 +948,15 @@ struct SentPacket
 	NetworkPacket *m_packet;	// +0x08
 };
 
+// name: inferred - address and port that a connection sends to; always read and set together, and the constructor 0x4a24d0 clears them as one object
+struct MachineAddress
+{
+	MachineAddress() : m_address(0), m_port(0) {}
+
+	unsigned long m_address;	// +0x00
+	int m_port;					// +0x04
+};
+
 // name: inferred - one other machine, vtable 0x663f20
 // VTABLE: FLATOUT 0x00663f20
 // INSTANCE: FLATOUT 0x004a26c0 ??_GNetworkConnection@@UAEPAXI@Z
@@ -949,8 +994,8 @@ public:
 	{
 		sockaddr_in address;
 		address.sin_family = AF_INET;
-		address.sin_port = m_port;
-		address.sin_addr.s_addr = m_address;
+		address.sin_port = m_address.m_port;
+		address.sin_addr.s_addr = m_address.m_address;
 		return address;
 	}
 	void Confirm(const PacketReceivedMessage *message);	// 0x004a3850
@@ -961,8 +1006,7 @@ public:
 	int m_id;						// +0x04
 	NetId m_netId;					// +0x08
 	NetworkTransport *m_transport;	// +0x24
-	unsigned long m_address;		// +0x28
-	int m_port;						// +0x2C
+	MachineAddress m_address;		// +0x28
 	FixedArray<CarMessageBuffer *, 8> m_carMessages;	// +0x30, name: inferred - of the players here, 0x48fe40 adds them
 	int m_nextUnreliableId;			// +0x5C
 	int m_nextReliableId;			// +0x60
@@ -1078,7 +1122,8 @@ struct ReceivedPacket
 class Socket
 {
 public:
-	Socket();		// 0x004a0980
+	Socket() { Startup(); }
+	static void Startup();		// 0x004a0980
 	~Socket()
 	{
 		Close();
@@ -1097,7 +1142,7 @@ public:
 			setsockopt(m_socket, SOL_SOCKET, SO_BROADCAST, (const char *)&value, sizeof(value));
 		}
 	}
-	bool Bind(const sockaddr_in &address) { return bind(m_socket, (const sockaddr *)&address, sizeof(address)) != SOCKET_ERROR; }
+	bool Bind(sockaddr_in address) { return bind(m_socket, (const sockaddr *)&address, sizeof(address)) != SOCKET_ERROR; }
 	// name: inferred - expanded in 0x495080
 	void Close()
 	{
@@ -1278,15 +1323,13 @@ public:
 		m_active = true;
 		m_elapsed = 0;
 	}
-	// name: inferred - the first call follows at once
-	void Set(T *object, void (T::*function)(), unsigned int interval)
+	// name: inferred - expanded five times in 0x494c00, which leaves m_elapsed of the last two at 0
+	void Set(T *object, void (T::*function)())
 	{
 		m_object = object;
 		m_function = function;
-		m_interval = interval;
-		m_elapsed = m_interval;
 	}
-	// name: inferred - expanded in 0x497e40 and 0x497f30, the next call follows at once
+	// name: inferred - expanded in 0x494c00, 0x497e40 and 0x497f30, the next call follows at once
 	void Restart() { m_elapsed = m_interval; }
 	// name: inferred - expanded in 0x495690
 	void Update(int time)
@@ -1453,7 +1496,10 @@ public:
 	int m_unkE0;			// +0xE0
 	int m_joinedTime;		// +0xE4, name: inferred - time since the answer of the host
 	FixedArray<int, 8> m_newConnections;	// +0xE8, name: inferred - clients that the host has named and that did not answer yet
-	TimedCall<NetworkManager> m_events[3];		// +0x114
+	// The constructor 0x494c00 sets up all five one by one
+	TimedCall<NetworkManager> m_pingAllEvent;	// +0x114, name: inferred - calls SendPingToAll
+	TimedCall<NetworkManager> m_pingEvent;		// +0x128, name: inferred - calls SendPing
+	TimedCall<NetworkManager> m_keepAliveEvent;	// +0x13C, name: inferred - calls SendKeepAlive
 	TimedCall<NetworkManager> m_joinEvent;		// +0x150
 	TimedCall<NetworkManager> m_searchEvent;		// +0x164
 	int m_numSearches;		// +0x178

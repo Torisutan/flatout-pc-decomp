@@ -86,26 +86,23 @@ void Settings::Save(const char *fileName)
 	file.Open(fileName, STREAM_WRITE | FILE_UNK8);
 	sprintf(text, "\n\n");
 	file.Write(text, strlen(text));
-	for (int i = 0; g_settingEntries[i].m_category; i++)
+	for (int i = 0; g_settingEntries[i].m_category && g_settingEntries[i].m_name && g_settingEntries[i].m_value; i++)
 	{
-		const SettingEntry &entry = g_settingEntries[i];
-		if (!entry.m_name || !entry.m_value)
-			break;
-		switch (entry.m_type)
+		switch (g_settingEntries[i].m_type)
 		{
-		case SETTING_INT:
-			sprintf(text, "Settings.%s.%s = %d \t\t\t#[%d .. %d]\n", entry.m_category, entry.m_name, *(int *)entry.m_value,
-				FloatToInt(entry.m_min), FloatToInt(entry.m_max));
-			break;
 		case SETTING_BOOL:
-			sprintf(text, "Settings.%s.%s = %s\n", entry.m_category, entry.m_name, *(int *)entry.m_value ? "TRUE" : "FALSE");
+			sprintf(text, "Settings.%s.%s = %s\n", g_settingEntries[i].m_category, g_settingEntries[i].m_name, *(int *)g_settingEntries[i].m_value ? "TRUE" : "FALSE");
+			break;
+		case SETTING_INT:
+			sprintf(text, "Settings.%s.%s = %d \t\t\t#[%d .. %d]\n", g_settingEntries[i].m_category, g_settingEntries[i].m_name, *(int *)g_settingEntries[i].m_value,
+				FloatToInt(g_settingEntries[i].m_min), FloatToInt(g_settingEntries[i].m_max));
 			break;
 		case SETTING_FLOAT:
-			sprintf(text, "Settings.%s.%s = %4.4f \t\t\t#[%4.1f .. %4.1f]\n", entry.m_category, entry.m_name, *(float *)entry.m_value,
-				entry.m_min, entry.m_max);
+			sprintf(text, "Settings.%s.%s = %4.4f \t\t\t#[%4.1f .. %4.1f]\n", g_settingEntries[i].m_category, g_settingEntries[i].m_name, *(float *)g_settingEntries[i].m_value,
+				g_settingEntries[i].m_min, g_settingEntries[i].m_max);
 			break;
 		case SETTING_STRING:
-			sprintf(text, "Settings.%s.%s = \"%s\"\n", entry.m_category, entry.m_name, (char *)entry.m_value);
+			sprintf(text, "Settings.%s.%s = \"%s\"\n", g_settingEntries[i].m_category, g_settingEntries[i].m_name, (char *)g_settingEntries[i].m_value);
 			break;
 		}
 		file.Write(text, strlen(text));

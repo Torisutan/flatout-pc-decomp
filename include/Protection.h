@@ -400,6 +400,52 @@ int Unk4CD9E0(int a, int b);	// 0x004cd9e0
 int Unk4CDCC0(int a, int b);	// 0x004cdcc0
 int Unk50C700(int a, int b);	// 0x0050c700
 
+// name: inferred - what the constructors of the encoded numbers get
+enum
+{
+	PROTECTED_PLAIN = 1,	// the first argument is encoded
+	PROTECTED_ENCODED = 2	// the last argument is taken as it is
+};
+
+// Three kinds of encoded numbers follow. They have the same layout and differ only in the functions that encode and decode them.
+// name: inferred - a number that the copy protection keeps encoded, 0x4ca150 uses it. See the comment above
+class ProtectedInt4CD800
+{
+public:
+	ProtectedInt4CD800(int value, int mode, int encoded);
+	ProtectedInt4CD800(const ProtectedInt4CD800 &other) { m_encoded = other.m_encoded; }	// see 0x4cd7e0
+	int Decode() const;
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
+// name: inferred - a number that the copy protection keeps encoded, 0x4ca150 uses it. See the comment above
+class ProtectedInt4CD840
+{
+public:
+	ProtectedInt4CD840(int value, int mode, int encoded);
+	ProtectedInt4CD840(const ProtectedInt4CD840 &other) { m_encoded = other.m_encoded; }	// see 0x4cd7e0
+	int Decode() const;
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
+// name: inferred - a number that the copy protection keeps encoded, 0x4ca150 uses it. See the comment above
+class ProtectedInt4CD8D0
+{
+public:
+	ProtectedInt4CD8D0(int value, int mode, int encoded);
+	ProtectedInt4CD8D0(const ProtectedInt4CD8D0 &other);	// 0x004cd7e0
+	int Decode() const;
+	bool operator!=(const ProtectedInt4CD8D0 &other) const;
+	ProtectedInt4CD8D0 Increment();
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
 extern ProtectedObject g_unk68FFCC;	// 0x0068ffcc
 extern ProtectedObject g_unk68E910;	// 0x0068e910
 extern ProtectedObject g_unk68D0D0;	// 0x0068d0d0

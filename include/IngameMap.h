@@ -22,6 +22,12 @@ public:
 		m_worldTopLeft = topLeft;
 		m_worldBottomRight = bottomRight;
 	}
+	// name: inferred - expanded in 0x4688d0, which reads the pointer to the map only once for both
+	void SetScreen(const Vector2 &position, const Vector2 &size)
+	{
+		m_screenPos = position;
+		m_screenSize = size;
+	}
 
 	Material m_map;				// +0x000, name: string - "MapTexture"
 	Material m_icons;			// +0x0A0, name: string - "data/global/overlay/MapIcons.tga"

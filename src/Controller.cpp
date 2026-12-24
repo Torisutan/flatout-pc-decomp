@@ -140,17 +140,16 @@ int ControllerManager::Init()
 	m_controllers[0] = keyboard;
 	m_numControllers = 1;
 
-	ForceFeedback *forceFeedback = new ForceFeedback(g_window);
-	m_forceFeedback = forceFeedback;
-	if (forceFeedback->m_joysticks.m_devices[0] && !g_unk6BF350[0])
+	m_forceFeedback = new ForceFeedback(g_window);
+	if (m_forceFeedback->m_joysticks.m_devices[0] && !g_unk6BF350[0])
 	{
-		JoystickController *joystick = new JoystickController(forceFeedback, 0);
+		JoystickController *joystick = new JoystickController(m_forceFeedback, 0);
 		joystick->Init(1);
 		m_controllers[1] = joystick;
 		m_numControllers = 2;
-		if (forceFeedback->m_joysticks.m_devices[1] && !g_unk6BF350[1])
+		if (m_forceFeedback->m_joysticks.m_devices[1] && !g_unk6BF350[1])
 		{
-			joystick = new JoystickController(forceFeedback, 1);
+			joystick = new JoystickController(m_forceFeedback, 1);
 			joystick->Init(2);
 			m_controllers[2] = joystick;
 			m_numControllers = 3;
@@ -158,7 +157,7 @@ int ControllerManager::Init()
 	}
 	else
 	{
-		delete forceFeedback;
+		delete m_forceFeedback;
 		m_forceFeedback = NULL;
 	}
 

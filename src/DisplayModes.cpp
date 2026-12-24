@@ -38,8 +38,8 @@ int RenderDevice::AddModes(D3DFORMAT format)
 		unsigned int j;
 		for (j = 0; j < m_modes.GetCount(); j++)
 		{
-			const D3DDISPLAYMODE &other = ((DeviceDisplayMode *)m_modes[j])->m_displayMode;
-			if (other.Width == displayMode.Width && other.Height == displayMode.Height && other.Format == displayMode.Format)
+			DeviceDisplayMode *other = (DeviceDisplayMode *)m_modes[j];
+			if (other->m_displayMode.Width == displayMode.Width && other->m_displayMode.Height == displayMode.Height && other->m_displayMode.Format == displayMode.Format)
 				break;
 		}
 		if (j == m_modes.GetCount())
@@ -85,7 +85,7 @@ int RenderDevice::AddModes(D3DFORMAT format)
 		}
 		else if (displayMode.RefreshRate)
 		{
-			DisplayMode *mode = m_modes[j];
+			DisplayMode *&mode = m_modes[j];
 			mode->m_refreshRates[mode->m_numRefreshRates++] = displayMode.RefreshRate;
 		}
 	}
@@ -127,7 +127,8 @@ void RenderDevice::Init(unsigned int adapter)
 	{
 		for (j = 0; j < numFormats; j++)
 		{
-			if (formats[j] == ((DeviceDisplayMode *)m_modes[i])->m_displayMode.Format)
+			DisplayMode *&mode = m_modes[i];
+			if (formats[j] == ((DeviceDisplayMode *)mode)->m_displayMode.Format)
 			{
 				m_modes[i]->m_multisampleTypes = multisampleTypes[j];
 				break;

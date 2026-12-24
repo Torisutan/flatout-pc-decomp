@@ -3,6 +3,7 @@
 #ifndef CAR_LIGHTS_H
 #define CAR_LIGHTS_H
 
+#include <algorithm>
 #include "Array.h"
 #include "DynamicObject.h"
 #include "LineBatch.h"
@@ -77,10 +78,7 @@ extern PointerList<Lamp *> g_lamps;	// 0x006c3fac, those of the cars in the worl
 // name: inferred - expanded in 0x42db60
 inline void RemoveLamp(Lamp *lamp)
 {
-	Lamp **other = g_lamps.Begin();
-	while (other != g_lamps.End() && *other != lamp)
-		other++;
-	g_lamps.Erase(other);
+	g_lamps.Erase(std::find(g_lamps.Begin(), g_lamps.End(), lamp));
 }
 
 // name: inferred - up to four lamps behind one glass, ~Car frees the lamps and the light

@@ -61,7 +61,7 @@ void RaceMessages::Stop()
 		for (int i = 0; i < 12; i++)
 		{
 			message.m_numFrames[i] = 0;
-			message.SetDisconnected(i, true);
+			message.Disconnected(i) = true;
 		}
 		NetworkLock transport(g_network->m_transport);
 		transport->SendToAll(g_noConnections, &message, 1);
@@ -240,12 +240,12 @@ void RaceMessages::SetTime(int time)
 			if (!m_nodes[i]->m_connection)
 			{
 				message.m_numFrames[i] = 0;
-				message.SetDisconnected(i, true);
+				message.Disconnected(i) = true;
 			}
 			else
 			{
 				message.m_numFrames[i] = m_nodes[i]->m_numFrames;
-				message.SetDisconnected(i, m_nodes[i]->IsDisconnected());
+				message.Disconnected(i) = m_nodes[i]->IsDisconnected();
 			}
 		}
 		Send(&message);
@@ -377,7 +377,7 @@ void RaceMessageNode::Receive(const NetworkMessage *message, int connection, boo
 	}
 	if (message->m_type == 0x73)
 	{
-		m_numFrames++;
+		++m_numFrames;
 		if (m_connection)
 		{
 			RaceTimeMessage *time = (RaceTimeMessage *)message;
@@ -387,7 +387,7 @@ void RaceMessageNode::Receive(const NetworkMessage *message, int connection, boo
 				if (index != -1)
 				{
 					UnwrapSequence(&m_states[index].m_frame, time->m_numFrames[i]);
-					m_states[index].m_disconnected = time->IsDisconnected(i);
+					m_states[index].m_disconnected = time->Disconnected(i);
 				}
 			}
 		}
@@ -413,7 +413,7 @@ void RaceMessageNode::SendToReceivers()
 					NetworkLock transport(g_network->m_transport);
 					transport->Send(m_receivers[i].m_connection, message, 1);
 				}
-				m_receivers[i].m_frame++;
+				++m_receivers[i].m_frame;
 			}
 		}
 	}
@@ -425,10 +425,10 @@ void RaceMessageNode::SendToReceivers()
 		for (int i = 0; i < 12; i++)
 		{
 			time.m_numFrames[i] = 0;
-			time.SetDisconnected(i, true);
+			time.Disconnected(i) = true;
 		}
 		m_queue.Add(&time);
-		m_numFrames++;
+		++m_numFrames;
 		m_lostSent = true;
 	}
 }

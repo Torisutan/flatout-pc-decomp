@@ -183,7 +183,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
 	m_unk1E248->m_physics = &m_world;
 	if (m_unk1E248->m_objects)
-		m_world.m_matrix = m_unk1E248->m_objects->m_unk60;
+		m_world.m_matrix.Set(m_unk1E248->m_objects->m_unk60);
 	g_driverList->Load(m_unk1E248);
 	screen->AddProgress(0.02f);
 	m_unk1E248->LoadCheckpoints();
@@ -435,7 +435,7 @@ void Race::UpdateQueues()
 		{
 			Player *player = m_queue1.GetFirst();
 			left--;
-			m_queue1.RemoveFirst();
+			m_queue1.Pop();
 			player->m_car->m_unk3784 = 1;
 			player->m_car->m_unk3780 = 0;
 		}
@@ -446,7 +446,7 @@ void Race::UpdateQueues()
 		{
 			Player *player = m_queue2.GetFirst();
 			left--;
-			m_queue2.RemoveFirst();
+			m_queue2.Pop();
 			player->m_car->m_unk378C = 1;
 			player->m_car->m_unk3788 = 0;
 		}
@@ -458,11 +458,11 @@ void Race::UpdateQueues()
 void Race::AddToQueue1(Player *player)
 {
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN && g_game->m_eventType != EVENTTYPE_STUNT)
-		m_queue1.AddLast(player);
+		m_queue1.Add(player);
 	else if (player->m_unk328 == 1)
 		m_queue1.AddFirst(player);
 	else
-		m_queue1.AddLast(player);
+		m_queue1.Add(player);
 	player->m_car->m_unk3780 = 1;
 }
 
@@ -470,7 +470,7 @@ void Race::AddToQueue1(Player *player)
 // name: inferred - see AddToQueue1
 void Race::AddToQueue2(Player *player)
 {
-	m_queue2.AddLast(player);
+	m_queue2.Add(player);
 	player->m_car->m_unk3788 = 1;
 }
 

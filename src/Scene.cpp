@@ -1,5 +1,6 @@
 // File name: inferred (functions of the class with vtable 0x6641c4).
 #include "AIDriver.h"
+#include "Application.h"
 #include "Bfs.h"
 #include "Camera.h"
 #include "DeviceTexture.h"
@@ -441,6 +442,158 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 	result.m_value = (result.m_value << 8) | ((unsigned int)color.y & 0xFF);
 	result.m_value = (result.m_value << 8) | ((unsigned int)color.z & 0xFF);
 	return result;
+}
+
+// FUNCTION: FLATOUT 0x004bb7f0
+// name: inferred - the cube texture of the reflections in "data/tracks/shared/cubemaps" and, for m_unk38, the ones for the light of the sun and
+// the color of the water. The loops run through the copy protection of the exe, so this one cannot match
+void Scene::Unk4bb7f0(const char *reflection)
+{
+	RenderDevice *device = g_renderDevice;
+	const char *sides[6] = { "_rt.tga", "_lf.tga", "_up.tga", "_dn.tga", "_ft.tga", "_bk.tga" };
+	if (((GameApplication *)g_application)->m_unk38)
+	{
+		unsigned int width = Unk4BD710(0x685D39BC, 0x685D39BC);
+		unsigned int height = Unk4BD780(0x31CB1793, 0x31CB1793);
+		device->FitTextureSize(&width, &height, 4, 2);
+		int flags = TEXTURE_ONE_LEVEL | TEXTURE_TRUE_COLOR | TEXTURE_NOT_COMPRESSED;
+		int skyFormat = device->FindTextureFormat(FORMAT_A8R8G8B8, TEXTURE_CUBE, 0, flags);
+		int lightFormat = device->FindTextureFormat(FORMAT_A8, TEXTURE_CUBE, 0, flags);
+		int waterFormat = device->FindTextureFormat(FORMAT_A8R8G8B8, TEXTURE_CUBE, 0, flags);
+		m_unk0 = device->CreateCubeTexture(NULL, width, 1, 0, skyFormat, D3DPOOL_MANAGED);
+		m_unk4 = device->CreateCubeTexture(NULL, width, 1, 0, lightFormat, D3DPOOL_MANAGED);
+		m_unk8 = device->CreateCubeTexture(NULL, width, 1, 0, waterFormat, D3DPOOL_MANAGED);
+		Vector3 light(-m_lightMatrix(2, 0), -m_lightMatrix(2, 1), -m_lightMatrix(2, 2));
+		for (int side = 0; side < 6; side++)
+		{
+			String name = "data/tracks/shared/cubemaps/";
+			name += reflection;
+			name += sides[side];
+			Image *skyImage = new Image(name.c_str());
+			skyImage->MakeTrueColor(FORMAT_A8R8G8B8);
+			skyImage->Resize(width, height, -1);
+			Image *lightImage = new Image(width, height, FORMAT_A8R8G8B8);
+			Image *waterImage = new Image(width, height, FORMAT_A8R8G8B8);
+			unsigned char *sky = skyImage->m_pixels;
+			unsigned char *lit = lightImage->m_pixels;
+			Color *water = (Color *)waterImage->m_pixels;
+			Vector3 place(0.0f, 0.0f, 0.0f);
+			switch (side)
+			{
+			case 0:
+				place.x = 1.0f;
+				break;
+			case 1:
+				place.x = -1.0f;
+				break;
+			case 2:
+				place.y = 1.0f;
+				break;
+			case 3:
+				place.y = -1.0f;
+				break;
+			case 4:
+				place.z = 1.0f;
+				break;
+			case 5:
+				place.z = -1.0f;
+				break;
+			}
+			for (int y = 0; y < height; y++)
+			{
+				UpdateLoadingScreen();
+				float v = 1.0f - (y + 0.5f) * 2.0f / height;
+				switch (side)
+				{
+				case 0:
+				case 1:
+				case 4:
+				case 5:
+					place.y = v;
+					break;
+				case 2:
+					place.z = -v;
+					break;
+				case 3:
+					place.z = v;
+					break;
+				}
+				for (int x = 0; x < width; x++)
+				{
+					float u = (x + 0.5f) * 2.0f / width - 1.0f;
+					switch (side)
+					{
+					case 0:
+						place.z = -u;
+						break;
+					case 1:
+						place.z = u;
+						break;
+					case 2:
+					case 3:
+					case 4:
+						place.x = u;
+						break;
+					case 5:
+						place.x = -u;
+						break;
+					}
+					Vector3 direction = place;
+					Normalize(direction);
+					float shine = direction.Dot(light);
+					if (shine < 0.0f)
+						shine = 0.0f;
+					unsigned int value = (unsigned int)(shine * 255.0f);
+					if (value > 255)
+						value = 255;
+					lit[0] = lit[1] = lit[2] = (unsigned char)value;
+					lit[3] = (unsigned char)value;
+					lit += 4;
+					shine = pow(shine, 8.0f);
+					ClampToOne(shine);
+					sky[3] = (unsigned char)(unsigned int)(shine * 255.0f);
+					sky += 4;
+					*water++ = GetWaterColor(direction, light);
+				}
+			}
+			RECT rect = { 0, 0, width, height };
+			m_unk0->Load(side, 0, NULL, skyImage->m_pixels, FORMAT_A8R8G8B8, skyImage->m_pitch, &rect);
+			UpdateLoadingScreen();
+			m_unk4->Load(side, 0, NULL, lightImage->m_pixels, FORMAT_A8R8G8B8, lightImage->m_pitch, &rect);
+			UpdateLoadingScreen();
+			m_unk8->Load(side, 0, NULL, waterImage->m_pixels, FORMAT_A8R8G8B8, waterImage->m_pitch, &rect);
+			UpdateLoadingScreen();
+			delete skyImage;
+			delete lightImage;
+			delete waterImage;
+			UpdateLoadingScreen();
+		}
+	}
+	else
+	{
+		unsigned int width = Unk4BD7F0(0xDFFDEA3B, 0xDFFDEA3B);
+		unsigned int height = Unk4BD710(0x685D39BC, 0x685D39BC);
+		device->FitTextureSize(&width, &height, 4, 2);
+		int format = device->FindTextureFormat(FORMAT_DXT1, TEXTURE_CUBE, 0, TEXTURE_ONE_LEVEL | TEXTURE_COMPRESSED);
+		Texture *texture = device->CreateCubeTexture(NULL, width, 0, 0, format, D3DPOOL_MANAGED);
+		m_unk0 = texture;
+		if (texture)
+		{
+			for (int side = 0; side < 6; side++)
+			{
+				String name = "data/tracks/shared/cubemaps/";
+				name += reflection;
+				name += sides[side];
+				Image *image = new Image(name.c_str());
+				image->MakeTrueColor(FORMAT_X8R8G8B8);
+				image->Resize(width, height, -1);
+				RECT rect = { 0, 0, width, height };
+				for (unsigned int level = 0; level < m_unk0->m_numLevels; level++)
+					texture->Load(side, level, NULL, image->m_pixels, FORMAT_X8R8G8B8, image->m_pitch, &rect);
+				delete image;
+			}
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x004bc4b0

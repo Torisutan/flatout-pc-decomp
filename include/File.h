@@ -39,6 +39,7 @@ public:
 	int GetSize() { return m_stream->GetSize(); }
 	void ReadAll(void *buffer) { m_stream->ReadAll(buffer); }
 	bool IsReadAllDone() { return m_stream->IsReadAllDone(); }
+	void Seek(int offset, int origin);		// 0x004ef190
 	void Seek(int position) { m_stream->Seek(position, 1); }
 	void Skip(int size) { m_stream->Seek(size, 0); }	// name: inferred - expanded in 0x4c3290
 

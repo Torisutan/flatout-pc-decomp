@@ -109,6 +109,7 @@ void ClearSmashValues();		// 0x004c4f80
 struct DrawCall;
 struct MaterialRecord;
 class Image;
+class File;
 class LoadingScreen;
 
 // VTABLE: FLATOUT 0x006671b0
@@ -215,6 +216,7 @@ public:
 };
 
 void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Material *material);	// 0x004d2e90
+const char *ReadLevelString(File *file);	// 0x004ca110
 int CompareNodeNames(const void *a, const void *b);	// 0x004c9760
 
 #endif

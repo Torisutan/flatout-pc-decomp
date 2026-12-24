@@ -3,6 +3,7 @@
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
+#include "File.h"
 #include "Image.h"
 #include "LoadingScreen.h"
 #include "Protection.h"
@@ -327,12 +328,102 @@ TrackObject *TrackObjects::Create(const char *name, LuaState *lua, ObjectNode *n
 	if (group != -1)
 	{
 		BodyGroup *bodies = &m_groups[group];
-		bodies->m_bodies[bodies->m_count] = &object->m_body;
+		RigidBody *body = &object->m_body;
+		bodies->m_bodies[bodies->m_count] = body;
 		bodies->m_count++;
-		object->m_body.m_group = bodies;
+		body->m_group = bodies;
 	}
 	m_objects.Add(object);
 	return object;
+}
+
+// FUNCTION: FLATOUT 0x004ca110
+// name: inferred - reads a string with its final zero, 0x4ca150 gets the names in the file of the level this way
+const char *ReadLevelString(File *file)
+{
+	static char text[260];	// 0x006c5308
+	char *position = text;
+	char character;
+	do
+	{
+		character = file->ReadChar();
+		*position++ = character;
+	} while (character);
+	return text;
+}
+
+// FUNCTION: FLATOUT 0x004cd7e0
+// name: inferred - copies only the number. The linker kept one copy for all three kinds
+ProtectedInt4CD8D0::ProtectedInt4CD8D0(const ProtectedInt4CD8D0 &other)
+{
+	m_encoded = other.m_encoded;
+}
+
+// FUNCTION: FLATOUT 0x004cd7f0
+// name: inferred - decodes the number
+int ProtectedInt4CD800::Decode() const
+{
+	return Unk4CDC50(m_encoded, m_encoded);
+}
+
+// FUNCTION: FLATOUT 0x004cd800
+// name: inferred - constructor, its callers in 0x4ca150 pass 0, 2 and an encoded number
+ProtectedInt4CD800::ProtectedInt4CD800(int value, int mode, int encoded)
+{
+	if (mode == PROTECTED_ENCODED)
+		m_encoded = encoded;
+	else if (mode == PROTECTED_PLAIN)
+		m_encoded = Unk4CD970(value, value);
+}
+
+// FUNCTION: FLATOUT 0x004cd830
+// name: inferred - decodes the number
+int ProtectedInt4CD840::Decode() const
+{
+	return Unk4CDCC0(m_encoded, m_encoded);
+}
+
+// FUNCTION: FLATOUT 0x004cd840
+// name: inferred - constructor, its callers in 0x4ca150 pass 0, 2 and an encoded number
+ProtectedInt4CD840::ProtectedInt4CD840(int value, int mode, int encoded)
+{
+	if (mode == PROTECTED_ENCODED)
+		m_encoded = encoded;
+	else if (mode == PROTECTED_PLAIN)
+		m_encoded = Unk4CD9E0(value, value);
+}
+
+// FUNCTION: FLATOUT 0x004cd870
+// name: inferred - decodes the number
+int ProtectedInt4CD8D0::Decode() const
+{
+	return Unk4CDDA0(m_encoded, m_encoded);
+}
+
+// FUNCTION: FLATOUT 0x004cd880
+// name: inferred - the comparison answers with an encoded number too
+bool ProtectedInt4CD8D0::operator!=(const ProtectedInt4CD8D0 &other) const
+{
+	return Unk4CD900(m_encoded, other.m_encoded) != 0x0A59AB60;
+}
+
+// FUNCTION: FLATOUT 0x004cd8a0
+// name: inferred - counts the loop of 0x4ca150 that starts at 0x4cd487, returns the number before
+ProtectedInt4CD8D0 ProtectedInt4CD8D0::Increment()
+{
+	ProtectedInt4CD8D0 old = *this;
+	m_encoded = Unk4CDD30(m_encoded, 0x0A5A8A63);
+	return old;
+}
+
+// FUNCTION: FLATOUT 0x004cd8d0
+// name: inferred - constructor, its callers in 0x4ca150 pass 0, 2 and an encoded number
+ProtectedInt4CD8D0::ProtectedInt4CD8D0(int value, int mode, int encoded)
+{
+	if (mode == PROTECTED_ENCODED)
+		m_encoded = encoded;
+	else if (mode == PROTECTED_PLAIN)
+		m_encoded = Unk4CDA50(value, value);
 }
 
 // FUNCTION: FLATOUT 0x004cd900

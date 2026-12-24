@@ -44,24 +44,6 @@ struct ModelBuffer
 // name: inferred - box and sphere around something
 struct Bounds
 {
-	// name: inferred - a cube around the origin, expanded in 0x46ec70, 0x471170 and 0x479770
-	void SetSize(float size)
-	{
-		m_min.x = -size;
-		m_min.y = -size;
-		m_min.z = -size;
-		m_max.x = size;
-		m_max.y = size;
-		m_max.z = size;
-		m_center.x = 0.0f;
-		m_center.y = 0.0f;
-		m_center.z = 0.0f;
-		float x = m_min.x - m_max.x;
-		float y = m_min.y - m_max.y;
-		float z = m_min.z - m_max.z;
-		m_radius = sqrtf(x * x + y * y + z * z) * 0.5f;
-	}
-
 	Vector3 m_min;		// +0x00
 	Vector3 m_max;		// +0x0C
 	Vector3 m_center;	// +0x18

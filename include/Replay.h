@@ -40,7 +40,7 @@ public:
 	static int s_firstBuffer;		// 0x006bff84
 	static int s_maxFrames;			// 0x006bff88
 	static int s_usedBuffers;		// 0x006bff8c
-	static PointerArray s_buffers;	// 0x006c0208
+	static PointerList<CarState *> s_buffers;	// 0x006c0208
 };
 
 // name: inferred - same for the movement
@@ -61,7 +61,7 @@ public:
 	static int s_firstBuffer;		// 0x006bff90
 	static int s_maxFrames;			// 0x006bff94
 	static int s_usedBuffers;		// 0x006bff98
-	static PointerArray s_buffers;	// 0x006c0214
+	static PointerList<MotionFrame *> s_buffers;	// 0x006c0214
 };
 
 void AllocateReplayBuffers(int numControlBuffers, int controlSeconds, int numMotionBuffers, int motionSeconds);	// 0x00433b00

@@ -239,13 +239,13 @@ void NetworkConnection::UseNextAddress()
 	{
 		do
 		{
-			m_address = m_netId.m_addresses[m_addressIndex];
-			m_port = m_netId.m_ports[m_addressIndex];
+			m_address.m_address = m_netId.m_addresses[m_addressIndex];
+			m_address.m_port = m_netId.m_ports[m_addressIndex];
 			m_addressIndex++;
 			if (m_addressIndex >= 4)
 				m_addressIndex = 0;
 		}
-		while (!m_address && !m_port);
+		while (!m_address.m_address && !m_address.m_port);
 	}
 }
 
@@ -266,8 +266,8 @@ void NetworkConnection::UseOtherConnection()
 		if (connection != this && connection->m_unk38FE && !connection->m_disconnect)
 		{
 			m_otherConnection = connection->m_id;
-			m_address = connection->m_address;
-			m_port = (unsigned short)connection->m_port;
+			m_address.m_address = connection->m_address.m_address;
+			m_address.m_port = (unsigned short)connection->m_address.m_port;
 			return;
 		}
 	}
@@ -291,7 +291,7 @@ PacketWindow::PacketWindow()
 // FUNCTION: FLATOUT 0x004a24d0
 // name: inferred - constructor, sets the vtable 0x663f20
 NetworkConnection::NetworkConnection(const NetId &netId, int id, NetworkTransport *transport, bool disconnect)
-	: m_id(id), m_netId(netId), m_transport(transport), m_address(0), m_port(0), m_nextUnreliableId(0), m_nextReliableId(0), m_receivedReliableId(0), m_nextNumber(0),
+	: m_id(id), m_netId(netId), m_transport(transport), m_nextUnreliableId(0), m_nextReliableId(0), m_receivedReliableId(0), m_nextNumber(0),
 	m_receivedNumber(0), m_disconnect(disconnect), m_unk38FD(false), m_unk38FE(false), m_unk3904(0), m_unk3908(0), m_otherConnection(0),
 	m_sendRate(&transport->m_sendRates, id != -1), m_raceNode(&transport->m_raceMessages, this), m_unk4194(false), m_unk4198(0)
 {
@@ -365,8 +365,8 @@ void NetworkConnection::Receive(NetworkPacket *packet, const sockaddr_in *addres
 	bool relayed = packet->m_header.m_relayed;
 	if (!m_unk38FD && !relayed)
 	{
-		m_address = address->sin_addr.s_addr;
-		m_port = address->sin_port;
+		m_address.m_address = address->sin_addr.s_addr;
+		m_address.m_port = address->sin_port;
 	}
 	m_unk38FD = true;
 	if (!relayed)

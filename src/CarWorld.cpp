@@ -87,9 +87,8 @@ void Car::RemoveFromWorld(ActiveNodes *nodes, PhysicsWorld *world)
 	}
 	for (i = 0; i < m_lights.GetCount(); i++)
 	{
-		CarLight *light = m_lights[i];
-		for (int j = 0; j < light->m_numLamps; j++)
-			RemoveLamp(light->m_lamps[j]);
+		for (int j = 0; j < m_lights[i]->m_numLamps; j++)
+			RemoveLamp(m_lights[i]->m_lamps[j]);
 	}
 	if (m_shadow)
 		RemoveCarShadow(m_shadow);

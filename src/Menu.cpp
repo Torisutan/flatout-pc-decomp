@@ -79,7 +79,8 @@ void Menu::Reset()
 	m_unk64 = m_time;
 	m_unk40.x = 20.0f;
 	m_unk40.y = 28.0f;
-	m_unk50 = m_unk40;
+	m_unk50.x = m_unk40.x;
+	m_unk50.y = m_unk40.y;
 	m_unk48.x = 3.0f;
 	m_unk48.y = 2.0f;
 	if (m_orientation == MENU_VERTICAL)
@@ -164,7 +165,10 @@ void Menu::Update(float time, float frameTime)
 		if (i == m_activeItem && item->m_unk0 == 0)
 			item->m_alpha = cosf((item->m_activeTime - time) * 5.0f - 1.57079637f) * 0.25f + 0.75f;
 		else
-			item->m_alpha = 0.5f - (unsigned int)item->m_distance * 0.04f * 0.5f;
+		{
+			float fade = (unsigned int)item->m_distance * 0.04f;
+			item->m_alpha = 0.5f - fade * 0.5f;
+		}
 		if (item->m_resource)
 		{
 			if (i == m_activeItem)
@@ -184,18 +188,16 @@ void Menu::Update(float time, float frameTime)
 			m_unk38 = 0;
 		}
 		float alpha = 1.0f - powf(1.0f - progress, 4.0f);
-		m_unk40.x = (1.0f - alpha) * m_unk50.x + 20.0f;
 		m_unk40.y = 28.0f;
+		m_unk40.x = (1.0f - alpha) * m_unk50.x + 20.0f;
 		m_unk48.x = alpha * 3.0f;
 		m_unk48.y = alpha * 2.0f;
 		m_titleAlpha = alpha;
 	}
 	else
 	{
-		m_unk40.x = 20.0f;
-		m_unk40.y = 28.0f;
-		m_unk48.x = 3.0f;
-		m_unk48.y = 2.0f;
+		m_unk40 = Vector2(20.0f, 28.0f);
+		m_unk48 = Vector2(3.0f, 2.0f);
 	}
 	if (m_unk3C)
 	{
@@ -211,7 +213,11 @@ void Menu::Update(float time, float frameTime)
 	float target = (float)m_activeItem;
 	float difference = target - m_shownItem;
 	float distance = fabsf(difference);
-	float step = (distance > 1.0f ? distance * frameTime : frameTime) * 3.5f;
+	float step;
+	if (distance > 1.0f)
+		step = distance * frameTime * 3.5f;
+	else
+		step = frameTime * 3.5f;
 	if (distance <= step)
 	{
 		m_shownItem = target;
@@ -333,18 +339,21 @@ void Menu::DrawTitle()
 		Color savedColor = m_font->m_color;
 		float scaleX = m_font->m_scaleX;
 		float scaleY = m_font->m_scaleY;
+		float alpha = m_titleAlpha * 0.25f;
 		Color color;
-		color.m_value = (unsigned int)(m_titleAlpha * 0.25f * 255.0f) << 24;
+		color.m_value = 0;
+		color.m_alpha = alpha * 255.0f;
 		m_font->m_scaleX = g_textScaleX;
 		m_font->m_scaleY = g_textScaleY;
 		m_font->m_color = color;
 		m_font->Draw((m_unk48.x + m_unk40.x) * g_textScaleX, (m_unk48.y + m_unk40.y) * g_textScaleY, 0, 0.0f, m_title);
-		color.m_value = ((unsigned int)(m_titleAlpha * 255.0f) << 24) | 0xFFFFFF;
+		color.m_value = 0xFFFFFF;
+		color.m_alpha = m_titleAlpha * 255.0f;
 		m_font->m_color = color;
 		m_font->Draw(g_textScaleX * m_unk40.x, g_textScaleY * m_unk40.y, 0, 0.0f, m_title);
 		if (m_subTitle)
 		{
-			color.m_value = ((unsigned int)(m_subTitleAlpha * 255.0f) << 24) | (color.m_value & 0xFFFFFF);
+			color.m_alpha = m_subTitleAlpha * 255.0f;
 			m_font->m_color = color;
 			float height = m_font->m_scaleY * m_font->m_lineHeight;
 			m_font->m_scaleX = g_textScaleX * 0.8f;
@@ -469,7 +478,8 @@ void Menu::OnLeft()
 	for (i = 0; i < m_items.GetCount(); i++)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveEnd = item.m_position;
+		item.m_moveEnd.x = item.m_position.x;
+		item.m_moveEnd.y = item.m_position.y;
 	}
 	int oldItem = m_activeItem;
 	SetActiveItem(oldItem - 1);
@@ -480,12 +490,14 @@ void Menu::OnLeft()
 	for (i = m_activeItem; i >= 0; i--)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 	}
 	for (i = m_activeItem + 1; i < m_items.GetCount(); i++)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 	}
 	CallButtonChangeFunction(oldItem, m_activeItem);
 	CallItemEnter();
@@ -502,7 +514,8 @@ void Menu::OnRight()
 	for (i = 0; i < m_items.GetCount(); i++)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveEnd = item.m_position;
+		item.m_moveEnd.x = item.m_position.x;
+		item.m_moveEnd.y = item.m_position.y;
 	}
 	int oldItem = m_activeItem;
 	SetActiveItem(oldItem + 1);
@@ -513,12 +526,14 @@ void Menu::OnRight()
 	for (i = m_activeItem - 1; i >= 0; i--)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 	}
 	for (i = m_activeItem; i < m_items.GetCount(); i++)
 	{
 		MenuItem &item = m_items[i];
-		item.m_moveStart = item.m_position;
+		item.m_moveStart.x = item.m_position.x;
+		item.m_moveStart.y = item.m_position.y;
 	}
 	CallButtonChangeFunction(oldItem, m_activeItem);
 	CallItemEnter();
@@ -927,7 +942,8 @@ static int SetMenu(lua_State *L)
 		LuaValue position = options["position"];
 		if (position.IsTable())
 			menu->m_position = Vector2(position[1].ToFloat(), position[2].ToFloat());
-		menu->m_spacing = menu->m_defaultSpacing;
+		menu->m_spacing.x = menu->m_defaultSpacing.x;
+		menu->m_spacing.y = menu->m_defaultSpacing.y;
 		LuaValue button = options["button"];
 		if (button.IsTable())
 			menu->m_buttonImage = (Resource *)button.GetUserData("image");
@@ -959,8 +975,8 @@ static int SetMenu(lua_State *L)
 			item.m_resource = NULL;
 			Window *window = new MenuItemWindow;
 			item.m_window = window;
-			item.m_text = L"";
 			LuaValue content = entry[1];
+			item.m_text = L"";
 			if (content.IsNumber())
 			{
 				item.m_text = GetPhrase(content.ToInt());

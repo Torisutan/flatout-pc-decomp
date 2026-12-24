@@ -54,15 +54,15 @@ IngameMenu::IngameMenu(void *unk50)
 	int i;
 	for (i = 0; i < 4; i++)
 		m_unk0[i] = 0;
-	if (g_game->IsTakingTurns())
-	{
-		for (i = 0; i < g_game->m_unk2C; i++)
-			m_unk0[i] = g_game->m_unkEC[i]->m_unk2B0;
-	}
-	else
+	if (!g_game->IsTakingTurns())
 	{
 		for (i = 0; i < g_race->GetNumLocalPlayers(); i++)
 			m_unk0[i] = g_race->GetLocalPlayer(i)->m_unk2B0;
+	}
+	else
+	{
+		for (i = 0; i < g_game->m_unk2C; i++)
+			m_unk0[i] = g_game->m_unkEC[i]->m_unk2B0;
 	}
 
 	g_textureDirectory[0] = '\0';
@@ -91,51 +91,27 @@ IngameMenu::IngameMenu(void *unk50)
 	m_itemsMaterial->m_unk14 = 1;
 	m_itemsMaterial->m_flags = 2;
 	m_itemsMaterial->m_flags |= 0x42;
-	m_itemsMaterial->m_unk40.x = 0.0f;
-	m_itemsMaterial->m_unk40.y = 0.0f;
-	m_itemsMaterial->m_unk40.z = 0.0f;
-	m_itemsMaterial->m_unk40.w = 0.0f;
-	m_itemsMaterial->m_unk50.x = 0.0f;
-	m_itemsMaterial->m_unk50.y = 0.0f;
-	m_itemsMaterial->m_unk50.z = 0.0f;
-	m_itemsMaterial->m_unk50.w = 0.0f;
+	m_itemsMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	m_itemsMaterial->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 	m_resultBarMaterial = new Material("resultbalk");
 	m_resultBarMaterial->m_texture = g_textureManager->Load("data/global/overlay/raceresult_balk.tga", 1, 0x26);
 	m_resultBarMaterial->m_unk14 = 1;
 	m_resultBarMaterial->m_flags = 2;
 	m_resultBarMaterial->m_flags |= 0x42;
-	m_resultBarMaterial->m_unk40.x = 0.0f;
-	m_resultBarMaterial->m_unk40.y = 0.0f;
-	m_resultBarMaterial->m_unk40.z = 0.0f;
-	m_resultBarMaterial->m_unk40.w = 0.0f;
-	m_resultBarMaterial->m_unk50.x = 0.0f;
-	m_resultBarMaterial->m_unk50.y = 0.0f;
-	m_resultBarMaterial->m_unk50.z = 0.0f;
-	m_resultBarMaterial->m_unk50.w = 0.0f;
+	m_resultBarMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	m_resultBarMaterial->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 	m_resultWindowMaterial = new Material("resultwindow");
 	m_resultWindowMaterial->m_texture = g_textureManager->Load("data/menu/timetrial_window.tga", 1, 0x26);
 	m_resultWindowMaterial->m_unk14 = 1;
 	m_resultWindowMaterial->m_flags = 2;
 	m_resultWindowMaterial->m_flags |= 0x42;
-	m_resultWindowMaterial->m_unk40.x = 0.0f;
-	m_resultWindowMaterial->m_unk40.y = 0.0f;
-	m_resultWindowMaterial->m_unk40.z = 0.0f;
-	m_resultWindowMaterial->m_unk40.w = 0.0f;
-	m_resultWindowMaterial->m_unk50.x = 0.0f;
-	m_resultWindowMaterial->m_unk50.y = 0.0f;
-	m_resultWindowMaterial->m_unk50.z = 0.0f;
-	m_resultWindowMaterial->m_unk50.w = 0.0f;
+	m_resultWindowMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	m_resultWindowMaterial->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 	m_emptyMaterial = new Material("ingameempty");
 	m_emptyMaterial->m_unk14 = 1;
 	m_emptyMaterial->m_flags = 2;
-	m_emptyMaterial->m_unk40.x = 0.0f;
-	m_emptyMaterial->m_unk40.y = 0.0f;
-	m_emptyMaterial->m_unk40.z = 0.0f;
-	m_emptyMaterial->m_unk40.w = 0.0f;
-	m_emptyMaterial->m_unk50.x = 0.0f;
-	m_emptyMaterial->m_unk50.y = 0.0f;
-	m_emptyMaterial->m_unk50.z = 0.0f;
-	m_emptyMaterial->m_unk50.w = 0.0f;
+	m_emptyMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+	m_emptyMaterial->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 	m_emptyMaterial->m_shader = g_renderDevice->GetShader(16);
 	path = directory;
 	path += "voice_items.tga";
@@ -146,62 +122,68 @@ IngameMenu::IngameMenu(void *unk50)
 	m_commonMaterial.m_flags = 0x42;
 	m_commonMaterial.m_unk18 = 1;
 	script.RunFile("data/menu/common.bed", 0);
-	Vector2 size = script["common_size"].ToVector2();
-	LuaValue common = script["common"];
-	m_symbols[0] = common.GetVector4("ps2_nelio");
-	m_symbols[1] = common.GetVector4("ps2_risti");
-	m_symbols[2] = common.GetVector4("ps2_ympyra");
-	m_symbols[3] = common.GetVector4("ps2_kolmio");
-	m_symbols[4] = common.GetVector4("xbox_a");
-	m_symbols[5] = common.GetVector4("xbox_b");
-	m_symbols[6] = common.GetVector4("xbox_x");
-	m_symbols[7] = common.GetVector4("xbox_y");
-	m_symbols[8] = common.GetVector4("xbox_black");
-	m_symbols[9] = common.GetVector4("xbox_white");
-	m_symbols[10] = common.GetVector4("nuoliylos");
-	m_symbols[11] = common.GetVector4("nuolialas");
-	m_symbols[12] = common.GetVector4("mininuolivasen");
-	m_symbols[13] = common.GetVector4("mininuolioikea");
-	float texelWidth = 1.0f / size.x;
-	float texelHeight = 1.0f / size.y;
-	for (i = 0; i < NUM_SYMBOLS; i++)
 	{
-		m_symbolSizes[i].x = m_symbols[i].z;
-		m_symbolSizes[i].y = m_symbols[i].w;
-		m_symbols[i].x *= texelWidth;
-		m_symbols[i].y *= texelHeight;
-		m_symbols[i].z = texelWidth * m_symbols[i].z + m_symbols[i].x;
-		m_symbols[i].w = texelHeight * m_symbols[i].w + m_symbols[i].y;
+		LuaValue common = script["common_size"];
+		Vector2 size = common.ToVector2();
+		common = script["common"];
+		m_symbols[0] = common.GetVector4("ps2_nelio");
+		m_symbols[1] = common.GetVector4("ps2_risti");
+		m_symbols[2] = common.GetVector4("ps2_ympyra");
+		m_symbols[3] = common.GetVector4("ps2_kolmio");
+		m_symbols[4] = common.GetVector4("xbox_a");
+		m_symbols[5] = common.GetVector4("xbox_b");
+		m_symbols[6] = common.GetVector4("xbox_x");
+		m_symbols[7] = common.GetVector4("xbox_y");
+		m_symbols[8] = common.GetVector4("xbox_black");
+		m_symbols[9] = common.GetVector4("xbox_white");
+		m_symbols[10] = common.GetVector4("nuoliylos");
+		m_symbols[11] = common.GetVector4("nuolialas");
+		m_symbols[12] = common.GetVector4("mininuolivasen");
+		m_symbols[13] = common.GetVector4("mininuolioikea");
+		float texelWidth = 1.0f / size.x;
+		float texelHeight = 1.0f / size.y;
+		for (i = 0; i < NUM_SYMBOLS; i++)
+		{
+			m_symbolSizes[i].x = m_symbols[i].z;
+			m_symbolSizes[i].y = m_symbols[i].w;
+			m_symbols[i].x *= texelWidth;
+			m_symbols[i].y *= texelHeight;
+			m_symbols[i].z = texelWidth * m_symbols[i].z + m_symbols[i].x;
+			m_symbols[i].w = texelHeight * m_symbols[i].w + m_symbols[i].y;
+		}
 	}
 
 	script.RunFile("data/Menu/race_start_items.bed", 0);
-	size = script["race_start_items_size"].ToVector2();
-	LuaValue startItems = script["race_start_items"];
-	m_startItems[0] = startItems.GetVector4("start_three");
-	m_startItems[1] = startItems.GetVector4("start_two");
-	m_startItems[2] = startItems.GetVector4("start_one");
-	m_startItems[3] = startItems.GetVector4("go");
-	texelWidth = 1.0f / size.x;
-	texelHeight = 1.0f / size.y;
-	for (i = 0; i < 4; i++)
 	{
-		m_startItemSizes[i].x = m_startItems[i].z;
-		m_startItemSizes[i].y = m_startItems[i].w;
-		m_startItems[i].x *= texelWidth;
-		m_startItems[i].y *= texelHeight;
-		m_startItems[i].z = texelWidth * m_startItems[i].z + m_startItems[i].x;
-		m_startItems[i].w = texelHeight * m_startItems[i].w + m_startItems[i].y;
-	}
-	m_finishItems[0] = startItems.GetVector4("finish");
-	m_finishItems[1] = startItems.GetVector4("finish_blur");
-	for (i = 0; i < 2; i++)
-	{
-		m_finishItemSizes[i].x = m_finishItems[i].z;
-		m_finishItemSizes[i].y = m_finishItems[i].w;
-		m_finishItems[i].x *= texelWidth;
-		m_finishItems[i].y *= texelHeight;
-		m_finishItems[i].z = texelWidth * m_finishItems[i].z + m_finishItems[i].x;
-		m_finishItems[i].w = texelHeight * m_finishItems[i].w + m_finishItems[i].y;
+		LuaValue startItems = script["race_start_items_size"];
+		Vector2 size = startItems.ToVector2();
+		startItems = script["race_start_items"];
+		m_startItems[0] = startItems.GetVector4("start_three");
+		m_startItems[1] = startItems.GetVector4("start_two");
+		m_startItems[2] = startItems.GetVector4("start_one");
+		m_startItems[3] = startItems.GetVector4("go");
+		float texelWidth = 1.0f / size.x;
+		float texelHeight = 1.0f / size.y;
+		for (i = 0; i < 4; i++)
+		{
+			m_startItemSizes[i].x = m_startItems[i].z;
+			m_startItemSizes[i].y = m_startItems[i].w;
+			m_startItems[i].x *= texelWidth;
+			m_startItems[i].y *= texelHeight;
+			m_startItems[i].z = texelWidth * m_startItems[i].z + m_startItems[i].x;
+			m_startItems[i].w = texelHeight * m_startItems[i].w + m_startItems[i].y;
+		}
+		m_finishItems[0] = startItems.GetVector4("finish");
+		m_finishItems[1] = startItems.GetVector4("finish_blur");
+		for (i = 0; i < 2; i++)
+		{
+			m_finishItemSizes[i].x = m_finishItems[i].z;
+			m_finishItemSizes[i].y = m_finishItems[i].w;
+			m_finishItems[i].x *= texelWidth;
+			m_finishItems[i].y *= texelHeight;
+			m_finishItems[i].z = texelWidth * m_finishItems[i].z + m_finishItems[i].x;
+			m_finishItems[i].w = texelHeight * m_finishItems[i].w + m_finishItems[i].y;
+		}
 	}
 
 	script.RunFile("data/Menu/ingame_menuitems.bed", 0);
@@ -298,20 +280,12 @@ IngameMenu::IngameMenu(void *unk50)
 	m_barArea.z = bar[3].ToFloat();
 	m_barArea.w = bar[4].ToFloat();
 
-	m_infoMeterArea.x = 449.0f;
-	m_infoMeterArea.y = 281.0f;
-	m_infoMeterArea.z = 128.0f;
-	m_infoMeterArea.w = 128.0f;
-	m_infoMeterTextPosition.x = 435.0f;
-	m_infoMeterTextPosition.y = 244.0f;
-	m_infoTitlePosition.x = 56.0f;
-	m_infoTitlePosition.y = 44.0f;
-	m_scoreTitlePosition.x = 56.0f;
-	m_scoreTitlePosition.y = 244.0f;
-	m_infoTextPosition.x = 56.0f;
-	m_infoTextPosition.y = 79.0f;
-	m_unkE0.x = 56.0f;
-	m_unkE0.y = 166.0f;
+	m_infoMeterArea.Set(449.0f, 281.0f, 128.0f, 128.0f);
+	m_infoMeterTextPosition = Vector2(435.0f, 244.0f);
+	m_infoTitlePosition = Vector2(56.0f, 44.0f);
+	m_scoreTitlePosition = Vector2(56.0f, 244.0f);
+	m_infoTextPosition = Vector2(56.0f, 79.0f);
+	m_unkE0 = Vector2(56.0f, 166.0f);
 	if (g_game->m_eventType == EVENTTYPE_STUNT || g_game->m_eventType == EVENTTYPE_DERBY)
 	{
 		m_infoMeterMaterial = new Material("infometer");
@@ -330,55 +304,31 @@ IngameMenu::IngameMenu(void *unk50)
 		{
 		case SUBEVENTTYPE_STUNT_LONGJUMP:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/longjump.tga", 1, 0x26);
-			m_stuntImageArea.x = 228.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 128.0f;
-			m_stuntImageArea.w = 128.0f;
+			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_HIGHJUMP:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/highjump.tga", 1, 0x26);
-			m_stuntImageArea.x = 228.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 128.0f;
-			m_stuntImageArea.w = 128.0f;
+			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_DARTS:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/darts.tga", 1, 0x26);
-			m_stuntImageArea.x = 228.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 128.0f;
-			m_stuntImageArea.w = 128.0f;
+			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_CLOWN:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/clown.tga", 1, 0x26);
-			m_stuntImageArea.x = 56.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 256.0f;
-			m_stuntImageArea.w = 128.0f;
+			m_stuntImageArea.Set(56.0f, 281.0f, 256.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_BOWLING:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bowling.tga", 1, 0x26);
-			m_stuntImageArea.x = 228.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 128.0f;
-			m_stuntImageArea.w = 128.0f;
+			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_CURLING:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bullseye.tga", 1, 0x26);
-			m_stuntImageArea.x = 228.0f;
-			m_stuntImageArea.y = 281.0f;
-			m_stuntImageArea.z = 128.0f;
-			m_stuntImageArea.w = 64.0f;
+			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 64.0f);
 			break;
 		}
-		m_stuntImageMaterial->m_unk40.x = 0.0f;
-		m_stuntImageMaterial->m_unk40.y = 0.0f;
-		m_stuntImageMaterial->m_unk40.z = 0.0f;
-		m_stuntImageMaterial->m_unk40.w = 0.0f;
-		m_stuntImageMaterial->m_unk50.x = 0.0f;
-		m_stuntImageMaterial->m_unk50.y = 0.0f;
-		m_stuntImageMaterial->m_unk50.z = 0.0f;
-		m_stuntImageMaterial->m_unk50.w = 0.0f;
+		m_stuntImageMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+		m_stuntImageMaterial->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 		m_stuntImageMaterial->m_unk14 = 1;
 		m_stuntImageMaterial->m_flags |= 0x4E;
 	}
@@ -468,7 +418,9 @@ void IngameMenu::DrawSymbolText(float x, float y, Font *font, const wchar_t *bef
 	if (symbol > -1)
 	{
 		float width = m_symbolSizes[symbol].x * scaleX;
-		DrawSymbol(symbol, 0xFFFFFFFF, right, y, width, scaleY * m_symbolSizes[symbol].y);
+		Color white;
+		white.Set(255, 255, 255, 255);
+		DrawSymbol(symbol, white, right, y, width, scaleY * m_symbolSizes[symbol].y);
 		right += width;
 	}
 	if (after)
@@ -506,12 +458,12 @@ float IngameMenu::GetSymbolTextWidth(Font *font, const wchar_t *before, int symb
 
 // FUNCTION: FLATOUT 0x00459e70
 // name: inferred - picture of a button
-void IngameMenu::DrawSymbol(int symbol, unsigned int color, float x, float y, float width, float height)
+void IngameMenu::DrawSymbol(int symbol, Color color, float x, float y, float width, float height)
 {
 	RenderDevice *device = g_renderDevice;
 	device->SetMaterial(&m_commonMaterial);
 	Quad quad;
-	quad.m_color.m_value = color;
+	quad.m_color = color;
 	quad.m_sourceLeft = m_symbols[symbol].x;
 	quad.m_sourceTop = m_symbols[symbol].y;
 	quad.m_sourceRight = m_symbols[symbol].z;
@@ -1851,12 +1803,10 @@ int IngameMenu::UpdateReplay()
 	device->SetMaterial(m_itemsMaterial);
 	Quad quad;
 	quad.m_color.m_value = 0xFFFFFFFF;
-	float texelWidth = 1.0f / m_itemsSize.x;
-	quad.m_sourceLeft = texelWidth * m_barArea.x;
-	float texelHeight = 1.0f / m_itemsSize.y;
-	quad.m_sourceTop = texelHeight * m_barArea.y;
-	quad.m_sourceRight = texelWidth * m_barArea.z + quad.m_sourceLeft;
-	quad.m_sourceBottom = texelHeight * m_barArea.w + quad.m_sourceTop;
+	quad.m_sourceLeft = m_barArea.x / m_itemsSize.x;
+	quad.m_sourceTop = m_barArea.y / m_itemsSize.y;
+	quad.m_sourceRight = m_barArea.z / m_itemsSize.x + quad.m_sourceLeft;
+	quad.m_sourceBottom = m_barArea.w / m_itemsSize.y + quad.m_sourceTop;
 	quad.m_left = scaleX * 512.0f;
 	quad.m_right = scaleX * m_barArea.z + quad.m_left;
 	quad.m_top = scaleY * 424.0f;
@@ -1875,7 +1825,7 @@ int IngameMenu::UpdateReplay()
 		sourceX = m_ejectOff.x;
 		sourceY = m_ejectOff.y;
 	}
-	SetButtonSource(quad, texelWidth, texelHeight, sourceX, sourceY);
+	SetButtonSource(quad, sourceX, sourceY);
 	quad.m_left = scaleX * 518.0f;
 	quad.m_top = scaleY * 425.0f;
 	quad.m_right = scaleX * m_buttonSize.x + quad.m_left;
@@ -1892,7 +1842,7 @@ int IngameMenu::UpdateReplay()
 		sourceX = m_stopOff.x;
 		sourceY = m_stopOff.y;
 	}
-	SetButtonSource(quad, texelWidth, texelHeight, sourceX, sourceY);
+	SetButtonSource(quad, sourceX, sourceY);
 	quad.m_left = scaleX * 540.0f;
 	quad.m_top = scaleY * 425.0f;
 	quad.m_right = scaleX * m_buttonSize.x + quad.m_left;
@@ -1909,7 +1859,7 @@ int IngameMenu::UpdateReplay()
 		sourceX = m_slowMotionOff.x;
 		sourceY = m_slowMotionOff.y;
 	}
-	SetButtonSource(quad, texelWidth, texelHeight, sourceX, sourceY);
+	SetButtonSource(quad, sourceX, sourceY);
 	quad.m_left = scaleX * 562.0f;
 	quad.m_top = scaleY * 425.0f;
 	quad.m_right = scaleX * m_buttonSize.x + quad.m_left;
@@ -1942,7 +1892,7 @@ int IngameMenu::UpdateReplay()
 			sourceY = m_pauseOff.y;
 		}
 	}
-	SetButtonSource(quad, texelWidth, texelHeight, sourceX, sourceY);
+	SetButtonSource(quad, sourceX, sourceY);
 	quad.m_left = scaleX * 584.0f;
 	quad.m_top = scaleY * 425.0f;
 	quad.m_right = scaleX * m_buttonSize.x + quad.m_left;
@@ -1959,7 +1909,7 @@ int IngameMenu::UpdateReplay()
 		sourceX = m_fastForwardOff.x;
 		sourceY = m_fastForwardOff.y;
 	}
-	SetButtonSource(quad, texelWidth, texelHeight, sourceX, sourceY);
+	SetButtonSource(quad, sourceX, sourceY);
 	quad.m_left = scaleX * 606.0f;
 	quad.m_top = scaleY * 425.0f;
 	quad.m_right = scaleX * m_buttonSize.x + quad.m_left;
@@ -2048,12 +1998,10 @@ void IngameMenu::DrawSoundBar(float x, float y, float value)
 	float scaleY = device->m_height * (1.0f / 480.0f);
 	Quad quad;
 	quad.m_color.m_value = 0xFFFFFFFF;
-	float texelWidth = 1.0f / m_itemsSize.x;
-	quad.m_sourceLeft = texelWidth * m_soundBarArea.x;
-	float texelHeight = 1.0f / m_itemsSize.y;
-	quad.m_sourceTop = texelHeight * m_soundBarArea.y;
-	quad.m_sourceRight = (m_soundBarArea.z + m_soundBarArea.x) * texelWidth * value;
-	quad.m_sourceBottom = (m_soundBarArea.w + m_soundBarArea.y) * texelHeight;
+	quad.m_sourceLeft = m_soundBarArea.x / m_itemsSize.x;
+	quad.m_sourceTop = m_soundBarArea.y / m_itemsSize.y;
+	quad.m_sourceRight = (m_soundBarArea.z + m_soundBarArea.x) / m_itemsSize.x * value;
+	quad.m_sourceBottom = (m_soundBarArea.w + m_soundBarArea.y) / m_itemsSize.y;
 	float borderX = (m_soundFrameArea.z - m_soundBarArea.z) * 0.5f;
 	float borderY = (m_soundFrameArea.w - m_soundBarArea.w) * 0.5f;
 	quad.m_left = borderX * scaleX + x;
@@ -2063,12 +2011,10 @@ void IngameMenu::DrawSoundBar(float x, float y, float value)
 	device->SetMaterial(m_itemsMaterial);
 	device->DrawQuad(quad);
 
-	float frameTexelWidth = 1.0f / m_itemsSize.x;
-	quad.m_sourceLeft = frameTexelWidth * m_soundFrameArea.x;
-	float frameTexelHeight = 1.0f / m_itemsSize.y;
-	quad.m_sourceTop = frameTexelHeight * m_soundFrameArea.y;
-	quad.m_sourceRight = frameTexelWidth * m_soundFrameArea.z + quad.m_sourceLeft;
-	quad.m_sourceBottom = frameTexelHeight * m_soundFrameArea.w + quad.m_sourceTop;
+	quad.m_sourceLeft = m_soundFrameArea.x / m_itemsSize.x;
+	quad.m_sourceTop = m_soundFrameArea.y / m_itemsSize.y;
+	quad.m_sourceRight = m_soundFrameArea.z / m_itemsSize.x + quad.m_sourceLeft;
+	quad.m_sourceBottom = m_soundFrameArea.w / m_itemsSize.y + quad.m_sourceTop;
 	quad.m_left = x;
 	quad.m_top = y;
 	quad.m_right = scaleX * m_soundFrameArea.z + x;
@@ -2130,12 +2076,10 @@ void IngameMenu::DrawWindow()
 	device->Unk40();
 	Quad quad;
 	quad.m_color.m_value = 0xFFFFFFFF;
-	float texelWidth = 1.0f / m_itemsSize.x;
-	quad.m_sourceLeft = texelWidth * m_windowArea.x;
-	float texelHeight = 1.0f / m_itemsSize.y;
-	quad.m_sourceTop = texelHeight * m_windowArea.y;
-	quad.m_sourceRight = texelWidth * m_windowArea.z;
-	quad.m_sourceBottom = texelHeight * m_windowArea.w;
+	quad.m_sourceLeft = m_windowArea.x / m_itemsSize.x;
+	quad.m_sourceTop = m_windowArea.y / m_itemsSize.y;
+	quad.m_sourceRight = m_windowArea.z / m_itemsSize.x;
+	quad.m_sourceBottom = m_windowArea.w / m_itemsSize.y;
 	quad.m_left = scaleX * 169.0f;
 	quad.m_top = scaleY * 182.0f;
 	quad.m_right = scaleX * 317.0f + quad.m_left;

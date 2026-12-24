@@ -385,6 +385,8 @@ public:
 	virtual void ResetActionMap();
 	virtual void RemapBegin(int action);
 	virtual int Remap();
+	// INSTANCE: FLATOUT 0x004fb390 ?RemapEnd@JoystickController@@UAEXXZ
+	virtual void RemapEnd() { m_remapAction = -1; }	// evidence: slot 0x68 of 0x667578 is the same function as in the table of the keyboard
 	virtual int Init(int index);					// 0x004fd5a0
 	virtual void SetGain(DWORD percent);
 	virtual void SetAutoCenter(int enable);

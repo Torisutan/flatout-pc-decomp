@@ -121,11 +121,13 @@ public:
 	virtual int Unk10(int a, int b);
 	virtual int Poll() { return 1; }
 	virtual int IsActive();
+	// INSTANCE: FLATOUT 0x00484cb0 ?Unk1C@Controller@@UAEHXZ
 	virtual int Unk1C() { return 1; }
 	virtual int GetUnk798();
 	virtual unsigned char IsMenuActionPressed(int action);
 	virtual unsigned char IsActionPressed(int action);
 	virtual int IsActionDown(int action) { return 0; }
+	// INSTANCE: FLATOUT 0x00484cb0 ?Unk30@Controller@@UAEHXZ
 	virtual int Unk30() { return 1; }
 	virtual void SetLayout(int layout);
 	virtual int IsMenuButtonPressed(int button) = 0;
@@ -134,12 +136,16 @@ public:
 	virtual float Unk44();
 	virtual float Unk48() { return 0.0f; }
 	virtual float Unk4C() { return 0.0f; }
+	// INSTANCE: FLATOUT 0x004fb5c0 ?Unk50@Controller@@UAEMXZ
 	virtual float Unk50() { return 0.0f; }
+	// INSTANCE: FLATOUT 0x004fb5c0 ?Unk54@Controller@@UAEMXZ
 	virtual float Unk54() { return 0.0f; }
+	// INSTANCE: FLATOUT 0x004fb5c0 ?Unk58@Controller@@UAEMXZ
 	virtual float Unk58() { return 0.0f; }
 	virtual void ResetActionMap();
 	virtual void RemapBegin(int action) {}
 	virtual int Remap() { return CONTROLLER_REMAP_DONE; }
+	// INSTANCE: FLATOUT 0x0044b5a0 ?RemapEnd@Controller@@UAEXXZ
 	virtual void RemapEnd() {}
 	virtual int GetSensitivity();
 	virtual void SetSensitivity(int sensitivity);
@@ -147,6 +153,7 @@ public:
 	virtual void SetDeadZone(int deadZone);
 	virtual int GetUnk13C();
 	virtual void SetUnk13C(int value);
+	// INSTANCE: FLATOUT 0x005df660 ?Unk84@Controller@@UAEXH@Z
 	virtual void Unk84(int a) {}
 	virtual void SetGain(DWORD percent) {}
 	virtual void SetAutoCenter(int enable) {}
@@ -167,6 +174,7 @@ public:
 	virtual void StopSurface0() {}
 	virtual int IsPaused() { return 0; }
 	virtual int UnkC8() { return 0; }
+	// INSTANCE: FLATOUT 0x0044b5a0 ?SetVibration@Controller@@UAEXXZ
 	virtual void SetVibration() {}
 	virtual int Init(int index) = 0;
 	virtual void Release() = 0;

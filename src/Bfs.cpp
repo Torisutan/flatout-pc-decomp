@@ -795,8 +795,9 @@ void *BfsStream::AllocateZlib(unsigned int size)
 	unsigned int end = offset + size;
 	if (end > BFS_ZLIB_MEMORY)
 		FatalError("Out of ZLIB memory.");
+	end = (end + 3) & ~3;
 	m_zlibBlocks.Add(ZlibBlock(offset, size));
-	m_zlibUsed = (end + 3) & ~3;
+	m_zlibUsed = end;
 	return m_zlibMemory + offset;
 }
 
@@ -807,7 +808,7 @@ void BfsStream::FreeZlib(void *memory)
 	unsigned int offset = (char *)memory - m_zlibMemory;
 	if (offset == m_zlibBlocks[m_zlibBlocks.GetCount() - 1].m_offset)
 	{
-		m_zlibBlocks.m_end--;
+		m_zlibBlocks.RemoveLast();
 		ZlibBlock &last = m_zlibBlocks[m_zlibBlocks.GetCount() - 1];
 		m_zlibUsed = (last.m_offset + last.m_size + 3) & ~3;
 		return;

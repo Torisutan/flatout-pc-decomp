@@ -2332,7 +2332,10 @@ int Window::CallParentOnAction(lua_State *L)
 {
 	Window *window = GetWindow(L, 1);
 	if (window)
-		window->SetProperty(PROPERTY_CALL_PARENT_ON_ACTION, LuaValue(L, 2).ToBool());
+	{
+		int callParent = LuaValue(L, 2).ToBool();
+		window->SetProperty(PROPERTY_CALL_PARENT_ON_ACTION, callParent);
+	}
 	return 0;
 }
 
@@ -5162,13 +5165,13 @@ void StatusBar::Register(lua_State *L)
 StatusBar::StatusBar(lua_State *L) : Window(WINDOW_STATUSBAR)
 {
 	WindowArea screen = g_windowManager->m_rootWindow->GetArea();
+	Resource *font = g_windowManager->m_font;
 	WindowArea area;
 	area.m_position.x = 10.0f;
 	area.m_position.y = 10.0f;
-	area.m_size.y = g_windowManager->m_font->GetHeight();
+	area.m_size.y = font->GetHeight();
 	area.m_size.x = screen.m_size.x - 20.0f;
-	SetPosition(area.m_position);
-	SetSize(area.m_size);
+	SetArea(area);
 	m_children.Clear();
 	m_flags.m_layer = 6;
 	s_ownedByScripts = 0;
@@ -5335,16 +5338,17 @@ int ProgressBar::GetValue(lua_State *L)
 // name: script - registered in table 0x65d320
 int ProgressBar::SetGradientColor(lua_State *L)
 {
-	if (lua_type(L, 1) != LUA_TNIL && lua_type(L, 1) == LUA_TTABLE)
+	LuaState lua(L);
+	if (lua_type(lua.m_state, 1) != LUA_TNIL && lua_type(lua.m_state, 1) == LUA_TTABLE)
 	{
-		LuaValue data = LuaValue(L, 1)["data"];
-		if (lua_isuserdata(L, data.m_index))
+		LuaValue data = LuaValue(lua.m_state, 1)["data"];
+		if (lua_isuserdata(lua.m_state, data.m_index))
 		{
 			ProgressBar *bar = (ProgressBar *)data.ToUserData();
-			int index = LuaValue(L, 2).ToInt();
-			if (lua_type(L, 3) == LUA_TTABLE)
+			int index = LuaValue(lua.m_state, 2).ToInt();
+			if (lua_type(lua.m_state, 3) == LUA_TTABLE)
 			{
-				LuaValue color(L, 3);
+				LuaValue color(lua.m_state, 3);
 				int r = color[1].ToInt();
 				int g = color[2].ToInt();
 				int b = color[3].ToInt();

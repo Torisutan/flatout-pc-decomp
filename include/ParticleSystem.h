@@ -7,6 +7,7 @@
 #include <string.h>
 #include <windows.h>
 #include "Array.h"
+#include "Color.h"
 #include "LineBatch.h"
 #include "Memory.h"
 #include "Model.h"
@@ -113,7 +114,7 @@ struct SmokeParticle
 	float m_life;			// +0x20
 	float m_angle;			// +0x24
 	float m_size;			// +0x28
-	DWORD m_color;			// +0x2C
+	Color m_color;			// +0x2C
 	float m_angleSpeed;		// +0x30
 	float m_grow;			// +0x34
 	float m_fadePeak;		// +0x38, part of the life
@@ -130,7 +131,7 @@ struct DebrisParticle
 	float m_life;			// +0x20
 	float m_angle;			// +0x24
 	float m_size;			// +0x28
-	DWORD m_color;			// +0x2C
+	Color m_color;			// +0x2C
 	float m_angleSpeed;		// +0x30
 };
 
@@ -229,7 +230,7 @@ struct ExhaustParticle
 	float m_angle;				// +0x3C
 	float m_angleSpeed;			// +0x40
 	float m_size;				// +0x44
-	DWORD m_color;				// +0x48
+	Color m_color;				// +0x48
 	float m_grow;				// +0x4C
 };
 
@@ -264,7 +265,7 @@ struct SurfaceParticle
 	float m_life;			// +0x20
 	float m_angle;			// +0x24
 	float m_size;			// +0x28
-	DWORD m_color;			// +0x2C
+	Color m_color;			// +0x2C
 	float m_angleSpeed;		// +0x30
 	float m_damping;		// +0x34, name: inferred - from "Damping" in 0x479240, what is left of the speed after a step
 };
@@ -382,7 +383,7 @@ struct Spark
 	float m_time;		// +0x20, seconds before that
 	float m_life;		// +0x24
 	float m_unk28;		// +0x28
-	DWORD m_color;		// +0x2C
+	Color m_color;		// +0x2C
 	int m_unk30[4];		// +0x30
 };
 

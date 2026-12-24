@@ -16,7 +16,7 @@ inline void ClampBits(float &value, float low, float high)
 // name: inferred - cubic curve through b and c with its factors worked out once, expanded in 0x40b9f0 for x, y and z and in 0x40bd30 for x and z
 struct CubicCurve
 {
-	CubicCurve(const float &a, const float &b, const float &c, const float &d)
+	CubicCurve(float a, float b, float c, float d)
 	{
 		float before = -0.5f * a;
 		float after = 0.5f * d;

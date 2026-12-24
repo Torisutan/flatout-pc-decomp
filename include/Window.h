@@ -237,6 +237,12 @@ inline Window **FindInList(const PointerList<Window *> &list, Window *const &win
 class Window
 {
 public:
+	// name: inferred - expanded in the constructor 0x4edc90: both calls go through the table there, which a constructor does not do in its own body
+	void SetArea(const WindowArea &area)
+	{
+		SetPosition(area.m_position);
+		SetSize(area.m_size);
+	}
 	virtual ~Window();	// slot 0x00
 	virtual float GetWidth();	// slot 0x04
 	virtual float GetHeight();	// slot 0x08

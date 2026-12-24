@@ -240,7 +240,7 @@ void PhysicsWorld::FindPairs()
 			if (body->IsLinkedTo(other))
 				continue;
 			pair->m_isTested = 1;
-			if (body->m_shape.m_box.m_y.GetGap(other->m_shape.m_box.m_y) < 0
+			if ((body->m_shape.m_box.m_y.GetGap(other->m_shape.m_box.m_y) & 0x80000000)
 				&& other->m_box.Overlaps(other->m_matrix, body->m_box, body->m_matrix))
 			{
 				m_pairs.Add(pair);
@@ -266,8 +266,8 @@ void PhysicsWorld::FindPairs()
 				separate[numSeparate++] = pair;
 		}
 	}
-	while (numSeparate > 0)
-		separate[--numSeparate]->m_isTested = 0;
+	for (int n = numSeparate; n > 0; n--)
+		separate[n - 1]->m_isTested = 0;
 	for (int i = 0; i < numTouched; i++)
 		Activate(touched[i]);
 }

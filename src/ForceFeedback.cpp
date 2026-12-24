@@ -664,7 +664,7 @@ void ForceFeedback::Close()
 {
 	for (int i = 0; i < MAX_JOYSTICKS; i++)
 	{
-		LPDIRECTINPUTDEVICE8 device = m_joysticks.m_devices[i];
+		LPDIRECTINPUTDEVICE8 &device = m_joysticks.m_devices[i];
 		if (device)
 		{
 			DIPROPDWORD gain;

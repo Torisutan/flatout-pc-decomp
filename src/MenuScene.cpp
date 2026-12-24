@@ -124,7 +124,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	loadingScreen->AddProgress(0.1f);
 	scene->m_physics = m_world;
 	if (scene->m_objects)
-		m_world->m_matrix = scene->m_objects->m_unk60;
+		m_world->m_matrix.Set(scene->m_objects->m_unk60);
 
 	TextureManager *textures = g_textureManager;
 	TextureManager::SetDirectory("data/cars/shared");
@@ -411,8 +411,7 @@ void MenuScene::Draw()
 		float width, height;
 		g_renderDevice->GetAspectRatio(&width, &height);
 		m_camera->m_fov = m_cameraFov;
-		CameraView *view = m_camera;
-		view->m_volume.SetPerspective(view->m_fov, height / width, view->m_nearClipping, view->m_farClipping);
+		m_camera->m_volume.SetPerspective(m_camera->m_fov, height / width, m_camera->m_nearClipping, m_camera->m_farClipping);
 		g_displayAdapter->SetProjection(m_camera->m_volume);
 		if (m_smoke)
 		{
@@ -427,9 +426,10 @@ void MenuScene::Draw()
 		g_displayAdapter->ResetWorldMatrix();
 		g_displayAdapter->Flush(3);
 	}
-	unsigned int alpha = (unsigned int)(m_fade * 255.0f);
+	Color color(0, 0, 0, (int)(m_fade * 255.0f));
 	g_displayAdapter->Unk40();
 	Quad quad;
+	quad.m_color = color;
 	quad.m_left = 0.0f;
 	quad.m_top = 0.0f;
 	quad.m_right = (float)g_displayAdapter->m_width;
@@ -438,7 +438,6 @@ void MenuScene::Draw()
 	quad.m_sourceTop = 0.0f;
 	quad.m_sourceRight = 1.0f;
 	quad.m_sourceBottom = 1.0f;
-	quad.m_color.m_value = alpha << 24;
 	g_displayAdapter->SetMaterial(g_windowManager->m_emptyMaterial);
 	g_displayAdapter->DrawQuad(quad);
 	g_displayAdapter->Unk44();

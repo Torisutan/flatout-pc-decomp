@@ -102,7 +102,9 @@ void LoadMenuSounds()
 			indices[i] = g_samples[i + 1].m_bankIndex;
 		g_sampleBankFile = FMUSIC_LoadSongEx(g_sampleFile, 0, 0, FSOUND_NONBLOCKING, indices, numSamples);
 		bool failed = g_sampleBankFile == NULL;
-		if (failed || WaitForSampleBank() != 0)
+		if (!failed && WaitForSampleBank() != 0)
+			failed = true;
+		if (failed)
 		{
 			FatalError("Error while loading sample bank file '%s'", g_sampleFile);
 			return;

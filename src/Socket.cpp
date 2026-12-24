@@ -19,8 +19,9 @@ int Socket::s_numSockets;
 int g_machineId;
 
 // FUNCTION: FLATOUT 0x004a0980
-// name: inferred - constructor, the first socket starts Winsock and chooses the number of this machine
-Socket::Socket()
+// name: inferred - the first socket starts Winsock and chooses the number of this machine. Not the constructor itself:
+// 0x494c00 passes no object, and the function returns none
+void Socket::Startup()
 {
 	if (s_numSockets == 0)
 	{
@@ -101,8 +102,8 @@ NetId GetOwnNetId()
 {
 	NetId netId;
 	int port = htons(g_settings.m_port);
-	int count = 0;
 	netId.m_address = g_machineId;
+	int count = 0;
 	char name[256];
 	if (gethostname(name, sizeof(name)) != SOCKET_ERROR)
 	{
@@ -127,10 +128,10 @@ NetId GetOwnNetId()
 		if (option != -1)
 		{
 			sockaddr_in address;
-			int size = sizeof(address);
 			address.sin_family = AF_INET;
 			address.sin_addr.s_addr = 0;
 			address.sin_port = 0;
+			int size = sizeof(address);
 			WSAStringToAddress(g_commandLine->m_values[option], AF_INET, NULL, (sockaddr *)&address, &size);
 			if (address.sin_port == 0)
 				address.sin_port = htons(g_settings.m_port);
@@ -162,10 +163,10 @@ NetId GetCommandLineNetId()
 		netId.m_address = Crc32("DEFAULT");
 	option = g_commandLine->Find("-join");
 	sockaddr_in address;
-	int size = sizeof(address);
 	address.sin_family = AF_INET;
 	address.sin_addr.s_addr = 0;
 	address.sin_port = 0;
+	int size = sizeof(address);
 	WSAStringToAddress(g_commandLine->m_values[option], AF_INET, NULL, (sockaddr *)&address, &size);
 	if (address.sin_port == 0)
 		address.sin_port = htons(g_settings.m_port);

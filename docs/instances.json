@@ -143,6 +143,12 @@
   "size": 31,
   "status": "MATCHED"
  },
+ "0x00413f80": {
+  "kind": "own",
+  "name": "?Set@Matrix@@QAEXABU1@@Z",
+  "size": 16,
+  "status": "MATCHED"
+ },
  "0x004171e0": {
   "kind": "compiler",
   "name": "??_GDynamicObject@@UAEPAXI@Z",
@@ -2529,7 +2535,7 @@
   "kind": "compiler",
   "name": "??_GHingeTrackObject@@UAEPAXI@Z",
   "size": 49,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d5370": {
   "kind": "compiler",
@@ -2553,6 +2559,12 @@
   "kind": "own",
   "name": "??$DestroyObject@VFsm@@@@YAHPAUlua_State@@@Z",
   "size": 52,
+  "status": "MATCHED"
+ },
+ "0x004d8690": {
+  "kind": "own",
+  "name": "??2@YAPAXI@Z",
+  "size": 5,
   "status": "MATCHED"
  },
  "0x004d86a0": {
@@ -3153,7 +3165,7 @@
   "kind": "compiler",
   "name": "??_GJoystickController@@UAEPAXI@Z",
   "size": 67,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004fef00": {
   "kind": "compiler",

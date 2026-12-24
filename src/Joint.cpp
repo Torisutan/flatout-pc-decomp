@@ -73,8 +73,8 @@ float GetHingeAngle(const Quaternion &q, const Vector3 &axis)
 // origin: ODE 0.5 ode/src/odemath.cpp dPlaneSpace, changed: approximation of the inverse root, results are built in locals and copied with four floats
 void GetPlaneSpace(const Vector4 &normal, Vector4 &p, Vector4 &q)
 {
-	Vector4 b;
 	Vector4 a;
+	Vector4 b;
 	if (fabsf(normal.z) > 0.70710678f)
 	{
 		float square = normal.y * normal.y + normal.z * normal.z;
@@ -90,9 +90,9 @@ void GetPlaneSpace(const Vector4 &normal, Vector4 &p, Vector4 &q)
 	{
 		float square = normal.x * normal.x + normal.y * normal.y;
 		float k = FastInverseSqrt(square);
+		a.z = 0.0f;
 		a.x = -normal.y * k;
 		a.y = normal.x * k;
-		a.z = 0.0f;
 		b.x = -normal.z * a.y;
 		b.y = normal.z * a.x;
 		b.z = square * k;

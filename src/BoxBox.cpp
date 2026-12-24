@@ -63,7 +63,7 @@ void CullPoints(int n, const float p[], int m, int i0, int iret[])
 				float diff = fabsf(A[i] - a);
 				if (diff > 3.14159265f)
 					diff = 2.0f * 3.14159265f - diff;
-				if (diff < maxdiff)
+				if (diff <= maxdiff)
 				{
 					maxdiff = diff;
 					nearest = i;

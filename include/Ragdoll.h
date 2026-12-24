@@ -47,7 +47,7 @@ public:
 	unsigned int m_numBones;	// +0x00
 	unsigned int m_firstFrame;	// +0x04
 	unsigned int m_endFrame;	// +0x08
-	unsigned int m_frameRate;	// +0x0C, frames in a second for mode 3
+	unsigned int m_frameRate;	// +0x0C, frames in a second for modes 2 and 3
 	Bone *m_bones;				// +0x10
 	unsigned int m_frameStep;	// +0x14, smallest distance between two keys
 	unsigned int m_numSteps;	// +0x18

@@ -117,17 +117,18 @@ void DebrisParticleSystem::UpdateBounds()
 // name: inferred - adds a sprite for every particle that can be seen
 void DebrisParticleSystem::Draw(int a)
 {
-	float time = g_particleRenderer.m_unk20;
 	float step = g_particleRenderer.m_unk24;
+	float time = g_particleRenderer.m_unk20;
 	unsigned int numSprites = g_numParticleSprites;
 	ParticleSprite *sprite = &g_particleSprites[numSprites];
 	float nearDistance = g_particleNearDistance;
 	float farDistance = g_particleFarDistance;
+	float *distances = &g_particleDistances[0];
 	DebrisParticle *particle = m_particles.m_particles;
 	for (unsigned int i = m_particles.m_count; i != 0; i--)
 	{
-		float back = -step;
-		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		Vector3 position;
+		position.SetScaledSum(particle->m_velocity, -step, particle->m_position);
 		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
 		if (distance > nearDistance)
 		{
@@ -136,12 +137,11 @@ void DebrisParticleSystem::Draw(int a)
 				maxDistance = farDistance;
 			if (distance < maxDistance)
 			{
-				g_particleDistances[numSprites] = distance;
+				distances[numSprites] = distance;
 				sprite->m_size = particle->m_size;
 				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
-				int alpha = particle->m_color >> 24;
-				alpha -= (int)((particle->m_time - time) / particle->m_life * alpha);
-				sprite->m_color = alpha << 24 | (particle->m_color & 0xFFFFFF);
+				unsigned char alpha = particle->m_color.m_alpha;
+				sprite->m_color = (alpha - (int)((particle->m_time - time) / particle->m_life * alpha)) << 24 | (particle->m_color.m_value & 0xFFFFFF);
 				sprite->m_unk10 = particle->m_unkC;
 				sprite->m_position = position;
 				sprite++;
@@ -173,18 +173,22 @@ void DebrisParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &vie
 	if (count > 0)
 	{
 		DebrisParticle *particle = m_unk64.m_particles;
-		ParticleSprite *sprites = (ParticleSprite *)_alloca(count * sizeof(ParticleSprite));
+		// the exe reserves 0x38 bytes for each particle, twice the size of a sprite; inferred - the size was taken over from DrawParticleStrips
+		ParticleSprite *sprites = (ParticleSprite *)_alloca(count * sizeof(ParticleStrip));
 		ParticleSprite *sprite = sprites;
 		for (int i = count; i != 0; i--)
 		{
-			float left = (particle->m_life - (particle->m_time - time)) / particle->m_life;
-			sprite->m_position = particle->m_position - particle->m_velocity * step;
+			float age = particle->m_time - time;
+			float left = (particle->m_life - age) / particle->m_life;
+			Vector3 position = particle->m_position;
+			position -= particle->m_velocity * step;
+			sprite->m_position = position;
 			sprite->m_size = (left * left * left * 0.9f + 0.1f) * particle->m_size;
-			sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
-			sprite->m_color = (int)((particle->m_color >> 24) * left) << 24 | (particle->m_color & 0xFFFFFF);
+			sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * age) & 1023;
+			sprite->m_color = (int)(particle->m_color.m_alpha * left) << 24 | (particle->m_color.m_value & 0xFFFFFF);
 			sprite->m_unk10 = particle->m_unkC;
-			sprite++;
 			particle++;
+			sprite++;
 		}
 		DrawParticleSprites(count, sprites);
 	}
@@ -218,9 +222,8 @@ void DrawParticleStrips(const CameraView *view)
 				strip->m_position = spark->m_velocity * age + spark->m_position + gravity * 0.5f * (age * age);
 				strip->m_age = age;
 				strip->m_gravity = gravity;
-				int alpha = spark->m_color >> 24;
-				alpha -= (int)(share * share * alpha);
-				strip->m_color = alpha << 24 | (spark->m_color & 0xFFFFFF);
+				unsigned char alpha = spark->m_color.m_alpha;
+				strip->m_color = (alpha - (int)(share * share * alpha)) << 24 | (spark->m_color.m_value & 0xFFFFFF);
 				strip->m_size = spark->m_size;
 				strip++;
 			}
@@ -404,7 +407,10 @@ void InitDirtParticles(const char *fileName)
 			unit.m_angleSpeedVelGain = row.GetVector2("AngleSpeedVelGain");
 		}
 	}
-	g_dirtBounds.SetSize(50.0f);
+	g_dirtBounds.m_min = Vector3(-50.0f, -50.0f, -50.0f);
+	g_dirtBounds.m_max = Vector3(50.0f, 50.0f, 50.0f);
+	g_dirtBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
+	g_dirtBounds.m_radius = (g_dirtBounds.m_min - g_dirtBounds.m_max).Length() * 0.5f;
 }
 
 // FUNCTION: FLATOUT 0x0046e090
@@ -428,30 +434,30 @@ void DirtParticleSystem::UpdateBounds()
 // name: inferred - adds a sprite for every particle that can be seen
 void DirtParticleSystem::Draw(int a)
 {
-	float time = g_particleRenderer.m_unk20;
 	float step = g_particleRenderer.m_unk24;
+	float time = g_particleRenderer.m_unk20;
 	unsigned int numSprites = g_numParticleSprites;
 	ParticleSprite *sprite = &g_particleSprites[numSprites];
-	float nearDistance = g_particleNearDistance;
-	float farDistance = g_particleFarDistance;
+	float *distances = &g_particleDistances[0];
 	SmokeParticle *particle = m_particles.m_particles;
 	for (unsigned int i = m_particles.m_count; i != 0; i--)
 	{
-		float back = -step;
-		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		Vector3 position;
+		position.SetScaledSum(particle->m_velocity, -step, particle->m_position);
 		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
-		if (distance > nearDistance)
+		if (distance > g_particleNearDistance)
 		{
 			float maxDistance = g_particleSizeScale * particle->m_size;
-			if (!(maxDistance < farDistance))
-				maxDistance = farDistance;
+			if (!(maxDistance < g_particleFarDistance))
+				maxDistance = g_particleFarDistance;
 			if (distance < maxDistance)
 			{
-				g_particleDistances[numSprites] = distance;
+				distances[numSprites] = distance;
 				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
 				sprite->m_size = particle->m_size - particle->m_grow * step;
-				int alpha = 255 - (int)((particle->m_time - time) / particle->m_life * 255.0f);
-				sprite->m_color = alpha << 24 | (particle->m_color & 0xFFFFFF);
+				Color color = particle->m_color;
+				color.m_alpha = 255 - (int)((particle->m_time - time) / particle->m_life * 255.0f);
+				sprite->m_color = color.m_value;
 				sprite->m_unk10 = particle->m_unkC;
 				sprite->m_position = position;
 				sprite++;
@@ -469,7 +475,11 @@ void DirtParticleSystem::Draw(int a)
 void InitWaterParticles()
 {
 	ConfigRegistry *parameters = LoadEffectParameters(false);
-	g_waterBounds.SetSize(parameters->Find("DustBoundSize")->m_float[0]);
+	float size = parameters->Find("DustBoundSize")->m_float[0];
+	g_waterBounds.m_min = Vector3(-size, -size, -size);
+	g_waterBounds.m_max = Vector3(size, size, size);
+	g_waterBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
+	g_waterBounds.m_radius = (g_waterBounds.m_min - g_waterBounds.m_max).Length() * 0.5f;
 	g_waterEmitSpeed = parameters->Find("WaterEmitSpeed")->GetVector2();
 	g_waterEmitPosX = parameters->Find("WaterEmitPosX")->m_float[0];
 	g_waterEmitPosZ = parameters->Find("WaterEmitPosZ")->GetVector2();
@@ -547,27 +557,27 @@ void WaterParticleSystem::Draw(int a)
 	SmokeParticle *particle = m_particles.m_particles;
 	for (unsigned int i = m_particles.m_count; i != 0; i--)
 	{
-		float back = -step;
-		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		Vector3 position;
+		position.SetScaledSum(particle->m_velocity, -step, particle->m_position);
 		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
 		if (distance > nearDistance)
 		{
-			float maxDistance = g_particleSizeScale * particle->m_size;
-			if (!(maxDistance < farDistance))
-				maxDistance = farDistance;
-			if (distance < maxDistance)
+			if (distance < farDistance)
 			{
 				g_particleDistances[numSprites] = distance;
 				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
 				sprite->m_size = particle->m_size - particle->m_grow * step;
 				float peak = particle->m_fadePeak * particle->m_life;
 				float age = particle->m_time - time;
-				int alpha = particle->m_color >> 24;
+				int alpha;
 				if (age < peak)
-					alpha = (int)(alpha / peak * age);
+					alpha = (int)(particle->m_color.m_alpha / peak * age);
 				else
-					alpha -= (int)((age - peak) * alpha / (particle->m_life - peak));
-				sprite->m_color = alpha << 24 | (particle->m_color & 0xFFFFFF);
+				{
+					int fade = (int)((age - peak) * particle->m_color.m_alpha / (particle->m_life - peak));
+					alpha = particle->m_color.m_alpha - fade;
+				}
+				sprite->m_color = alpha << 24 | (particle->m_color.m_value & 0xFFFFFF);
 				sprite->m_unk10 = particle->m_unkC;
 				sprite->m_position = position;
 				sprite++;
@@ -599,7 +609,11 @@ ExhaustParticleSystem::ExhaustParticleSystem() : m_particles(128), m_fires(128)
 void InitExhaustParticles()
 {
 	ConfigRegistry *parameters = LoadEffectParameters(false);
-	g_exhaustBounds.SetSize(parameters->Find("ExhaustBoundSize")->m_float[0]);
+	float size = parameters->Find("ExhaustBoundSize")->m_float[0];
+	g_exhaustBounds.m_min = Vector3(-size, -size, -size);
+	g_exhaustBounds.m_max = Vector3(size, size, size);
+	g_exhaustBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
+	g_exhaustBounds.m_radius = (g_exhaustBounds.m_min - g_exhaustBounds.m_max).Length() * 0.5f;
 	g_unk6C09D4 = 1;
 	g_unk6C09D8 = 0.5f;
 	g_exhaustPropability = parameters->Find("ExhaustPropability")->m_float[0];
@@ -631,7 +645,9 @@ void ExhaustParticleSystem::Update(float time)
 		particle->m_time += time;
 		if (particle->m_time < particle->m_life)
 		{
-			Vector3 velocity = particle->m_velocity * 0.9f + particle->m_targetVelocity * (1.0f - 0.9f) + particle->m_drift;
+			Vector3 velocity = particle->m_velocity;
+			velocity = particle->m_targetVelocity * (1.0f - 0.9f) + velocity * 0.9f;
+			velocity += particle->m_drift;
 			particle->m_velocity = velocity;
 			particle->m_position += velocity;
 			particle->m_angle += particle->m_angleSpeed;
@@ -664,17 +680,18 @@ void ExhaustParticleSystem::UpdateBounds()
 // name: inferred - adds a sprite for every particle that can be seen
 void ExhaustParticleSystem::Draw(int a)
 {
-	float time = g_particleRenderer.m_unk20;
 	float step = g_particleRenderer.m_unk24;
+	float time = g_particleRenderer.m_unk20;
 	unsigned int numSprites = g_numParticleSprites;
 	ParticleSprite *sprite = &g_particleSprites[numSprites];
 	float nearDistance = g_particleNearDistance;
 	float farDistance = g_particleFarDistance;
+	float *distances = &g_particleDistances[0];
 	ExhaustParticle *particle = m_particles.m_particles;
 	for (unsigned int i = m_particles.m_count; i != 0; i--)
 	{
-		float back = -step;
-		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		Vector3 position;
+		position.SetScaledSum(particle->m_velocity, -step, particle->m_position);
 		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
 		if (distance > nearDistance + particle->m_size)
 		{
@@ -683,17 +700,16 @@ void ExhaustParticleSystem::Draw(int a)
 				maxDistance = farDistance;
 			if (distance < maxDistance)
 			{
-				g_particleDistances[numSprites] = distance;
+				distances[numSprites] = distance;
+				unsigned int alpha = particle->m_color.m_alpha;
 				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
 				sprite->m_size = particle->m_size - particle->m_grow * step;
-				unsigned int alpha = particle->m_color >> 24;
 				float peak = particle->m_life * 0.1f;
-				float age = particle->m_time - time;
 				if (peak > particle->m_time)
-					alpha = (unsigned int)(age / peak * alpha);
+					alpha = (unsigned int)((particle->m_time - time) / peak * alpha);
 				else
-					alpha = (unsigned int)((1.0f - (age - peak) / (particle->m_life - peak)) * alpha);
-				sprite->m_color = alpha << 24 | (particle->m_color & 0xFFFFFF);
+					alpha = (unsigned int)((1.0f - (particle->m_time - time - peak) / (particle->m_life - peak)) * alpha);
+				sprite->m_color = alpha << 24 | (particle->m_color.m_value & 0xFFFFFF);
 				sprite->m_unk10 = particle->m_unkC;
 				sprite->m_position = position;
 				sprite++;
@@ -1010,20 +1026,24 @@ void ParticleRenderer::DrawSprites(const CameraView *view)
 				const ParticleSprite *sprite = sprites[first + i];
 				SpriteVertex vertices[4];
 				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
-				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
 				Vector3 right = g_particleViewX * cosine;
-				right += g_particleViewY * sine;
+				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
+				right.AddScaled(g_particleViewY, sine);
 				Vector3 up = g_particleViewX * -sine;
-				up += g_particleViewY * cosine;
+				up.AddScaled(g_particleViewY, cosine);
 				Vector3 sum = right + up;
 				Vector3 difference = right - up;
-				vertices[0].m_position = sprite->m_position - difference;
+				vertices[0].m_position = sprite->m_position;
+				vertices[0].m_position -= difference;
 				vertices[0].m_color = sprite->m_color;
-				vertices[1].m_position = sprite->m_position + sum;
+				vertices[1].m_position = sprite->m_position;
+				vertices[1].m_position += sum;
 				vertices[1].m_color = sprite->m_color;
-				vertices[2].m_position = sprite->m_position + difference;
+				vertices[2].m_position = sprite->m_position;
+				vertices[2].m_position += difference;
 				vertices[2].m_color = sprite->m_color;
-				vertices[3].m_position = sprite->m_position - sum;
+				vertices[3].m_position = sprite->m_position;
+				vertices[3].m_position -= sum;
 				vertices[3].m_color = sprite->m_color;
 				float left = g_particleTexturePlaces[sprite->m_unk10 & 31];
 				float top = g_particleTexturePlaces[(sprite->m_unk10 >> 8) & 31];
@@ -1106,27 +1126,32 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 			const ParticleSprite *sprite = &sprites[first];
 			for (int i = 0; i < number; i++)
 			{
+				const ParticleSprite &source = *sprite++;
 				SpriteVertex vertices[4];
-				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
-				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
+				float cosine = g_particleTurns[source.m_angle].x * source.m_size;
 				Vector3 right = g_particleViewX * cosine;
-				right += g_particleViewY * sine;
+				float sine = g_particleTurns[source.m_angle].y * source.m_size;
+				right.AddScaled(g_particleViewY, sine);
 				Vector3 up = g_particleViewX * -sine;
-				up += g_particleViewY * cosine;
+				up.AddScaled(g_particleViewY, cosine);
 				Vector3 sum = right + up;
 				Vector3 difference = right - up;
-				vertices[0].m_position = sprite->m_position - difference;
-				vertices[0].m_color = sprite->m_color;
-				vertices[1].m_position = sprite->m_position + sum;
-				vertices[1].m_color = sprite->m_color;
-				vertices[2].m_position = sprite->m_position + difference;
-				vertices[2].m_color = sprite->m_color;
-				vertices[3].m_position = sprite->m_position - sum;
-				vertices[3].m_color = sprite->m_color;
-				float left = g_particleTexturePlaces[sprite->m_unk10 & 31];
-				float top = g_particleTexturePlaces[(sprite->m_unk10 >> 8) & 31];
-				float rightEnd = g_particleTexturePlaces[(sprite->m_unk10 >> 16) & 31];
-				float bottom = g_particleTexturePlaces[(sprite->m_unk10 >> 24) & 31];
+				vertices[0].m_position = source.m_position;
+				vertices[0].m_position -= difference;
+				vertices[0].m_color = source.m_color;
+				vertices[1].m_position = source.m_position;
+				vertices[1].m_position += sum;
+				vertices[1].m_color = source.m_color;
+				vertices[2].m_position = source.m_position;
+				vertices[2].m_position += difference;
+				vertices[2].m_color = source.m_color;
+				vertices[3].m_position = source.m_position;
+				vertices[3].m_position -= sum;
+				vertices[3].m_color = source.m_color;
+				float left = g_particleTexturePlaces[source.m_unk10 & 31];
+				float top = g_particleTexturePlaces[(source.m_unk10 >> 8) & 31];
+				float rightEnd = g_particleTexturePlaces[(source.m_unk10 >> 16) & 31];
+				float bottom = g_particleTexturePlaces[(source.m_unk10 >> 24) & 31];
 				vertices[0].m_u = left;
 				vertices[0].m_v = top;
 				vertices[1].m_u = rightEnd;
@@ -1137,7 +1162,6 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 				vertices[3].m_v = bottom;
 				memcpy(target, vertices, sizeof(vertices));
 				target += 4;
-				sprite++;
 			}
 			g_particleDrawCall.m_numVertices = number * 4;
 			g_particleDrawCall.m_numPrimitives = number * 2;
@@ -1240,7 +1264,12 @@ void InitSurfaceTypes(const char *fileName)
 // name: inferred - reads "SurfaceSysBoundSize"
 void InitSurfaceParticles()
 {
-	g_surfaceBounds.SetSize(LoadEffectParameters(false)->Find("SurfaceSysBoundSize")->m_float[0]);
+	ConfigRegistry *parameters = LoadEffectParameters(false);
+	float size = parameters->Find("SurfaceSysBoundSize")->m_float[0];
+	g_surfaceBounds.m_min = Vector3(-size, -size, -size);
+	g_surfaceBounds.m_max = Vector3(size, size, size);
+	g_surfaceBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
+	g_surfaceBounds.m_radius = (g_surfaceBounds.m_min - g_surfaceBounds.m_max).Length() * 0.5f;
 }
 
 // FUNCTION: FLATOUT 0x00479dd0
@@ -1256,15 +1285,16 @@ void SurfaceParticleSystem::UpdateBounds()
 void SurfaceParticleSystem::Draw(int a)
 {
 	float step = g_particleRenderer.m_unk24;
+	SurfaceParticle *particle = m_particles.m_particles;
+	unsigned int count = m_particles.m_count;
 	unsigned int numSprites = g_numParticleSprites;
 	ParticleSprite *sprite = &g_particleSprites[numSprites];
 	float nearDistance = g_particleNearDistance;
 	float farDistance = g_particleFarDistance;
-	SurfaceParticle *particle = m_particles.m_particles;
-	for (unsigned int i = m_particles.m_count; i != 0; i--)
+	for (unsigned int i = count; i != 0; i--)
 	{
-		float back = -step;
-		Vector3 position(particle->m_velocity.x * back + particle->m_position.x, particle->m_velocity.y * back + particle->m_position.y, particle->m_velocity.z * back + particle->m_position.z);
+		Vector3 position;
+		position.SetScaledSum(particle->m_velocity, -step, particle->m_position);
 		float distance = g_particleViewPlane.x * position.x + g_particleViewPlane.y * position.y + g_particleViewPlane.z * position.z + g_particleViewPlane.w;
 		if (distance > nearDistance)
 		{
@@ -1276,7 +1306,7 @@ void SurfaceParticleSystem::Draw(int a)
 				g_particleDistances[numSprites] = distance;
 				sprite->m_angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * step) & 1023;
 				sprite->m_size = particle->m_size;
-				sprite->m_color = particle->m_color;
+				sprite->m_color = particle->m_color.m_value;
 				sprite->m_unk10 = particle->m_unkC;
 				sprite->m_position = position;
 				sprite++;
@@ -1446,7 +1476,7 @@ void DirtParticleSystem::AddFromWheel(Car *car, int type, CarWheel *wheel)
 	unsigned int column = (random & 2) | (type * 4);
 	unsigned int row = ((random & 4) | 0x10) >> 1;
 	particle.m_unkC = (row + 2) << 24 | (column + 2) << 16 | row << 8 | column;
-	particle.m_color = m_color;
+	particle.m_color.m_value = m_color;
 	const DirtUnit &unit = g_dirtUnits[type][((column >> 1) & 1) + (row & 2)];
 	factor = GetRandomFloat();
 	float size = GetInRange(unit.m_size, factor);
@@ -1483,7 +1513,7 @@ void SurfaceParticleSystem::AddFromWheel(Car *car, int type, CarWheel *wheel)
 	unsigned int column = (type & 3) << 2 | (random & 3);
 	unsigned int row = (((random >> 2) ^ type) & 3) ^ type;
 	particle->m_unkC = (row + 1) << 24 | (column + 1) << 16 | row << 8 | column;
-	particle->m_color = m_color | 0xFF000000;
+	particle->m_color.m_value = m_color | 0xFF000000;
 	const SurfaceRow &values = g_surfaceRows[type][row & 3];
 	factor = GetRandomFloat();
 	particle->m_size = GetInRange(values.m_size, factor);

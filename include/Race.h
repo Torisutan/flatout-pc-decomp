@@ -10,7 +10,7 @@
 #include "LuaTable.h"
 #include "Memory.h"
 #include "Player.h"
-#include "RingQueue.h"
+#include "RingBuffer.h"
 #include "Water.h"
 
 // name: inferred - part of the screen that shows one player, 0x44aa30 sets the rectangles and 0x4519c0 looks up the one of a player
@@ -187,8 +187,8 @@ public:
 	float m_handicapLimitDistance;			// +0x1E314, name: string - "HandicapLimitDistance"
 	int m_airborneTime;						// +0x1E318, name: inferred - goes down from m_airborneDelay
 	int m_airborneDelay;					// +0x1E31C, name: string - "AirborneDelayMs"
-	RingQueue<Player *, 8> m_queue1;		// +0x1E320, drivers whose car waits with m_unk3780 set
-	RingQueue<Player *, 8> m_queue2;		// +0x1E364, the same with m_unk3788
+	RingBuffer<Player *, 8> m_queue1;		// +0x1E320, drivers whose car waits with m_unk3780 set
+	RingBuffer<Player *, 8> m_queue2;		// +0x1E364, the same with m_unk3788
 	char m_pad1E3A8[0xC];					// +0x1E3A8
 	bool m_isHost;							// +0x1E3B4, name: inferred - set in 0x43ed70 when the game mode is HOST
 	NetworkManager *m_network;				// +0x1E3B8, only set by NetworkRace

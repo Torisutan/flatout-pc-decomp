@@ -63,6 +63,10 @@ struct Vector3
 	void Clear() { x = y = z = 0.0f; }
 	// name: inferred - expanded in 0x4b26d0, which subtracts again right behind it
 	void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
+	// name: inferred - a times f plus b, expanded in the Draw functions of the particle systems (0x46aa30, 0x46e680, 0x46f0c0, 0x4715b0, 0x479df0)
+	void SetScaledSum(const Vector3 &a, float f, const Vector3 &b) { x = a.x * f + b.x; y = a.y * f + b.y; z = a.z * f + b.z; }
+	// name: inferred - adds v times f in place, expanded twice each in 0x476e20 and 0x4767a0; += with a product leaves a temporary there
+	void AddScaled(const Vector3 &v, float f) { x += f * v.x; y += f * v.y; z += f * v.z; }
 	Vector3 &operator+=(const Vector3 &v) { x += v.x; y += v.y; z += v.z; return *this; }
 	Vector3 &operator-=(const Vector3 &v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
 	Vector3 &operator*=(float f) { x *= f; y *= f; z *= f; return *this; }	// expanded in 0x4d1400
@@ -108,6 +112,9 @@ struct Quaternion
 __declspec(align(16))
 struct Matrix
 {
+	// name: sdk - operator of D3DXMATRIX in d3dx9math.h, expanded in 0x4f1a00, the only function known to use it
+	float &operator()(unsigned int row, unsigned int column) { return m[row][column]; }
+
 	void SetIdentity()	// no standalone copy found, expanded in 0x466d30
 	{
 		m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
@@ -129,6 +136,9 @@ struct Matrix
 		m[3][1] = v.y;
 		m[3][2] = v.z;
 	}
+	// name: inferred - called in 0x44ad00, 0x465320 and 0x4ca150
+	// INSTANCE: FLATOUT 0x00413f80 ?Set@Matrix@@QAEXABU1@@Z
+	void Set(const Matrix &source) { *this = source; }
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
 	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470

@@ -116,16 +116,16 @@ int NetworkTransport::FindNetId(const NetId &netId) const
 // name: inferred - puts the next packet of every connection in one queue
 void NetworkTransport::CollectPackets()
 {
-	m_nextPacket = m_packets.m_last;
+	m_nextPacket = m_packets.GetEnd();
 	for (unsigned int i = 0; i < m_connections.GetCount(); i++)
 	{
 		NetworkPacket *packet = m_connections[i]->GetNextPacket();
 		if (packet)
 			AddPacket(m_connections[i]->m_id, m_connections[i]->m_netId, packet);
 	}
-	while (m_removed.m_end != m_removed.m_begin)
+	while (!m_removed.IsEmpty())
 	{
-		NetworkConnection *connection = m_removed.m_end[-1];
+		NetworkConnection *connection = m_removed.GetLast();
 		NetworkPacket *packet = connection->GetNextPacket();
 		if (packet)
 			AddPacket(-1, connection->m_netId, packet);
@@ -172,7 +172,7 @@ NetworkPacket *NetworkPacket::Create()
 NetworkTransport::NetworkTransport()
 	: m_nextId(1), m_raceMessages(this), m_unkA694(true)
 {
-	m_nextPacket = m_packets.m_first;
+	m_nextPacket = m_packets.GetBegin();
 	g_networkClock.Update();
 	m_time = g_networkClock.GetTime();
 	m_sendEvent = CreateEvent(NULL, FALSE, FALSE, NULL);

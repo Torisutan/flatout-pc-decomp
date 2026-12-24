@@ -508,6 +508,16 @@ void Car::UpdateForces(int time, Controller *controller)
 	}
 }
 
+// FUNCTION: FLATOUT 0x0041b990
+// name: inferred - full brake while the member at +0x12A4 is set, inlined twice in 0x406cf0
+void Car::SetBrake(float brake)
+{
+	if (m_unk12A4)
+		m_brake = 1.0f;
+	else
+		m_brake = brake;
+}
+
 // FUNCTION: FLATOUT 0x0041b9c0
 // name: inferred - callback that 0x41d6a0 stores at Car+0x2F0
 void CollideCarBumpers(float time, void *object)
@@ -933,15 +943,15 @@ void Car::Unk41e540(RaceTrack *track)
 	int red = (int)(color.x * 255.0f);
 	int green = (int)(color.y * 255.0f);
 	int blue = (int)(color.z * 255.0f);
-	for (int i = 0; i < 4; i++)
+	SkidMarks *marks = m_skidMarks;
+	for (int i = 0; i < 4; i++, marks++)
 	{
-		SkidMarks &marks = m_skidMarks[i];
-		marks.m_color[3] = alpha;
-		marks.m_color[2] = red;
-		marks.m_color[1] = green;
-		marks.m_color[0] = blue;
-		marks.m_unk30C = color.w;
-		DrawSkidMarksLater(&marks);
+		marks->m_color[3] = alpha;
+		marks->m_color[2] = red;
+		marks->m_color[1] = green;
+		marks->m_color[0] = blue;
+		marks->m_unk30C = color.w;
+		DrawSkidMarksLater(marks);
 	}
 	if (m_unk1D34)
 		m_unk1D34->SetColor(scene->m_unkD60);

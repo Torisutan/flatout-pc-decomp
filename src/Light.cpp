@@ -88,28 +88,27 @@ void Tree::SetDetail(int detail)
 // name: inferred - see DrawnObject::Draw
 void Tree::Draw(const CameraView *view, int a, DrawList *lists)
 {
-	int kind = m_kind;
 	float distance = GetDistance(view);
-	if (distance > s_maxDistance[kind])
+	if (distance > s_maxDistance[m_kind])
 		return;
 	unsigned int nearAlpha = 255;
 	unsigned int farAlpha = 0;
-	DrawCall *farCall = m_far;
-	float fadeStart = s_fadeStart[kind];
-	if (farCall && distance > fadeStart)
+	if (m_far && distance > s_fadeStart[m_kind])
 	{
-		farAlpha = 255;
-		if (distance > s_fadeEnd[kind])
+		farAlpha = nearAlpha;
+		if (distance > s_fadeEnd[m_kind])
 			nearAlpha = 0;
 		else
-			nearAlpha -= (unsigned int)((distance - fadeStart) * s_fadeScale[kind]);
-		farAlpha -= nearAlpha;
+		{
+			nearAlpha -= (unsigned int)((distance - s_fadeStart[m_kind]) * s_fadeScale[m_kind]);
+			farAlpha -= nearAlpha;
+		}
 	}
+	DrawEntry entry;
 	if (nearAlpha)
 	{
 		if (m_trunk)
 		{
-			DrawEntry entry;
 			entry.m_call = m_trunk;
 			entry.m_place = NULL;
 			entry.m_distance = 0.0f;
@@ -118,31 +117,28 @@ void Tree::Draw(const CameraView *view, int a, DrawList *lists)
 		}
 		if (m_branches)
 		{
-			DrawEntry entry;
 			entry.m_call = m_branches;
 			entry.m_place = NULL;
 			entry.m_distance = distance;
 			entry.m_unkC = (nearAlpha << 24) | 0xFFFFFF;
-			lists[kind + TREE_LAYER_BRANCHES].Add(entry);
+			lists[m_kind + TREE_LAYER_BRANCHES].Add(entry);
 		}
 		if (m_leaves)
 		{
-			DrawEntry entry;
 			entry.m_call = m_leaves;
 			entry.m_place = this;
 			entry.m_distance = distance;
 			entry.m_unkC = nearAlpha << 24;
-			lists[kind + TREE_LAYER_LEAVES].Add(entry);
+			lists[m_kind + TREE_LAYER_LEAVES].Add(entry);
 		}
 	}
 	if (farAlpha > 0)
 	{
-		DrawEntry entry;
-		entry.m_call = farCall;
+		entry.m_call = m_far;
 		entry.m_place = NULL;
 		entry.m_distance = distance;
 		entry.m_unkC = farAlpha << 24;
-		lists[kind + TREE_LAYER_FAR].Add(entry);
+		lists[m_kind + TREE_LAYER_FAR].Add(entry);
 	}
 }
 

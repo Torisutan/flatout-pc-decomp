@@ -614,14 +614,15 @@ void LocalScoring::DrawRace(Player *player)
 	LocalDriverResult *result = NULL;
 	float scaleX = device->m_width * (1.0f / 640.0f);
 	float scaleY = device->m_height * (1.0f / 480.0f);
-	int position;
-	for (position = 0; position < m_numResults; position++)
+	int index = player->m_index - 1;
+	int i;
+	for (i = 0; i < m_numResults; i++)
 	{
-		result = m_results[position];
-		if (result->m_index == player->m_index - 1)
+		result = m_results[i];
+		if (result->m_index == index)
 			break;
 	}
-	position++;
+	int position = i + 1;
 	RaceViewport area;
 	if (!GetScreenArea(player, &area))
 		return;
@@ -630,12 +631,12 @@ void LocalScoring::DrawRace(Player *player)
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN && g_game->m_eventType != EVENTTYPE_STUNT)
 	{
 		Font *font = g_fontManager->GetFont("Ingame10");
-		unsigned int oldColor = font->m_color.m_value;
 		float oldScaleX = font->m_scaleX;
 		float oldScaleY = font->m_scaleY;
-		font->m_color.m_value = g_palette[2];
+		unsigned int oldColor = font->m_color.m_value;
 		font->m_scaleX = scaleX;
 		font->m_scaleY = scaleY;
+		font->m_color.m_value = g_palette[2];
 		int manyPlayers = g_game->m_numSplitScreenPlayers > 2;
 		int left = area.m_x < 0 && manyPlayers;
 		int top = area.m_y < 0;
@@ -704,32 +705,23 @@ void LocalScoring::DrawRace(Player *player)
 		float oldScaleX = font->m_scaleX;
 		float oldScaleY = font->m_scaleY;
 		font->m_color.m_value = g_palette[2];
-		font->SetAlignment(0);
 		font->m_scaleX = scaleX;
 		font->m_scaleY = scaleY;
+		font->SetAlignment(0);
 		if (g_game->m_gameMode != GAMEMODE_SPLITSCREEN && g_game->m_numSplitScreenPlayers != 4)
 			font->Draw(4.0f * scaleX + area.m_x, 48.0f * scaleY + area.m_y, 0, 0.0f, GetPhrase(0x30A));
-		float y;
-		float right;
-		float x;
 		if (timeTrial)
 		{
 			float width = font->GetTextWidth(GetPhrase(0x30B));
-			y = (float)area.m_y;
-			right = (float)(area.m_x + area.m_width);
-			x = right - 16.0f * scaleX;
-			font->Draw(x - width, 4.0f * scaleY + y, 0, 0.0f, GetPhrase(0x30B));
+			font->Draw((float)(area.m_x + area.m_width) - 16.0f * scaleX - width, 4.0f * scaleY + area.m_y, 0, 0.0f, GetPhrase(0x30B));
 		}
 		else
 		{
 			float width = font->GetTextWidth(GetPhrase(0x30C));
-			y = (float)area.m_y;
-			right = (float)(area.m_x + area.m_width);
-			x = right - 16.0f * scaleX;
-			font->DrawFormatted(x - width, 4.0f * scaleY + y, GetPhrase(0x30C));
+			font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - width, 4.0f * scaleY + area.m_y, GetPhrase(0x30C));
 		}
 		float width = font->GetTextWidth(GetPhrase(0x30E));
-		font->DrawFormatted(x - width, 61.0f * scaleY + y, GetPhrase(0x30E));
+		font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - width, 61.0f * scaleY + area.m_y, GetPhrase(0x30E));
 
 		font = g_fontManager->GetFont("Ingame24");
 		font->m_scaleX = scaleX;
@@ -744,18 +736,18 @@ void LocalScoring::DrawRace(Player *player)
 		font->m_color.m_value = g_palette[3];
 		if (!timeTrial)
 		{
-			width = font->GetTextWidth(L"%d", position);
-			font->DrawFormatted(x - (width + endingWidth + scaleX), 18.0f * scaleY + y, L"%d", position);
+			float positionWidth = font->GetTextWidth(L"%d", position);
+			font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - (positionWidth + endingWidth + scaleX), 18.0f * scaleY + area.m_y, L"%d", position);
 		}
 		int lap = result->m_numLapTimes + 1;
 		if (lap > m_numRounds)
 			lap = m_numRounds;
 		width = font->GetTextWidth(L"%d", lap);
-		font->DrawFormatted(x - (3.0f * scaleX + width + roundsWidth), 75.0f * scaleY + y, L"%d", lap);
+		font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - (3.0f * scaleX + width + roundsWidth), 75.0f * scaleY + area.m_y, L"%d", lap);
 
 		font = g_fontManager->GetFont("Ingame24");
 		font->m_color.m_value = g_palette[3];
-		font->DrawFormatted(x - roundsWidth, 87.0f * scaleY + y, L"/%d", m_numRounds);
+		font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - roundsWidth, 87.0f * scaleY + area.m_y, L"/%d", m_numRounds);
 		if (timeTrial)
 		{
 			HighScore score = g_game->m_highScores.m_arcade[g_game->m_currentLevel];
@@ -763,15 +755,15 @@ void LocalScoring::DrawRace(Player *player)
 			if (score.m_set)
 				time = score.m_time / 10;
 			width = font->GetTextWidth(L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
-			font->DrawFormatted(right - 20.0f * scaleX - width, 21.0f * scaleY + y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+			font->DrawFormatted((float)(area.m_x + area.m_width) - 20.0f * scaleX - width, 21.0f * scaleY + area.m_y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
 		}
 		else
-			font->DrawFormatted(x - endingWidth, 30.0f * scaleY + y, L"%s", position > 3 ? L"th" : endings[position]);
+			font->DrawFormatted((float)(area.m_x + area.m_width) - 16.0f * scaleX - endingWidth, 30.0f * scaleY + area.m_y, L"%s", position <= 3 ? endings[position] : L"th");
 
 		int numTimes = result->m_numLapTimes == m_numRounds ? result->m_numLapTimes : result->m_numLapTimes + 1;
 		int times[10];
 		int best = INT_MAX;
-		for (int i = 0; i < numTimes; i++)
+		for (i = 0; i < numTimes; i++)
 		{
 			times[i] = result->m_lapTimes[i];
 			if (i != 0)
@@ -790,7 +782,7 @@ void LocalScoring::DrawRace(Player *player)
 				result->m_unkC = 0;
 		}
 		if (g_game->m_gameMode != GAMEMODE_SPLITSCREEN && g_game->m_numSplitScreenPlayers != 4)
-			font->DrawFormatted(area.m_x + timeX, timeY + y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+			font->DrawFormatted(area.m_x + timeX, timeY + area.m_y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
 		font->m_scaleX = oldScaleX;
 		font->m_scaleY = oldScaleY;
 	}

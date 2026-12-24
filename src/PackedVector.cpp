@@ -64,8 +64,8 @@ void PackedDirection::Unpack(Vector3 &direction) const
 	float fx = (float)x;
 	float fz = 2046.0f - fx - fy;
 	float scale = 1.0f / sqrtf(fx * fx + fy * fy + fz * fz);
-	direction.x = fx * scale;
-	direction.y = fy * scale;
+	direction.x = x * scale;
+	direction.y = y * scale;
 	direction.z = (2046 - x - y) * scale;
 	if (packed & 0x80000000)
 		direction.x = -direction.x;

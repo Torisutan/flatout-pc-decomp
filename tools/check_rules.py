@@ -38,7 +38,9 @@ TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
 FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'), ('include/Random.h', 'GetRandomFloat'), ('include/Array.h', 'Resize'), ('include/Array.h', 'operator='),
-          ('include/LinkedList.h', 'AddBlock'), ('include/LinkedList.h', 'TakeNode'), ('include/LinkedList.h', 'Add')}
+          ('include/LinkedList.h', 'AddBlock'), ('include/LinkedList.h', 'TakeNode'), ('include/LinkedList.h', 'Add'),
+          ('include/CommandLine.h', 'ToLowerCase')}
+ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase')}      # 2026-12-24: the exe uses it only once, so its comment names one function
 EXPANDED = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8}){2,})\s*$')      # a helper that the exe only expands; match.py wants one of the functions MATCHED
 NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
 DEFN = re.compile(r'^(?!\s|#|//|/\*|typedef|struct|class|enum|union|namespace|extern|using|template|static\s+const|return|else)[\w:<>,&*~\s]*?([\w~]+(?:::[\w~=+\-*/<>!\[\]]+)*)\s*\([^;{}]*\)\s*(?:const)?\s*(?::[^;{}]*)?\{?\s*$')
@@ -59,10 +61,10 @@ def expanded(raw, n, facts):
     A = {int(a, 16) for a in m.group(1).split()} if m else (); return bool(t and t.group(1) == 'inferred' and t.group(2) and len(A) > 1 and (not facts['functions'] or A <= facts['functions']))
 
 def forced(rel, raw, code, n, facts):
-    """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe."""
+    """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe (one for ONE_PLACE)."""
     m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
     e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
-    return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) > 1)
+    return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) >= (1 if (rel, m.group(1)) in ONE_PLACE else 2))
 
 def check(rel, text, facts, seen, unknowns=None):
     out = []; raw = text.split('\n'); code = blank(text).split('\n')
@@ -146,7 +148,9 @@ def selftest(facts):
                          ('include/Memory.h', F.replace('unsigned long GetRandom()', 'Array &operator=(const Array &array)'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array &operator+=(const Array &array)'), 1), ('include/Random.h', '#define INLINE __forceinline\n', 1),
                          ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void AddBlock()'), 0), ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'ListNode<T> *TakeNode()'), 0),
                          ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void Add(const T &item)'), 0), ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void Remove(const T &item)'), 1),
-                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &item)'), 1)):
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &item)'), 1),
+                         ('include/CommandLine.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)').replace(' and 0x00405e80', ''), 0), ('include/CommandLine.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)').replace('evidence:', ''), 1), ('include/GameString.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)'), 1),
+                         ('include/CommandLine.h', F.replace(' and 0x00405e80', ''), 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others

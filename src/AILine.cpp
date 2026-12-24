@@ -44,10 +44,11 @@ Vector3 AILine::GetPointAt(float position) const
 	const Vector3 &b = GetPoint(index);
 	const Vector3 &c = GetPoint(index + 1);
 	const Vector3 &d = GetPoint(index + 2);
-	CubicCurve curveX(a.x, b.x, c.x, d.x);
-	CubicCurve curveY(a.y, b.y, c.y, d.y);
-	CubicCurve curveZ(a.z, b.z, c.z, d.z);
-	return Vector3(curveX.GetValue(t), curveY.GetValue(t), curveZ.GetValue(t));
+	Vector3 point;
+	point.x = CubicCurve(a.x, b.x, c.x, d.x).GetValue(t);
+	point.y = CubicCurve(a.y, b.y, c.y, d.y).GetValue(t);
+	point.z = CubicCurve(a.z, b.z, c.z, d.z).GetValue(t);
+	return point;
 }
 
 // FUNCTION: FLATOUT 0x0040bd30
@@ -72,23 +73,25 @@ float AILine::GetClosestPoint(const Vector3 &point, Vector3 &closest, float from
 		{
 			for (int step = 0; step < NUM_STEPS; step++)
 			{
-				float x1 = curveX.GetValue(step * (1.0f / NUM_STEPS));
-				float x2 = curveX.GetValue((step + 1) * (1.0f / NUM_STEPS));
-				float z1 = curveZ.GetValue(step * (1.0f / NUM_STEPS));
-				float z2 = curveZ.GetValue((step + 1) * (1.0f / NUM_STEPS));
+				Vector3 lineStart, lineEnd;
+				lineStart.y = 0.0f;
+				lineEnd.y = 0.0f;
+				lineStart.x = curveX.GetValue(step * (1.0f / NUM_STEPS));
+				lineEnd.x = curveX.GetValue((step + 1) * (1.0f / NUM_STEPS));
+				lineStart.z = curveZ.GetValue(step * (1.0f / NUM_STEPS));
+				lineEnd.z = curveZ.GetValue((step + 1) * (1.0f / NUM_STEPS));
 				Segment segment;
-				segment.m_start = Vector3(x1, 0.0f, z1);
-				segment.m_direction = Vector3(x2 - x1, 0.0f, z2 - z1);
+				segment.m_start = lineStart;
+				segment.m_direction = lineEnd - lineStart;
 				Vector3 candidate;
 				segment.GetClosestPoint(point, candidate);
-				Vector3 difference = candidate - point;
-				if (difference.LengthSquared() < bestDistance)
+				if ((candidate - point).LengthSquared() < bestDistance)
 				{
-					bestDistance = difference.LengthSquared();
+					bestDistance = (candidate - point).LengthSquared();
 					bestPoint = candidate;
-					Vector3 covered = candidate - segment.m_start;
-					float part = covered.Length() / segment.m_direction.Length();
-					bestPosition = (part + step) * (1.0f / NUM_STEPS) * length + sum;
+					float part = (candidate - lineStart).Length() / (lineEnd - lineStart).Length();
+					float t = (part + step) * (1.0f / NUM_STEPS);
+					bestPosition = t * length + sum;
 				}
 			}
 		}

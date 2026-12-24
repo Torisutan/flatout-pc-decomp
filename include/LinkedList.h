@@ -72,6 +72,8 @@ public:
 		g_nodePool.Put(node);
 		m_count--;
 	}
+	// name: inferred - expanded in 0x45ffb0 and 0x460af0, which read m_next again for it
+	void RemoveFirst() { Remove(m_next); }
 
 	int m_count;			// +0xC
 };

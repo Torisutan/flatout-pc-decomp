@@ -71,7 +71,7 @@ public:
 	~IngameMenu();						// 0x00459970
 	void DrawFinish(float x, float y, float width, float height, int time);	// 0x0045b2d0
 	int Update(int state);				// 0x00459f10
-	void DrawSymbol(int symbol, unsigned int color, float x, float y, float width, float height);	// 0x00459e70
+	void DrawSymbol(int symbol, Color color, float x, float y, float width, float height);	// 0x00459e70
 
 	Controller *m_unk0[4];				// +0x000, Player::m_unk2B0 of the players
 	int m_numItems;						// +0x010
@@ -183,12 +183,12 @@ private:
 	}
 
 	// name: inferred - expanded for each button of the replay in 0x45d590
-	void SetButtonSource(Quad &quad, float texelWidth, float texelHeight, float x, float y) const
+	void SetButtonSource(Quad &quad, float x, float y) const
 	{
-		quad.m_sourceLeft = texelWidth * x;
-		quad.m_sourceTop = texelHeight * y;
-		quad.m_sourceRight = texelWidth * m_buttonSize.x + quad.m_sourceLeft;
-		quad.m_sourceBottom = texelHeight * m_buttonSize.y + quad.m_sourceTop;
+		quad.m_sourceLeft = x / m_itemsSize.x;
+		quad.m_sourceTop = y / m_itemsSize.y;
+		quad.m_sourceRight = m_buttonSize.x / m_itemsSize.x + quad.m_sourceLeft;
+		quad.m_sourceBottom = m_buttonSize.y / m_itemsSize.y + quad.m_sourceTop;
 	}
 
 	void DrawSymbolText(float x, float y, Font *font, const wchar_t *before, int symbol, const wchar_t *after);	// 0x00459c80

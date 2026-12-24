@@ -573,16 +573,6 @@ public:
 	int m_unk505C;					// +0x505C, 0x491d40 waits after it before it moves the car to the place of the message
 };
 
-// FUNCTION: FLATOUT 0x0041b990
-// name: inferred - full brake while the member at +0x12A4 is set, inlined twice in 0x406cf0
-inline void Car::SetBrake(float brake)
-{
-	if (m_unk12A4)
-		m_brake = 1.0f;
-	else
-		m_brake = brake;
-}
-
 void CountCarContact(RigidBody *body, void *object);
 void CollideCarBumpers(float time, void *object);	// 0x0041b9c0
 

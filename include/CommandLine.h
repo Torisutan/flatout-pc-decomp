@@ -16,11 +16,13 @@ enum
 char LowerCaseLetter(unsigned char c);	// 0x004d90f0
 
 // name: inferred - copy in lower case, expanded in 0x4d9af0
-inline String ToLowerCase(const String &text)
+// evidence: 0x004d9af0 expands it, far above the limit of the compiler, and destroys its text before the loop; only likely: a plain form that matches replaces it
+__forceinline String ToLowerCase(const String &text)
 {
 	String lower;
-	lower.reserve(text.size());
-	std::transform(text.begin(), text.end(), std::back_inserter(lower), LowerCaseLetter);
+	unsigned int length = text.size();
+	lower.reserve(length);
+	std::transform(text.begin(), text.begin() + length, std::back_inserter(lower), LowerCaseLetter);
 	return lower;
 }
 

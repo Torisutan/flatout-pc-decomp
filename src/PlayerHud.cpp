@@ -296,18 +296,18 @@ void Player::Unk44fef0()
 	}
 	else
 	{
-		float offset = (g_messageY + g_messageHeight) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
+		float offset = (g_messageHeight + g_messageY) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
 		float bottom = g_messageHeight + offset;
 		Quad quad;
 		device->SetMaterial(&m_unkD0);
 		quad.m_left = g_messageX;
 		quad.m_top = offset;
 		quad.m_right = g_messageWidth + g_messageX;
-		quad.m_bottom = bottom;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;
 		quad.m_sourceBottom = 0.5f;
+		quad.m_bottom = bottom;
 		quad.m_color.m_value = g_palette[1];
 		device->DrawQuad(quad);
 
@@ -376,9 +376,11 @@ void Player::Unk450260()
 		}
 		IngameMenu *menu = g_ingameMenu;
 		float symbolHeight = menu->m_symbolSizes[9].y;
-		float symbolWidth = menu->m_symbolSizes[9].x * scaleX;
-		font->Draw(symbolWidth * 1.5f + x, y, 0, 0, GetPhrase(0x305));
-		menu->DrawSymbol(9, 0xFFFFFFFF, x, scaleY * 2.0f + y, symbolWidth, symbolHeight * scaleY);
+		float symbolWidth = menu->m_symbolSizes[9].x;
+		font->Draw(symbolWidth * scaleX * 1.5f + x, y, 0, 0, GetPhrase(0x305));
+		Color white;
+		white.Set(255, 255, 255, 255);
+		menu->DrawSymbol(9, white, x, scaleY * 2.0f + y, symbolWidth * scaleX, symbolHeight * scaleY);
 		font->m_color.m_value = oldColor;
 		font->m_scaleX = oldScaleX;
 		font->m_scaleY = oldScaleY;
@@ -392,11 +394,11 @@ void Player::Unk450260()
 		quad.m_left = g_messageX;
 		quad.m_top = offset;
 		quad.m_right = g_messageWidth + g_messageX;
-		quad.m_bottom = bottom;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;
 		quad.m_sourceBottom = 0.5f;
+		quad.m_bottom = bottom;
 		quad.m_color.m_value = g_palette[1];
 		device->DrawQuad(quad);
 
@@ -494,11 +496,11 @@ void Player::Unk4505b0()
 		if (second > 0.0f)
 		{
 			color = ((int)(second * 255.0f) << 24) | (color & 0xFFFFFF);
+			font->m_color.m_value = color;
 			IngameMenu *menu = g_ingameMenu;
 			float symbolWidth = menu->m_symbolSizes[9].x * scaleX;
-			font->m_color.m_value = color;
 			font->Draw(symbolWidth * 1.5f + x, y, GetPhrase(0x305));
-			menu->DrawSymbol(9, color, x, scaleY * 2.0f + y, symbolWidth, scaleY * menu->m_symbolSizes[9].y);
+			menu->DrawSymbol(9, font->m_color, x, scaleY * 2.0f + y, symbolWidth, scaleY * menu->m_symbolSizes[9].y);
 		}
 		font->m_color.m_value = oldColor;
 		font->m_scaleX = oldScaleX;
@@ -507,16 +509,17 @@ void Player::Unk4505b0()
 	else
 	{
 		float offset = (g_messageY + g_messageHeight) * cosf(messageTime * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
+		float bottom = g_messageHeight + offset;
 		Quad quad;
 		device->SetMaterial(&m_unkD0);
 		quad.m_left = g_messageX;
 		quad.m_top = offset;
 		quad.m_right = g_messageWidth + g_messageX;
-		quad.m_bottom = g_messageHeight + offset;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.5f;
 		quad.m_sourceRight = 1.0f;
 		quad.m_sourceBottom = 1.0f;
+		quad.m_bottom = bottom;
 		quad.m_color.m_value = g_palette[1];
 		device->DrawQuad(quad);
 
@@ -528,8 +531,9 @@ void Player::Unk4505b0()
 		float oldScaleY = font->m_scaleY;
 		font->m_scaleX = scaleX;
 		font->m_scaleY = scaleY;
-		float distanceX = m_unk360.x - m_car->m_body.m_matrix.m[3][0];
-		float distanceZ = m_unk360.z - m_car->m_body.m_matrix.m[3][2];
+		const Vector3 &position = *(const Vector3 *)m_car->m_body.m_matrix.m[3];
+		float distanceX = m_unk360.x - position.x;
+		float distanceZ = m_unk360.z - position.z;
 		unsigned int color = g_palette[1];
 		wchar_t text[32];
 		swprintf(text, L"%im", (int)sqrtf(distanceX * distanceX + distanceZ * distanceZ));

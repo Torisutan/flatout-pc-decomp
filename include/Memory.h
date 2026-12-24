@@ -16,6 +16,7 @@ inline void *operator new(size_t size) { return malloc(size); }
 inline void *operator new[](size_t size) { return malloc(size); }
 // 0x4ca150 calls two of them:
 // INSTANCE: FLATOUT 0x004d86a0 ??_U@YAPAXI@Z
+// INSTANCE: FLATOUT 0x004d8690 ??2@YAPAXI@Z
 // INSTANCE: FLATOUT 0x004d86b0 ??_V@YAXPAX@Z
 // The library class exception uses the copy that is not expanded:
 // INSTANCE: FLATOUT 0x0062b920 ??3@YAXPAX@Z

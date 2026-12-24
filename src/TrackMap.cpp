@@ -136,18 +136,9 @@ Material *MakeWaterMaterial(const MaterialRecord *record, void *object)
 		material->m_shader = g_renderDevice->GetShader(25);
 		material->m_unk8C = 25;
 		material->m_unk90 = g_renderDevice->GetUnk2CC(25);
-		material->m_unk20.x = 0.0f;
-		material->m_unk20.y = 0.0f;
-		material->m_unk20.z = 0.0f;
-		material->m_unk20.w = 0.0f;
-		material->m_unk40.x = 0.0f;
-		material->m_unk40.y = 0.0f;
-		material->m_unk40.z = 0.0f;
-		material->m_unk40.w = 0.0f;
-		material->m_unk50.x = 0.0f;
-		material->m_unk50.y = 0.0f;
-		material->m_unk50.z = 0.0f;
-		material->m_unk50.w = 0.0f;
+		material->m_unk20.Set(0.0f, 0.0f, 0.0f, 0.0f);
+		material->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+		material->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 		material->m_texture = g_textureManager->Load("data/global/water/water_normal.tga", 1, 0);
 		material->m_unk4 = (int)g_textureManager->Load("data/global/water/water_normal.tga", 1, 0);
 		RaceTrack *track = (RaceTrack *)object;
@@ -177,9 +168,13 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 	m_startPlaces[4].m_position = Vector3(-1.5f, 5.0f, -3.0f);
 	m_startPlaces[5].m_position = Vector3(1.5f, 5.0f, -5.0f);
 	m_startPlaces[6].m_position = Vector3(-1.5f, 5.0f, -7.0f);
-	int i;
-	for (i = 0; i < 7; i++)
-		m_startPlaces[i].m_matrix.SetIdentity();
+	m_startPlaces[0].m_matrix.SetIdentity();
+	m_startPlaces[1].m_matrix.SetIdentity();
+	m_startPlaces[2].m_matrix.SetIdentity();
+	m_startPlaces[3].m_matrix.SetIdentity();
+	m_startPlaces[4].m_matrix.SetIdentity();
+	m_startPlaces[5].m_matrix.SetIdentity();
+	m_startPlaces[6].m_matrix.SetIdentity();
 	m_numCheckpoints = 0;
 	m_level = a;
 	m_stage = b;
@@ -191,7 +186,8 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 	int noSunFlare = 0;
 	if (!g_settings.m_sunFlare)
 		noSunFlare = 1;
-	SetFolders(g_game->GetLevelGfxSetPath(m_level), g_game->GetLevelTrackPath(m_level), g_game->GetLevelStagePath(m_level));
+	Game *game = g_game;
+	SetFolders(game->GetLevelGfxSetPath(m_level), game->GetLevelTrackPath(m_level), game->GetLevelStagePath(m_level));
 	Load(stage.c_str(), "data/global/dynamics/surfaces.bed", "data/global/dynamics/tiredynamics.bed", c, d, screen, 0.2f, noSunFlare);
 	if (g_bfsManager)
 		g_bfsManager->ReadAhead("data/particle/dirtsystem_default.ini", 1);
@@ -218,19 +214,17 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 		LuaState lua("unnamed");
 		lua.RunFile(name.c_str(), 0);
 		LuaValue places = lua["Startpoints"];
-		for (i = 0; i < lua["Count"].ToInt(); i++)
+		for (int i = 0; i < lua["Count"].ToInt(); i++)
 		{
 			int top = lua_gettop(lua.m_state);
-			Vector3 position = places[i + 1]["Position"].ToVector3();
+			LuaValue place = places[i + 1]["Position"];
+			Vector3 position;
+			position.x = place[1].ToFloat();
+			position.y = place[2].ToFloat();
+			position.z = place[3].ToFloat();
 			LuaValue orientation = places[i + 1]["Orientation"];
 			Matrix matrix;
-			matrix.m[0][3] = 0.0f;
-			matrix.m[1][3] = 0.0f;
-			matrix.m[2][3] = 0.0f;
-			matrix.m[3][0] = 0.0f;
-			matrix.m[3][1] = 0.0f;
-			matrix.m[3][2] = 0.0f;
-			matrix.m[3][3] = 1.0f;
+			matrix.SetIdentity();
 			matrix.m[0][0] = orientation["x"][1].ToFloat();
 			matrix.m[0][1] = orientation["x"][2].ToFloat();
 			matrix.m[0][2] = orientation["x"][3].ToFloat();
@@ -259,15 +253,15 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 		lua.RunFile(name.c_str(), 0);
 		LuaValue globals(lua.m_state, LUA_GLOBALSINDEX);
 		m_ingameMap = new IngameMap;
-		g_textureManager->SetDirectory((m_path + "textures/").c_str());
+		TextureManager *textures = g_textureManager;
+		textures->SetDirectory((m_path + "textures/").c_str());
 		g_sharedTextureDirectory[0] = '\0';
-		m_ingameMap->m_map.m_texture = g_textureManager->Load(lua.GetString("MapTexture"), 1, 2);
-		m_ingameMap->m_icons.m_texture = g_textureManager->Load("data/global/overlay/MapIcons.tga", 1, 2);
+		m_ingameMap->m_map.m_texture = textures->Load(lua.GetString("MapTexture"), 1, 2);
+		m_ingameMap->m_icons.m_texture = textures->Load("data/global/overlay/MapIcons.tga", 1, 2);
 		m_ingameMap->SetWorld(globals.GetVector2("WorldTopLeft"), globals.GetVector2("WorldBottomRight"));
 		Vector2 position = globals.GetVector2("ScreenPos");
 		Vector2 size = globals.GetVector2("ScreenSize");
-		m_ingameMap->m_screenPos = position;
-		m_ingameMap->m_screenSize = size;
+		m_ingameMap->SetScreen(position, size);
 	}
 	screen->AddProgress(0.02f);
 }
@@ -320,7 +314,11 @@ void RaceTrack::LoadCheckpoints()
 void InitDebrisParticles()
 {
 	ConfigRegistry *parameters = LoadEffectParameters(false);
-	g_debrisBounds.SetSize(parameters->Find("DebrisBoundSize")->m_float[0]);
+	float size = parameters->Find("DebrisBoundSize")->m_float[0];
+	g_debrisBounds.m_min = Vector3(-size, -size, -size);
+	g_debrisBounds.m_max = Vector3(size, size, size);
+	g_debrisBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
+	g_debrisBounds.m_radius = (g_debrisBounds.m_min - g_debrisBounds.m_max).Length() * 0.5f;
 	g_debrisHitScale = parameters->Find("DebrisHitScale")->m_float[0];
 	g_debrisMinCountPerHit = parameters->Find("DebrisMinCountPerHit")->m_int;
 	g_debrisMaxCountPerHit = parameters->Find("DebrisMaxCountPerHit")->m_int;

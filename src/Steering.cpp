@@ -104,24 +104,7 @@ void Steering::Unk40a360(const AIDriver *driver)
 		{
 			int first = (int)(other->m_unk3BC * NUM_STEERING_SLOTS);
 			int last = (int)(other->m_unk3C0 * NUM_STEERING_SLOTS);
-			if (distance <= 0.0f)
-			{
-				speed += 1.0f;
-				if (speed > 0.0f)
-				{
-					speed *= 0.2f;
-					float weight = (-20.0f - distance) * -0.05f;
-					for (int slot = first; slot < last; slot++)
-					{
-						if (weight > m_unk280[slot])
-						{
-							m_unk280[slot] = weight;
-							m_unk200[slot] = speed;
-						}
-					}
-				}
-			}
-			else
+			if (distance > 0.0f)
 			{
 				speed -= 2.0f;
 				if (speed > 0.0f)
@@ -136,14 +119,30 @@ void Steering::Unk40a360(const AIDriver *driver)
 						m_distance[slot] = distance;
 					float value;
 					if (isClose)
-						value = speed = -1.0f;
+						speed = value = -1.0f;
 					else
 						value = weight * speed;
-					float old = m_unk100[slot] * m_unk80[slot];
-					if (old == 0.0f || value < old)
+					if (m_unk100[slot] * m_unk80[slot] == 0.0f || value < m_unk100[slot] * m_unk80[slot])
 					{
 						m_unk100[slot] = weight;
 						m_unk80[slot] = speed;
+					}
+				}
+			}
+			else
+			{
+				speed += 1.0f;
+				if (speed > 0.0f)
+				{
+					speed *= 0.2f;
+					float weight = (-20.0f - distance) * -0.05f;
+					for (int slot = first; slot < last; slot++)
+					{
+						if (weight > m_unk280[slot])
+						{
+							m_unk280[slot] = weight;
+							m_unk200[slot] = speed;
+						}
 					}
 				}
 			}
@@ -210,9 +209,13 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		Unk40a940(driver, best);
 	float left = m_unk398;
 	float right = m_unk39C;
-	if (left > side || m_unk3A0)
+	if (left > side)
 		left = side;
-	if (right < side || m_unk3A4)
+	else if (m_unk3A0)
+		left = side;
+	if (right < side)
+		right = side;
+	else if (m_unk3A4)
 		right = side;
 	if (left > high)
 		low = high;
@@ -227,17 +230,17 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		high = right;
 		low = left;
 	}
-	m_unk390 = high;
 	m_unk38C = low;
+	m_unk390 = high;
 	m_unk380 = best;
 	m_unk388 = side;
 	if (best > high)
 		best = high;
 	else if (best < low)
 		best = low;
-	width = driver->m_car->m_body.m_box.m_halfSize.x / width;
-	int first = (int)((best - width - 1.0f) * 32.0f);
-	int last = (int)((width + best + 1.0f) * 32.0f);
+	float halfWidth = driver->m_car->m_body.m_box.m_halfSize.x / width;
+	int first = (int)((best - halfWidth - 1.0f) * 32.0f);
+	int last = (int)((best + halfWidth + 1.0f) * 32.0f);
 	if (first < 0)
 		first = 0;
 	if (last > NUM_STEERING_SLOTS - 1)
@@ -247,7 +250,7 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		m_unk384 = best;
 		return best;
 	}
-	int radius = (int)(width + 1.0f);
+	int radius = (int)(halfWidth + 1.0f);
 	if (radius == 0)
 		radius = 1;
 	int lowSlot = (int)(low * 32.0f);
@@ -262,10 +265,10 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 		bestSlot = lowSlot;
 	else if (bestSlot > highSlot)
 		bestSlot = highSlot;
-	int direction = driver->m_trackPosition.m_section->m_unk8C;
 	float highest = -1000.0f;
 	int smallest = NUM_STEERING_SLOTS + 1;
 	int slot = lowSlot;
+	int direction = driver->m_trackPosition.m_section->m_unk8C;
 	int end;
 	if (direction == 1)
 		end = highSlot;

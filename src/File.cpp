@@ -125,6 +125,7 @@ bool File::Open(const char *name, int flags, int unused1, int unused2)
 		}
 		m_inArchive = true;
 		m_name = name;
+		m_flags = flags;
 	}
 	else
 	{
@@ -144,8 +145,8 @@ bool File::Open(const char *name, int flags, int unused1, int unused2)
 				FatalError("Cannot open file: %s", path);
 		}
 		m_name = path;
+		m_flags = flags;
 	}
-	m_flags = flags;
 	return true;
 }
 
@@ -162,6 +163,13 @@ void File::Close()
 	m_stream = NULL;
 	m_flags = 0;
 	m_name.clear();
+}
+
+// FUNCTION: FLATOUT 0x004ef190
+// name: inferred - passes both arguments on to vtable slot 0x14 of the stream, Stream::Seek, as Read 0x4ef170 beside it does for Read
+void File::Seek(int offset, int origin)
+{
+	m_stream->Seek(offset, origin);
 }
 
 // FUNCTION: FLATOUT 0x004ef1a0

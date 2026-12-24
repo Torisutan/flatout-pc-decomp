@@ -20,7 +20,7 @@ NetworkClock g_networkClock;
 Heap g_receivedMessageHeap;
 char g_transportMemory[sizeof(NetworkTransport)];
 const char *g_networkVersion = "FO02";
-static NetId s_unk6B3260;	// 0x006b3260, name: inferred - only cleared by the constructor of NetworkManager
+NetId g_unk6B3260;
 
 // FUNCTION: FLATOUT 0x004580d0
 // name: string - "HostIsConnected", the script function 0x498ba0 only returns its result
@@ -181,42 +181,35 @@ void SendRateList::Start(int time)
 	m_started = true;
 }
 
-static bool s_firewallChecked;	// 0x006c0034, name: inferred - only the first NetworkManager minimizes the window
+bool g_firewallChecked;
 
 // FUNCTION: FLATOUT 0x00494c00
 // name: inferred - constructor
 NetworkManager::NetworkManager()
+	: m_thread(NULL), m_stopEvent(NULL), m_isHost(false), m_joining(false), m_searching(false), m_unkF(false), m_unk10(false),
+	m_hostConnection(-1), m_unk18(false), m_ownConnection(-1), m_unk54(false), m_unk55(false), m_frameTime(0), m_unkE0(0), m_joinedTime(0), m_numSearches(0)
 {
-	m_hostConnection = -1;
-	m_ownConnection = -1;
-	m_thread = NULL;
-	m_stopEvent = NULL;
-	m_isHost = false;
-	m_joining = false;
-	m_searching = false;
-	m_unkF = false;
-	m_unk10 = false;
-	m_unk18 = false;
-	m_unk54 = false;
-	m_unk55 = false;
-	m_frameTime = 0;
-	m_unkE0 = 0;
-	m_joinedTime = 0;
-	m_numSearches = 0;
-
-	if (!s_firewallChecked && g_settings.m_firewallCheck)
+	if (!g_firewallChecked && g_settings.m_firewallCheck)
 	{
 		ShowWindow(g_window, SW_MINIMIZE);
 		ShowCursor(TRUE);
 	}
 	m_transport.m_transport = new (g_transportMemory) NetworkTransport;
 	m_transport->m_socket = &m_socket;
-	m_events[0].Set(this, &NetworkManager::SendPingToAll, g_settings.m_pingInterval);
-	m_events[1].Set(this, &NetworkManager::SendPing, g_settings.m_frameSendInterval);
-	m_events[2].Set(this, &NetworkManager::SendKeepAlive, 500);
-	m_joinEvent.Set(this, &NetworkManager::SendJoin, 500);
+	m_pingAllEvent.Set(this, &NetworkManager::SendPingToAll);
+	m_pingAllEvent.m_interval = g_settings.m_pingInterval;
+	m_pingAllEvent.Restart();
+	m_pingEvent.Set(this, &NetworkManager::SendPing);
+	m_pingEvent.m_interval = g_settings.m_frameSendInterval;
+	m_pingEvent.Restart();
+	m_keepAliveEvent.Set(this, &NetworkManager::SendKeepAlive);
+	m_keepAliveEvent.m_interval = 500;
+	m_keepAliveEvent.Restart();
+	m_joinEvent.Set(this, &NetworkManager::SendJoin);
+	m_joinEvent.m_interval = 500;
 	m_joinEvent.m_active = false;
-	m_searchEvent.Set(this, &NetworkManager::SearchSessions, 500);
+	m_searchEvent.Set(this, &NetworkManager::SearchSessions);
+	m_searchEvent.m_interval = 500;
 	m_searchEvent.m_active = false;
 
 	m_socket.Open(false);
@@ -234,18 +227,18 @@ NetworkManager::NetworkManager()
 		m_thread = CreateThread(NULL, 0, Thread, this, 0, &m_threadId);
 		SetThreadPriority(m_thread, THREAD_PRIORITY_TIME_CRITICAL);
 	}
-	memset(&s_unk6B3260, 0, sizeof(s_unk6B3260));
+	memset(&g_unk6B3260, 0, sizeof(g_unk6B3260));
 	m_sessionFound = NULL;
 	m_sessionFoundObject = NULL;
 	m_searchCompleted = NULL;
 	m_searchCompletedObject = NULL;
 	m_getSessionInfoObject = NULL;
 	m_getSessionInfo = NULL;
-	if (!s_firewallChecked && g_settings.m_firewallCheck)
+	if (!g_firewallChecked && g_settings.m_firewallCheck)
 	{
 		ShowCursor(FALSE);
 		ShowWindow(g_window, SW_SHOWNORMAL);
-		s_firewallChecked = true;
+		g_firewallChecked = true;
 	}
 }
 
@@ -467,9 +460,9 @@ void NetworkManager::Update(int time)
 		}
 	}
 	LeaveCriticalSection(&m_transport->m_lock);
-	m_events[0].Update(time);
-	m_events[1].Update(time);
-	m_events[2].Update(time);
+	m_pingAllEvent.Update(time);
+	m_pingEvent.Update(time);
+	m_keepAliveEvent.Update(time);
 	if (m_joining)
 		m_joinEvent.Update(time);
 	m_searchEvent.Update(time);

@@ -229,7 +229,7 @@ ObjectNode *MenuCar::GetNode()
 void MenuCar::CreateSkin()
 {
 	int index = m_skinOrder.m_next->m_item;
-	m_skinOrder.Remove(m_skinOrder.m_next);
+	m_skinOrder.RemoveFirst();
 	m_skinOrder.Add(index);
 	m_skinIndex = index;
 	MenuSkin &skin = m_skins[index];
@@ -252,7 +252,7 @@ void MenuCar::CreateModel()
 	int index = m_modelOrder.m_next->m_item;
 	m_carBuffer.m_state = LOAD_NONE;
 	m_car = m_carBuffer.m_number;
-	m_modelOrder.Remove(m_modelOrder.m_next);
+	m_modelOrder.RemoveFirst();
 	m_modelOrder.Add(index);
 	m_modelIndex = index;
 	MenuModel &model = m_models[index];

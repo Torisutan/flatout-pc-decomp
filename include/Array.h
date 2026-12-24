@@ -90,6 +90,9 @@ public:
 		new (m_end++) T(element);
 	}
 
+	// name: inferred - expanded in 0x4ff560, where the begin is read again behind it
+	void RemoveLast() { --m_end; }
+
 	// name: inferred - closes the gap with memmove, expanded in 0x4f9b20, 0x4f9be0 and 0x4ff560
 	void Remove(T *element)
 	{

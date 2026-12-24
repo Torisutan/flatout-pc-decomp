@@ -164,7 +164,7 @@ void NetworkRace::UpdateNetwork()
 					PlayerLoadedMessage message(GetLocalPlayer(i)->m_index - 1);
 					m_network->SendToAll(&message, 1, g_noConnections);
 				}
-				m_network->m_events[1].m_interval = g_settings.m_frameSendInterval;
+				m_network->m_pingEvent.m_interval = g_settings.m_frameSendInterval;
 			}
 		}
 		if (!m_loaded && m_unk1E3E0 > 20000)

@@ -13,7 +13,7 @@
 #include "GameString.h"
 #include "LineBatch.h"
 #include "Material.h"
-#include "SignedArray.h"
+#include "Memory.h"
 #include "VectorMath.h"
 #include "ViewVolume.h"
 
@@ -105,6 +105,13 @@ enum
 class RenderInterface
 {
 public:
+	RenderInterface()	// name: inferred - expanded in 0x504980, which sets these four before the lists of RenderDevice
+	{
+		m_unk1C[0] = 0;
+		m_unk1C[1] = 0;
+		m_numFrames = 0;
+		m_unk10[1] = 0;
+	}
 	virtual ~RenderInterface() {}
 	virtual const char *GetName() = 0;
 	virtual const AdapterCaps *GetCaps() = 0;
@@ -179,6 +186,13 @@ public:
 	virtual void FitTextureSize(unsigned int *width, unsigned int *height, int a, int flags) = 0;	// to what the device can do
 	virtual int FindTextureFormat(int format, int type, int a, int flags) = 0;	// the next best one the device has
 	virtual void Unk120(int count, const int *values) {}	// 0x00448f60, 0x451ba0 passes four values
+
+	IDirect3DDevice9 *m_device;		// +0x04
+	int m_width;					// +0x08
+	int m_height;					// +0x0C
+	int m_unk10[2];					// +0x10
+	int m_numFrames;				// +0x18, calls of Present
+	int m_unk1C[2];					// +0x1C
 };
 
 // VTABLE: FLATOUT 0x00667918
@@ -284,12 +298,6 @@ public:
 	void FindDepthFormat(int trueColor);	// 0x00505f50
 	static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);	// 0x00505600
 
-	IDirect3DDevice9 *m_device;		// +0x04
-	int m_width;					// +0x08
-	int m_height;					// +0x0C
-	int m_unk10[2];					// +0x10
-	int m_numFrames;				// +0x18, calls of Present
-	int m_unk1C[2];					// +0x1C
 	Array<DisplayMode *> m_modes;	// +0x24
 	int m_unk30;					// +0x30
 	GUID m_identifier;				// +0x34
@@ -305,7 +313,7 @@ public:
 	int m_windowed;					// +0x224
 	Shader *m_shaderTable[NUM_SHADERS];			// +0x228
 	int m_unk2C8[NUM_SHADER_SETTINGS][2];		// +0x2C8
-	SignedArray<Shader *> m_shaders;		// +0x408
+	PointerList<Shader *> m_shaders;	// +0x408
 	float m_time;					// +0x414
 };
 

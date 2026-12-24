@@ -101,8 +101,6 @@ void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matr
 		frame = (unsigned int)(count * position);
 		break;
 	case 2:
-		frame = 0;
-		break;
 	case 3:
 		frame = (unsigned int)(m_frameRate * position);
 		break;
@@ -528,12 +526,11 @@ void ApplyRagdollForces(float time, void *object)
 		float x = body->m_matrix.m[0][0] * direction.x + body->m_matrix.m[0][1] * direction.y + body->m_matrix.m[0][2] * direction.z;
 		float y = body->m_matrix.m[1][0] * direction.x + body->m_matrix.m[1][1] * direction.y + body->m_matrix.m[1][2] * direction.z;
 		float z = body->m_matrix.m[2][0] * direction.x + body->m_matrix.m[2][1] * direction.y + body->m_matrix.m[2][2] * direction.z;
-		float area = body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f * (z * z);
-		area += body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f * (y * y);
-		area += body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f * (x * x);
+		float area = body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f * z * z;
+		area += body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f * y * y;
+		area += body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f * x * x;
 		float drag = -(area * speedSquared * 0.30125f);
-		direction *= drag;
-		body->m_force = force + direction;
+		body->m_force = force + direction * drag;
 	}
 }
 

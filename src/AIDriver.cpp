@@ -82,6 +82,28 @@ void AIDriver::Unk10(int a, int timeStep)
 		m_car->Unk418120(a, timeStep);
 }
 
+// FUNCTION: FLATOUT 0x00406c20
+// name: inferred - slot 5 of the vtable, the same two calls as in Player::Unk14
+void AIDriver::Unk14(int a, int b)
+{
+	if (m_car)
+	{
+		Unk447ba0();
+		Unk448050();
+	}
+}
+
+// FUNCTION: FLATOUT 0x00406c40
+// name: inferred - slot 6 of the vtable, updates the steering of a driver with a car
+void AIDriver::Unk18(int a, int b)
+{
+	if (m_car)
+	{
+		m_steering.Unk40a360(this);
+		m_steering.Unk40aef0(this);
+	}
+}
+
 // FUNCTION: FLATOUT 0x00406c70
 // name: inferred - slot 7 of the vtable, updates the driver unless the car is in the state 2
 void AIDriver::Unk1C(PhysicsWorld *world, int b)
@@ -96,6 +118,14 @@ void AIDriver::Unk20(PhysicsWorld *world, int b)
 {
 	if (m_car && m_car->m_recorderState != 2)
 		Unk4(world->m_seconds);
+}
+
+// FUNCTION: FLATOUT 0x00406cd0
+// name: inferred - slot 10 of the vtable, passes the call on to the car
+void AIDriver::Unk28()
+{
+	if (m_car)
+		m_car->Unk418290();
 }
 
 // FUNCTION: FLATOUT 0x00406cf0

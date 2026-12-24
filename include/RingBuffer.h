@@ -51,6 +51,10 @@ public:
 		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
 		m_last = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
 	}
+	// name: inferred - the positions by value, 0x4a1160 and 0x4a1cc0 load both members before they store one
+	RingBufferIterator<T, N> GetBegin() const { return m_first; }
+	RingBufferIterator<T, N> GetEnd() const { return m_last; }
+
 	void Clear()
 	{
 		m_first = RingBufferIterator<T, N>(&m_elements, m_elements.m_begin);
@@ -74,6 +78,16 @@ public:
 		++m_last;
 		if (m_count == N)
 			++m_first;
+		else
+			m_count++;
+	}
+	// name: inferred - before the first one, the last value is lost when all places are taken, expanded in 0x44c350
+	void AddFirst(const T &value)
+	{
+		--m_first;
+		*m_first = value;
+		if (m_count == N)
+			--m_last;
 		else
 			m_count++;
 	}

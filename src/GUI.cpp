@@ -122,7 +122,7 @@ FullScreenImage *Background::TakeImage()
 	if (m_fileState == BACKGROUND_LOADED)
 	{
 		int image = m_order.m_next->m_item;
-		m_order.Remove(m_order.m_next);
+		m_order.RemoveFirst();
 		m_order.Add(image);
 		m_current = image;
 		m_images[image].m_name = m_fileName;

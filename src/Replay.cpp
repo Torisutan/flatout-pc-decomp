@@ -8,11 +8,11 @@
 int ControlTrack::s_firstBuffer;
 int ControlTrack::s_maxFrames;
 int ControlTrack::s_usedBuffers;
-PointerArray ControlTrack::s_buffers(8);
+PointerList<CarState *> ControlTrack::s_buffers(8);
 int MotionTrack::s_firstBuffer;
 int MotionTrack::s_maxFrames;
 int MotionTrack::s_usedBuffers;
-PointerArray MotionTrack::s_buffers(8);
+PointerList<MotionFrame *> MotionTrack::s_buffers(8);
 
 // FUNCTION: FLATOUT 0x00433b00
 // name: inferred - ten frames per second for every buffer, adds the buffers that are missing
@@ -26,9 +26,9 @@ void AllocateReplayBuffers(int numControlBuffers, int controlSeconds, int numMot
 	MotionTrack::s_maxFrames = motionFrames;
 	MotionTrack::s_usedBuffers = 0;
 	for (i = ControlTrack::s_buffers.GetCount(); i < numControlBuffers; i++)
-		ControlTrack::s_buffers.Add(malloc(controlFrames * sizeof(CarState)));
+		ControlTrack::s_buffers.Add((CarState *)malloc(controlFrames * sizeof(CarState)));
 	for (i = MotionTrack::s_buffers.GetCount(); i < numMotionBuffers; i++)
-		MotionTrack::s_buffers.Add(malloc(motionFrames * sizeof(MotionFrame)));
+		MotionTrack::s_buffers.Add((MotionFrame *)malloc(motionFrames * sizeof(MotionFrame)));
 }
 
 // FUNCTION: FLATOUT 0x00433c90
@@ -52,7 +52,7 @@ void ControlTrack::Allocate()
 {
 	if (!m_frames && s_usedBuffers < s_buffers.GetCount())
 	{
-		m_frames = (CarState *)s_buffers[s_usedBuffers++];
+		m_frames = s_buffers[s_usedBuffers++];
 		m_current = m_frames;
 		m_maxFrames = s_maxFrames;
 		m_numFrames = 0;
@@ -137,7 +137,7 @@ void MotionTrack::Allocate()
 {
 	if (!m_frames && s_usedBuffers < s_buffers.GetCount())
 	{
-		m_frames = (MotionFrame *)s_buffers[s_usedBuffers++];
+		m_frames = s_buffers[s_usedBuffers++];
 		m_current = m_frames;
 		m_maxFrames = s_maxFrames;
 		m_numFrames = 0;

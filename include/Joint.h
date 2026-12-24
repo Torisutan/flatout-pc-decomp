@@ -116,6 +116,7 @@ void SetBallRows(Joint *joint, JointRows *rows, const Vector4 *anchors);	// 0x00
 class HingeJoint : public Joint
 {
 public:
+	~HingeJoint() {}	// evidence: 0x4d4de0 stores the table of Joint before it works out the address of the body, so this destructor is written out
 	virtual void GetSize(JointSize *size);	// 0x004acec0
 	virtual void GetRows(JointRows *rows);	// 0x004ad150
 	virtual void Unk8();

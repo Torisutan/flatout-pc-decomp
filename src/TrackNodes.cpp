@@ -33,10 +33,11 @@ void TrackModel::Draw(const CameraView *view, int a, DrawList *lists)
 	if (model)
 	{
 		DrawEntry entry;
-		entry.m_place = matrix;
-		entry.m_unkC = m_unkC;
-		entry.m_distance = offset.x * view->m_worldMatrix.m[2][0] + offset.y * view->m_worldMatrix.m[2][1]
+		float distance = offset.x * view->m_worldMatrix.m[2][0] + offset.y * view->m_worldMatrix.m[2][1]
 			+ offset.z * view->m_worldMatrix.m[2][2];
+		entry.m_place = matrix;
+		entry.m_distance = distance;
+		entry.m_unkC = m_unkC;
 		for (DrawCall **part = model->m_parts.m_begin; part != model->m_parts.m_end; part++)
 		{
 			entry.m_call = *part;
@@ -77,6 +78,10 @@ void TrackPart::Draw(const CameraView *view, int a, DrawList *lists)
 {
 	DrawCall *call = m_call;
 	bool behind = call->m_unk11;
+	DrawEntry entry;
+	entry.m_call = call;
+	entry.m_place = NULL;
+	entry.m_unkC = 0;
 	Vector3 offset(m_center.x - view->m_worldMatrix.m[3][0], m_center.y - view->m_worldMatrix.m[3][1],
 		m_center.z - view->m_worldMatrix.m[3][2]);
 	float distance = offset.x * view->m_worldMatrix.m[2][0] + offset.y * view->m_worldMatrix.m[2][1]
@@ -87,10 +92,6 @@ void TrackPart::Draw(const CameraView *view, int a, DrawList *lists)
 		distance += extent;
 	else
 		distance -= extent;
-	DrawEntry entry;
-	entry.m_call = call;
-	entry.m_place = NULL;
 	entry.m_distance = distance;
-	entry.m_unkC = 0;
 	lists[call->m_layer].Add(entry);
 }

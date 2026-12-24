@@ -83,10 +83,6 @@ Vector3 g_lightDirection;
 // name: inferred - no display is open yet
 RenderDevice::RenderDevice()
 {
-	m_unk1C[0] = 0;
-	m_unk1C[1] = 0;
-	m_numFrames = 0;
-	m_unk10[1] = 0;
 	memset(g_counters, 0, sizeof(g_counters));
 	m_sprites = NULL;
 	m_adapterCaps.m_flags = 0;
@@ -798,21 +794,15 @@ void RenderDevice::SetTextureQuality(int quality)
 	{
 	case 0:
 	case 1:
-		if (size >= 512)
-			size = 512;
+		size = min(size, 512);
 		break;
 	case 2:
 	case 3:
-		if (size >= 1024)
-			size = 1024;
+		size = min(size, 1024);
 		break;
 	}
-	g_maxTextureWidth = size;
-	if (size >= m_caps.MaxTextureWidth)
-		g_maxTextureWidth = m_caps.MaxTextureWidth;
-	g_maxTextureHeight = size;
-	if (size >= m_caps.MaxTextureHeight)
-		g_maxTextureHeight = m_caps.MaxTextureHeight;
+	g_maxTextureWidth = min(size, m_caps.MaxTextureWidth);
+	g_maxTextureHeight = min(size, m_caps.MaxTextureHeight);
 }
 
 // FUNCTION: FLATOUT 0x00506900
@@ -1344,12 +1334,17 @@ void RenderDevice::SetProjection(const ViewVolume &volume)
 	g_nearDistance = volume.m_near;
 	g_farDistance = volume.m_far;
 	g_unk6BFD7C = g_unk6BFD88 = 1.0f / volume.m_far;
-	g_projection.m[0][1] = g_projection.m[0][2] = g_projection.m[0][3] = g_projection.m[1][0] = g_projection.m[1][2] = g_projection.m[1][3] = 0.0f;
 	if (!volume.m_orthographic)
 	{
 		float size = 2.0f * g_viewVolume.m_near;
 		g_projection.m[0][0] = size / (g_viewVolume.m_right - g_viewVolume.m_left);
+		g_projection.m[0][1] = 0.0f;
+		g_projection.m[0][2] = 0.0f;
+		g_projection.m[0][3] = 0.0f;
+		g_projection.m[1][0] = 0.0f;
 		g_projection.m[1][1] = size / (g_viewVolume.m_top - g_viewVolume.m_bottom);
+		g_projection.m[1][2] = 0.0f;
+		g_projection.m[1][3] = 0.0f;
 		g_projection.m[2][0] = (g_viewVolume.m_left + g_viewVolume.m_right) / (g_viewVolume.m_left - g_viewVolume.m_right);
 		g_projection.m[2][1] = (g_viewVolume.m_bottom + g_viewVolume.m_top) / (g_viewVolume.m_bottom - g_viewVolume.m_top);
 		g_projection.m[2][2] = g_viewVolume.m_far / (g_viewVolume.m_far - g_viewVolume.m_near);
@@ -1362,7 +1357,13 @@ void RenderDevice::SetProjection(const ViewVolume &volume)
 	else
 	{
 		g_projection.m[0][0] = 2.0f / (g_viewVolume.m_right - g_viewVolume.m_left);
+		g_projection.m[0][1] = 0.0f;
+		g_projection.m[0][2] = 0.0f;
+		g_projection.m[0][3] = 0.0f;
+		g_projection.m[1][0] = 0.0f;
 		g_projection.m[1][1] = 2.0f / (g_viewVolume.m_top - g_viewVolume.m_bottom);
+		g_projection.m[1][2] = 0.0f;
+		g_projection.m[1][3] = 0.0f;
 		g_projection.m[2][0] = 0.0f;
 		g_projection.m[2][1] = 0.0f;
 		g_projection.m[2][2] = 1.0f / (g_viewVolume.m_far - g_viewVolume.m_near);
