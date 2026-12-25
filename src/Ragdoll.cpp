@@ -3,9 +3,11 @@
 #include "Application.h"
 #include "BallJoint.h"
 #include "File.h"
+#include "LuaTable.h"
 #include "Material.h"
 #include "Protection.h"
 #include "Random.h"
+#include "NodeTree.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
 #include "Texture.h"
@@ -13,6 +15,20 @@
 SkinModelCache g_skinModelCache;
 PooledList<RagdollTemplate *> g_ragdollTemplates;
 PooledList<Ragdoll *> g_ragdolls;
+RagdollBodyName g_ragdollBodyNames[MAX_RAGDOLL_BODIES] =
+{
+	{ 0, "head" },
+	{ 1, "upper_torso" },
+	{ 2, "lower_torso" },
+	{ 3, "upper_arm_l" },
+	{ 4, "lower_arm_l" },
+	{ 5, "upper_arm_r" },
+	{ 6, "lower_arm_r" },
+	{ 7, "upper_leg_l" },
+	{ 8, "lower_leg_l" },
+	{ 9, "upper_leg_r" },
+	{ 10, "lower_leg_r" }
+};
 
 // FUNCTION: FLATOUT 0x004be500
 // name: inferred - reads the animation from a file. The frames of the keys are stored with the greatest step that leaves none of them out
@@ -430,7 +446,7 @@ void Ragdoll::SetRandomPose(const Matrix &matrix)
 	int count = m_template->m_numBodies;
 	m_state.m_unk0 = true;
 	m_state.m_unk4 = 0;
-	const Matrix *pose = m_template->m_poses[GetRandom() & (NUM_RAGDOLL_POSES - 1)];
+	const Matrix *pose = m_template->m_matrices[FIRST_RAGDOLL_POSE + (GetRandom() & (NUM_RAGDOLL_POSES - 1))];
 	for (int i = 0; i < count; i++)
 	{
 		Matrix place;
@@ -557,8 +573,23 @@ void StopRagdoll(float time, void *object)
 // name: inferred - "data/drivers/ragdoll/" is the folder of the name, see 0x41d6a0
 void Ragdoll::SetSkin(const char *name, const char *textureDirectory, const char *texture)
 {
-	m_skin = g_skinModelCache.Load(name, textureDirectory);
-	m_node = m_skin->CreateNode(texture, textureDirectory);
+	SkinModel *skin = NULL;
+	for (ListNode<SkinModel *> *node = g_skinModelCache.m_next; node != &g_skinModelCache; node = node->m_next)
+	{
+		if (!_stricmp(name, node->m_item->m_name.c_str()))
+		{
+			skin = node->m_item;
+			skin->AddReference();
+			break;
+		}
+	}
+	if (!skin)
+	{
+		skin = new SkinModel;
+		skin->Load(name, textureDirectory);
+	}
+	m_skin = skin;
+	m_node = skin->CreateNode(texture, textureDirectory);
 	m_node->m_state = &m_state;
 }
 
@@ -586,11 +617,7 @@ void Ragdoll::SetPose(const Matrix &matrix, float position)
 	ObjectNode *node = m_node;
 	node->m_worldMatrix = matrix;
 	node->m_matrix = matrix;
-	if (!(node->m_flags & 1) && node->m_place)
-	{
-		node->m_flags |= 1;
-		g_flaggedNodes.Add(node);
-	}
+	AddFlaggedNode(node);
 	m_state.m_unk0 = true;
 	node->m_flags |= 0x200;
 	m_state.m_unk8 = *(const Vector3 *)matrix.m[3];
@@ -630,6 +657,134 @@ RagdollTemplate *LoadRagdollTemplate(const char *name)
 	RagdollTemplate *ragdoll = new RagdollTemplate;
 	ragdoll->Load(name);
 	return ragdoll;
+}
+
+// FUNCTION: FLATOUT 0x004ce800
+// name: inferred - reads bones, bodies, poses and joints of a driver from a script
+void RagdollTemplate::Load(const char *name)
+{
+	m_name = name;
+	LuaState lua("unnamed");
+	lua.RunFile(name, 0);
+	m_numBodies = Unk4D0290(0x604DEBA3, 0x604DEBA3);
+	m_numConstraints = Unk4D0300(0xE8DA75EA, 0xE8DA75EA);
+
+	LuaValue bones = lua["Bones"];
+	for (ProtectedInt4D0290 boneNumber(0xE0403A6C); boneNumber != ProtectedInt4D0290(0x604DEBA3); boneNumber.Increment())
+	{
+		LuaStackGuard guard(lua);
+		m_matrices[1][boneNumber.Decode()].SetIdentity();
+		LuaValue bone = bones[boneNumber.GetNext()];
+		Vector3 position = bone.GetVector3("Position");
+		Vector4 orientation = bone.GetVector4("Orientation");
+		Quaternion rotation;
+		rotation.x = orientation.x;
+		rotation.y = orientation.y;
+		rotation.z = orientation.z;
+		rotation.w = orientation.w;
+		m_matrices[1][boneNumber.Decode()].SetFromQuaternion(rotation);
+		m_matrices[1][boneNumber.Decode()].SetPosition(position);
+		LuaValue modelToBone = bone["ModelToBone"];
+		Matrix &matrix = m_matrices[1][boneNumber.Decode()];
+		*(Vector4 *)matrix.m[0] = modelToBone[1].ToVector4();
+		*(Vector4 *)matrix.m[1] = modelToBone[2].ToVector4();
+		*(Vector4 *)matrix.m[2] = modelToBone[3].ToVector4();
+		*(Vector4 *)matrix.m[3] = modelToBone[4].ToVector4();
+	}
+
+	LuaValue segments = lua["Segments"];
+	for (ProtectedInt4D0300 segmentNumber(0, PROTECTED_PLAIN, 0); segmentNumber != ProtectedInt4D0300(0, PROTECTED_ENCODED, 0x4A99F0C3); segmentNumber.Increment())
+	{
+		LuaStackGuard guard(lua);
+		int index = g_ragdollBodyNames[segmentNumber.Decode()].m_index;
+		LuaValue segment = segments[g_ragdollBodyNames[segmentNumber.Decode()].m_name];
+		Matrix &matrix = m_matrices[0][index];
+		matrix.SetIdentity();
+		Vector4 orientation = segment.GetVector4("Orientation");
+		Quaternion rotation;
+		rotation.x = orientation.x;
+		rotation.y = orientation.y;
+		rotation.z = orientation.z;
+		rotation.w = orientation.w;
+		matrix.SetFromQuaternion(rotation);
+		int boneIndex = segment.GetInt("BoneIndex") - 1;
+		m_segments[index].m_dimension = segment.GetVector3("Dimension");
+		m_segments[index].m_mass = segment.GetFloat("Mass");
+		*(Vector3 *)matrix.m[3] = segment.GetVector3("Position");
+		m_segments[index].m_boneIndex = boneIndex;
+		// the bone keeps the way from the model to the bone in the space of its body
+		Matrix &bone = m_matrices[1][boneIndex];
+		Matrix modelToBone = bone;
+		Matrix bodyToModel = matrix;
+		Matrix product;
+		product.SetProduct(bodyToModel, modelToBone);
+		Matrix inverse;
+		inverse.SetInverseColumn(0, product);
+		inverse.SetInverseColumn(1, product);
+		inverse.SetInverseColumn(2, product);
+		inverse.SetLastColumn();
+		bone.Multiply(inverse);
+	}
+
+	int numPoses = 0;
+	LuaValue poses = lua["EjectPoseSegments"];
+	if (poses.IsTable())
+	{
+		numPoses = poses.GetCount();
+		for (int i = 0; i < numPoses; i++)
+		{
+			LuaStackGuard guard(lua);
+			LuaValue pose = poses[i + 1];
+			for (ProtectedInt4D0300 segmentNumber(0, PROTECTED_PLAIN, 0); segmentNumber != ProtectedInt4D0300(0, PROTECTED_ENCODED, 0x4A99F0C3); segmentNumber.Increment())
+			{
+				int index = g_ragdollBodyNames[segmentNumber.Decode()].m_index;
+				LuaValue segment = pose[g_ragdollBodyNames[segmentNumber.Decode()].m_name];
+				Matrix &matrix = m_matrices[FIRST_RAGDOLL_POSE + i][index];
+				matrix.SetIdentity();
+				Vector4 orientation = segment.GetVector4("Orientation");
+				Quaternion rotation;
+				rotation.x = orientation.x;
+				rotation.y = orientation.y;
+				rotation.z = orientation.z;
+				rotation.w = orientation.w;
+				matrix.SetFromQuaternion(rotation);
+				*(Vector3 *)matrix.m[3] = segment.GetVector3("Position");
+			}
+		}
+	}
+	// the poses that the script leaves out are copies of the first one
+	for (int i = numPoses; i < NUM_RAGDOLL_POSES; i++)
+	{
+		for (int j = 0; j < MAX_RAGDOLL_BODIES; j++)
+			m_matrices[FIRST_RAGDOLL_POSE + i][j] = m_matrices[numPoses > 0 ? FIRST_RAGDOLL_POSE : 0][j];
+	}
+
+	LuaValue constraints = lua["Constraints"];
+	int numConstraints = constraints.GetCount();
+	m_numConstraints = numConstraints;
+	for (int j = 0; j < numConstraints; j++)
+	{
+		LuaStackGuard guard(lua);
+		LuaValue table = constraints[j + 1];
+		RagdollConstraint &constraint = m_constraints[j];
+		constraint.m_parentId = table.GetInt("ParentId");
+		constraint.m_childId = table.GetInt("ChildId");
+		constraint.m_type = table["Joint"].GetInt("Type");
+		constraint.m_position = table["Joint"].GetVector3("Position");
+		constraint.m_maxForce = table["Joint"].GetVector3("MaxForce");
+		constraint.m_axis1 = table["Joint"].GetVector3("Axis1");
+		constraint.m_limit1 = table["Joint"].GetVector2("Limit1");
+		constraint.m_limit1.x *= 3.14159265f / 180.0f;
+		constraint.m_limit1.y *= 3.14159265f / 180.0f;
+		if (constraint.m_type == RAGDOLL_JOINT_BALL)
+		{
+			constraint.m_axis2 = table["Joint"].GetVector3("Axis2");
+			constraint.m_limit2 = table["Joint"].GetVector2("Limit2");
+			constraint.m_limit2.x *= 3.14159265f / 180.0f;
+			constraint.m_limit2.y *= 3.14159265f / 180.0f;
+		}
+	}
+	m_skeleton = new Skeleton(lua.GetString("InteriorDriverAnimationFile"));
 }
 
 // FUNCTION: FLATOUT 0x004cfd70

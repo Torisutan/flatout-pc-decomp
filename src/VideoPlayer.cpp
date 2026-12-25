@@ -237,9 +237,7 @@ void VideoPlayer::CreateTiles(const BITMAPINFOHEADER *format)
 	m_width = width;
 	m_height = height;
 	g_renderDevice->FitTextureSize(&maxWidth, &maxHeight, 0, 2);
-	int columns = width / maxWidth + (width % maxWidth != 0);
-	int rows = height / maxHeight + (height % maxHeight != 0);
-	int numTiles = columns * rows;
+	int numTiles = (width / maxWidth + (width % maxWidth != 0)) * (height / maxHeight + (height % maxHeight != 0));
 	m_tiles = new VideoTile[numTiles];
 	m_numTiles = numTiles;
 
@@ -248,9 +246,9 @@ void VideoPlayer::CreateTiles(const BITMAPINFOHEADER *format)
 	while (y < height)
 	{
 		unsigned int tileHeight = height - y;
+		unsigned int x = 0;
 		if (tileHeight > maxHeight)
 			tileHeight = maxHeight;
-		unsigned int x = 0;
 		while (x < width)
 		{
 			VideoTile *tile = &m_tiles[index];

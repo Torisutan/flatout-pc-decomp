@@ -463,11 +463,11 @@ int JointMotor::AddRow(Joint *joint, JointRows *rows, int row, const Vector4 &di
 // name: inferred - one row against the contact and two for friction
 void ContactJoint::GetSize(JointSize *size)
 {
+	int numRows = 3;
+	if (!(m_flags & 1))
+		numRows = 1;
 	size->m_unk4 = 0;
-	if (m_flags & 1)
-		size->m_numRows = 3;
-	else
-		size->m_numRows = 1;
+	size->m_numRows = numRows;
 }
 
 // FUNCTION: FLATOUT 0x00503450
@@ -486,6 +486,38 @@ void BallJoint::Unk8()
 void BallJoint::SetAnchor(const Vector3 &position)
 {
 	SetAnchors(this, position, m_anchors);
+}
+
+// FUNCTION: FLATOUT 0x005034a0
+// name: inferred - keeps an axis of the world in the space of the first body. The original has inline assembly here, written in C++, stays OPEN
+// origin: ODE 0.5 ode/src/joint.cpp dJointSetAMotorAxis, changed: one function for each axis, always in the space of a body, no reversed joints
+void BallJoint::SetFirstAxis(const Vector3 &axis)
+{
+	Vector4 direction(axis.x, axis.y, axis.z, 0.0f);
+	RotateInverse(m_unkF0[0], m_links[0].m_body->m_matrix, direction);
+}
+
+// FUNCTION: FLATOUT 0x00503540
+// name: inferred - the same for the last axis and the second body. The original has inline assembly here, written in C++, stays OPEN
+// origin: ODE 0.5 ode/src/joint.cpp dJointSetAMotorAxis, changed: as above
+void BallJoint::SetSecondAxis(const Vector3 &axis)
+{
+	Vector4 direction(axis.x, axis.y, axis.z, 0.0f);
+	RotateInverse(m_unkF0[2], m_links[1].m_body->m_matrix, direction);
+}
+
+// FUNCTION: FLATOUT 0x005035e0
+// name: sdk - ODE 0.5 "amotorSetEulerReferenceVectors", each outer axis in the space of the other body
+// The original has inline assembly here, written in C++, stays OPEN
+// origin: ODE 0.5 ode/src/joint.cpp amotorSetEulerReferenceVectors, changed: always two bodies
+void BallJoint::SetStartAxes()
+{
+	Vector4 last;
+	Rotate(last, m_links[1].m_body->m_matrix, m_unkF0[2]);
+	RotateInverse(m_unk150[0], m_links[0].m_body->m_matrix, last);
+	Vector4 first;
+	Rotate(first, m_links[0].m_body->m_matrix, m_unkF0[0]);
+	RotateInverse(m_unk150[1], m_links[1].m_body->m_matrix, first);
 }
 
 // FUNCTION: FLATOUT 0x00503d20

@@ -41,7 +41,7 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 	for (end = FindEnd(m_startEnds[0], fixed.m_x.m_center - fixed.m_x.m_halfSize, 0); end && end->m_value <= last; end = end->m_next)
 	{
 		const CollisionShape *shape = end->GetShape();
-		if (fixed.Test(shape->m_box) < 0 && (shape->m_category & categories) && (!group || group != shape->m_group))
+		if ((fixed.Test(shape->m_box) & 0x80000000) && (shape->m_category & categories) && (!group || group != shape->m_group))
 		{
 			RigidBody *body = shape->m_body;
 			if (body && body->m_box.Overlaps(body->m_matrix, box, matrix))
@@ -52,7 +52,7 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 	for (end = FindEnd(m_startEnds[1], fixed.m_z.m_center - fixed.m_z.m_halfSize, 1); end && end->m_value <= last; end = end->m_next)
 	{
 		const CollisionShape *shape = end->GetShape();
-		if (fixed.Test(shape->m_box) < 0 && (shape->m_category & categories) && (!group || group != shape->m_group))
+		if ((fixed.Test(shape->m_box) & 0x80000000) && (shape->m_category & categories) && (!group || group != shape->m_group))
 		{
 			RigidBody *body = shape->m_body;
 			if (body && body->m_box.Overlaps(body->m_matrix, box, matrix))
@@ -125,7 +125,7 @@ void CollisionSpace::AddShape(CollisionShape *shape, const CenterBox &box)
 		if (end != &shape->m_ends[1])
 		{
 			CollisionShape *other = end->GetShape();
-			if (shape->m_box.TestAbove(other->m_box) < 0 && shape->CanCollide(other))
+			if ((shape->m_box.TestAbove(other->m_box) & 0x80000000) && shape->CanCollide(other))
 				AddPair(shape, other);
 		}
 	}
@@ -135,7 +135,7 @@ void CollisionSpace::AddShape(CollisionShape *shape, const CenterBox &box)
 		if (end != &shape->m_ends[3])
 		{
 			CollisionShape *other = end->GetShape();
-			if (shape->m_box.TestAbove(other->m_box) < 0 && shape->CanCollide(other))
+			if ((shape->m_box.TestAbove(other->m_box) & 0x80000000) && shape->CanCollide(other))
 				AddPair(shape, other);
 		}
 	}
@@ -225,14 +225,14 @@ void CollisionSpace::MoveBodies(LinkedList<RigidBody *> &bodies)
 		int m_z;
 	};
 	Position *positions = (Position *)_alloca(bodies.m_count * sizeof(Position));
-	Position *old = positions;
+	Position *position = positions;
 	ListNode<RigidBody *> *node;
 	for (node = bodies.m_next; node != &bodies; node = node->m_next)
 	{
 		RigidBody *body = node->m_item;
-		old->m_x = body->m_shape.m_box.m_x.m_center;
-		old->m_z = body->m_shape.m_box.m_z.m_center;
-		old++;
+		position->m_x = body->m_shape.m_box.m_x.m_center;
+		position->m_z = body->m_shape.m_box.m_z.m_center;
+		position++;
 		Matrix matrix;
 		matrix.SetProduct(body->m_matrix, m_matrix);
 		CenterBox box;
@@ -244,11 +244,11 @@ void CollisionSpace::MoveBodies(LinkedList<RigidBody *> &bodies)
 		body->m_shape.m_box.m_y.m_halfSize = ToFixed(box.m_halfSize.y);
 		body->m_shape.m_box.m_z.m_halfSize = ToFixed(box.m_halfSize.z);
 	}
-	old = positions;
+	int i = 0;
 	for (node = bodies.m_next; node != &bodies; node = node->m_next)
 	{
 		CollisionShape *shape = &node->m_item->m_shape;
-		if (shape->m_box.m_x.m_center < old->m_x)
+		if (shape->m_box.m_x.m_center < positions[i].m_x)
 		{
 			MoveLowEnd(&shape->m_ends[0], shape->m_box.m_x.m_center - shape->m_box.m_x.m_halfSize, 0);
 			MoveHighEnd(&shape->m_ends[1], shape->m_box.m_x.m_center + shape->m_box.m_x.m_halfSize, 0);
@@ -258,7 +258,7 @@ void CollisionSpace::MoveBodies(LinkedList<RigidBody *> &bodies)
 			MoveHighEnd(&shape->m_ends[1], shape->m_box.m_x.m_center + shape->m_box.m_x.m_halfSize, 0);
 			MoveLowEnd(&shape->m_ends[0], shape->m_box.m_x.m_center - shape->m_box.m_x.m_halfSize, 0);
 		}
-		if (shape->m_box.m_z.m_center < old->m_z)
+		if (shape->m_box.m_z.m_center < positions[i].m_z)
 		{
 			MoveLowEnd(&shape->m_ends[2], shape->m_box.m_z.m_center - shape->m_box.m_z.m_halfSize, 1);
 			MoveHighEnd(&shape->m_ends[3], shape->m_box.m_z.m_center + shape->m_box.m_z.m_halfSize, 1);
@@ -268,7 +268,7 @@ void CollisionSpace::MoveBodies(LinkedList<RigidBody *> &bodies)
 			MoveHighEnd(&shape->m_ends[3], shape->m_box.m_z.m_center + shape->m_box.m_z.m_halfSize, 1);
 			MoveLowEnd(&shape->m_ends[2], shape->m_box.m_z.m_center - shape->m_box.m_z.m_halfSize, 1);
 		}
-		old++;
+		i++;
 	}
 }
 
@@ -287,11 +287,10 @@ void CollisionSpace::MoveLowEnd(ShapeEnd *end, int value, int axis)
 				if (place->IsHigh())
 				{
 					CollisionShape *other = place->GetShape();
-					const Interval *intervals = &shape->m_box.m_x;
-					const Interval *otherIntervals = &other->m_box.m_x;
-					int otherAxis = (axis ^ 1) * 2;
-					if (abs(intervals[otherAxis].m_center - otherIntervals[otherAxis].m_center)
-							<= intervals[otherAxis].m_halfSize + otherIntervals[otherAxis].m_halfSize
+					const int *box = &shape->m_box.m_x.m_center;
+					const int *otherBox = &other->m_box.m_x.m_center;
+					int i = (axis ^ 1) * 4;	// center and half size of the other axis
+					if (abs(box[i] - otherBox[i]) <= box[i + 1] + otherBox[i + 1]
 						&& shape->CanCollide(other))
 						AddPair(shape, other);
 				}
@@ -384,11 +383,10 @@ void CollisionSpace::MoveHighEnd(ShapeEnd *end, int value, int axis)
 				if (!place->IsHigh())
 				{
 					CollisionShape *other = place->GetShape();
-					const Interval *intervals = &shape->m_box.m_x;
-					const Interval *otherIntervals = &other->m_box.m_x;
-					int otherAxis = (axis ^ 1) * 2;
-					if (abs(intervals[otherAxis].m_center - otherIntervals[otherAxis].m_center)
-							<= intervals[otherAxis].m_halfSize + otherIntervals[otherAxis].m_halfSize
+					const int *box = &shape->m_box.m_x.m_center;
+					const int *otherBox = &other->m_box.m_x.m_center;
+					int i = (axis ^ 1) * 4;	// center and half size of the other axis
+					if (abs(box[i] - otherBox[i]) <= box[i + 1] + otherBox[i + 1]
 						&& shape->CanCollide(other))
 						AddPair(shape, other);
 				}
@@ -558,9 +556,7 @@ void CollisionSpace::RemovePair(CollisionShape *a, CollisionShape *b)
 			else
 				a->m_links = link->m_next;
 			ShapePair *pair = ShapePair::FromLink(link);
-			ShapeLink *otherLink = &pair->m_links[0];
-			if (otherLink == link)
-				otherLink = &pair->m_links[1];
+			ShapeLink *otherLink = &pair->m_links[0] == link ? &pair->m_links[1] : &pair->m_links[0];
 			if (otherLink->m_next)
 				otherLink->m_next->m_previous = otherLink->m_previous;
 			if (otherLink->m_previous)

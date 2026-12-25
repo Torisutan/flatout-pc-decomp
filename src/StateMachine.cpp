@@ -176,11 +176,11 @@ void Fsm::Update(float time)
 			}
 			if (next > 0)
 			{
-				state = states[next];
-				LuaValue enter = state["Enter"];
+				LuaValue nextState = states[next];
+				LuaValue enter = nextState["Enter"];
 				if (enter.IsFunction())
 				{
-					lua_pushvalue(state.m_state, state.m_index);
+					lua_pushvalue(nextState.m_state, nextState.m_index);
 					lua_pushnumber(L, m_time);
 					lua_call(enter.m_state, 2, 0);
 				}

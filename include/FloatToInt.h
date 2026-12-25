@@ -38,7 +38,7 @@ inline bool IsPositiveGreater(const float &a, const float &b)
 	return *(const int *)&a > *(const int *)&b;
 }
 
-// name: inferred - looks at the sign bit only, expanded in 0x44a0b0 and 0x491b10
+// name: inferred - looks at the sign bit only, expanded in 0x44a0b0, 0x491b10, 0x417bd0 and 0x408eb0
 inline unsigned int IsNegative(const float &value)
 {
 	return *(unsigned int *)&value & 0x80000000;
@@ -58,7 +58,7 @@ inline void ClampToOne(float &value)
 		bits = 0x3f800000;
 }
 
-// name: inferred - 0 to 1 as a byte, expanded in 0x42a980 and 0x44a4f0
+// name: inferred - 0 to 1 as a byte, expanded in 0x42a980
 inline unsigned char PackUnit(float value)
 {
 	value *= 255.0f;

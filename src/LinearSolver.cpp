@@ -7,7 +7,7 @@
 // FUNCTION: FLATOUT 0x005028f0
 // name: sdk - ODE 0.5 "dLDLTAddTL", brings the factors L and d up to date after a change of the first row and column
 // origin: ODE 0.5 ode/src/matrix.cpp dLDLTAddTL, changed: rows of 8 floats, the caller gives the work space W for both vectors, the first
-// step scales a in the same loop
+// step scales a in the same loop, the second reads d, k1 and k2 first, both walk along the rows with pointers
 void LDLTAddTL(float *L, float *d, const float *a, int n, float *W)
 {
 	if (n < 2)
@@ -31,40 +31,46 @@ void LDLTAddTL(float *L, float *d, const float *a, int n, float *W)
 	alpha2 = alphanew;
 	float k1 = 1.0f - W21 * gamma1;
 	float k2 = W21 * gamma1 * W11 - W21;
+	float *row = L + SOLVER_ROW;
 	for (p = 1; p < n; p++)
 	{
 		float Wp = a[p] * 0.707106781f;
-		float ell = L[p * SOLVER_ROW];
+		float ell = *row;
+		row += SOLVER_ROW;
 		W1[p] = Wp - W11 * ell;
 		W2[p] = k1 * Wp + k2 * ell;
 	}
+	row = L + 2 * SOLVER_ROW;
 	for (j = 1; j < n; j++)
 	{
 		dee = d[j];
-		alphanew = alpha1 + W1[j] * W1[j] * dee;
+		k1 = W1[j];
+		k2 = W2[j];
+		alphanew = alpha1 + k1 * k1 * dee;
 		dee /= alphanew;
-		gamma1 = W1[j] * dee;
+		gamma1 = k1 * dee;
 		dee *= alpha1;
 		alpha1 = alphanew;
-		alphanew = alpha2 - W2[j] * W2[j] * dee;
+		alphanew = alpha2 - k2 * k2 * dee;
 		dee /= alphanew;
-		float gamma2 = W2[j] * dee;
+		float gamma2 = k2 * dee;
 		dee *= alpha2;
 		d[j] = dee;
 		alpha2 = alphanew;
-		k1 = W1[j];
-		k2 = W2[j];
+		float *l = row + j;
 		for (p = j + 1; p < n; p++)
 		{
-			float ell = L[p * SOLVER_ROW + j];
+			float ell = *l;
 			float Wp = W1[p] - k1 * ell;
 			ell += gamma1 * Wp;
 			W1[p] = Wp;
 			Wp = W2[p] - k2 * ell;
 			ell -= gamma2 * Wp;
 			W2[p] = Wp;
-			L[p * SOLVER_ROW + j] = ell;
+			*l = ell;
+			l += SOLVER_ROW;
 		}
+		row += SOLVER_ROW;
 	}
 }
 

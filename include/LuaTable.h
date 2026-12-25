@@ -103,12 +103,6 @@ inline bool LuaValue::IsString() const
 	return lua_isstring(m_state, m_index) != 0;
 }
 
-// FUNCTION: FLATOUT 0x00443d70
-// name: inferred - compares the type with LUA_TTABLE
-inline bool LuaValue::IsTable() const
-{
-	return lua_type(m_state, m_index) == LUA_TTABLE;
-}
 
 // FUNCTION: FLATOUT 0x0049bc10
 // name: inferred - calls lua_isuserdata

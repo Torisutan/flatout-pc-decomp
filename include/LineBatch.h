@@ -90,9 +90,15 @@ struct DrawCall
 };
 
 // name: inferred - what is drawn with one call, 0x473bb0 adds two of them, 0x4ef570 one for each part of a model
+struct TreePicture;
+
 struct DrawEntry
 {
-	DrawCall *m_call;			// +0x00
+	union
+	{
+		DrawCall *m_call;				// +0x00
+		const TreePicture *m_picture;	// +0x00, in the lists of the far trees, see Tree::Draw 0x4f3550
+	};
 	const void *m_place;		// +0x04, matrix of the node or its BoneMatrices, 0x4ef570
 	float m_distance;			// +0x08, along the view direction
 	int m_unkC;					// +0x0C

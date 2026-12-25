@@ -72,8 +72,8 @@ int RaceLoop::Run(Race *race)
 	g_useSoundVelocity = g_settings.m_dopplerEffects;
 	if (g_networkScript)
 		g_networkScript->StartUpdateThread();
-	m_race = race;
 	g_unk6BFFF0 = 0;
+	m_race = race;
 
 	LoadingScreen *screen = new LoadingScreen;
 	int numPlayers = g_game->IsTakingTurns() ? g_game->m_unk2C : race->GetNumPlayers();
@@ -162,11 +162,11 @@ int RaceLoop::Run(Race *race)
 	FMUSIC_FreeSong(g_sampleBankFile);
 	g_sampleBankFile = NULL;
 	g_displayAdapter->BeginFrame(0.0f);
-	g_displayAdapter->Clear(Color(0, 0, 0, 0), 1.0f, 1);
+	g_displayAdapter->Clear(Color(0), 1.0f, 1);
 	g_displayAdapter->EndFrame();
 	g_displayAdapter->Present();
 	g_displayAdapter->BeginFrame(0.0f);
-	g_displayAdapter->Clear(Color(0, 0, 0, 0), 1.0f, 1);
+	g_displayAdapter->Clear(Color(0), 1.0f, 1);
 	g_displayAdapter->EndFrame();
 	g_displayAdapter->Present();
 	ClearSkidMarks();
@@ -174,7 +174,16 @@ int RaceLoop::Run(Race *race)
 	g_controllerManager->ClearInput();
 	g_controllerManager->Poll();
 	g_controllerManager->ClearPressed();
-	race->m_unk1E248->m_objects->Hide(&g_scene->m_nodes, &race->m_world);
+	TrackObjects *objects = race->m_unk1E248->m_objects;
+	if (objects)
+	{
+		for (TrackObject **p = objects->m_objects.Begin(); p != objects->m_objects.End(); p++)
+		{
+			TrackObject *object = *p;
+			g_scene->m_nodes.Remove(object->m_node);
+			race->m_world.Remove(&object->m_body);
+		}
+	}
 	g_driverList->Free();
 	delete race->m_unk1E248;
 	race->m_unk1E248 = NULL;
@@ -324,7 +333,7 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 		}
 		g_frameTime = clock.GetNextFrameTime();
 		if (g_networkScript)
-			g_networkScript->Update();
+			g_networkScript->Update(g_frameTime);
 		blinkTime += g_frameTime;
 		unsigned int time = g_frameTime + restTime;
 		unsigned int step = 10;
@@ -389,13 +398,13 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 		{
 			if (g_game->IsTakingTurns())
 			{
-				if (g_game->m_unkEC[g_game->m_unk30]->m_car->m_recorder.m_unk14 < m_race->m_unk1E24C)
+				if (g_game->m_unkEC[g_game->m_unk30]->m_car->m_recorder.m_time < m_race->m_unk1E24C)
 				{
 					result = -255;
 					quit = 1;
 				}
 			}
-			else if (m_race->GetLocalPlayer(0)->m_car->m_recorder.m_unk14 < m_race->m_unk1E24C)
+			else if (m_race->GetLocalPlayer(0)->m_car->m_recorder.m_time < m_race->m_unk1E24C)
 			{
 				result = -255;
 				quit = 1;

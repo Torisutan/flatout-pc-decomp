@@ -1,6 +1,7 @@
 // File name: inferred, see TrackObject.h.
 #include "TrackObject.h"
 #include <malloc.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "File.h"
@@ -10,6 +11,8 @@
 #include "Ragdoll.h"
 #include "Scoring.h"
 #include "TrackCollision.h"
+#include "VectorTools.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x004c0900
 // name: inferred - looks up the two kinds of light that the shadow map has for the ground under an object
@@ -17,15 +20,15 @@ void FindShadow(const TrackCollision *collision, ObjectState *state, const Image
 {
 	state->m_unk0 = false;
 	Ray ray;
+	const unsigned char *vertices = collision->m_vertices;
 	Vector3 start = state->m_unk8;
 	start.y += 0.5f;
-	Vector3 direction(0.0f, -1.0f, 0.0f);
 	ray.m_length = 15.0f;
 	ray.m_unk40 = 1.0f / 15.0f;
 	ray.m_unk74 = true;
 	ray.m_unk75 = state->m_unk3 == 0;
-	const unsigned char *vertices = collision->m_vertices;
 	RayHit hit;
+	Vector3 direction(0.0f, -1.0f, 0.0f);
 	if (!collision->CastRay(ray, start, 0, direction, &hit, 8, state->m_unk3 ? &state->m_unk4 : NULL))
 		return;
 
@@ -569,6 +572,86 @@ void JointTrackObject::Reset()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004d5480
+// name: inferred - first virtual function, reads the table "Joint" of the script and connects the object with the level. The dummy with its name
+// gives the place and the axes, without one the joint sits at the lower end of the box.
+// The original has inline assembly for the transformation of this point, written in C++, stays OPEN
+void JointTrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName, const Matrix &matrix, const Dummy *dummies, int dummyCount)
+{
+	m_name = dummyName;
+	TrackObject::Init(name, lua, script, node, dummyName, matrix, dummies, dummyCount);
+
+	LuaValue settings = script["Joint"];
+	if (settings.IsNil())
+		FatalError("Cannot find Joint settings for %s", name);
+	Vector2 xLimits = settings.GetVector2("XAxisLimits");
+	Vector2 zLimits = settings.GetVector2("ZAxisLimits");
+	Vector2 restitution = settings.GetVector2("Restitution");
+	m_joint.m_motors[0].m_low = xLimits.x * (3.14159265f / 180.0f);
+	m_joint.m_motors[0].m_high = xLimits.y * (3.14159265f / 180.0f);
+	m_joint.m_motors[0].m_unk10 = restitution.x;
+	m_joint.m_motors[0].m_unk14 = restitution.x;
+	m_joint.m_motors[0].m_unk20 = 0.5f;
+	m_joint.m_motors[1].m_low = zLimits.x * (3.14159265f / 180.0f);
+	m_joint.m_motors[1].m_high = zLimits.y * (3.14159265f / 180.0f);
+	m_joint.m_motors[1].m_unk10 = restitution.y;
+	m_joint.m_motors[1].m_unk14 = restitution.y;
+	m_joint.m_motors[1].m_unk20 = 0.5f;
+	float velocity = settings.GetFloat("Velocity");
+	float maxForce = settings.GetFloat("MaxForce");
+	m_joint.m_motors[0].m_unk8 = velocity;
+	m_joint.m_motors[1].m_unk8 = velocity;
+	m_joint.m_motors[0].m_unkC = maxForce;
+	m_joint.m_motors[1].m_unkC = maxForce;
+	float breakForce = settings.GetFloat("BreakForce");
+	float breakTorque = settings.GetFloat("BreakTorque");
+	m_limits.m_unk4 = breakForce;
+	m_limits.m_unk8 = breakTorque;
+	m_limits.m_flags = 0x12;
+	if (breakForce > 1.0f || breakTorque > 1.0f)
+	{
+		m_joint.m_limits = &m_limits;
+		m_limits.m_unk10 = 0.0f;
+		if (breakForce > 1.0f)
+			m_limits.m_flags |= 4;
+		if (breakTorque > 1.0f)
+			m_limits.m_flags |= 8;
+	}
+
+	Vector3 firstAxis;
+	Vector3 secondAxis;
+	Vector3 anchor;
+	char jointName[260];
+	sprintf(jointName, "dummy_%s", dummyName);
+	const Dummy *dummy = NULL;
+	for (int i = 0; i < dummyCount; i++)
+	{
+		if (!stricmp(jointName, dummies[i].m_name.c_str()))
+		{
+			dummy = &dummies[i];
+			break;
+		}
+	}
+	if (dummy)
+	{
+		firstAxis = Vector3(dummy->m_matrix.m[0]);
+		secondAxis = Vector3(dummy->m_matrix.m[2]);
+		anchor = Vector3(dummy->m_matrix.m[3]);
+	}
+	else
+	{
+		Vector3 bottom = m_body.m_box.m_center;
+		bottom.y -= m_body.m_box.m_halfSize.y;
+		TransformPoint(anchor, m_body.m_matrix, bottom);
+		firstAxis = Vector3(matrix.m[0]);
+		secondAxis = Vector3(matrix.m[2]);
+	}
+	m_joint.SetAnchor(anchor);
+	m_joint.SetFirstAxis(firstAxis);
+	m_joint.SetSecondAxis(secondAxis);
+	m_joint.SetStartRotations();
+}
+
 // FUNCTION: FLATOUT 0x004d5920
 // name: inferred - callback of the body, 0x4d5290 stores its address; both wires learn that the object is loose
 void DetachPartners(float time, void *object)
@@ -595,6 +678,140 @@ int CompareNodeNames(const void *a, const void *b)
 	const ObjectNode *first = *(const ObjectNode **)a;
 	const ObjectNode *second = *(const ObjectNode **)b;
 	return stricmp(first->m_name.c_str(), second->m_name.c_str());
+}
+
+// FUNCTION: FLATOUT 0x004d1ae0
+// name: inferred - hangs the wire between two bodies. The original has inline assembly where it turns the ends into the space of the bodies,
+// written in C++, stays OPEN
+void Wire::Init(const Vector3 &start, const Vector3 &end, const RigidBody *startBody, const RigidBody *endBody)
+{
+	m_bodies[0] = startBody;
+	m_bodies[1] = endBody;
+	m_center = start + end;
+	m_center *= 0.5f;
+	m_radius = (start - end).Length() + 5.0f;
+	Vector3 startOffset = start - *(const Vector3 *)startBody->m_matrix.m[3];
+	Vector3 endOffset = end - *(const Vector3 *)endBody->m_matrix.m[3];
+	Vector3 startPosition;
+	Vector3 endPosition;
+	RotateInverse(startPosition, startBody->m_matrix, startOffset);
+	RotateInverse(endPosition, endBody->m_matrix, endOffset);
+	m_ends[0].Set(startPosition.x, startPosition.y, startPosition.z, 0.0f);
+	m_ends[1].Set(endPosition.x, endPosition.y, endPosition.z, 0.0f);
+	Reset();
+}
+
+// FUNCTION: FLATOUT 0x004d1cf0
+// name: inferred - lays the wire along an arc that hangs 0.75 below its ends, lets it settle for 300 steps the first time and starts from there.
+// The original has inline assembly for the two ends, written in C++, stays OPEN
+void Wire::Reset()
+{
+	if (!m_unk348)
+	{
+		m_unk348 = 1;
+		Vector4 start;
+		Vector4 end;
+		TransformPoint(start, m_bodies[0]->m_matrix, m_ends[0]);
+		TransformPoint(end, m_bodies[1]->m_matrix, m_ends[1]);
+		float width = Vector3(start.x - end.x, start.y - end.y, start.z - end.z).Length();
+		float half = width * 0.5f;
+		float height = (half * half - 0.75f * 0.75f) * (1.0f / (2.0f * 0.75f));
+		float arc = atanf(width / height * 0.5f) * 2.0f;
+		m_length = (height + 0.75f) * arc;
+		m_segmentLength = m_length * (1.0f / 17.0f);
+		float angle = 1.57079637f - arc * 0.5f;
+		float startCos = cosf(angle);
+		float startSin = cosf(angle - 1.57079637f);
+		float scaleY = 1.0f / (1.0f - startSin);
+		float scaleX = 1.0f / (startCos + startCos);
+		float step = arc * (1.0f / 17.0f);
+		angle += step;
+		for (int i = 0; i < 16; i++)
+		{
+			float offset = (startCos - cosf(angle)) * scaleX * 0.0f;	// evidence: the exe multiplies by 0, so all points begin below the first end
+			Vector3 point(start.x + offset, start.y + offset, start.z + offset);
+			point.y -= (cosf(angle - 1.57079637f) - startSin) * scaleY * 0.75f;
+			m_points[i].Set(point.x, point.y, point.z, 0.0f);
+			m_previous[i].Set(point.x, point.y, point.z, 0.0f);
+			angle += step;
+		}
+		m_unk340 = 1;
+		m_unk344 = 10.0f;
+		for (int i = 0; i < 300; i++)
+			Update(0.01f);
+		for (int i = 0; i < 16; i++)
+			m_rest[i] = m_points[i];
+	}
+	for (int i = 0; i < 16; i++)
+	{
+		m_points[i] = m_rest[i];
+		m_previous[i] = m_rest[i];
+	}
+	m_unk340 = 0;
+	m_unk344 = 0.0f;
+}
+
+// FUNCTION: FLATOUT 0x004d23c0
+// name: inferred - gravity moves the points, then their distances are corrected 16 times. Rests 4 seconds after its bodies.
+// The original has inline assembly for the two ends, written in C++, stays OPEN
+void Wire::Update(float time)
+{
+	float gravity = time * time * -9.81f;
+	for (int i = 0; i < 16; i++)
+	{
+		Vector4 point = m_points[i];
+		Vector4 previous = m_previous[i];
+		Vector3 step(point.x - previous.x, point.y - previous.y, point.z - previous.z);
+		step *= 0.99f;
+		step.y += gravity;
+		m_points[i].x += step.x;
+		m_points[i].y += step.y;
+		m_points[i].z += step.z;
+		m_previous[i] = point;
+	}
+
+	if ((m_bodies[0]->m_flags | m_bodies[1]->m_flags) & 1)
+		m_unk344 = 4.0f;
+	else
+	{
+		m_unk344 -= time;
+		if (m_unk344 < 0.0f)
+			m_unk340 = 0;
+	}
+
+	Vector4 start;
+	Vector4 end;
+	TransformPoint(start, m_bodies[0]->m_matrix, m_ends[0]);
+	TransformPoint(end, m_bodies[1]->m_matrix, m_ends[1]);
+	float square = m_segmentLength * m_segmentLength;
+	for (int i = 0; i < 16; i++)
+	{
+		Vector3 d(m_points[0].x - start.x, m_points[0].y - start.y, m_points[0].z - start.z);
+		float length = d.Length();
+		float factor = -((length - m_segmentLength) / length);
+		m_points[0].x += d.x * factor;
+		m_points[0].y += d.y * factor;
+		m_points[0].z += d.z * factor;
+		for (int j = 0; j < 15; j++)
+		{
+			Vector4 &a = m_points[j];
+			Vector4 &b = m_points[j + 1];
+			Vector3 d(b.x - a.x, b.y - a.y, b.z - a.z);
+			d *= square / (d.Dot(d) + square) - 0.5f;
+			a.x -= d.x;
+			a.y -= d.y;
+			a.z -= d.z;
+			b.x += d.x;
+			b.y += d.y;
+			b.z += d.z;
+		}
+		d = Vector3(m_points[15].x - end.x, m_points[15].y - end.y, m_points[15].z - end.z);
+		length = d.Length();
+		factor = -((length - m_segmentLength) / length);
+		m_points[15].x += d.x * factor;
+		m_points[15].y += d.y * factor;
+		m_points[15].z += d.z * factor;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004c97c0

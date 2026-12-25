@@ -24,6 +24,8 @@ struct NetworkMessage
 // name: inferred - the driver of another machine leaves the car, 0x415580 unpacks it. 0x490a10 gets it with the number 0x70
 struct RagdollMessage : public NetworkMessage
 {
+	RagdollMessage() : NetworkMessage(0x70, 0x17) {}
+
 	unsigned char m_player;			// +0x02
 	int m_time;						// +0x03
 	unsigned char m_rotation[5];	// +0x07, a PackedDirection and 16 bits for w

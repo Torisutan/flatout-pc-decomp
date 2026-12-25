@@ -740,11 +740,13 @@ int JoystickController::Remap()
 	}
 	if (numMoved > 1)
 	{
-		if (m_unk8B4)
-			return CONTROLLER_REMAP_ERROR;
-		m_remapState = *state;
-		m_unk8B4 = 1;
-		return CONTROLLER_REMAP_PENDING;
+		if (!m_unk8B4)
+		{
+			m_remapState = *state;
+			m_unk8B4 = 1;
+			return CONTROLLER_REMAP_PENDING;
+		}
+		return CONTROLLER_REMAP_ERROR;
 	}
 	if (axis == -1)
 		return CONTROLLER_REMAP_PENDING;
@@ -752,10 +754,7 @@ int JoystickController::Remap()
 	binding.m_type = BINDING_AXIS;
 	binding.m_code = axis;
 	binding.m_restPosition = GetAxisDirection(before[axis]) * 10000;
-	if (binding.m_restPosition)
-		binding.m_position = -binding.m_restPosition;
-	else
-		binding.m_position = GetAxisDirection(now[axis]) * 10000;
+	binding.m_position = binding.m_restPosition ? -binding.m_restPosition : GetAxisDirection(now[axis]) * 10000;
 	RemoveOtherBindings(m_remapAction);
 	m_remapAction = -1;
 	return CONTROLLER_REMAP_DONE;

@@ -175,7 +175,11 @@ void PhysicsWorld::Step(float time)
 		Vector3 distance(body->m_matrix.m[3][0] - body->m_previousPosition.x, body->m_matrix.m[3][1] - body->m_previousPosition.y, body->m_matrix.m[3][2] - body->m_previousPosition.z);
 		if (distance.LengthSquared() < 0.0004f)
 		{
-			Quaternion turn = body->m_rotation;
+			Quaternion turn;
+			turn.x = body->m_rotation.x;
+			turn.y = body->m_rotation.y;
+			turn.z = body->m_rotation.z;
+			turn.w = body->m_rotation.w;
 			turn.x -= body->m_previousRotation.x;
 			turn.y -= body->m_previousRotation.y;
 			turn.z -= body->m_previousRotation.z;
@@ -191,12 +195,15 @@ void PhysicsWorld::Step(float time)
 			body->m_previousPosition.x = body->m_matrix.m[3][0];
 			body->m_previousPosition.y = body->m_matrix.m[3][1];
 			body->m_previousPosition.z = body->m_matrix.m[3][2];
-			body->m_previousRotation = body->m_rotation;
+			body->m_previousRotation.x = body->m_rotation.x;
+			body->m_previousRotation.y = body->m_rotation.y;
+			body->m_previousRotation.z = body->m_rotation.z;
+			body->m_previousRotation.w = body->m_rotation.w;
 			continue;
 		}
 		if (!(body->m_flags & 0x10000) && body->m_unk15C > m_unk1E13C)
 			m_unkEC.Add(node->m_item);
 	}
-	for (int i = 0; i < m_unkEC.GetCount(); i++)
+	for (unsigned int i = 0; i < m_unkEC.GetCount(); i++)
 		Deactivate(m_unkEC[i]);
 }

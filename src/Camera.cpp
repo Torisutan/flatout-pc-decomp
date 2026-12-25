@@ -497,6 +497,8 @@ Vector3 CameraPosition1::GetPosition()
 					float error = length - m_length;
 					float errorSpeed = (m_error - error) / time;
 					m_error = error;
+					float damping = errorSpeed * 30.0f;
+					float spring = error * 30.0f;
 					m_speed += change;
 					if (m_speed > 150.0f)
 					{
@@ -509,7 +511,7 @@ Vector3 CameraPosition1::GetPosition()
 						m_acceleration = 0.0f;
 					}
 					else
-						m_acceleration = error * 30.0f - errorSpeed * 30.0f;
+						m_acceleration = spring - damping;
 					if (fabsf(error) > 0.05f)
 						position = m_spline.FindLength(m_length, 10);
 				}
@@ -571,7 +573,7 @@ void CameraPosition3::GetMatrix(Matrix &matrix)
 {
 	PositionFrame3 frame;
 	GetFrame(m_frame, frame);
-	matrix.SetIdentity();
+	matrix.Reset();
 	matrix.SetPosition(frame.GetOffset());
 	matrix *= *g_raceScreens->m_carMatrix;
 }

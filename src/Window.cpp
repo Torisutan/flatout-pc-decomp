@@ -456,6 +456,17 @@ void WindowManager::PostEvent(Window *window, Event *event, int unk)
 	m_events.push_back(event);
 }
 
+// EXPANDED: FLATOUT 0x00462900 0x00463180
+// name: inferred - updates the timer and hands out the waiting events while a menu is open
+void WindowManager::Update()
+{
+	if (m_menuActive)
+	{
+		m_timer.Update();
+		DispatchEvents();
+	}
+}
+
 // FUNCTION: FLATOUT 0x004de0d0
 // name: inferred - gives the waiting events to their windows, then the reposted ones wait for the next call
 void WindowManager::DispatchEvents()
@@ -2086,7 +2097,14 @@ int Window::SetField(const char *key, const LuaValue &value)
 	if (strcmp(key, "Color") == 0)
 	{
 		if (value.IsTable())
-			SetColor(Color(value[1].ToInt(), value[2].ToInt(), value[3].ToInt(), value[4].ToInt()));
+		{
+			int r = value[1].ToInt();
+			int g = value[2].ToInt();
+			int b = value[3].ToInt();
+			int a = value[4].ToInt();
+			Color color(D3DCOLOR_ARGB(a, r, g, b));
+			SetColor(color);
+		}
 		return 0;
 	}
 	if (strcmp(key, "TitleCentering") == 0)
@@ -2119,7 +2137,7 @@ int Window::SetField(const char *key, const LuaValue &value)
 	if (strcmp(key, "Parent") == 0)
 	{
 		if (value.IsString())
-			m_parent = g_windowManager->GetWindowByName(value.ToString());
+			m_parent = WindowManager::Get()->GetWindowByName(value.ToString());
 		else if (value.IsUserData())
 			m_parent = *(Window **)value.ToUserData();
 		return 1;

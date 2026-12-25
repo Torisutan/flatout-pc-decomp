@@ -11,6 +11,8 @@ template <class T, int N> class RingBufferIterator
 public:
 	RingBufferIterator() {}
 	RingBufferIterator(FixedArray<T, N + 1> *elements, T *position) : m_elements(elements), m_position(position) {}
+	// evidence: 0x4a1160, 0x4a1320, 0x4a1910 and 0x4a26e0 copy it member by member, a member that is not needed is not read
+	RingBufferIterator(const RingBufferIterator &other) : m_elements(other.m_elements), m_position(other.m_position) {}
 	// name: inferred - expanded in 0x48b590, 0x494650 and 0x4a24d0. Written out: the exe reads the start of the array again after each of these
 	RingBufferIterator &operator=(const RingBufferIterator &other)
 	{
@@ -72,7 +74,8 @@ public:
 		return *position;
 	}
 	// name: inferred - the oldest value makes room for a new one when all places are taken, 0x48b5f0
-	void Add(const T &value)
+	// evidence: 0x0044c350 and 0x00494800 expand it. Only likely: a plain form that matches replaces it
+	__forceinline void Add(const T &value)
 	{
 		*m_last = value;
 		++m_last;
@@ -81,8 +84,9 @@ public:
 		else
 			m_count++;
 	}
-	// name: inferred - before the first one, the last value is lost when all places are taken, expanded in 0x44c350
-	void AddFirst(const T &value)
+	// name: inferred - before the first one, the last value is lost when all places are taken
+	// evidence: 0x0044c350 expands it, the only place in the exe. Only likely: a plain form that matches replaces it
+	__forceinline void AddFirst(const T &value)
 	{
 		--m_first;
 		*m_first = value;

@@ -236,18 +236,8 @@ void PlayCollisionSounds(int time)
 					volume = 1.0f;
 				volume *= 255.0f;
 				float pitch = 2.0f * GetRandomFloat() * type.m_pitchRange + (1.0f - type.m_pitchRange);
-				CollisionSample *sample = type.m_samples[state.m_level];
-				int frequency = (int)(GetSampleFrequency(sample->m_sample) * pitch);
-				int channel = 0;
-				if (sample)
-				{
-					channel = sample->Start();
-					if (channel)
-					{
-						FSOUND_SetVolume(channel, (int)volume);
-						FSOUND_SetFrequency(channel, frequency);
-					}
-				}
+				int frequency = (int)(GetSampleFrequency(type.m_samples[state.m_level]->m_sample) * pitch);
+				int channel = StartCollisionSample(type.m_samples[state.m_level], (int)volume, frequency);
 				Vector3 speed(0.0f, 0.0f, 0.0f);
 				if (channel)
 				{
@@ -285,16 +275,7 @@ void PlayCollisionSounds(int time)
 					state.m_wait = 0;
 					float pitch = 2.0f * GetRandomFloat() * type.m_pitchRange + (1.0f - type.m_pitchRange);
 					int frequency = (int)(GetSampleFrequency(type.m_samples[state.m_level]->m_sample) * pitch);
-					int channel = 0;
-					if (sample)
-					{
-						channel = sample->Start();
-						if (channel)
-						{
-							FSOUND_SetVolume(channel, volume);
-							FSOUND_SetFrequency(channel, frequency);
-						}
-					}
+					int channel = StartCollisionSample(sample, volume, frequency);
 					const float *position = state.m_body->m_matrix.m[3];
 					const float *speed = &state.m_body->m_speed.x;
 					if (channel)

@@ -11,7 +11,7 @@ Verdicts: MATCHED  bytes identical and every address operand verified
           CANDIDATE bytes identical, some operand could not be verified (listed)
           DIFF     anything else
 """
-import bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, types, zipfile
+import functools, bisect, datetime, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, types, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')); import common as C, status
 BUILD = os.environ.get('FO_BUILD', C.P('build')); MADE = C.P('docs', 'instances.json'); LEDGER = C.P('docs', 'ledger.json'); ATT = C.P('docs', 'attempts.json'); JOURNAL = C.P('docs', 'journal.jsonl')
@@ -224,6 +224,7 @@ class Checker:
         if src <= t < src + n: return None if rt - ret == t - src else 'jumps to +%x, retail +%x' % (t - src, rt - ret)
         for t0, A, top in self.placed:
             if t0 <= t < top: return None if rt - A == t - t0 else 'variable of the function at %08x, retail uses %08x' % (t - t0 + A, rt)
+        if self.nameless(t, rt): return None
         k = bisect.bisect_right(self.i.addrs, t) - 1; b = self.i.addrs[k]; off = t - b; ns = self.i.syms[b]; nm = ns[0]
         if self.placed and off == 0 and re.match(r'_\$E\d+$', nm) and rt in self.F:           # the routine that destroys that variable at the end of the program
             v, why = self.compare(t, rt)[:2]; return None if v == 'MATCHED' else '?cleanup routine: ' + why[0]
@@ -250,6 +251,7 @@ class Checker:
             return 'operand %s+%x is declared at %s, retail uses %08x' % (nm, off, '/'.join('%08x' % (x + off) for x in self.known[b]), rt)
         if off == 0 and nm.startswith(('__ehhandler$', '__TI')):          # compiler data without a name in the source: the whole content decides
             e = self.handler(t, rt) if nm[2] == 'e' else self.table('throw', t, rt); return e and '?%s: %s' % (nm[:60], e.lstrip('?'))
+        if off == 0 and nm.startswith('??_8'): return None if self.offsets(t, rt) else 'table of virtual bases %s differs from retail %08x' % (nm, rt)
         if off == 0 and (nm.startswith(('??_E', '??_G')) or '@std@@' in nm and nm[0] == '?') and self.instance(b, rt): return None      # deleting destructors come from the compiler, std from its headers
         for s in ns:
             if s in self.lib: return None if rt - off in self.lib[s] else 'operand %s is library %s, retail uses %08x' % (s, '/'.join('%08x' % x for x in self.lib[s]), rt)
@@ -262,6 +264,18 @@ class Checker:
             a = self.i.read(t, 4096).split(b'\0')[0]; z = C.retail(rt, len(a) + 1)
             return None if a + b'\0' == z and (len(a) or nm.startswith('??_C')) else 'string %r, retail %r' % (a[:40], z[:40])
         return '?%s has no declared address (retail %08x)' % (nm, rt)
+    def offsets(self, t, rt):
+        """Is the table of virtual bases at t (`??_8`, made by the compiler) the one at rt? Everything up to the next name has to be equal, at least two entries."""
+        k = bisect.bisect_right(self.i.addrs, t); n = self.i.addrs[k] - t if k < len(self.i.addrs) else 0
+        return 8 <= n <= 64 and n % 4 == 0 and 0x631000 <= rt < C.TEXT_END + 0x100000 and rt % 4 == 0 and self.i.read(t, n) == C.retail(rt, n)
+    def nameless(self, t, rt):
+        """Is t a variable of a library object that the linker map does not name (`static` in the library's own file), and rt the same one? The variables of
+        one object keep their distances: the next name behind t has to belong to a library object, and at least two declared variables of that object
+        within 64 bytes, and all of them, have to lie at the same distance in retail."""
+        if t in self.i.syms or not self.i.writable(t) or rt < C.TEXT_END: return False
+        k = bisect.bisect_right(self.i.addrs, t); o = self.i.obj.get(self.i.addrs[k], '') if k < len(self.i.addrs) else ''
+        near = [a for a in self.i.addrs[k:k + 16] if a - t <= 64 and self.i.obj.get(a) == o and a in self.inst] if ':' in o else []
+        return len(near) > 1 and all(rt + (a - t) in self.inst[a] for a in near)
     def place(self, fields, b, x, va):
         """(our address, retail address, our end) of the one variable declared inside the function at va, or None. The linker map does not name it, so
         the declared address counts only when every access lies at the same distance on both sides (the flag `already constructed` follows the
@@ -392,18 +406,29 @@ def record(new, chk, lost, texts, dry, made={}):
         for e in ev: print('recorded %s %s: %s -> %s' % (e['fn'], e['name'], e['from'], e['to']))
     status.render(); return 0
 
+@functools.lru_cache(None)
+def classes(text):
+    """End of the head of each class in the source (first definition) and the names of all function templates, read in one pass."""
+    heads = {}
+    for m in re.finditer(r'\b(?:class|struct)\s+(\w+)\b(?=([^;{}()]*\{))', text): heads.setdefault(m.group(1), m.end(2))
+    return heads, {n for m in re.finditer(r'\btemplate\s*<([^;{}]*)', text) for n in re.findall(r'\b(\w+)\s*\(', m.group(1))}
+
+@functools.lru_cache(None)
+def body_of(text, start):
+    d = 1; e = start
+    while d and e < len(text): d += {'{': 1, '}': -1}.get(text[e], 0); e += 1
+    return text[start:e]
+
 def origin(q, text):
     """Who made the function behind an INSTANCE line: 'compiler' (deleting destructors, array loops, special members that our class does not declare),
     'library' (made from a template of the C++ library) or 'own' (from a template or an inline member that stands in our source)."""
     if re.match(r'\?\?_[0-9A-Z]', q): return 'compiler'
     f = re.match(r'\?\?\$(\w+)@', q); m = re.match(r'\?\?(\w)\??\$?(\w+)@', q); g = re.match(r'\?(\w+)@(?:\?\$)?(\w+)@', q)
-    if f: return 'own' if re.search(r'\btemplate\s*<[^;{}]*\b%s\s*\(' % f.group(1), text) else 'library'
-    c = (m or g).group(2) if m or g else ''; h = re.search(r'\b(?:class|struct)\s+%s\b[^;{}()]*\{' % re.escape(c), text) if c else None
+    if f: return 'own' if f.group(1) in classes(text)[1] else 'library'
+    c = (m or g).group(2) if m or g else ''; h = classes(text)[0].get(c)
     if not h: return 'library' if '@std@@' in q else 'own'
     if m and m.group(1) in '014':
-        d = 1; e = h.end()
-        while d and e < len(text): d += {'{': 1, '}': -1}.get(text[e], 0); e += 1
-        body = text[h.end():e]; copy = bool(re.search('@AB[UV]0@', q)) and m.group(1) == '0'
+        body = body_of(text, h); copy = bool(re.search('@AB[UV]0@', q)) and m.group(1) == '0'
         want = {'0': r'(?<![~\w])%s\s*\(\s*const\s+%s\b' % (c, c) if copy else r'(?<![~\w])%s\s*\((?!\s*const\s+%s\b)' % (c, c), '1': r'~\s*%s\s*\(' % c, '4': r'\boperator\s*=\s*\('}[m.group(1)]
         if not re.search(want, body): return 'compiler'
     return 'own'
@@ -553,6 +578,18 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
         else: l, = struct.unpack('<I', C.retail(0x668870, 4)); ct, = struct.unpack('<I', C.retail(l + 4, 4)); ty, = struct.unpack('<I', C.retail(ct + 4, 4)); fake[ty + 8] = b'.?AVother@std@@\0'
         bad.append(one('info', F) or one('throw', 0x668864)); fake.clear()
     c.i.read = old; c.target = keep
+    class Small: pass        # unnamed data of a library object: four variables of `lib:x.obj` behind the unnamed one at 0x5000
+    def unnamed(rt=0x695FC4, obj='lib:x.obj', inst=((0x5008, 0x695FCC), (0x5010, 0x695FD4)), t=0x5000, w=True):
+        s = Small(); s.i = Small(); s.i.addrs = [0x4FB0, 0x5004, 0x5008, 0x5010]; s.i.syms = {a: ['v'] for a in s.i.addrs}; s.i.obj = {0x4FB0: 'lib:y.obj', 0x5004: obj, 0x5008: obj, 0x5010: obj}
+        s.i.writable = lambda a: w; s.inst = {a: {b} for a, b in inst}; return Checker.nameless(s, t, rt)
+    def bases(v, rt=0x6632A8, n=8): s = Small(); s.i = Small(); s.i.addrs = [0x5000, 0x5000 + n]; s.i.read = lambda a, k: v[:k]; return Checker.offsets(s, 0x5000, rt)
+    vb = next(a for a in range(0x663000, 0x664000, 4) if C.retail(a, 4) == bytes(4) and 0 < struct.unpack('<i', C.retail(a + 4, 4))[0] < 0x100); T = C.retail(vb, 8)
+    for tag, got, want in (('table of virtual bases', bases(T, vb), True), ('table with another offset', bases(T[:4] + struct.pack('<i', struct.unpack('<i', T[4:])[0] + 4), vb), False), ('table elsewhere', bases(T, vb + 4), False),
+                           ('table cut short', bases(T, vb, 4), False), ('unnamed library variable', unnamed(), True), ('unnamed variable elsewhere', unnamed(0x695FC8), False), ('unnamed variable of ours', unnamed(obj='x.obj'), False),
+                           ('one neighbour only', unnamed(inst=((0x5008, 0x695FCC),)), False), ('neighbours disagree', unnamed(inst=((0x5008, 0x695FCC), (0x5010, 0x695FD8))), False),
+                           ('named variable', unnamed(t=0x5004, rt=0x695FC8), False), ('unnamed constant', unnamed(w=False), False)):
+        if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
+        else: print('ok  ', tag, want)
     q = at('?g_arr@@3PAHA'); b4 = lambda *z, step: c.target(*z, 4, 0, 0, 0, step=step) is None; k = img.addrs[img.addrs.index(q) - 1]
     def far(h): z = list(C.cs.disasm(bytes.fromhex(h), 0)); return Checker.reach(z[-1], Checker.ahead(z))       # the last instruction is the access
     steps = [far(h) for h in ('83c004d99804226b00', 'd99804226b00', '83c104d99804226b00', '83e804d99804226b00', '03c1d99804226b00', '83c404d99c2404226b00', '83c004d91d04226b00', '40d91c8504226b00')]

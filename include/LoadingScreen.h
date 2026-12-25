@@ -24,16 +24,6 @@ class LoadingScreen
 {
 public:
 	LoadingScreen();
-	~LoadingScreen()
-	{
-		delete m_image;
-		m_image = NULL;
-		if (m_bar.m_texture)
-		{
-			m_bar.m_texture->Release();
-			m_bar.m_texture = NULL;
-		}
-	}
 	void Start(int numParts, Font *font, const wchar_t *text, void (*drawCallback)());	// 0x004c0490
 	// name: inferred - expanded in 0x462150 and 0x465320
 	void EndPart()
@@ -43,11 +33,22 @@ public:
 		m_progress = 0.0f;
 		m_part++;
 	}
+	// name: inferred - expanded in 0x451ba0 and 0x462150, frees what Start has loaded
 	void End()
 	{
 		m_isActive = 0;
 		g_readCallback = NULL;
 		g_loadingScreen = NULL;
+		if (m_image)
+		{
+			delete m_image;
+			m_image = NULL;
+		}
+		if (m_bar.m_texture)
+		{
+			m_bar.m_texture->Release();
+			m_bar.m_texture = NULL;
+		}
 	}
 	void AddProgress(float progress);
 	void Update();

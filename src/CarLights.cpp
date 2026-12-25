@@ -1,11 +1,20 @@
 // File name: inferred, see CarLights.h.
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
+#include "Camera.h"
 #include "Car.h"
 #include "CarLights.h"
 #include "File.h"
+#include "FloatToInt.h"
 #include "LuaTable.h"
 #include "RenderDevice.h"
+#include "VectorTools.h"
+
+enum
+{
+	MAX_LAMPS_DRAWN = 16	// name: inferred - room on the stack in 0x4c2c80, which does not test the number
+};
 
 Material g_lampMaterial;
 DrawCall g_lampDrawCall;
@@ -170,4 +179,82 @@ void Car::UpdateLights()
 				light->m_lamps[j]->m_brightness = 0.0f;
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004c2c80
+// name: inferred - draws the shine of the lamps of all cars, stronger the straighter a lamp points to the view.
+// The original has inline assembly in TransformPoint, written in C++, stays OPEN
+void DrawLamps(const CameraView *view)
+{
+	SpriteVertex vertices[MAX_LAMPS_DRAWN * 4];
+	if (g_lamps.IsEmpty())
+		return;
+	int count = g_lamps.GetCount();
+	int numDrawn = 0;
+	for (int i = 0; i < count; i++)
+	{
+		const Lamp *lamp = g_lamps.Begin()[i];
+		Matrix matrix;
+		matrix.SetProduct(lamp->m_matrix, lamp->m_parent->m_worldMatrix);
+		Vector3 direction(matrix.m[3][0] - view->m_worldMatrix.m[3][0], matrix.m[3][1] - view->m_worldMatrix.m[3][1],
+			matrix.m[3][2] - view->m_worldMatrix.m[3][2]);
+		if (direction.Dot(*(const Vector3 *)view->m_worldMatrix.m[2]) <= view->m_nearClipping)
+			continue;
+		Normalize(direction);
+		float cosine = ((const Vector3 *)matrix.m[2])->Dot(Vector3(-direction.x, -direction.y, -direction.z));
+		if (cosine <= 0.0f)
+			continue;
+		int shade = (int)(((lamp->m_maxAlpha - lamp->m_minAlpha) * FastPower(cosine, lamp->m_sharpness) + lamp->m_minAlpha) * lamp->m_brightness * 255.0f);
+		if (!shade)
+			continue;
+		if (shade > 255)
+			shade = 255;
+		DWORD color = (((((0xFF << 8) | shade) << 8) | shade) << 8) | shade;
+		SpriteVertex *corners = &vertices[numDrawn * 4];
+		TransformPoint(corners[0].m_position, matrix, lamp->m_corners[0]);
+		TransformPoint(corners[1].m_position, matrix, lamp->m_corners[1]);
+		TransformPoint(corners[2].m_position, matrix, lamp->m_corners[2]);
+		TransformPoint(corners[3].m_position, matrix, lamp->m_corners[3]);
+		corners[0].m_color = color;
+		corners[1].m_color = color;
+		corners[2].m_color = color;
+		corners[3].m_color = color;
+		corners[0].m_u = lamp->m_mapping.x;
+		corners[0].m_v = lamp->m_mapping.y;
+		corners[1].m_u = lamp->m_mapping.z;
+		corners[1].m_v = lamp->m_mapping.y;
+		corners[2].m_u = lamp->m_mapping.z;
+		corners[2].m_v = lamp->m_mapping.w;
+		corners[3].m_u = lamp->m_mapping.x;
+		corners[3].m_v = lamp->m_mapping.w;
+		numDrawn++;
+	}
+	if (!numDrawn)
+		return;
+
+	g_lampDrawCall.m_material = &g_lampMaterial;
+	g_lampDrawCall.m_numVertices = numDrawn * 4;
+	g_lampDrawCall.m_numPrimitives = numDrawn * 2;
+	g_lampDrawCall.m_numIndices = numDrawn * 6;
+	g_lampDrawCall.m_indexBuffer = g_renderDevice->GetQuadIndices();
+	g_lampDrawCall.m_vertexBuffer = g_renderDevice->GetDynamicVertexBuffer(g_lampDrawCall.m_format, g_lampDrawCall.m_vertexSize);
+	int size = g_lampDrawCall.m_numVertices * sizeof(SpriteVertex);
+	if (!g_lampDrawCall.m_vertexBuffer)
+		return;
+	void *memory = g_lampDrawCall.m_vertexBuffer->Lock(size);
+	if (!memory)
+		return;
+	memcpy(memory, vertices, size);
+	g_lampDrawCall.m_firstVertex = g_lampDrawCall.m_vertexBuffer->m_firstVertex;
+	g_lampDrawCall.m_unk20 = 0;
+	g_lampDrawCall.m_vertexBuffer->Unlock();
+	RenderDevice *device = g_renderDevice;
+	device->ResetWorldMatrix();
+	int numPasses = device->BeginMaterial(&g_lampMaterial);
+	for (int pass = 0; pass < numPasses; pass++)
+	{
+		device->BeginPass(pass);
+		device->Draw(&g_lampDrawCall, 0);
+	}
+	device->EndMaterial();
 }

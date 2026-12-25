@@ -145,6 +145,8 @@ public:
 	virtual ~DebrisParticleSystem() {}	// evidence: the exe stores the table of this class first, as only a declared destructor does
 	void AddImpact(Car *car, const Contact &contact);	// 0x0046abe0, name: inferred - at the strongest contact of the car
 	void AddSplinters(Car *car, const Contact &contact);	// 0x0046b2e0, name: inferred - at a contact with speed
+	// name: inferred - throws splinters and sparks from a place on the car. A member: it takes its arguments from the stack itself (ret 0x18)
+	void ThrowSplinters(Car *car, const Vector3 &position, const Vector3 &normal, float speed, float strength);	// 0x0046b370
 	void AddGlass(int window, Car *car);	// 0x0046ca80, name: inferred - uses the values "Glass..."
 	virtual void UpdateBounds();
 	virtual void Update(float time);	// 0x00469f80
@@ -210,6 +212,7 @@ public:
 
 	void AddDrops(int index, CarWheel *wheel, Car *car);	// 0x0046f280, name: inferred - at a wheel, "RoadEffect1" or "RoadEffect2" 4
 	void AddSpray(Car *car, CarWheel *wheel);	// 0x0046f7a0, name: inferred - at a wheel, "RoadEffect1" or "RoadEffect2" 1 and 3
+	void Unk4705c0(CarWheel *wheel, Car *car);	// 0x004705c0, name: unknown - for a wheel in the water, see 0x42ee60
 	void AddSplash(Car *car, int a, const Contact &contact);	// 0x00470030, name: inferred - at the strongest contact with water
 
 	ParticlePool<SmokeParticle> m_particles;	// +0x58
@@ -377,12 +380,12 @@ struct GlassVertex
 struct Spark
 {
 	Vector3 m_position;	// +0x00, where it started
-	float m_size;		// +0x0C
+	int m_unkC;			// +0x0C, place in the texture, see 0x4771a0
 	Vector3 m_velocity;	// +0x10
 	int m_step;			// +0x1C, number of the step in which it started
 	float m_time;		// +0x20, seconds before that
 	float m_life;		// +0x24
-	float m_unk28;		// +0x28
+	float m_size;		// +0x28
 	Color m_color;		// +0x2C
 	int m_unk30[4];		// +0x30
 };
@@ -391,17 +394,14 @@ struct Spark
 struct ParticleStrip
 {
 	Vector3 m_position;	// +0x00
-	float m_unkC;		// +0x0C
+	float m_size;		// +0x0C
 	Vector3 m_velocity;	// +0x10
 	DWORD m_color;		// +0x1C
 	Vector3 m_gravity;	// +0x20
-	float m_size;		// +0x2C
+	int m_unk2C;		// +0x2C, place in the texture, see 0x4771a0
 	float m_age;		// +0x30
 	int m_unk34;		// +0x34
 };
-
-// name: inferred - throws splinters and sparks from a place on the car. Contains inline assembly; whether it is a member is not known
-void ThrowSplinters(DebrisParticleSystem *system, Car *car, const Vector3 &position, const Vector3 &normal, float speed, float strength);	// 0x0046b370
 
 bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Car *car, bool surface, Vector3 *position, Vector3 *velocity);	// 0x00478390
 

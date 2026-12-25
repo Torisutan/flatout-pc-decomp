@@ -145,7 +145,7 @@
  },
  "0x00413f80": {
   "kind": "own",
-  "name": "?Set@Matrix@@QAEXABU1@@Z",
+  "name": "??4Matrix@@QAEXABU0@@Z",
   "size": 16,
   "status": "MATCHED"
  },
@@ -495,7 +495,7 @@
   "kind": "compiler",
   "name": "??0EventInfo@@QAE@ABU0@@Z",
   "size": 290,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004574e0": {
   "kind": "compiler",
@@ -1227,7 +1227,7 @@
   "kind": "library",
   "name": "??0?$basic_istringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z",
   "size": 147,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0048c280": {
   "kind": "compiler",
@@ -1245,7 +1245,7 @@
   "kind": "library",
   "name": "??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@1@H@Z",
   "size": 132,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0048c3a0": {
   "kind": "library",
@@ -1803,7 +1803,7 @@
   "kind": "library",
   "name": "??0?$basic_ostringstream@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z",
   "size": 142,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049a580": {
   "kind": "compiler",
@@ -1815,7 +1815,7 @@
   "kind": "library",
   "name": "??0?$basic_stringbuf@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAE@H@Z",
   "size": 104,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049a650": {
   "kind": "library",
@@ -1961,6 +1961,12 @@
   "size": 84,
   "status": "MATCHED"
  },
+ "0x0049bca0": {
+  "kind": "compiler",
+  "name": "??_GSessionList@@UAEPAXI@Z",
+  "size": 69,
+  "status": "MATCHED"
+ },
  "0x0049c660": {
   "kind": "library",
   "name": "??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AA_J@Z",
@@ -2001,7 +2007,7 @@
   "kind": "library",
   "name": "??0?$basic_ostringstream@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z",
   "size": 143,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049dae0": {
   "kind": "library",
@@ -2049,7 +2055,7 @@
   "kind": "library",
   "name": "??0?$basic_stringbuf@GU?$char_traits@G@std@@V?$HeapAllocator@G@@@std@@QAE@H@Z",
   "size": 104,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x0049e120": {
   "kind": "library",
@@ -2397,7 +2403,7 @@
   "kind": "compiler",
   "name": "??_GNetworkTransport@@UAEPAXI@Z",
   "size": 31,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a26c0": {
   "kind": "compiler",
@@ -2469,7 +2475,7 @@
   "kind": "compiler",
   "name": "??_GDiskSaveDevice@@UAEPAXI@Z",
   "size": 92,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004adae0": {
   "kind": "own",

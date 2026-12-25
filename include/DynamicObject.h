@@ -163,7 +163,7 @@ public:
 	}
 
 	// name: inferred - part of the speed along the third axis
-	float GetForwardSpeed() const { return m_speed.x * m_matrix.m[2][0] + m_speed.y * m_matrix.m[2][1] + m_speed.z * m_matrix.m[2][2]; }
+	float GetForwardSpeed() const { return m_speed.Dot(*(const Vector3 *)m_matrix.m[2]); }
 
 	Matrix m_matrix;			// +0x000
 	CollisionShape m_shape;		// +0x040
@@ -345,6 +345,13 @@ struct Plane
 {
 	// name: inferred - expanded in 0x4c11c0, 0x4c15a0 and 0x4c1980
 	float GetDistance(const Vector3 &point) const { return m_normal.Dot(point) + m_distance; }
+	// name: inferred - gives the normal the length 1, expanded in 0x4f3170, which reads all four values from memory again right behind it
+	void Normalize()
+	{
+		float scale = 1.0f / m_normal.Length();
+		m_normal *= scale;
+		m_distance *= scale;
+	}
 
 	Vector3 m_normal;	// +0x0
 	float m_distance;	// +0xC
@@ -367,7 +374,7 @@ class NodeList
 public:
 	void Add(ObjectNode *node, float a);	// 0x004d0e20
 	void Remove(NodePlace *place);
-	void Unk4d1160(NodePlace *place);		// 0x004d1160
+	void Move(NodePlace *place);			// 0x004d1160
 	void UpdateBoxes();
 
 	// name: inferred - expanded in 0x4d0fa0, 0x4d10e0 and 0x4d1160
@@ -630,6 +637,8 @@ public:
 	void LoadCollision();
 	void UpdateWires();
 	void DrawSky(CameraView *view, int time);	// 0x004c68b0
+	// name: inferred - expanded in 0x4bc4b0 and 0x4bc860, both read the number before they look at the folder that stands in front of it in the call
+	int GetWeather() const { return m_weather; }
 
 	int m_weather;				// +0x0FD0, name: inferred - number of the weather in the names "shadowmap_w%i.dat" and "vertexcolors_w%i.w32", which start with 1
 	int m_unkFD4;				// +0x0FD4
@@ -755,8 +764,6 @@ public:
 extern int g_lastShapeGroup;	// 0x006c0048
 int GetNewShapeGroup();
 
-void CollectContacts(Array<Contact> &result, const Array<Contact> &contacts);	// 0x00427b60
-
 // name: inferred - constructed as one part before the string behind it in 0x417180 and 0x426df0
 struct ObjectState
 {
@@ -811,6 +818,8 @@ public:
 	virtual void Unk28();								// 0x00428980
 	virtual void Unk2C();								// 0x00428a70
 	virtual void Load(LuaState *lua, const Dummy *dummies, int numDummies);	// 0x004270c0
+
+	void CollectContacts(Array<Contact> &result, const Array<Contact> &contacts);	// 0x00427b60
 
 	int m_unk10;				// +0x010
 	ObjectNode *m_nodes[2];		// +0x014, 0x42e850 shows the second one when the mesh of the engine is 2

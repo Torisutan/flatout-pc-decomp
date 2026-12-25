@@ -40,7 +40,7 @@ public:
 	void GetColor(const Vector3 &direction, Vector3 &color) const;	// 0x004d3770
 	void BuildDome();	// 0x004d38d0
 	void BuildClouds();	// 0x004d3ef0
-	void ScrollClouds(const Vector3 &position, int time);	// 0x004d4750
+	void ScrollClouds(int time, const Vector3 &position);	// 0x004d4750
 	void BuildHorizon(const char *texture, float radius, float height, float bottom);	// 0x004d47d0
 	void Draw(const CameraView *view, int time, int parts);	// 0x004d4ab0
 

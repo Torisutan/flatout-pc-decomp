@@ -21,6 +21,7 @@ public:
 
 	void Load(LuaState *lua);						// 0x0042c740
 	void SetNormal(const Vector3 &normal);			// 0x0042cb80
+	void Unk42d1b0();								// 0x0042d1b0
 
 	float m_springRate;		// +0x380, name: inferred - times the angle in 0x42cc70
 	float m_damping;		// +0x384, name: inferred - times the speed of the angle

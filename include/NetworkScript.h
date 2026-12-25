@@ -17,7 +17,9 @@ public:
 	void RegisterObject(lua_State *L, const char *name);	// 0x00491750
 	Network();		// 0x00491110
 	~Network();		// 0x00491190
-	void Update();	// 0x00491300
+	// The parameter is inferred, the function never reads it: 0x4915c0 works out the elapsed time in front of the call, which
+	// only an argument needs. The other callers 0x452470, 0x457a10 and 0x462930 show nothing but the object.
+	void Update(int time);	// 0x00491300
 	static DWORD WINAPI UpdateThread(void *parameter);	// 0x004915c0
 	// name: inferred - expanded in 0x491500 and 0x462150
 	void StartUpdateThread()

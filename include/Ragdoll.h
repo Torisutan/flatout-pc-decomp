@@ -132,28 +132,13 @@ public:
 // name: string - see SkinModel
 class SkinModelCache : public PooledList<SkinModel *>
 {
-public:
-	// name: inferred - each file is read once, expanded in 0x4c0220
-	SkinModel *Load(const char *name, const char *textureDirectory)
-	{
-		for (ListNode<SkinModel *> *node = m_next; node != this; node = node->m_next)
-		{
-			if (!_stricmp(name, node->m_item->m_name.c_str()))
-			{
-				node->m_item->AddReference();
-				return node->m_item;
-			}
-		}
-		SkinModel *skin = new SkinModel;
-		skin->Load(name, textureDirectory);
-		return skin;
-	}
 };
 
 extern SkinModelCache g_skinModelCache;	// 0x00694ec0
 
 enum
 {
+	FIRST_RAGDOLL_POSE = 3,		// name: inferred - row of RagdollTemplate::m_matrices
 	NUM_RAGDOLL_POSES = 8,		// name: inferred - 0x4bfb90 uses three bits of the random number
 	MAX_RAGDOLL_BODIES = 11		// name: inferred - a pose has 0x2C0 bytes
 };
@@ -186,6 +171,15 @@ struct RagdollConstraint
 	Vector2 m_limit2;		// +0x44
 };
 
+// name: inferred - body of the driver and its name in the scripts
+struct RagdollBodyName
+{
+	int m_index;			// +0x0
+	const char *m_name;		// +0x4
+};
+
+extern RagdollBodyName g_ragdollBodyNames[MAX_RAGDOLL_BODIES];	// 0x0068be10
+
 // VTABLE: FLATOUT 0x006649e0
 // INSTANCE: FLATOUT 0x004ce6c0 ??_GRagdollTemplate@@UAEPAXI@Z
 // name: inferred - what the drivers with the same script share, 0x4ce800 reads "Bones", "Segments" and "EjectPoseSegments"
@@ -199,8 +193,9 @@ public:
 	String m_name;			// +0x0008
 	int m_numBodies;		// +0x0024
 	int m_numConstraints;	// +0x0028
-	Matrix m_matrices[3][MAX_RAGDOLL_BODIES];	// +0x002C, 0x4bf450 takes the first row as places of the bodies, 0x4c0010 reads the second one
-	Matrix m_poses[NUM_RAGDOLL_POSES][MAX_RAGDOLL_BODIES];	// +0x086C, 0x4bfb90 takes one of them by chance
+	// +0x002C, 0x4bf450 takes the first row as places of the bodies, 0x4c0010 reads the second one. The poses from +0x86C, of which 0x4bfb90 takes one by chance,
+	// are rows of the same array: 0x4ce800 selects row 3 or row 0 with one index
+	Matrix m_matrices[FIRST_RAGDOLL_POSE + NUM_RAGDOLL_POSES][MAX_RAGDOLL_BODIES];
 	RagdollSegment m_segments[MAX_RAGDOLL_BODIES];	// +0x1E6C
 	RagdollConstraint m_constraints[MAX_RAGDOLL_BODIES - 1];	// +0x1F48
 	Skeleton *m_skeleton;	// +0x2240

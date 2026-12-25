@@ -101,9 +101,9 @@ SkyDome::~SkyDome()
 // name: inferred - colour of the dome in a direction, the same formula as in 0x4d38d0 without the limit 1
 void SkyDome::GetColor(const Vector3 &direction, Vector3 &color) const
 {
+	float radius = m_domeRadius;
 	Vector3 sun = m_sunDirection;
 	float intensity = m_sunIntensity;
-	float radius = m_domeRadius;
 	float ambient = m_domeAmbient;
 	int last = m_gradientSize - 1;
 	float height = direction.y * radius;
@@ -132,10 +132,10 @@ void SkyDome::GetColor(const Vector3 &direction, Vector3 &color) const
 // name: inferred - "Skydome ref overflow", rings from the horizon up to the top, colours from the gradient and the sun
 void SkyDome::BuildDome()
 {
-	int sides = m_domeSides;
 	int slices = m_domeSlices;
 	float radius = m_domeRadius;
-	int numVertices = sides * slices;
+	int sides = m_domeSides;
+	int numVertices = slices * sides;
 	int numStripVertices = (sides + 1) * (slices * 2 - 2);
 	SkyVertex *vertices = new SkyVertex[numVertices];
 	Vector3 sun = m_sunDirection;
@@ -145,6 +145,7 @@ void SkyDome::BuildDome()
 	for (int i = 0; i < slices; i++)
 	{
 		float height = PI / 2 - i * (PI / 2) / (slices - 1);
+		int last = m_gradientSize - 1;
 		for (int j = 0; j < sides; j++)
 		{
 			float angle = j * (2.0f * PI) / sides;
@@ -153,7 +154,6 @@ void SkyDome::BuildDome()
 			direction.y = (float)cos(height);
 			direction.z = (float)cos(angle - PI / 2) * (float)cos(height - PI / 2);
 			vertices[count].m_position = direction * radius;
-			int last = m_gradientSize - 1;
 			float fraction = 1.0f - vertices[count].m_position.y / radius;
 			float place = last * fraction;
 			int first = (int)place;
@@ -171,11 +171,13 @@ void SkyDome::BuildDome()
 			if (cosine < 0.0f)
 				cosine = 0.0f;
 			float light = pow(cosine, 3.0f) * intensity * 0.5f + ambient;
-			color *= light;
+			color.x *= light;
 			if (color.x > 1.0f)
 				color.x = 1.0f;
+			color.y *= light;
 			if (color.y > 1.0f)
 				color.y = 1.0f;
+			color.z *= light;
 			if (color.z > 1.0f)
 				color.z = 1.0f;
 			vertices[count].m_color = Color((int)(color.x * 255.0f), (int)(color.y * 255.0f), (int)(color.z * 255.0f), 255).m_value;
@@ -341,9 +343,9 @@ void SkyDome::BuildClouds()
 			int n = 0;
 			for (int i = 0; i < size - 1; i++)
 			{
-				if (i & 1)
+				if (!(i & 1))
 				{
-					for (int j = size - 1; j >= 0; j--)
+					for (int j = 0; j < size; j++)
 					{
 						memory[n++] = vertices[i * size + j];
 						memory[n++] = vertices[(i + 1) * size + j];
@@ -351,7 +353,7 @@ void SkyDome::BuildClouds()
 				}
 				else
 				{
-					for (int j = 0; j < size; j++)
+					for (int j = size - 1; j >= 0; j--)
 					{
 						memory[n++] = vertices[i * size + j];
 						memory[n++] = vertices[(i + 1) * size + j];
@@ -376,7 +378,7 @@ void SkyDome::BuildClouds()
 
 // FUNCTION: FLATOUT 0x004d4750
 // name: inferred - the texture of the clouds moves with the time and against the camera
-void SkyDome::ScrollClouds(const Vector3 &position, int time)
+void SkyDome::ScrollClouds(int time, const Vector3 &position)
 {
 	float scale = 1.0f / (m_cloudSize / m_cloudTiling);
 	float wind = time * (0.001f / 160.0f);	// one length of the texture in 160 seconds
@@ -481,7 +483,7 @@ void SkyDome::Draw(const CameraView *view, int time, int parts)
 		device->EndMaterial();
 	}
 	if (parts & (SKY_CLOUDS | SKY_HIGH_CLOUDS))
-		ScrollClouds(*(const Vector3 *)view->m_worldMatrix.m[3], time);
+		ScrollClouds(time, *(const Vector3 *)view->m_worldMatrix.m[3]);
 	if (parts & SKY_CLOUDS)
 	{
 		world.SetPosition(Vector3(0.0f, m_cloudVolume, 0.0f));

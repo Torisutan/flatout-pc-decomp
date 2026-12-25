@@ -1155,18 +1155,16 @@ int IngameMenu::UpdateResults()
 	DriverResult **results = g_scoringManager->m_scoring->GetResults();
 	float top = scaleY * 36.0f;
 	float y = scaleY * 100.0f + top;
-	float x;
 	for (int i = 0; i < g_scoringManager->m_scoring->m_numResults; i++)
 	{
 		DriverResult *result = results[i];
 		if (!result->IsFinished() && !result->IsOut())
 			continue;
 
-		float height = scaleY * 32.0f;
 		quad.m_left = 0.0f;
 		quad.m_top = y - scaleY * 5.0f;
 		quad.m_right = scaleX * 640.0f;
-		quad.m_bottom = height + quad.m_top;
+		quad.m_bottom = scaleY * 32.0f + quad.m_top;
 		quad.m_sourceLeft = 0.1f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 0.45f;
@@ -1177,7 +1175,7 @@ int IngameMenu::UpdateResults()
 
 		unsigned int color = g_race->GetPlayer(result->m_index)->m_unk328 == 1 ? g_palette[4] : g_palette[5];
 		font = g_fontManager->GetFont("Ingame18");
-		x = scaleX * 48.0f;
+		float x = scaleX * 48.0f;
 		unsigned int oldColor = font->m_color.m_value;
 		font->m_scaleX = scaleX;
 		font->m_scaleY = scaleY;
@@ -1201,7 +1199,7 @@ int IngameMenu::UpdateResults()
 			font->DrawFormatted(scaleX * 396.0f + x, y, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
 		}
 		font->m_color.m_value = oldColor;
-		y += height;
+		y += scaleY * 32.0f;
 	}
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
@@ -1213,9 +1211,9 @@ int IngameMenu::UpdateResults()
 	font->m_scaleX = 2.0f * g_screenScaleX;
 	font->m_scaleY = 2.0f * g_screenScaleY;
 	font->m_color.m_value = g_palette[11];
-	y = scaleY * 11.0f + top;
+	float lineY = scaleY * 11.0f + top;
 	quad.m_left = 0.0f;
-	quad.m_top = y;
+	quad.m_top = lineY;
 	quad.m_right = scaleX * 640.0f;
 	quad.m_bottom = scaleY * 32.0f + quad.m_top;
 	quad.m_sourceLeft = 0.55f;
@@ -1225,8 +1223,8 @@ int IngameMenu::UpdateResults()
 	quad.m_color.m_value = 0xFFFFFFFF;
 	device->SetMaterial(m_resultBarMaterial);
 	device->DrawQuad(quad);
-	x = scaleX * 48.0f;
-	font->DrawFormatted(scaleX * 41.0f + x, y, GetPhrase(0x312));
+	float x = scaleX * 48.0f;
+	font->DrawFormatted(scaleX * 41.0f + x, lineY, GetPhrase(0x312));
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 
@@ -1236,10 +1234,10 @@ int IngameMenu::UpdateResults()
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = g_palette[11];
-	y = scaleY * 72.0f + top;
-	font->DrawFormatted(scaleX * 45.0f + x, y, GetPhrase(0x313));
-	font->DrawFormatted(scaleX * 276.0f + x, y, GetPhrase(0x314));
-	font->DrawFormatted(scaleX * 396.0f + x, y, g_game->m_eventType == EVENTTYPE_DERBY ? GetPhrase(0x315) : GetPhrase(0x316));
+	lineY = scaleY * 72.0f + top;
+	font->DrawFormatted(scaleX * 45.0f + x, lineY, GetPhrase(0x313));
+	font->DrawFormatted(scaleX * 276.0f + x, lineY, GetPhrase(0x314));
+	font->DrawFormatted(scaleX * 396.0f + x, lineY, g_game->m_eventType == EVENTTYPE_DERBY ? GetPhrase(0x315) : GetPhrase(0x316));
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 
@@ -1252,7 +1250,12 @@ int IngameMenu::UpdateResults()
 		else if (session->m_raceStarted)
 		{
 			if (session->Unk451ab0())
-				text = session->GetSessionInfo().m_ratedGame ? GetPhrase(0x33D) : GetPhrase(0x338);
+			{
+				if (session->GetSessionInfo().m_ratedGame)
+					text = GetPhrase(0x33D);
+				else
+					text = GetPhrase(0x338);
+			}
 			else
 				session->Unk8(0);
 		}
@@ -1266,9 +1269,9 @@ int IngameMenu::UpdateResults()
 			}
 		}
 		font = g_fontManager->GetFont("Ingame12");
-		x = g_displayAdapter->m_width * 0.5f;
-		x -= GetSymbolTextWidth(font, text, -1, L"") * 0.5f;
-		DrawSymbolText(x, scaleY * 389.0f, font, text, -1, L"");
+		float center = g_displayAdapter->m_width * 0.5f;
+		center -= GetSymbolTextWidth(font, text, -1, L"") * 0.5f;
+		DrawSymbolText(center, scaleY * 389.0f, font, text, -1, L"");
 		font = g_fontManager->GetFont("Ingame24");
 	}
 	else
@@ -2145,6 +2148,7 @@ void IngameMenu::DrawScoreTable()
 	if (g_game->m_eventType == EVENTTYPE_STUNT)
 	{
 		Quad quad;
+		quad.m_color.m_value = 0xFFFFFFFF;
 		quad.m_left = scaleX * m_stuntImageArea.x;
 		quad.m_top = scaleY * m_stuntImageArea.y;
 		quad.m_right = scaleX * m_stuntImageArea.z + quad.m_left;
@@ -2153,7 +2157,6 @@ void IngameMenu::DrawScoreTable()
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;
 		quad.m_sourceBottom = 1.0f;
-		quad.m_color.m_value = 0xFFFFFFFF;
 		device->SetMaterial(m_stuntImageMaterial);
 		device->DrawQuad(quad);
 	}
@@ -2171,9 +2174,10 @@ void IngameMenu::DrawScoreTable()
 
 	font = g_fontManager->GetFont("Ingame12");
 	float y = scaleY * 286.0f;
-	oldColor = font->m_color.m_value;
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
+	oldColor = font->m_color.m_value;
+	const EventInfo &info = g_game->m_eventInfo;
 	if (g_game->m_subEventType != SUBEVENTTYPE_STUNT_CLOWN)
 	{
 		for (int i = 0; i < 7; i++)
@@ -2182,13 +2186,13 @@ void IngameMenu::DrawScoreTable()
 			wchar_t money[128];
 			swprintf(score, L"");
 			swprintf(money, L"");
-			int value = g_game->m_eventInfo.m_unk464[i];
+			int value = info.m_unk464[i];
 			if (value > 0)
 			{
 				if (g_game->m_eventType == EVENTTYPE_DERBY)
 				{
 					swprintf(score, L"%d. %02d'%02d''%02d", i + 1, value / 60, value % 60, 0);
-					swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
+					swprintf(money, L"$%d", info.m_unk480[i]);
 				}
 				else
 				{
@@ -2197,17 +2201,17 @@ void IngameMenu::DrawScoreTable()
 					case SUBEVENTTYPE_STUNT_LONGJUMP:
 					case SUBEVENTTYPE_STUNT_HIGHJUMP:
 						swprintf(score, L"%d %s", value, GetPhrase(PHRASE_METERS));
-						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
+						swprintf(money, L"$%d", info.m_unk480[i]);
 						break;
 					case SUBEVENTTYPE_STUNT_DARTS:
 					case SUBEVENTTYPE_STUNT_CURLING:
 					case SUBEVENTTYPE_STUNT_BOWLING:
 						swprintf(score, L"%d %s", value, GetPhrase(PHRASE_POINTS));
-						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
+						swprintf(money, L"$%d", info.m_unk480[i]);
 						break;
 					case SUBEVENTTYPE_STUNT_CLOWN:
 						swprintf(score, L"");
-						swprintf(money, L"$%d", g_game->m_eventInfo.m_unk480[i]);
+						swprintf(money, L"$%d", info.m_unk480[i]);
 						break;
 					}
 				}

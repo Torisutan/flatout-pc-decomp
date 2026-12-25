@@ -167,8 +167,9 @@ void PhysicsWorld::Activate(RigidBody *body)
 	if (body->m_flags & 1)
 		return;
 	body->m_flags |= 1;
-	m_activeBodies.Add(body);
-	body->m_activeNode = m_activeBodies.m_previous;
+	LinkedList<RigidBody *> &bodies = m_activeBodies;
+	bodies.Add(body);
+	body->m_activeNode = bodies.m_previous;
 }
 
 // FUNCTION: FLATOUT 0x004ad720

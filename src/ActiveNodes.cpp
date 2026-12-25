@@ -2,6 +2,9 @@
 #include "Camera.h"
 #include "DynamicObject.h"
 #include "File.h"
+#include "FloatToInt.h"
+#include "TrackNodes.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x004c0d70
 // name: inferred - constructor
@@ -89,9 +92,10 @@ void ActiveNodes::FindAllVisible(const CameraView *view, VisibleSector **list, f
 {
 	g_visibleSectors = list;
 	Matrix matrix;
-	matrix.SetInverseColumn(0, view->m_worldMatrix);
-	matrix.SetInverseColumn(1, view->m_worldMatrix);
-	matrix.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	matrix.SetInverseColumn(0, camera);
+	matrix.SetInverseColumn(1, camera);
+	matrix.SetInverseColumn(2, camera);
 	matrix.SetLastColumn();
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
@@ -183,9 +187,10 @@ void ActiveNodes::FindVisibleInTree(const CameraView *view, VisibleSector **list
 		return;
 	UpdateVisibleSectors(view);
 	Matrix matrix;
-	matrix.SetInverseColumn(0, view->m_worldMatrix);
-	matrix.SetInverseColumn(1, view->m_worldMatrix);
-	matrix.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	matrix.SetInverseColumn(0, camera);
+	matrix.SetInverseColumn(1, camera);
+	matrix.SetInverseColumn(2, camera);
 	matrix.SetLastColumn();
 	ViewVolume volume = view->m_volume;
 	volume.m_far = farClipping;
@@ -298,14 +303,14 @@ void ActiveNodes::FreeFlaggedNodes()
 	if (g_flaggedNodes.End() == g_flaggedNodes.Begin())
 		return;
 	SceneNode **end = g_flaggedNodes.End();
-	g_flaggedNodes.Add(end[-1]);
+	g_flaggedNodes.Add(*(g_flaggedNodes.End() - 1));
 	SceneNode **p = g_flaggedNodes.Begin();
 	while (p != end)
 	{
 		SceneNode *node = *p++;
 		node->m_flags &= ~0x301;
 		if (node->m_place)
-			m_list.Unk4d1160(node->m_place);
+			m_list.Move(node->m_place);
 	}
 	g_flaggedNodes.Clear();
 }
@@ -503,6 +508,67 @@ void NodeList::Remove(NodePlace *place)
 	place->m_next = NULL;
 	place->m_previous = NULL;
 	place->m_index = NO_LEAF;
+}
+
+// FUNCTION: FLATOUT 0x004d1160
+// name: inferred - takes the new center of the node over and puts the place into the leaf for it.
+// The original has inline assembly for the moved point, written in C++, stays OPEN
+void NodeList::Move(NodePlace *place)
+{
+	const ObjectNode *node = place->m_node;
+	if (node->m_unk4 == 6)
+	{
+		const TrackModel *model = (const TrackModel *)(const SceneNode *)node;
+		TransformPoint(place->m_center, *model->m_matrix, model->m_center);
+	}
+	else
+		TransformPoint(place->m_center, node->m_worldMatrix, node->m_center);
+	unsigned int old = place->m_index;
+	if (old == NO_LEAF)
+		return;
+	SetChanged(old);
+
+	int x = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
+	int z = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
+	int last = m_unk28 - 1;
+	if (x > last)
+		x = last;
+	if (x < 0)
+		x = 0;
+	if (z > last)
+		z = last;
+	if (z < 0)
+		z = 0;
+	x &= 0xFF;
+	z &= 0xFF;
+	// two leaves in a row and the two behind them have numbers one after the other
+	unsigned int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
+	if (index == old)
+		return;
+	SetChanged(index);
+
+	if (!place->m_previous)
+	{
+		m_leaves[old].m_nodes = (unsigned int)place->m_next | 2;
+		if (place->m_next)
+			place->m_next->m_previous = NULL;
+	}
+	else
+	{
+		place->m_previous->m_next = place->m_next;
+		if (place->m_next)
+			place->m_next->m_previous = place->m_previous;
+	}
+	place->m_next = NULL;
+	place->m_previous = NULL;
+
+	NodeBox &leaf = m_leaves[index];
+	place->m_next = (NodePlace *)(leaf.m_nodes & ~3);
+	place->m_previous = NULL;
+	leaf.m_nodes = (unsigned int)place | 2;
+	if (place->m_next)
+		place->m_next->m_previous = place;
+	place->m_index = index;
 }
 
 // FUNCTION: FLATOUT 0x004d1400

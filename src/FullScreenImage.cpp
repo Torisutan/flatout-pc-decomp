@@ -206,10 +206,14 @@ void FullScreenImage::Draw(DWORD color)
 	vertices[2].m_position.z = 1.0f;
 	vertices[3].m_position.z = 1.0f;
 	device->Unk40();
+	unsigned int alpha = color >> 24;
 	for (int i = 0; i < m_numTiles; i++)
 	{
 		ImageTile *tile = &m_tiles[i];
-		tile->m_material.m_unk14 = (color >> 24) < 255;
+		if (alpha < 255)
+			tile->m_material.m_unk14 = 1;
+		else
+			tile->m_material.m_unk14 = 0;
 		device->SetMaterial(&tile->m_material);
 		vertices[0].m_position.x = vertices[3].m_position.x = tile->m_left;
 		vertices[0].m_position.y = vertices[1].m_position.y = tile->m_top;

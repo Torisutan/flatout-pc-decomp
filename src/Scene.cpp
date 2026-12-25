@@ -369,15 +369,18 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 {
 	Vector3 view = direction;
 	Vector3 normal(0.0f, 1.0f, 0.0f);
-	Vector2 variance = m_waterVariance;
+	float waves = m_waterVariance.x;
+	float share = m_waterVariance.y;
 	if (view.y < 0.0f)
 	{
 		view.y = -view.y;
-		float x = (GetRandomFloat() * 2.0f - 1.0f) * variance.x;
-		float z = (GetRandomFloat() * 2.0f - 1.0f) * variance.x;
+		float x = (GetRandomFloat() * 2.0f - 1.0f) * waves;
+		float z = (GetRandomFloat() * 2.0f - 1.0f) * waves;
 		float factor = 1.0f / sqrtf(x * x + z * z + 1.0f);
-		normal = Vector3(x, 1.0f, z) * factor;
-		normal = view * variance.y + normal * (1.0f - variance.y);
+		normal = Vector3(x, 1.0f, z);
+		normal *= factor;
+		Vector3 smooth = view * share;
+		normal = smooth + normal * (1.0f - share);
 		Normalize(normal);
 	}
 
@@ -397,12 +400,13 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 	Vector3 color;
 	m_sky.m_sky->GetColor(reflection, color);
 
+	float intensity = m_sunIntensity;
 	Vector3 middle = view + light;
 	Normalize(middle);
 	float shine = middle.Dot(normal);
 	if (shine < 0.0f)
 		shine = 0.0f;
-	shine = pow(shine, 8.0f) * m_sunIntensity;
+	shine = pow(shine, 8.0f) * intensity;
 	color.x += m_specularColor.x * shine;
 	color.y += m_specularColor.y * shine;
 	color.z += m_specularColor.z * shine;
@@ -603,7 +607,7 @@ void Scene::LoadObjects(const char *stage, const char *objects, float progress, 
 	char shadowMapName[MAX_PATH];
 	char sectorName[512];
 	char visibilityName[512];
-	sprintf(shadowMapName, "%slighting/shadowmap_w%i.dat", m_path.c_str(), m_weather + 1);
+	sprintf(shadowMapName, "%slighting/shadowmap_w%i.dat", m_path.c_str(), GetWeather() + 1);
 	sprintf(sectorName, "%sgeometry/track_bvh.gen", m_unk111C.c_str());
 	sprintf(visibilityName, "%sgeometry/track_spvs.gen", m_unk111C.c_str());
 
@@ -628,10 +632,7 @@ void Scene::LoadObjects(const char *stage, const char *objects, float progress, 
 
 	m_objects = new TrackObjects;
 	if (m_makeMaterial)
-	{
-		m_objects->m_makeMaterial = m_makeMaterial;
-		m_objects->m_makeMaterialObject = m_makeMaterialObject;
-	}
+		m_objects->SetMakeMaterial(m_makeMaterial, m_makeMaterialObject);
 	m_objects->SetFolders(m_unk1100.c_str(), m_unk111C.c_str(), m_path.c_str());
 	m_objects->Load(&m_nodes, stage, objects, m_weather, 1, 1, detail, screen, progress * 0.6f);
 }
@@ -711,7 +712,7 @@ void Scene::LoadPlants()
 	file.Close();
 
 	char colorsName[260];
-	sprintf(colorsName, "%slighting/plantcolors_w%i.w32", m_path.c_str(), m_weather + 1);
+	sprintf(colorsName, "%slighting/plantcolors_w%i.w32", m_path.c_str(), GetWeather() + 1);
 	File colors;
 	colors.Open(colorsName, STREAM_READ | FILE_UNK8);
 	colors.GetSize();

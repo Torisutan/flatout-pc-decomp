@@ -53,8 +53,9 @@ public:
 	void DrawLayer2(int layer);	// 0x004f3c30
 	void DrawTransparent(int layer);	// 0x004f3fa0
 	void DrawFarToNear(int layer);	// 0x004f4290
-	void Unk4f44c0(int layer, Material *material);	// 0x004f44c0
-	void Unk4f4bc0(int layer, Material *material);	// 0x004f4bc0
+	void DrawLeaves(int layer, Material *material);	// 0x004f44c0
+	void DrawFarTrees(int layer, Material *material);	// 0x004f4bc0
+	void DrawFarTreeShapes(int layer, Material *material);	// 0x004f61c0
 	void DrawWithMaterial(int layer, Material *material);	// 0x004f5680
 	void DrawTransparentWithMaterial(Material *material, int layer);	// 0x004f5780
 	void DrawSkins(int layer);	// 0x004f59e0

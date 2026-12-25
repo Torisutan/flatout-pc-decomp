@@ -19,6 +19,8 @@ public:
 
 	void Update();	// 0x004ef390
 	void Reset();	// 0x004ef470
+	// name: inferred - 0x462930 and 0x463250 load the value on its own before they add it, 0x4629cb and 0x46332f
+	unsigned int GetFrameTime() const { return m_frameTime; }
 
 	static int s_numTimers;					// 0x006c008c
 	static unsigned __int64 s_frequency;	// 0x006c0090, 0 without a performance counter

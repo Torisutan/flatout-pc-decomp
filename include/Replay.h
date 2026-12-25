@@ -10,6 +10,14 @@
 
 class Car;
 
+// name: inferred - what a recorder does, 0x433d70 stores a frame every 100 ms or moves the car along the stored ones
+enum RecorderState
+{
+	RECORDER_OFF,
+	RECORDER_RECORD,
+	RECORDER_PLAY
+};
+
 #pragma pack(push, 1)
 // name: inferred - movement of a car and its parts at one time, 0x433fd0 uses it with a step of 235 bytes
 struct MotionFrame
@@ -26,8 +34,34 @@ struct MotionFrame
 class ControlTrack
 {
 public:
+	ControlTrack()
+	{
+		m_maxFrames = 0;
+		m_numFrames = 0;
+		m_frames = NULL;
+		m_last = NULL;
+		m_current = NULL;
+		m_time = 0;
+		m_mode = RECORDER_OFF;
+	}
 	void Allocate();	// 0x00433d20
 	void Update(Car *car, int time);	// 0x00433d70
+
+	// name: inferred - inlined in 0x428e30
+	void Start(int mode)
+	{
+		if (mode == RECORDER_RECORD)
+		{
+			m_current = NULL;
+			m_last = NULL;
+			m_numFrames = 0;
+			m_time = 0;
+		}
+		m_current = m_frames;
+		m_mode = mode;
+		m_numFrames = 0;
+	}
+	void Stop() { m_mode = RECORDER_OFF; }
 
 	int m_maxFrames;			// +0x00
 	int m_numFrames;			// +0x04
@@ -35,7 +69,7 @@ public:
 	CarState *m_last;		// +0x0C
 	CarState *m_current;	// +0x10
 	int m_time;					// +0x14
-	int m_mode;					// +0x18
+	int m_mode;					// +0x18, a RecorderState
 
 	static int s_firstBuffer;		// 0x006bff84
 	static int s_maxFrames;			// 0x006bff88
@@ -47,8 +81,34 @@ public:
 class MotionTrack
 {
 public:
+	MotionTrack()
+	{
+		m_maxFrames = 0;
+		m_numFrames = 0;
+		m_frames = NULL;
+		m_last = NULL;
+		m_current = NULL;
+		m_time = 0;
+		m_mode = RECORDER_OFF;
+	}
 	void Allocate();	// 0x00433f80
 	void Update(Ragdoll *ragdoll, int time);	// 0x00433fd0
+
+	// name: inferred - inlined in 0x428e30
+	void Start(int mode)
+	{
+		if (mode == RECORDER_RECORD)
+		{
+			m_current = NULL;
+			m_last = NULL;
+			m_numFrames = 0;
+			m_time = 0;
+		}
+		m_current = m_frames;
+		m_mode = mode;
+		m_numFrames = 0;
+	}
+	void Stop() { m_mode = RECORDER_OFF; }
 
 	int m_maxFrames;			// +0x00
 	int m_numFrames;			// +0x04
@@ -56,7 +116,7 @@ public:
 	MotionFrame *m_last;		// +0x0C
 	MotionFrame *m_current;		// +0x10
 	int m_time;					// +0x14
-	int m_mode;					// +0x18
+	int m_mode;					// +0x18, a RecorderState
 
 	static int s_firstBuffer;		// 0x006bff90
 	static int s_maxFrames;			// 0x006bff94

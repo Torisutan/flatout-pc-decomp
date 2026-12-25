@@ -68,13 +68,13 @@ void SceneRenderer::SetNumViewports(int count)
 }
 
 // FUNCTION: FLATOUT 0x0047c120
-// name: inferred - gives the device the viewport and the camera, but an angle of view of 83 degrees
+// name: inferred - gives the device the viewport and the camera, but an angle of view of its own, nearly 83 degrees
 void SceneRenderer::SetFixedView(int index, const CameraView *view)
 {
 	RenderDevice *device = g_renderDevice;
 	float ratio = GetAspectRatio(device, m_numViewports);
 	ViewVolume volume;
-	volume.SetPerspective(1.4486233f, 1.0f / ratio, view->m_nearClipping, view->m_farClipping);
+	volume.SetPerspective(1.4486198f, 1.0f / ratio, view->m_nearClipping, view->m_farClipping);
 	const RaceViewport &viewport = g_race->m_viewports[index];
 	device->SetViewport(viewport.m_x, viewport.m_y, viewport.m_width, viewport.m_height, index);
 	device->SetCameraMatrix(view->m_worldMatrix);
@@ -92,7 +92,6 @@ void SceneRenderer::SetScene(Scene *scene)
 	m_light.m_diffuse.Set(m_unk150[2].x, m_unk150[2].y, m_unk150[2].z, 1.0f);
 	m_light.m_ambient = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
 	m_light.m_specular = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
-	m_light.m_range = 1000.0f;
 	m_light.m_falloff = 1.0f;
 	m_light.m_attenuation0 = 0.0f;
 	m_light.m_attenuation1 = 1.0f;
@@ -100,6 +99,7 @@ void SceneRenderer::SetScene(Scene *scene)
 	m_light.m_unk14C = scene->m_sunIntensity;
 	m_light.m_matrix = scene->m_lightMatrix;
 	m_light.m_worldMatrix = scene->m_lightMatrix;
+	m_light.m_range = 1000.0f;
 	m_nodes = &scene->m_nodes;
 	SetPlants(&scene->m_plants);
 }
@@ -181,7 +181,7 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	if (g_scene->m_flares)
 		g_scene->m_flares->Unk4c7500(views[0], m_drawLists, &m_visible);
 	device->RestoreRenderTarget();
-	g_displayAdapter->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_DEPTH);
+	g_displayAdapter->Clear(0, 1.0f, CLEAR_DEPTH);
 	device->SetState(2, 1);
 	device->SetState(3, 4);
 	device->ResetWorldMatrix();
@@ -301,12 +301,12 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].Unk4f4bc0(16, scene->m_objects->m_unkF8[1]);
+		m_drawLists[i].DrawFarTrees(16, scene->m_objects->m_unkF8[1]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].Unk4f4bc0(15, scene->m_objects->m_unkF8[0]);
+		m_drawLists[i].DrawFarTrees(15, scene->m_objects->m_unkF8[0]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
@@ -321,12 +321,12 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].Unk4f44c0(14, scene->m_objects->m_unkF8[7]);
+		m_drawLists[i].DrawLeaves(14, scene->m_objects->m_unkF8[7]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].Unk4f44c0(13, scene->m_objects->m_unkF8[6]);
+		m_drawLists[i].DrawLeaves(13, scene->m_objects->m_unkF8[6]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
@@ -436,7 +436,7 @@ void SceneRenderer::Draw(CameraView **views)
 	for (CarShadow **shadow = g_carShadows.Begin(); shadow != g_carShadows.End(); shadow++)
 		(*shadow)->DrawTexture();
 	device->RestoreRenderTarget();
-	g_displayAdapter->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
+	g_displayAdapter->Clear(0, 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
 	device->SetState(2, 1);
 	device->SetState(3, 4);
 	device->ResetWorldMatrix();
@@ -502,12 +502,12 @@ void SceneRenderer::Draw(CameraView **views)
 	lists->DrawLayer(5);
 	lists->DrawTransparent(19);
 	TrackObjects *objects = scene->m_objects;
-	lists->Unk4f4bc0(16, objects->m_unkF8[1]);
-	lists->Unk4f4bc0(15, objects->m_unkF8[0]);
+	lists->DrawFarTrees(16, objects->m_unkF8[1]);
+	lists->DrawFarTrees(15, objects->m_unkF8[0]);
 	lists->DrawTransparentWithMaterial(objects->m_unkF8[5], 12);
 	lists->DrawTransparentWithMaterial(objects->m_unkF8[4], 11);
-	lists->Unk4f44c0(14, objects->m_unkF8[7]);
-	lists->Unk4f44c0(13, objects->m_unkF8[6]);
+	lists->DrawLeaves(14, objects->m_unkF8[7]);
+	lists->DrawLeaves(13, objects->m_unkF8[6]);
 	if (m_unk198)
 		lists->DrawTransparent(6);
 	else

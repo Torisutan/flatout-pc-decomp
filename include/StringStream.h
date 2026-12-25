@@ -207,6 +207,7 @@
 // INSTANCE: FLATOUT 0x00521c49 ??1_Mutex@std@@QAE@XZ
 // INSTANCE: FLATOUT 0x00521c5e ?_Lock@_Mutex@std@@QAEXXZ
 // INSTANCE: FLATOUT 0x00521c67 ?_Unlock@_Mutex@std@@QAEXXZ
+// INSTANCE: FLATOUT 0x0052292e __Mtxinit
 // INSTANCE: FLATOUT 0x00522939 __Mtxdst
 // INSTANCE: FLATOUT 0x00522944 __Mtxlock
 // INSTANCE: FLATOUT 0x0052294f __Mtxunlock
@@ -252,7 +253,10 @@ template <class T> inline WideString ToWideString(const T &value)
 	return stream.str();
 }
 
-template <class T> inline T FromString(const String &text)
+// name: inferred - a text as a number
+// evidence: 0x0048b920 and 0x0049c3d0 expand it, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
+template <class T>
+__forceinline T FromString(const String &text)
 {
 	T value;
 	std::basic_istringstream<char, std::char_traits<char>, HeapAllocator<char> > stream(text);

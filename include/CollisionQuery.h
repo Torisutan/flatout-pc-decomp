@@ -79,6 +79,41 @@ public:
 
 extern const unsigned char g_extremeVertices[32];	// 0x0068bdf4, see src/CollisionQuery.cpp
 
+// name: inferred - limits of the box around a sphere, the next one makes them larger for a second sphere; both and the last one expanded in 0x41a040 and twice in 0x41ab90
+inline void SetSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float radius)
+{
+	low.x = center.x - radius;
+	low.y = center.y - radius;
+	low.z = center.z - radius;
+	high.x = center.x + radius;
+	high.y = center.y + radius;
+	high.z = center.z + radius;
+}
+
+// name: inferred
+inline void AddSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float radius)
+{
+	if (center.x + radius > high.x)
+		high.x = center.x + radius;
+	else if (center.x - radius < low.x)
+		low.x = center.x - radius;
+	if (center.y + radius > high.y)
+		high.y = center.y + radius;
+	else if (center.y - radius < low.y)
+		low.y = center.y - radius;
+	if (center.z + radius > high.z)
+		high.z = center.z + radius;
+	else if (center.z - radius < low.z)
+		low.z = center.z - radius;
+}
+
+// name: inferred - box between two corners
+inline void SetLimits(CenterBox &box, const Vector3 &low, const Vector3 &high)
+{
+	box.m_halfSize = (high - low) * 0.5f;
+	box.m_center = (low + high) * 0.5f;
+}
+
 // name: inferred - looks at the sign bits only, expanded in 0x4a7af0 and 0x4a80c0
 inline bool IsOneNegative(const float &a, const float &b)
 {

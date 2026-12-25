@@ -722,3 +722,12 @@ int Unk4434E0(int a, int b)
 	}
 	return Unk443B80(a, b);
 }
+
+// FUNCTION: FLATOUT 0x00443d70
+// name: inferred - compares the type with LUA_TTABLE
+// Not inline in LuaTable.h: then the exe would have its copy at Game.cpp, where 0x43efc0 expands it, but it lies behind this file.
+// 0x43efc0 also reads members again after calls, as a function does that expands code from a file without /Oa
+bool LuaValue::IsTable() const
+{
+	return lua_type(m_state, m_index) == LUA_TTABLE;
+}

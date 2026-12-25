@@ -49,8 +49,9 @@ SessionList::SessionList()
 	lua_settable(lua.m_state, LUA_GLOBALSINDEX);
 }
 
-// FUNCTION: FLATOUT 0x0049bca0
-// name: inferred - destructor. The function at this address is the one that deletes the object, it and 0x49c890 have the destructor expanded
+// INSTANCE: FLATOUT 0x0049bca0 ??_GSessionList@@UAEPAXI@Z
+// EXPANDED: FLATOUT 0x0049bca0 0x0049c890
+// name: inferred - destructor, the exe only has it inside of the function that deletes the object and in 0x49c890
 SessionList::~SessionList()
 {
 	LuaState lua(g_scriptHost->m_lua->m_state);

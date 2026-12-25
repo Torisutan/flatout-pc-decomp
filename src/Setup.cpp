@@ -97,7 +97,11 @@ int ReadDeviceConfig(const char *fileName)
 		g_deviceConfig.m_unk90 = 2;
 		g_deviceConfig.m_unk98 = 0;
 		g_deviceConfig.m_language = g_defaultLanguage;
-		SetDefaultSoundOutput();
+		FSOUND_SetOutput(-1);
+		g_deviceConfig.m_soundOutput = FSOUND_GetOutput();
+		g_deviceConfig.m_soundDriver = 0;
+		FSOUND_SetOutput(g_deviceConfig.m_soundOutput);
+		strcpy(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(0));
 		g_deviceConfig.m_mixRate = 1;
 		g_deviceConfig.m_unk60 = 0;
 		g_deviceConfig.m_speakerMode = 1;
@@ -118,7 +122,11 @@ int CheckDeviceConfig()
 			if (g_deviceConfig.m_soundDriver >= FSOUND_GetNumDrivers()
 				|| strcmp(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(g_deviceConfig.m_soundDriver)) != 0)
 			{
-				SetDefaultSoundOutput();
+				FSOUND_SetOutput(-1);
+				g_deviceConfig.m_soundOutput = FSOUND_GetOutput();
+				g_deviceConfig.m_soundDriver = 0;
+				FSOUND_SetOutput(g_deviceConfig.m_soundOutput);
+				strcpy(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(0));
 				return 0;
 			}
 			for (unsigned int device = 0; device < g_displayDevices.GetCount(); device++)

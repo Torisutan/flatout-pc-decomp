@@ -14,59 +14,56 @@ int Game::UpdateSaveState()
 	if (state == SAVESTATE_NONE)
 		return SAVESTATE_NONE;
 	int idle = g_saveDevice->IsIdle();
-	if (idle)
+	if (idle && g_saveDevice->m_lastError == 0)
 	{
-		if (g_saveDevice->m_lastError == 0)
+		switch (state)
 		{
-			switch (state)
-			{
-			case SAVESTATE_LOADPLAYER:
-				m_saveState = 2;
-				FinishReadPlayerData();
-				m_saveState = SAVESTATE_LOADFINISHED;
-				break;
-			case SAVESTATE_SAVEPLAYER:
-				m_saveState = 5;
-				FinishWritePlayerData();
-				break;
-			case SAVESTATE_FORMAT:
-				m_saveState = SAVESTATE_FORMATFINISHED;
-				g_saveDevice->Refresh();
-				while (!g_saveDevice->IsIdle())
-					;
-				break;
-			case 13:
-				m_saveState = 14;
-				FinishReadSystemData();
-				m_saveState = SAVESTATE_LOADFINISHED;
-				break;
-			case 10:
-				m_saveState = SAVESTATE_SAVEFINISHED;
-				m_saveFile->Close();
-				m_saveFile = 0;
-				break;
-			}
+		case SAVESTATE_LOADPLAYER:
+			m_saveState = 2;
+			FinishReadPlayerData();
+			m_saveState = SAVESTATE_LOADFINISHED;
+			break;
+		case SAVESTATE_SAVEPLAYER:
+			m_saveState = 5;
+			FinishWritePlayerData();
+			break;
+		case SAVESTATE_FORMAT:
+			m_saveState = SAVESTATE_FORMATFINISHED;
+			g_saveDevice->Refresh();
+			while (!g_saveDevice->IsIdle())
+				;
+			break;
+		case 13:
+			m_saveState = 14;
+			FinishReadSystemData();
+			m_saveState = SAVESTATE_LOADFINISHED;
+			break;
+		case 10:
+			m_saveState = SAVESTATE_SAVEFINISHED;
+			m_saveFile->Close();
+			m_saveFile = 0;
+			break;
 		}
-		else
+	}
+	else if (idle)
+	{
+		switch (state)
 		{
-			switch (state)
-			{
-			case SAVESTATE_LOADPLAYER:
-			case 13:
-				m_saveState = SAVESTATE_LOADERROR;
-				m_saveFile->Close();
-				m_saveFile = 0;
-				break;
-			case SAVESTATE_SAVEPLAYER:
-			case 10:
-				m_saveState = SAVESTATE_SAVEERROR;
-				m_saveFile->Close();
-				m_saveFile = 0;
-				break;
-			case SAVESTATE_FORMAT:
-				m_saveState = SAVESTATE_FORMATERROR;
-				break;
-			}
+		case SAVESTATE_LOADPLAYER:
+		case 13:
+			m_saveState = SAVESTATE_LOADERROR;
+			m_saveFile->Close();
+			m_saveFile = 0;
+			break;
+		case SAVESTATE_SAVEPLAYER:
+		case 10:
+			m_saveState = SAVESTATE_SAVEERROR;
+			m_saveFile->Close();
+			m_saveFile = 0;
+			break;
+		case SAVESTATE_FORMAT:
+			m_saveState = SAVESTATE_FORMATERROR;
+			break;
 		}
 	}
 	return m_saveState;

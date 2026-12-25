@@ -140,7 +140,7 @@ void NetworkRace::UpdateNetwork()
 				{
 					Player *localPlayer = GetLocalPlayer(j);
 					localPlayer->WriteCarMessage();
-					if (m_unk1E24C - m_damageTime >= g_settings.m_damageSendInterval)
+					if (m_unk1E24C >= m_damageTime + g_settings.m_damageSendInterval)
 					{
 						m_damageTime = m_unk1E24C;
 						CarDamageMessage message(localPlayer->m_index - 1);
@@ -161,10 +161,11 @@ void NetworkRace::UpdateNetwork()
 				m_loaded = true;
 				for (int i = 0; i < GetNumLocalPlayers(); i++)
 				{
-					PlayerLoadedMessage message(GetLocalPlayer(i)->m_index - 1);
+					PlayerLoadedMessage message;
+					message.m_player = GetLocalPlayer(i)->m_index - 1;
 					m_network->SendToAll(&message, 1, g_noConnections);
 				}
-				m_network->m_pingEvent.m_interval = g_settings.m_frameSendInterval;
+				m_network->m_pingEvent.m_interval = g_settings.m_pingInterval;
 			}
 		}
 		if (!m_loaded && m_unk1E3E0 > 20000)

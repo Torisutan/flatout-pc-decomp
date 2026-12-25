@@ -3,6 +3,8 @@
 #ifndef STEERING_H
 #define STEERING_H
 
+#include "VectorMath.h"
+
 // name: inferred - limits a value in place, expanded in 0x40a360
 inline void LimitTo(float &value, float low, float high)
 {
@@ -29,6 +31,22 @@ public:
 	void Unk40a360(const AIDriver *driver);	// 0x0040a360
 	void Unk40aef0(const AIDriver *driver);	// 0x0040aef0, contains inline assembly
 	void Unk40a940(const AIDriver *driver, float side);	// 0x0040a940
+	// name: inferred - expanded in 0x407030, all but the slots
+	void Reset()
+	{
+		m_unk3D0 = 0.0f;
+		m_unk3D4 = 0;
+		m_unk3CC = 0.0f;
+		m_unk3D8 = 0.0f;
+		m_unk3E0 = 0;
+		m_unk3A0 = 0;
+		m_unk3A4 = 0;
+		m_unk398 = 0.0f;
+		m_unk39C = 1.0f;
+		m_unk3A8 = 0.0f;
+		m_unk3AC = 0.0f;
+		m_unk3DC = 0.0f;
+	}
 	int IsRangeFree(int first, int last, float distance);
 
 	float m_distance[NUM_STEERING_SLOTS];	// +0x000
@@ -48,16 +66,18 @@ public:
 	float m_unk39C;							// +0x39C
 	int m_unk3A0;							// +0x3A0
 	int m_unk3A4;							// +0x3A4
-	int m_unk3A8;							// +0x3A8
-	int m_unk3AC;							// +0x3AC
-	int m_unk3B0[6];						// +0x3B0
+	float m_unk3A8;							// +0x3A8
+	float m_unk3AC;							// +0x3AC
+	Vector3 m_unk3B0;						// +0x3B0, direction for m_unk3A0, 0x408b80 follows it when it lies to the right
+	Vector3 m_unk3BC;						// +0x3BC, direction for m_unk3A4, the same to the left
 	float m_unk3C8;							// +0x3C8, a target is not farther away than this
-	int m_unk3CC;							// +0x3CC
+	float m_unk3CC;							// +0x3CC
 	float m_unk3D0;							// +0x3D0
 	int m_unk3D4;							// +0x3D4
 	float m_unk3D8;							// +0x3D8
 	float m_unk3DC;							// +0x3DC
-	int m_unk3E0;							// +0x3E0
+	int m_unk3E0;							// +0x3E0, -1 for a car to the left beside this one, 1 to the right
+	float m_unk3E4;							// +0x3E4, side of the track that this car has
 };
 
 float SumSlots(const float *values, int slot, int radius);

@@ -77,16 +77,6 @@ public:
 
 extern DeviceConfig g_deviceConfig;			// 0x006b0d10
 
-// name: inferred - inlined in 0x436e20 and 0x436f80
-inline void SetDefaultSoundOutput()
-{
-	FSOUND_SetOutput(-1);
-	g_deviceConfig.m_soundOutput = FSOUND_GetOutput();
-	g_deviceConfig.m_soundDriver = 0;
-	FSOUND_SetOutput(g_deviceConfig.m_soundOutput);
-	strcpy(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(0));
-}
-
 extern int g_languages[MAX_LANGUAGES];		// 0x006b0460
 extern int g_languageIds[MAX_LANGUAGES];	// 0x006b0860, Windows language of each one
 extern HANDLE g_dialogPicture;				// 0x006b0c60

@@ -165,7 +165,7 @@ void Network::Register()
 
 // FUNCTION: FLATOUT 0x00491300
 // name: inferred - at most every 20 milliseconds, called by the menu loop and by the thread
-void Network::Update()
+void Network::Update(int /*time*/)
 {
 	if (m_updating)
 		return;
@@ -275,7 +275,7 @@ DWORD WINAPI Network::UpdateThread(void *parameter)
 		g_networkClock.Update();
 		int elapsed = g_networkClock.GetTime() - time;
 		time += elapsed;
-		network->Update();
+		network->Update(elapsed);
 	}
 	return 0;
 }
@@ -292,16 +292,7 @@ int Network::CreateUpdateThread(lua_State *L)
 // name: script
 int Network::DeleteUpdateThread(lua_State *L)
 {
-	Network *network = g_networkScript;
-	if (network->m_thread)
-	{
-		SetEvent(network->m_stopEvent);
-		WaitForSingleObject(network->m_thread, INFINITE);
-		CloseHandle(network->m_thread);
-		CloseHandle(network->m_stopEvent);
-		network->m_stopEvent = NULL;
-		network->m_thread = NULL;
-	}
+	g_networkScript->StopUpdateThread();
 	return 0;
 }
 

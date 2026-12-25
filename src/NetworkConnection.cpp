@@ -35,18 +35,6 @@ void NetworkPacket::Destroy(NetworkPacket *packet)
 	g_packetPool.Free(packet);
 }
 
-// FUNCTION: FLATOUT 0x004a23e0
-// name: inferred - replaces the lowest byte of a number and corrects the rest when the byte went past its end
-void UnwrapSequence(unsigned int *sequence, unsigned char low)
-{
-	if (low < 0x40 && (*sequence & 0xFF) >= 0x80)
-		*sequence += 0xFF;
-	else if (low >= 0x80 && (*sequence & 0xFF) < 0x40)
-		*sequence -= 0xFF;
-	*sequence &= ~0xFF;
-	*sequence |= low;
-}
-
 // FUNCTION: FLATOUT 0x004a2430
 // name: inferred - an empty packet with one reference
 NetworkPacket *NetworkPacket::Create(int id, bool reliable)
@@ -303,14 +291,13 @@ NetworkConnection::NetworkConnection(const NetId &netId, int id, NetworkTranspor
 // name: inferred - destructor, sets the vtable 0x663f20
 NetworkConnection::~NetworkConnection()
 {
-	unsigned int i;
-	for (i = 0; i < m_received.m_count; i++)
+	for (unsigned int i = 0; i < m_received.GetCount(); i++)
 		m_received[i]->Release();
-	for (i = 0; i < m_unreliable.m_count; i++)
+	for (unsigned int i = 0; i < m_unreliable.GetCount(); i++)
 		m_unreliable[i]->Release();
-	for (i = 0; i < m_reliable.m_count; i++)
+	for (unsigned int i = 0; i < m_reliable.GetCount(); i++)
 		m_reliable[i]->Release();
-	for (i = 0; i < m_sent.GetCount(); i++)
+	for (unsigned int i = 0; i < m_sent.GetCount(); i++)
 		m_sent[i].m_packet->Release();
 }
 
@@ -371,42 +358,43 @@ void NetworkConnection::Receive(NetworkPacket *packet, const sockaddr_in *addres
 	m_unk38FD = true;
 	if (!relayed)
 		m_unk38FE = true;
-	if (IsNewer(m_receivedNumber, packet->m_header.m_number))
+	const PacketHeader *header = packet->GetHeader();
+	if (m_receivedNumber.IsOlder(header->m_number))
 	{
-		unsigned int number = m_receivedNumber;
-		UnwrapSequence(&m_receivedNumber, packet->m_header.m_number);
-		unsigned short time = (unsigned short)(m_receivedNumber - number) * (unsigned short)g_sendIntervals[packet->m_header.m_rate];
+		FrameNumber previous = m_receivedNumber;
+		m_receivedNumber.Unwrap(header->m_number);
+		unsigned short time = (unsigned short)(m_receivedNumber - previous) * (unsigned short)g_sendIntervals[header->m_rate];
 		m_statistics.Add(time, g_networkClock.GetTime(), packet->m_size + (int)sizeof(PacketHeader));
-		m_sendRate.m_unk1C = packet->m_header.m_unk10;
+		m_sendRate.m_unk1C = header->m_unk10;
 		if (m_sendRate.m_list)
-			m_sendRate.m_list->m_unk4C |= packet->m_header.m_unk11;
+			m_sendRate.m_list->m_unk4C |= header->m_unk11;
 	}
 	FixedArray<NetworkPacket *, 512> packets;
 	ReadPacket(packet, &packets);
 	for (unsigned int i = 0; i < packets.GetCount(); i++)
 	{
-		NetworkPacket *received = packets[i];
-		if (received->m_header.m_reliable && m_id != -1)
+		packet = packets[i];
+		if (packet->m_header.m_reliable && m_id != -1)
 		{
-			UnwrapSequence(&m_receivedReliableId, received->m_header.m_sequence);
-			received->m_id = m_receivedReliableId;
-			received->m_header.m_sequence = m_receivedReliableId;
-			int result = m_receivedReliable.Add(received->m_id, received);
+			m_receivedReliableId.Unwrap(packet->m_header.m_sequence);
+			packet->m_id = m_receivedReliableId;
+			packet->m_header.m_sequence = m_receivedReliableId;
+			int result = m_receivedReliable.Add(packet->m_id, packet);
 			if (result != PacketWindow::ADD_TOO_EARLY)
 			{
-				PacketReceivedMessage message(received->m_id);
+				PacketReceivedMessage message(packet->m_id);
 				Send(&message, 0);
 			}
 			if (result != PacketWindow::ADD_DONE)
-				received->Release();
+				packet->Release();
 		}
-		else if (received->m_header.m_reliable)
-			received->Release();
+		else if (packet->m_header.m_reliable == 1)
+			packet->Release();
 		else
 		{
-			m_received.Push(received);
-			received->Rewind();
-			for (NetworkMessage *message = received->GetNextMessage(); message; message = received->GetNextMessage())
+			m_received.Push(packet);
+			packet->Rewind();
+			for (NetworkMessage *message = packet->GetNextMessage(); message; message = packet->GetNextMessage())
 			{
 				switch (message->m_type)
 				{
@@ -415,7 +403,7 @@ void NetworkConnection::Receive(NetworkPacket *packet, const sockaddr_in *addres
 					break;
 				case 9:
 				{
-					PingAnswerMessage answer(((PingMessage *)message)->m_time, g_networkClock.GetTime());
+					PingAnswerMessage answer(((PingMessage *)message)->m_time, g_networkClock.GetTime(), g_networkClock.GetTotalTime());
 					Send(&answer, 0);
 					break;
 				}
@@ -426,7 +414,7 @@ void NetworkConnection::Receive(NetworkPacket *packet, const sockaddr_in *addres
 					break;
 				}
 			}
-			received->Rewind();
+			packet->Rewind();
 		}
 	}
 }
@@ -471,27 +459,27 @@ NetworkPacket *NetworkConnection::GetPacketToSend(int time)
 	}
 	while (m_reliable.m_count > 0 && m_unk38FD)
 	{
-		NetworkPacket *packet = *m_reliable.m_first;
+		NetworkPacket *packet = m_reliable.GetFirst();
 		packet->AddReference();
-		m_sent.Add(SentPacket(500, 1, *m_reliable.m_first));
+		m_sent.Add(SentPacket(500, 1, m_reliable.GetFirst()));
 		m_reliable.Pop();
 		packets.Add(packet);
 	}
 	while (m_unreliable.m_count > 0)
 	{
-		NetworkPacket *packet = *m_unreliable.m_first;
+		NetworkPacket *packet = m_unreliable.GetFirst();
 		m_unreliable.Pop();
 		packets.Add(packet);
 	}
 
 	NetworkPacket *result = NULL;
-	for (i = 0; i < packets.GetCount(); i++)
+	for (unsigned int index = 0; index < packets.GetCount(); index++)
 	{
-		if (packets[i]->m_size + (int)sizeof(PacketHeader) > 0xEE)
+		if (packets[index]->m_size + (int)sizeof(PacketHeader) > 0xEE)
 		{
-			result = packets[i];
+			result = packets[index];
 			result->SetTime(time);
-			packets[i] = NULL;
+			packets[index] = NULL;
 			break;
 		}
 	}
@@ -507,11 +495,10 @@ NetworkPacket *NetworkConnection::GetPacketToSend(int time)
 				for (i = 0; i < packets.GetCount(); i++)
 				{
 					PacketMessage message;
-					int size = packets[i]->m_size + (int)sizeof(PacketHeader);
-					if (size <= 0xEE)
+					if (packets[i]->m_size + (int)sizeof(PacketHeader) <= 0xEE)
 					{
-						message.m_size = size;
-						message.m_subType = size + 2;
+						message.m_size = packets[i]->m_size + sizeof(PacketHeader);
+						message.m_subType = message.m_size + 2;
 						if (message.GetSize() <= PACKET_DATA_SIZE - result->m_writePosition)
 						{
 							packets[i]->SetTime(time);
@@ -547,20 +534,20 @@ NetworkPacket *NetworkConnection::GetPacketToSend(int time)
 	}
 	if (result)
 	{
-		result->m_header.m_rate = m_sendRate.m_rate;
-		result->m_header.m_unk10 = m_sendRate.m_list ? m_sendRate.m_list->m_unk48 : 0;
-		result->m_header.m_unk11 = m_sendRate.m_unk20;
-		result->m_header.m_number = m_nextNumber;
+		result->GetHeader()->m_rate = m_sendRate.m_rate;
+		result->GetHeader()->m_unk10 = m_sendRate.m_list ? m_sendRate.m_list->m_unk48 : 0;
+		result->GetHeader()->m_unk11 = m_sendRate.m_unk20;
+		result->GetHeader()->m_number = (unsigned char)m_nextNumber;
 		if (!m_unk38FE && m_unk3904 > 3000)
 		{
-			result->m_header.m_relayed = false;
-			result->m_header.m_relay = true;
-			result->m_header.m_connection = m_id;
+			result->GetHeader()->m_relayed = false;
+			result->GetHeader()->m_relay = true;
+			result->GetHeader()->m_connection = m_id;
 		}
 		else
 		{
-			result->m_header.m_relayed = false;
-			result->m_header.m_relay = false;
+			result->GetHeader()->m_relayed = false;
+			result->GetHeader()->m_relay = false;
 		}
 		m_nextNumber++;
 	}

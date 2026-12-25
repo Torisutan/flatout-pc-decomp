@@ -380,7 +380,7 @@ void Player::Unk14(PhysicsWorld *world, int b)
 	TrackSection *section = m_trackPosition.m_section;
 	if (section)
 	{
-		TrackSection *previous = (TrackSection *)m_trackPosition.m_unk4;
+		TrackSection *previous = m_trackPosition.m_unk4;
 		if (previous && (section->m_unk98 == previous->m_unk98 - 1 || previous->m_unk98 == 0 && section->m_unk98 == g_driverList->m_numSections - 1))
 		{
 			if (section->m_unk20.Dot(m_motion.m_unkC) < 0.0f)
@@ -892,7 +892,7 @@ void Player::WriteCarMessage()
 		Car *car = m_car;
 		CarState *state = &message->m_state;
 		car->WriteState(state);
-		SetBits<0, 8>(message->m_unk31, PackUnit((m_unk4B8 + 3.0f) * (1.0f / 6.0f)));
+		SetBits<0, 8>(message->m_unk31, LIMIT_TO_BITS(RANGE_TO_UNIT(m_unk4B8, -3.0f, 3.0f) * 255.0f, 255.0f));
 		state->m_isDriving = !car->m_ragdoll.m_isSimulated;
 		state->m_time = m_unk370 + m_unk36C;
 		message->m_player = m_index - 1;

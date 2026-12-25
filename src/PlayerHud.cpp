@@ -635,9 +635,9 @@ void Player::DrawGauges()
 	RaceViewport area;
 	if (!GetScreenArea(this, &area))
 		return;
+	RenderDevice *device = g_renderDevice;
 	if (!g_settings.m_overlayGauges && g_game->m_eventType != EVENTTYPE_STUNT)
 		return;
-	RenderDevice *device = g_renderDevice;
 	Quad quad;
 	quad.m_color.m_value = 0xFFFFFFFF;
 	quad.m_sourceLeft = 0.0f;
@@ -767,13 +767,18 @@ void Player::DrawGauges()
 	{
 		NeedleVertex vertices[4];
 		device->SetMaterial(m_unk20);
-		float rpm = car->m_performance.m_engine.m_rpm / g_gaugeMaxRpm;
-		ClampToOne(rpm);
-		PlaceNeedle(vertices, 0.7853982f, 4.712389f, rpm, g_needleWidth * 0.5f, (g_needleLength - g_needleTail) * scaleX, g_needleTail * scaleX);
+		value = car->m_performance.m_engine.m_rpm / g_gaugeMaxRpm;
+		if (*(int *)&value < 0)
+			value = 0.0f;
+		else if (*(int *)&value > 0x3f800000)
+			value = 1.0f;
+		PlaceNeedle(vertices, 0.7853982f, 4.712389f, value, g_needleWidth * 0.5f, (g_needleLength - g_needleTail) * scaleX, g_needleTail * scaleX);
+		float needleX = g_needleX * scaleX;
+		float needleY = g_needleY * scaleY;
 		for (int i = 0; i < 4; i++)
 		{
-			vertices[i].x = g_needleX * scaleX + vertices[i].x + x;
-			vertices[i].y = y + g_needleY * scaleY + vertices[i].y;
+			vertices[i].x = needleX + vertices[i].x + x;
+			vertices[i].y = y + needleY + vertices[i].y;
 			vertices[i].z = 1.0f;
 			vertices[i].m_color = 0xFF000000;
 		}
@@ -820,7 +825,7 @@ void Player::DrawGauges()
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = 0xFFFFFFFF;
-	wchar_t text[8];
+	wchar_t text[10];
 	swprintf(text, L"%i", (int)speed);
 	float textWidth = 0.0f;
 	float textHeight = 0.0f;

@@ -363,7 +363,7 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, File *file)
 	int format = FindFileFormat(desc.ddpfPixelFormat);
 	unsigned int height = desc.dwHeight;
 	unsigned int width = desc.dwWidth;
-	int pixelSize;
+	unsigned int pixelSize;
 	switch (format)
 	{
 	case FORMAT_X8R8G8B8:
@@ -552,7 +552,7 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *
 	int format = FindFileFormat(desc.ddpfPixelFormat);
 	unsigned int height = desc.dwHeight;
 	unsigned int width = desc.dwWidth;
-	int pixelSize;
+	unsigned int pixelSize;
 	switch (format)
 	{
 	case FORMAT_X8R8G8B8:
@@ -1009,8 +1009,16 @@ Texture *RenderDevice::LoadTextureFromImage(Texture *texture, const Image *image
 		rect.left = rect.top = 0;
 		bool loaded = true;
 		unsigned int numLevels = deviceTexture->m_numLevels;
-		for (unsigned int i = 0; i < numLevels && loaded; i++)
-			loaded = deviceTexture->Load(0, i, NULL, image->m_pixels, imageFormat, image->m_pitch, &rect);
+		const unsigned char *pixels = image->m_pixels;
+		unsigned int pitch = image->m_pitch;
+		for (unsigned int i = 0; i < numLevels; i++)
+		{
+			if (!deviceTexture->Load(0, i, NULL, pixels, imageFormat, pitch, &rect))
+			{
+				loaded = false;
+				break;
+			}
+		}
 		if (loaded)
 		{
 			int number = 1;

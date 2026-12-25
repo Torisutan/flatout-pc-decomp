@@ -25,7 +25,7 @@ struct CarInputMessage;
 struct TrackPosition
 {
 	TrackSection *m_section;	// +0x00
-	int m_unk4;				// +0x04
+	TrackSection *m_unk4;	// +0x04, the section before that
 	TrackSection *m_unk8;	// +0x08
 	float m_side;			// +0x0C, 0.5 is the middle, see 0x408360
 };
@@ -53,7 +53,7 @@ struct DriverMotion
 	Vector3 m_unkC;			// +0x0C
 	Vector3 m_unk18;		// +0x18
 	Vector3 m_unk24;		// +0x24
-	int m_unk30[3];			// +0x30
+	Vector3 m_unk30;		// +0x30, direction of the front wheels, without height
 	Vector3 m_unk3C;		// +0x3C, 0x405f10 adds it to the position to aim ahead
 	Vector3 m_unk48;		// +0x48, change of the vector at +0x3C, see 0x409750
 	float m_unk54;			// +0x54
@@ -170,7 +170,7 @@ public:
 	int m_unk388;			// +0x388, set when it was let go
 	WideString m_name;		// +0x38C
 	TrackPosition m_trackPosition;	// +0x3A8
-	int m_unk3B8;			// +0x3B8
+	float m_unk3B8;			// +0x3B8, 0 at the start of the section, 1 at its end
 	float m_unk3BC;			// +0x3BC, left and right end of the car across the track, see 0x40a940
 	float m_unk3C0;			// +0x3C0
 	float m_unk3C4;			// +0x3C4
@@ -181,7 +181,7 @@ public:
 	int m_unk3D8;			// +0x3D8
 	float m_unk3DC;			// +0x3DC
 	float m_unk3E0;			// +0x3E0, 0x40a360 divides a distance by the difference to the one of another driver: a speed along the track
-	char m_pad3E4[4];		// +0x3E4
+	float m_unk3E4;			// +0x3E4, speed across the track
 	float m_unk3E8;			// +0x3E8, distance from the last checkpoint
 	DriverMotion m_motion;	// +0x3EC
 	int m_unk444;			// +0x444, number of checkpoints, see 0x448050

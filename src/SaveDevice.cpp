@@ -351,7 +351,26 @@ void DiskSaveDevice::FindSaves()
 	}
 	do
 	{
-		AddSave(data.cFileName);
+		// the slot with the same name gets the file
+		bool found = false;
+		for (int device = 0; device < NUM_SAVE_TYPES; device++)
+		{
+			unsigned int count = GetNumSlots(device);
+			for (unsigned int slot = 0; slot < count; slot++)
+			{
+				if (!stricmp(data.cFileName, GetFileName(device, slot)))
+				{
+					m_slots[device][slot].m_fileName = data.cFileName;
+					ReadHeader(m_slots[device][slot].m_fileName.c_str(), &m_slots[device][slot].m_header);
+					m_slots[device][slot].m_used = true;
+					m_numExisting[device]++;
+					found = true;
+					break;
+				}
+			}
+			if (found)
+				break;
+		}
 	}
 	while (FindNextFile(find, &data));
 	FindClose(find);

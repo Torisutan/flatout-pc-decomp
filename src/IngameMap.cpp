@@ -28,8 +28,9 @@ void IngameMap::Draw(Race *race)
 	if (g_scoringManager->m_scoring->m_unk18 || !g_settings.m_ingameMap || g_game->m_raceLoop.m_unkD4)
 		return;
 	RenderDevice *device = g_renderDevice;
-	float scaleX = device->m_width * (1.0f / 640.0f);
-	float scaleY = device->m_height * (1.0f / 480.0f);
+	Vector2 scale;
+	scale.x = device->m_width * (1.0f / 640.0f);
+	scale.y = device->m_height * (1.0f / 480.0f);
 	device->Unk40();
 	device->SetMaterial(&m_map);
 
@@ -42,10 +43,10 @@ void IngameMap::Draw(Race *race)
 	else
 		position = m_screenPos;
 	Vector2 size = m_screenSize;
-	position.x *= scaleX;
-	position.y *= scaleY;
-	size.x *= scaleX;
-	size.y *= scaleY;
+	position.x *= scale.x;
+	position.y *= scale.y;
+	size.x *= scale.x;
+	size.y *= scale.y;
 
 	Quad quad;
 	quad.m_left = position.x;
@@ -60,8 +61,11 @@ void IngameMap::Draw(Race *race)
 	device->DrawQuad(quad);
 
 	device->SetMaterial(&m_icons);
-	float partX = 1.0f / (m_worldBottomRight.x - m_worldTopLeft.x);
-	float partY = 1.0f / (m_worldBottomRight.y - m_worldTopLeft.y);
+	Vector2 worldScale = m_worldBottomRight;
+	worldScale.x -= m_worldTopLeft.x;
+	worldScale.y -= m_worldTopLeft.y;
+	worldScale.x = 1.0f / worldScale.x;
+	worldScale.y = 1.0f / worldScale.y;
 	int numLocalPlayers = race->GetNumLocalPlayers();
 	int i;
 	for (i = 0; i < numLocalPlayers; i++)
@@ -75,12 +79,20 @@ void IngameMap::Draw(Race *race)
 		quad.m_sourceRight = 0.5f;
 		quad.m_sourceBottom = 1.0f;
 		quad.m_color.m_value = (alpha << 24) | (quad.m_color.m_value & 0xFFFFFF);
-		float x = (player->m_unk360.x - m_worldTopLeft.x) * partX * size.x + position.x;
-		float y = (player->m_unk360.z - m_worldTopLeft.y) * partY * size.y + position.y;
-		quad.m_left = x - scaleX * 8.0f;
-		quad.m_top = y - scaleY * 8.0f;
-		quad.m_right = x + scaleX * 8.0f;
-		quad.m_bottom = y + scaleY * 8.0f;
+		Vector2 point(player->m_unk360.x, player->m_unk360.z);
+		point.x -= m_worldTopLeft.x;
+		point.y -= m_worldTopLeft.y;
+		point.x *= worldScale.x;
+		point.y *= worldScale.y;
+		point.x *= size.x;
+		point.y *= size.y;
+		point += position;
+		float iconWidth = scale.x * 8.0f;
+		float iconHeight = scale.y * 8.0f;
+		quad.m_left = point.x - iconWidth;
+		quad.m_top = point.y - iconHeight;
+		quad.m_right = point.x + iconWidth;
+		quad.m_bottom = point.y + iconHeight;
 		device->DrawQuad(quad);
 	}
 	for (i = race->GetNumPlayers() - 1; i >= 0; i--)
@@ -105,12 +117,20 @@ void IngameMap::Draw(Race *race)
 				quad.m_color.m_value = 0xFF000000;
 		}
 		const float *place = car->m_rootNode->m_matrix.m[3];
-		float x = (place[0] - m_worldTopLeft.x) * partX * size.x + position.x;
-		float y = (place[2] - m_worldTopLeft.y) * partY * size.y + position.y;
-		quad.m_left = x - scaleX * 8.0f;
-		quad.m_top = y - scaleY * 8.0f;
-		quad.m_right = x + scaleX * 8.0f;
-		quad.m_bottom = y + scaleY * 8.0f;
+		Vector2 point(place[0], place[2]);
+		point.x -= m_worldTopLeft.x;
+		point.y -= m_worldTopLeft.y;
+		point.x *= worldScale.x;
+		point.y *= worldScale.y;
+		point.x *= size.x;
+		point.y *= size.y;
+		point += position;
+		float iconWidth = scale.x * 8.0f;
+		float iconHeight = scale.y * 8.0f;
+		quad.m_left = point.x - iconWidth;
+		quad.m_top = point.y - iconHeight;
+		quad.m_right = point.x + iconWidth;
+		quad.m_bottom = point.y + iconHeight;
 		device->DrawQuad(quad);
 	}
 	device->Unk44();

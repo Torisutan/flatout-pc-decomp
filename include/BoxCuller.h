@@ -20,7 +20,7 @@ struct BoxCuller
 	float m_near;			// +0x0A4
 	float m_far;			// +0x0A8
 	int m_inside[3][6];		// +0x0AC, for x, y and z: which float of the box, the smallest corner comes first
-	int m_outside[3][6];	// +0x0F4, the corner on the other side
+	float m_signs[3][6];	// +0x0F4, name: inferred - 0x4f88d0 stores -1 for a negative part of the normal, else 1
 };
 
 #endif

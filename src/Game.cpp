@@ -1,5 +1,5 @@
 // The game: levels, players, the settings of a race and the registration of the script tables.
-// File name: inferred (class Game, 0x43d4c0..0x440f20; the script functions behind it are compiled with another aliasing switch, see docs/FACTS.md).
+// File name: inferred (class Game, 0x43d4c0..0x440f20; the script functions behind it are compiled with another aliasing switch).
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -27,6 +27,8 @@
 #include "Window.h"
 
 Game *g_game;
+int g_unk68BC58[23] = { 0x69241641, 0, 1, 5, 16, 6, 1, 7, 24, 0, 4, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0x73872468 };
+int g_unk68BCB4[10] = { 5, 7, 16, 16, 8, 6, 7, 0, 1, 2 };
 int g_unk6BFFD0;
 float g_resetTimeAir = 5.0f;
 float g_resetTimeJam = 1.0f;
@@ -50,7 +52,6 @@ const wchar_t *g_driverNames[7] =
 
 // FUNCTION: FLATOUT 0x0043d250
 // name: inferred - constructor
-// Missing: the exe also gives the address of a local variable, which points to 0x68bc58, to 0x4434e0, and 0x68bcb4 twice to 0x442e80. Their meaning is not known.
 Game::Game() : m_unk290C(8)
 {
 	m_localPlayer = NULL;
@@ -74,8 +75,14 @@ Game::Game() : m_unk290C(8)
 	m_unk2944 = 1;
 	m_unk2C90 = 0;
 	m_unk2C84 = 5;
+	int *values = g_unk68BCB4;
 	int number = Unk442D30(0x6CFB0113, Unk442E80(4, 4));
+	ProtectedRequest request;
+	request.m_unk0 = g_unk68BC58;
+	request.m_unk4 = &values;
+	Unk442E10(0x6CFB0113, Unk4434E0((int)&request, (int)&request));
 	int size = Unk443470(0x26859EB1, 0x26859EB1);
+	number = Unk442CC0(number, Unk442E80((int)values, (int)values));
 	Unk442E10(0xCDBA003F, Unk4434E0(0x10, 0x10));
 	m_scriptsLoaded = Unk443390(0x633CB0BC, 0x633CB0BC);
 	number = Unk442DA0(number, 0x8A5C3575);
@@ -437,16 +444,23 @@ int Game::StartLevel(int level)
 
 // FUNCTION: FLATOUT 0x0043efc0
 // name: inferred - gets everything ready for the level m_currentLevel and makes the drivers
-// Missing: the functions 0x442da0..0x4434e0 check the program and give the number of players, a start number and two masks for the
-// numbers of cars and drivers. What they return is not known, so the values here are those that the rest of the function needs.
+// The copy protection gives the number of players, the start number and a mask for the types of the cars. The mask for the numbers of
+// the drivers is the value that the constructor got from it.
 int Game::LoadLevel()
 {
 	lua_State *L = g_scriptHost->m_lua->m_state;
 	LuaStackGuard guard(L);
 	g_playerInventory->m_unk6C = 0;
-	int numLocalPlayers = 1;
+	int number = Unk442E80(m_unk2920, m_unk2920);
+	Unk442E10(0x419A0EBD, Unk4434E0(1, 1));
+	int numberMask = m_unk291C;
+	number = Unk442DA0(number, 0x8A5C3575);
+	Unk442E10(0x43CB2EBE, Unk4434E0(6, 6));
+	int carMask = *(const int *)Unk443470(number, number);
+	g_numPlayers = Unk443390(0xA469F7F4, 0xA469F7F4);
 	int numPlayers = g_numPlayers;
-	int startNumber = 0;
+	int numLocalPlayers = 1;
+	int startNumber = Unk443400(0xFC6E7ED0, 0xFC6E7ED0);
 	m_profile.m_lastRaceFinished = 0;
 	m_profile.m_lastRacePosition = 0;
 	m_profile.m_lastRaceWinning = 0;
@@ -555,17 +569,17 @@ int Game::LoadLevel()
 	{
 		for (i = 0; i < numLocalPlayers; i++)
 		{
-			Player *player = new Player(i + 1);
+			Player *player = new Player((i + 1) & numberMask);
 			player->m_name = m_profile.m_data.m_name;
 			if (m_careerMode)
 			{
-				player->m_unk2C4 = m_profile.m_data.m_carType;
+				player->m_unk2C4 = m_profile.m_data.m_carType & carMask;
 				player->m_unk2C8 = m_profile.m_data.m_carSkin;
 				player->m_unk2B4 = m_profile.m_data.m_autoTransmission;
 			}
 			else
 			{
-				player->m_unk2C4 = m_playerCar;
+				player->m_unk2C4 = m_playerCar & carMask;
 				player->m_unk2C8 = m_playerCarSkin;
 				player->m_unk2B4 = m_autoTransmission;
 			}
@@ -587,7 +601,7 @@ int Game::LoadLevel()
 			int playerClass = m_playerClass;
 			if (playerClass > 2)
 				playerClass = 0;
-			AIDriver *driver = new AIDriver(i + 1, i, playerClass);
+			AIDriver *driver = new AIDriver((i + 1) & numberMask, i & numberMask, playerClass);
 			driver->m_name = g_driverNames[i - 1];
 			driver->m_unk2B4 = 1;
 			g_playerInventory->LoadPlayerEquipment(driver);
@@ -649,8 +663,8 @@ int Game::LoadLevel()
 			Player *player;
 			if (sessionPlayer->m_local && !m_localPlayerIsAI)
 			{
-				player = new Player(i + 1);
-				player->m_unk2C4 = sessionPlayer->m_carNum;
+				player = new Player((i + 1) & numberMask);
+				player->m_unk2C4 = sessionPlayer->m_carNum & carMask;
 				player->m_unk2C8 = sessionPlayer->m_carSkin;
 				player->m_unk2D0 = sessionPlayer->m_unk38;
 				player->m_unk2D4 = 1;
@@ -678,9 +692,9 @@ int Game::LoadLevel()
 			}
 			else
 			{
-				player = new NetworkPlayer(i + 1);
+				player = new NetworkPlayer((i + 1) & numberMask);
 				player->m_unk2B4 = 1;
-				player->m_unk2C4 = sessionPlayer->m_carNum;
+				player->m_unk2C4 = sessionPlayer->m_carNum & carMask;
 				player->m_unk2C8 = sessionPlayer->m_carSkin;
 				player->m_unk2D0 = sessionPlayer->m_unk38;
 				player->m_unk2D4 = 1;
@@ -690,7 +704,8 @@ int Game::LoadLevel()
 				g_playerInventory->LoadEquipment(player);
 				m_unk290C.Add(player);
 			}
-			player->m_name = WideString(sessionPlayer->m_name.begin(), sessionPlayer->m_name.end()).c_str();
+			WideString name(sessionPlayer->GetName().begin(), sessionPlayer->GetName().end());
+			player->m_name = name.c_str();
 			player->m_unk4BC = sessionPlayer->m_connection;
 			player->m_unk32C = i + 1;
 			player->m_sessionPlayer = sessionPlayer;

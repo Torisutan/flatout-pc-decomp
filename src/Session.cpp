@@ -124,34 +124,33 @@ PackedSessionInfo PackSessionInfo(const SessionInfo &info)
 void PushSessionInfo(const LuaState &lua, const SessionInfo &info)
 {
 	lua_newtable(lua.m_state);
-	int index = lua_gettop(lua.m_state);
-	LuaValue table(lua.m_state, index);
+	LuaValue table(lua.m_state, lua_gettop(lua.m_state));
 	SetObject(table, "SessionId", info.m_sessionId);
 	SetObject(table, "NetId", info.m_netId);
 	table.SetString("SessionName", info.m_sessionName);
-	SetInteger(lua.m_state, index, "StageNr", info.m_stageNr);
-	SetInteger(lua.m_state, index, "TrackType", info.m_trackType);
-	SetString(lua.m_state, index, "OldSessionId", ToString(info.m_oldSessionId).c_str());
-	SetInteger(lua.m_state, index, "EventType", info.m_eventType);
-	SetInteger(lua.m_state, index, "SubEventType", info.m_subEventType);
-	SetInteger(lua.m_state, index, "MaxPublicSlots", info.m_maxPublicSlots);
-	SetInteger(lua.m_state, index, "FilledPublicSlots", info.m_filledPublicSlots);
-	SetInteger(lua.m_state, index, "MaxPrivateSlots", info.m_maxPrivateSlots);
-	SetInteger(lua.m_state, index, "FilledPrivateSlots", info.m_filledPrivateSlots);
-	SetInteger(lua.m_state, index, "LapsOrTimeLimit", info.m_lapsOrTimeLimit);
-	SetInteger(lua.m_state, index, "AllowGuests", info.m_allowGuests);
-	SetInteger(lua.m_state, index, "Language", info.m_language);
-	SetInteger(lua.m_state, index, "Voice", info.m_voice);
-	SetInteger(lua.m_state, index, "CarClass", info.m_carClass);
-	SetInteger(lua.m_state, index, "CarUpgrades", info.m_carUpgrades);
-	SetInteger(lua.m_state, index, "RatedGame", info.m_ratedGame);
-	SetInteger(lua.m_state, index, "RagdollRelease", info.m_ragdollRelease);
-	SetInteger(lua.m_state, index, "DamageLevel", info.m_damageLevel);
-	SetInteger(lua.m_state, index, "ResetTimer", info.m_resetTimer);
-	SetInteger(lua.m_state, index, "SimulationLevel", info.m_simulationLevel);
-	SetInteger(lua.m_state, index, "MinSkill", info.m_minSkill);
-	SetInteger(lua.m_state, index, "MaxSkill", info.m_maxSkill);
-	SetInteger(lua.m_state, index, "AverageSkill", (int)info.m_averageSkill);
+	SetInteger(table.m_state, table.m_index, "StageNr", info.m_stageNr);
+	SetInteger(table.m_state, table.m_index, "TrackType", info.m_trackType);
+	SetString(table.m_state, table.m_index, "OldSessionId", ToString(info.m_oldSessionId).c_str());
+	SetInteger(table.m_state, table.m_index, "EventType", info.m_eventType);
+	SetInteger(table.m_state, table.m_index, "SubEventType", info.m_subEventType);
+	SetInteger(table.m_state, table.m_index, "MaxPublicSlots", info.m_maxPublicSlots);
+	SetInteger(table.m_state, table.m_index, "FilledPublicSlots", info.m_filledPublicSlots);
+	SetInteger(table.m_state, table.m_index, "MaxPrivateSlots", info.m_maxPrivateSlots);
+	SetInteger(table.m_state, table.m_index, "FilledPrivateSlots", info.m_filledPrivateSlots);
+	SetInteger(table.m_state, table.m_index, "LapsOrTimeLimit", info.m_lapsOrTimeLimit);
+	SetInteger(table.m_state, table.m_index, "AllowGuests", info.m_allowGuests);
+	SetInteger(table.m_state, table.m_index, "Language", info.m_language);
+	SetInteger(table.m_state, table.m_index, "Voice", info.m_voice);
+	SetInteger(table.m_state, table.m_index, "CarClass", info.m_carClass);
+	SetInteger(table.m_state, table.m_index, "CarUpgrades", info.m_carUpgrades);
+	SetInteger(table.m_state, table.m_index, "RatedGame", info.m_ratedGame);
+	SetInteger(table.m_state, table.m_index, "RagdollRelease", info.m_ragdollRelease);
+	SetInteger(table.m_state, table.m_index, "DamageLevel", info.m_damageLevel);
+	SetInteger(table.m_state, table.m_index, "ResetTimer", info.m_resetTimer);
+	SetInteger(table.m_state, table.m_index, "SimulationLevel", info.m_simulationLevel);
+	SetInteger(table.m_state, table.m_index, "MinSkill", info.m_minSkill);
+	SetInteger(table.m_state, table.m_index, "MaxSkill", info.m_maxSkill);
+	SetInteger(table.m_state, table.m_index, "AverageSkill", (int)info.m_averageSkill);
 }
 
 // FUNCTION: FLATOUT 0x00497220
@@ -327,8 +326,9 @@ bool Session::Update()
 				}
 				else
 				{
+					int connection = g_network->m_hostConnection;
 					NetworkLock transport(g_network->m_transport);
-					transport->Send(g_network->m_hostConnection, &message, 1);
+					transport->Send(connection, &message, 1);
 				}
 			}
 		}
@@ -932,7 +932,7 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 	unsigned int i;
 	for (int j = 0; j < message->m_numPlayers; j++)
 	{
-		int index = FindPlayer(NetworkId(message->m_players[j]));
+		int index = FindPlayer(message->GetUserId(j));
 		if (index != -1)
 		{
 			int connection = g_network->AddClient(message->m_netId, sender.m_netId);
@@ -940,7 +940,7 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 				return;
 			RemovePlayerAt(index, connection);
 		}
-		NetworkId user(message->m_players[j]);
+		NetworkId user(message->GetUserId(j));
 		SessionPlayer *player = AddPlayer(&user, false, 0);
 		player->SetName(L"Connecting...");
 		if (m_unk140.Find(user) != m_unk140.m_end)
@@ -971,7 +971,10 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 		if (connection != -1)
 		{
 			for (i = 0; i < m_players.GetCount(); i++)
-				g_network->Send(connection, &m_players[i]->GetPlayerMessage(PLAYERMESSAGE_ADD), 1);
+			{
+				NetworkManager *network = g_network;
+				network->Send(connection, &m_players[i]->GetPlayerMessage(PLAYERMESSAGE_ADD), 1);
+			}
 			if (m_voiceManager)
 			{
 				for (i = 0; i < m_localPlayers.GetCount(); i++)
@@ -990,7 +993,8 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 				m_players.GetLast()->OnAdd();
 				if (m_voiceManager)
 					m_voiceManager->AddPlayer(m_players.GetLast()->m_voiceManagerPlayer);
-				g_network->SendToAll(&m_players.GetLast()->GetPlayerMessage(PLAYERMESSAGE_ADD), 1, g_noConnections);
+				NetworkManager *network = g_network;
+				network->SendToAll(&m_players.GetLast()->GetPlayerMessage(PLAYERMESSAGE_ADD), 1, g_noConnections);
 			}
 		}
 		else
@@ -1032,7 +1036,7 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 	{
 	case PLAYERMESSAGE_ADD:
 		{
-			int index = FindLocalPlayer(NetworkId(message->m_userId));
+			int index = FindLocalPlayer(message->GetUserId());
 			if (index != -1)
 			{
 				m_players.Add(m_localPlayers[index]);
@@ -1040,7 +1044,7 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 			}
 			else
 			{
-				NetworkId user(message->m_userId);
+				NetworkId user = message->GetUserId();
 				SessionPlayer *player = AddPlayer(&user, false, 0);
 				player->ReadMessage(*message);
 				m_players.Add(player);
@@ -1056,13 +1060,13 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 		}
 		break;
 	case PLAYERMESSAGE_REMOVE:
-		if (FindLocalPlayer(NetworkId(message->m_userId)) != -1)
+		if (FindLocalPlayer(message->GetUserId()) != -1)
 			g_network->Disconnect();
 		else
 		{
-			int index = FindPlayer(NetworkId(message->m_userId));
+			int index = FindPlayer(message->GetUserId());
 			m_players[index]->OnRemove();
-			if (m_voiceManager && FindLocalPlayer(NetworkId(message->m_userId)) == -1)
+			if (m_voiceManager && FindLocalPlayer(message->GetUserId()) == -1)
 				m_voiceManager->RemovePlayer(m_players[index]->m_voiceManagerPlayer);
 			m_players[index]->Disconnect();
 			if (m_raceStarted)
@@ -1073,8 +1077,8 @@ void Session::OnPlayer(MessagePointer<PlayerMessage> message)
 		}
 		break;
 	case PLAYERMESSAGE_UPDATE:
-		if (!IsLocalPlayer(NetworkId(message->m_userId)))
-			m_players[FindPlayer(NetworkId(message->m_userId))]->ReadMessage(*message);
+		if (!IsLocalPlayer(message->GetUserId()))
+			m_players[FindPlayer(message->GetUserId())]->ReadMessage(*message);
 		break;
 	}
 

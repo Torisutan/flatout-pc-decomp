@@ -30,11 +30,10 @@ void SoundBank::Load()
 {
 	for (int i = 0; i < m_numSounds; i++)
 	{
-		unsigned int sample = LoadSample(m_sounds[i].m_name, 3);
-		m_sounds[i].m_sample = sample;
-		SetSampleMinDistance(sample, m_minDistance);
-		SetSampleVolume(sample, 0);
-		SetSamplePriority(sample, 200);
+		m_sounds[i].m_sample = LoadSample(m_sounds[i].m_name, 3);
+		SetSampleMinDistance(m_sounds[i].m_sample, m_minDistance);
+		SetSampleVolume(m_sounds[i].m_sample, 0);
+		SetSamplePriority(m_sounds[i].m_sample, 200);
 	}
 }
 

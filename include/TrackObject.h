@@ -58,11 +58,16 @@ public:
 	void Update(float time);	// 0x004d23c0
 	void Reset();				// 0x004d1cf0, contains inline assembly
 
-	int m_unk0[200];		// +0x000
+	// evidence: all four parts are copied, and the frames of 0x4d1cf0 and 0x4d23c0 are aligned to 16 bytes for points on the stack
+	Vector4 m_rest[16];		// +0x000, name: inferred - the wire at rest, 0x4d1cf0 lets it hang for 300 steps and keeps the result here
+	Vector4 m_previous[16];	// +0x100, name: inferred - the points one step before, see 0x4d23c0
+	Vector4 m_points[16];	// +0x200, name: inferred
+	Vector4 m_ends[2];		// +0x300, name: inferred - the ends in the space of their bodies, see 0x4d1ae0
 	Vector3 m_center;		// +0x320, name: inferred - 0x4d1ae0 puts it between the ends
 	float m_radius;			// +0x32C, name: inferred - the length and 5 more
 	const RigidBody *m_bodies[2];	// +0x330
-	int m_unk338[2];		// +0x338
+	float m_segmentLength;	// +0x338, name: inferred - 0x4d1cf0 divides the length by the 17 parts between the ends and the 16 points
+	float m_length;			// +0x33C, name: inferred - of the arc between the ends
 	int m_unk340;			// +0x340, 0x4d5920 sets it to 1 when an end breaks off
 	float m_unk344;			// +0x344
 	int m_unk348;			// +0x348
@@ -185,6 +190,12 @@ public:
 	void Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);
 	void Hide(ActiveNodes *nodes, PhysicsWorld *physics);
 	void CreateWires(const Dummy *dummies, int count);	// 0x004c97c0
+	// name: inferred - expanded in 0x4bc4b0, which reads both values before it stores the first
+	void SetMakeMaterial(Material *(*makeMaterial)(const MaterialRecord *record, void *object), void *object)
+	{
+		m_makeMaterial = makeMaterial;
+		m_makeMaterialObject = object;
+	}
 	void Reset(PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);	// 0x004c9510
 
 	String m_unk0;					// +0x000, folders, see Scene::SetFolders. 0x4c9100 destroys them one by one, so they are no array

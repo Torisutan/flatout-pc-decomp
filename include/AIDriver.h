@@ -6,6 +6,7 @@
 #include "Player.h"
 #include "Steering.h"
 #include "VectorMath.h"
+#include "VectorTools.h"
 
 class AIDriver;
 
@@ -94,7 +95,8 @@ public:
 	void FollowDriver();			// 0x00405fd0
 	void Unk406200();				// 0x00406200
 
-	int m_unk0[6];			// +0x00
+	Vector3 m_unk0;			// +0x00, 0x403b60 puts the left border of the free way here
+	Vector3 m_unkC;			// +0x0C, and the right one
 	AIDriver *m_driver;		// +0x18
 	int m_state;			// +0x1C, 1 to 8, 0x4037b0 starts it
 	int m_unk20;			// +0x20
@@ -226,6 +228,22 @@ public:
 			m_modeTime = 0;
 		}
 	}
+	// name: inferred - steers from the direction of the car to the given one, expanded in 0x408450 and 0x408b80
+	void SteerTo(const Vector3 &direction)
+	{
+		Vector3 side;
+		SetCross(side, m_motion.m_unkC, direction);
+		m_behaviour.m_unk4 = side.Length() * 3.0f;
+		if (side.y < 0.0f)
+			m_behaviour.m_unk4 = -m_behaviour.m_unk4;
+	}
+	// name: inferred - direction to the target without height, expanded in 0x408450 and 0x408b80
+	Vector3 GetTargetDirection() const
+	{
+		Vector3 direction(m_unk4D8.x - m_motion.m_position.x, 0.0f, m_unk4D8.z - m_motion.m_position.z);
+		direction *= 1.0f / sqrtf(direction.x * direction.x + direction.z * direction.z);
+		return direction;
+	}
 	void Update(int time);				// 0x00407980
 	void UpdateMode0();					// 0x00407be0
 	void UpdateMode2();					// 0x00407e00
@@ -267,7 +285,6 @@ public:
 	AIBehaviour m_behaviour;	// +0x68C
 	AIManoeuvre m_manoeuvre;	// +0x6D4
 	Steering m_steering;		// +0x7D4
-	float m_unkBB8;				// +0xBB8
 };
 // INSTANCE: FLATOUT 0x00406500 ??_GAIDriver@@UAEPAXI@Z
 

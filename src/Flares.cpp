@@ -1,12 +1,19 @@
 // File name: string, see Flares.h.
 #include "Camera.h"
+#include "Color.h"
+#include "DynamicObject.h"
 #include "Flares.h"
 #include "FloatToInt.h"
+#include "Light.h"
 #include "LineBatch.h"
 #include "LuaTable.h"
 #include "RenderDevice.h"
+#include "SceneRenderer.h"
 #include "SoundMath.h"
 #include "Texture.h"
+#include "TrackNodes.h"
+#include "TrackObject.h"
+#include "Tree.h"
 #include "VectorTools.h"
 
 Material g_unk6C3FC0[4];
@@ -169,6 +176,85 @@ Flares::~Flares()
 	}
 }
 
+// FUNCTION: FLATOUT 0x004c7500
+// name: inferred - purpose only, the name is unknown: draws the scene as shapes into a small texture, seen from the camera to the sun, and that texture point by point into another
+// one: how much of the sun is hidden. The original has inline assembly in SetCross, written in C++, stays OPEN
+void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *visible)
+{
+	m_unk594 = 0;
+	if (!m_unk4F0.m_texture || !m_unk590)
+		return;
+	if (m_direction.Dot(*(const Vector3 *)view->m_worldMatrix.m[2]) < -0.001f)
+		return;
+	m_unk594 = 1;
+
+	Matrix &matrix = m_view.m_matrix;
+	Vector3 &side = *(Vector3 *)matrix.m[0];
+	Vector3 &up = *(Vector3 *)matrix.m[1];
+	Vector3 &forward = *(Vector3 *)matrix.m[2];
+	forward = m_direction;
+	Vector3 vertical(0.0f, 1.0f, 0.0f);
+	Normalize(forward);
+	SetCross(side, vertical, forward);
+	Normalize(side);
+	SetCross(up, forward, side);
+	*(Vector3 *)matrix.m[3] = *(const Vector3 *)view->m_worldMatrix.m[3];
+	m_view.m_worldMatrix = matrix;
+
+	Scene *scene = g_scene;
+	visible->Clear();
+	scene->m_nodes.FindAllVisible(&m_view, (VisibleSector **)&visible->m_end, 128.0f);
+	RenderDevice *device = g_renderDevice;
+	if (visible->m_end == visible->m_begin)
+	{
+		device->SetRenderTarget(m_unk590, NULL, 0, 0, 0);
+		device->Clear(Color(255, 255, 255, 255), 1.0f, CLEAR_COLOR);
+		return;
+	}
+	device->SetRenderTarget(m_unk4F0.m_texture, NULL, 0, 0, 0);
+	device->Clear(Color(255, 255, 255, 255), 1.0f, CLEAR_COLOR);
+	device->ResetWorldMatrix();
+	device->SetCameraMatrix(m_view.m_worldMatrix);
+	device->SetProjection(m_view.m_volume);
+	lists->Clear();
+	for (VisibleSector *next = (VisibleSector *)visible->m_begin; next != (VisibleSector *)visible->m_end; next++)
+	{
+		ObjectNode *node = next->m_node;
+		switch (node->m_unk4)
+		{
+		case 6:
+			((const TrackModel *)(DrawnObject *)node)->DrawFar(lists->m_lists);
+			break;
+		case 11:
+			node->Draw(&m_view, next->m_planes, lists->m_lists);
+			break;
+		case 12:
+			((const Tree *)(DrawnObject *)node)->DrawFar(&m_view, lists->m_lists);
+			break;
+		}
+	}
+	lists->DrawWithMaterials(0, g_unk6C3FC0);
+	lists->DrawWithMaterials(1, g_unk6C3FC0);
+	lists->DrawWithMaterials(3, g_unk6C3FC0);
+	lists->DrawWithTextures(6, g_unk6C4240);
+	lists->DrawWithTextures(19, g_unk6C4240);
+	TrackObjects *objects = scene->m_objects;
+	lists->DrawFarTreeShapes(16, objects->m_unkF8[1]);
+	lists->DrawFarTreeShapes(15, objects->m_unkF8[0]);
+
+	device->SetRenderTarget(m_unk590, NULL, 0, 0, 0);
+	device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR);
+	device->ResetWorldMatrix();
+	device->SetCameraMatrix(m_view.m_worldMatrix);
+	device->SetProjection(m_view.m_volume);
+	m_unk180.m_material = &m_unk4F0;
+	device->BeginMaterial(&m_unk4F0);
+	device->BeginPass(0);
+	m_unk180.m_indexBuffer = device->GetQuadIndices();
+	device->Draw(&m_unk180, 0);
+	device->EndMaterial();
+}
+
 // FUNCTION: FLATOUT 0x004c7940
 // name: inferred - a square on the screen where the sun stands, unless it is more than ten pixels outside
 void Flares::DrawSun(const CameraView *view)
@@ -176,14 +262,15 @@ void Flares::DrawSun(const CameraView *view)
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
 	Matrix inverse;
-	inverse.SetInverseColumn(0, view->m_worldMatrix);
-	inverse.SetInverseColumn(1, view->m_worldMatrix);
-	inverse.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	inverse.SetInverseColumn(0, camera);
+	inverse.SetInverseColumn(1, camera);
+	inverse.SetInverseColumn(2, camera);
 	inverse.SetLastColumn();
 	Matrix matrix;
 	matrix.SetFullProduct(inverse, projection);
 
-	Vector3 point = *(const Vector3 *)view->m_worldMatrix.m[3] + m_direction;
+	Vector3 point = m_direction + *(const Vector3 *)view->m_worldMatrix.m[3];
 	m_projected.x = point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0];
 	m_projected.y = point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1];
 	m_projected.z = point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2];
@@ -200,9 +287,12 @@ void Flares::DrawSun(const CameraView *view)
 	device->GetAspectRatio(&aspectWidth, &aspectHeight);
 
 	float scale = 1.0f / m_projected.w;
-	float centerX = (m_projected.x * scale + 1.0f) * (width >> 1) + x;
-	float centerY = (1.0f - m_projected.y * scale) * (height >> 1) + y;
-	float size = PI / 2 / view->m_fov * width;
+	float middleX = (float)(width >> 1);
+	float middleY = (float)(height >> 1);
+	float centerX = (m_projected.x * scale + 1.0f) * middleX + (float)x;
+	float centerY = (1.0f - m_projected.y * scale) * middleY + (float)y;
+	float pixelsPerRadian = PI / 2 / view->m_fov;
+	float size = pixelsPerRadian * width;
 	float halfWidth = size * m_size * 0.5f;
 	float halfHeight = aspectWidth / aspectHeight / screenWidth * screenHeight * size * m_size * 0.5f;
 	float left = centerX - halfWidth;
@@ -237,9 +327,10 @@ void Flares::Draw(const CameraView *view)
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
 	Matrix inverse;
-	inverse.SetInverseColumn(0, view->m_worldMatrix);
-	inverse.SetInverseColumn(1, view->m_worldMatrix);
-	inverse.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	inverse.SetInverseColumn(0, camera);
+	inverse.SetInverseColumn(1, camera);
+	inverse.SetInverseColumn(2, camera);
 	inverse.SetLastColumn();
 	Matrix matrix;
 	matrix.SetFullProduct(inverse, projection);
@@ -261,18 +352,20 @@ void Flares::Draw(const CameraView *view)
 	x = 0;
 	y = 0;
 
-	float middleX = (float)(width >> 1);
-	float middleY = (float)(height >> 1);
-	Vector2 center(middleX, middleY);
+	Vector2 center((float)(width >> 1), (float)(height >> 1));
 	float scale = 1.0f / m_projected.w;
-	Vector2 sun(m_projected.x * scale * middleX + center.x, center.y - m_projected.y * scale * middleY);
+	Vector2 sun(m_projected.x * scale * (float)(width >> 1) + center.x, center.y - m_projected.y * scale * (float)(height >> 1));
 	Vector2 offset = center - sun;
 	float brightness = fabsf(direction.z);
 	float distance = 1.0f - brightness;
 	float screenWidth = (float)width;
 	float screenHeight = (float)height;
-	float unit = PI / 2 / view->m_fov * screenWidth;
-	float unitHeight = aspectWidth / aspectHeight / device->m_width * device->m_height * unit;
+	float pixelsPerRadian = PI / 2 / view->m_fov;
+	float unit = pixelsPerRadian * screenWidth;
+	float aspect = aspectWidth / aspectHeight;
+	float deviceWidth = (float)device->m_width;
+	float deviceHeight = (float)device->m_height;
+	float unitHeight = aspect / deviceWidth * deviceHeight * unit;
 	float angle = (sun.x / screenWidth + sun.y / screenHeight) * PI;
 
 	SpriteVertex vertices[4];

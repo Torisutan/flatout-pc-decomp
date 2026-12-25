@@ -120,6 +120,8 @@ enum PlayerMessageAction
 struct PlayerMessage : public NetworkMessage
 {
 	PlayerMessage() : NetworkMessage(0x65, 0x33) {}
+	// name: inferred - the number as it lies in the message, 0x499940 passes its address on
+	const NetworkId &GetUserId() const { return *(const NetworkId *)&m_userId; }
 
 	int m_connection;				// +0x02
 	int m_userId;					// +0x06, the number in a NetworkId
@@ -224,7 +226,7 @@ struct CarMessage : public NetworkMessage
 // name: inferred - 0x490430 sends it when the race is loaded
 struct PlayerLoadedMessage : public NetworkMessage
 {
-	explicit PlayerLoadedMessage(unsigned char player) : NetworkMessage(0x6A, 1) { m_player = player; }
+	PlayerLoadedMessage() : NetworkMessage(0x6A, 1) {}
 
 	unsigned char m_player;	// +0x02
 };
@@ -330,6 +332,7 @@ struct RelayMessage : public NetworkMessage
 
 enum
 {
+	PACKET_SIZE = 0x100,		// name: inferred - header and messages, what is sent at most
 	PACKET_DATA_SIZE = 0xF2,	// name: inferred - 0x4a3040 starts a new packet when the messages do not fit
 	NUM_QUEUED_PACKETS = 512	// name: inferred - the queues have room for one more, which stays empty
 };
@@ -340,7 +343,7 @@ struct PacketMessage : public NetworkMessage
 	PacketMessage() : NetworkMessage(2, 3) {}
 
 	unsigned short m_size;	// +0x02
-	char m_data[PACKET_DATA_SIZE];	// +0x04, from NetworkPacket::m_machine on
+	char m_data[PACKET_SIZE];	// +0x04, from NetworkPacket::m_machine on
 };
 
 // name: inferred - 0x4a38e0 fills in the time just before the packet is sent
@@ -354,8 +357,9 @@ struct PingMessage : public NetworkMessage
 // name: inferred - see 0x4a38e0
 struct PingAnswerMessage : public NetworkMessage
 {
-	PingAnswerMessage(int time, unsigned short delay) : NetworkMessage(10, 10)
+	PingAnswerMessage(int time, unsigned short delay, int totalTime) : NetworkMessage(10, 10)
 	{
+		m_totalTime = totalTime;
 		m_time = time;
 		m_delay = delay;
 	}
@@ -377,6 +381,8 @@ struct PacketReceivedMessage : public NetworkMessage
 struct JoinMessage : public NetworkMessage
 {
 	JoinMessage() : NetworkMessage(3, 0x2D) {}
+	// name: inferred - the number as it lies in the message, 0x499390 passes its address on
+	const NetworkId &GetUserId(int player) const { return *(const NetworkId *)&m_players[player]; }
 
 	NetId m_netId;				// +0x02
 	unsigned char m_numPlayers;	// +0x1E
@@ -659,6 +665,9 @@ public:
 		return NULL;
 	}
 
+	// name: inferred - expanded in 0x4a1540 and 0x4a3200: they store the word at +0x10 after each bit that changes, Create 0x4a2430 with the member itself only once
+	PacketHeader *GetHeader() { return &m_header; }
+
 	unsigned short m_writePosition;	// +0x00, end of the messages when they are written
 	unsigned short m_position;		// +0x02, next message to read
 	unsigned short m_size;			// +0x04, of all messages
@@ -802,15 +811,38 @@ class FrameNumber
 public:
 	FrameNumber() {}
 	FrameNumber(unsigned int number) : m_number(number) {}
+	// evidence: 0x4a41b0 copies a RaceNodeState number by number: the flag (one byte) is read through the address of the source, not as part of a dword
+	FrameNumber(const FrameNumber &other) : m_number(other.m_number) {}
 	operator unsigned int() const { return m_number; }
 	FrameNumber &operator++()
 	{
 		m_number++;
 		return *this;
 	}
+	// name: inferred - compares the lowest byte like Unwrap, expanded in 0x4a2c20
+	bool IsOlder(unsigned char low) const
+	{
+		if (!(low & 0x80) && (m_number & 0x80))
+			return true;
+		return (m_number & 0xFF) < low;
+	}
+	void Unwrap(unsigned char low);		// 0x004a23e0
 
 	unsigned int m_number;	// +0x0
 };
+
+// FUNCTION: FLATOUT 0x004a23e0
+// name: inferred - replaces the lowest byte of the number and corrects the rest when the byte went past its end.
+// Inline: 0x4a2c20 does not rely on eax, which this function leaves alone
+inline void FrameNumber::Unwrap(unsigned char low)
+{
+	if (low < 0x40 && (m_number & 0xFF) >= 0x80)
+		m_number += 0xFF;
+	else if (low >= 0x80 && (m_number & 0xFF) < 0x40)
+		m_number -= 0xFF;
+	m_number &= ~0xFF;
+	m_number |= low;
+}
 
 // name: inferred - a machine that wants the messages of another one, see RelayMessage
 struct RaceMessageReceiver
@@ -828,7 +860,7 @@ struct RaceNodeState
 {
 	RaceNodeState() { m_frame = 0; }
 
-	unsigned int m_frame;	// +0x00
+	FrameNumber m_frame;	// +0x00
 	bool m_disconnected;	// +0x04
 };
 
@@ -989,6 +1021,8 @@ public:
 		for (SentPacket *sent = m_sent.m_begin; sent != m_sent.m_end; sent++)
 			sent->m_time -= elapsed;
 	}
+	// name: inferred - expanded in 0x4a1540, which compares and stores the same copy of the number
+	int GetId() const { return m_id; }
 	// name: inferred - expanded twice in 0x4a1e20
 	sockaddr_in GetAddress() const
 	{
@@ -1010,9 +1044,9 @@ public:
 	FixedArray<CarMessageBuffer *, 8> m_carMessages;	// +0x30, name: inferred - of the players here, 0x48fe40 adds them
 	int m_nextUnreliableId;			// +0x5C
 	int m_nextReliableId;			// +0x60
-	unsigned int m_receivedReliableId;	// +0x64, name: inferred - NetworkPacket::m_id of the last one that was reliable, 0x4a2c20
+	FrameNumber m_receivedReliableId;	// +0x64, name: inferred - NetworkPacket::m_id of the last one that was reliable, 0x4a2c20
 	unsigned int m_nextNumber;		// +0x68, name: inferred - counts all packets that are sent, 0x4a3200
-	unsigned int m_receivedNumber;	// +0x6C, name: inferred - NetworkPacket::m_number of the last one, 0x4a2c20
+	FrameNumber m_receivedNumber;	// +0x6C, name: inferred - NetworkPacket::m_number of the last one, 0x4a2c20
 	RingBuffer<NetworkPacket *, NUM_QUEUED_PACKETS> m_received;		// +0x70
 	PacketWindow m_receivedReliable;									// +0x894
 	RingBuffer<NetworkPacket *, NUM_QUEUED_PACKETS> m_unreliable;		// +0x10A8, to be sent
@@ -1022,7 +1056,7 @@ public:
 	bool m_unk38FD;					// +0x38FD, only then other messages than 9 and 11 may be sent
 	bool m_unk38FE;					// +0x38FE
 	int m_unk3900;					// +0x3900
-	int m_unk3904;					// +0x3904
+	unsigned int m_unk3904;			// +0x3904
 	int m_unk3908;					// +0x3908
 	int m_otherConnection;			// +0x390C, name: inferred - the one whose address was used last by 0x4a3c10
 	SendRate m_sendRate;			// +0x3910
@@ -1068,16 +1102,6 @@ public:
 	void RemoveNode(RaceMessageNode *node);	// 0x004a4640
 	int FindNode(int connection) const;		// 0x004a4690
 	static int Compare(const void *a, const void *b);	// 0x004a46e0
-	// name: inferred - expanded in 0x4a41b0
-	bool AllFinished() const
-	{
-		for (unsigned int i = 0; i < m_nodes.GetCount(); i++)
-		{
-			if (!m_nodes[i]->m_lost && !m_nodes[i]->m_unk52C)
-				return false;
-		}
-		return true;
-	}
 
 	// name: inferred - expanded in 0x496560, 0x492770, 0x4936b0 and 0x494070. Takes the last one of the list
 	NetworkMessage *GetNext()
@@ -1181,6 +1205,8 @@ struct RelayedPacket
 {
 	RelayedPacket() {}
 	RelayedPacket(int connection, NetworkPacket *packet) : m_connection(connection), m_packet(packet) {}
+	// evidence: 0x4a1540 puts both members into the array from registers, 0x4a1e20 reads them one after the other
+	RelayedPacket(const RelayedPacket &other) : m_connection(other.m_connection), m_packet(other.m_packet) {}
 
 	int m_connection;			// +0x00
 	NetworkPacket *m_packet;	// +0x04
@@ -1208,9 +1234,6 @@ public:
 	void Receive(NetworkPacket *packet, const sockaddr_in *address);	// 0x004a1540
 	NetworkTransport();				// 0x004a1160
 	~NetworkTransport();	// 0x004a1320
-	// name: inferred - lies in one piece of memory that is never given back, as Session
-	static void *operator new(size_t size, void *memory) { return memory; }
-	static void operator delete(void *memory) {}
 
 	NetworkMessage *GetNextMessage(MessageSender *sender);		// 0x004a16f0
 	NetworkMessage *GetNextNewMessage(MessageSender *sender);	// 0x004a1910
@@ -1252,6 +1275,8 @@ public:
 	int GetUnk3908(int connection) const;		// 0x004a2390
 
 	int FindConnection(int connection) const;	// 0x004a1c30
+
+	static int s_lastConnection;	// 0x006c5290, name: inferred - the one that sent last, 0x4a1e20
 
 	FixedArray<NetworkConnection *, 12> m_connections;	// +0x1C
 	FixedArray<NetworkConnection *, 12> m_removed;	// +0x58, name: inferred - 0x4a1cc0 empties their queues and deletes them
@@ -1515,13 +1540,6 @@ public:
 	void *m_getSessionInfoObject;		// +0x1B8
 };
 
-// name: inferred - compares the lowest byte of a number like UnwrapSequence, expanded in 0x4a2c20
-inline bool IsNewer(const unsigned int &sequence, unsigned char low)
-{
-	if (!(low & 0x80) && (sequence & 0x80))
-		return true;
-	return (sequence & 0xFF) < low;
-}
 extern const int g_sendIntervals[4];	// 0x00659f70, name: inferred - units of time between two packets, SendRate::m_rate is the index
 
 extern NetworkManager *g_network;	// 0x006c522c
@@ -1540,7 +1558,6 @@ inline void NetworkManager::Release()
 
 extern char g_transportMemory[];	// 0x006b3280, name: inferred - the constructor 0x494c00 creates the object there
 extern const char *g_networkVersion;	// 0x0068bdd4, name: inferred - "FO02", in all messages of the local network
-void UnwrapSequence(unsigned int *sequence, unsigned char low);	// 0x004a23e0
 void TakeAddresses(int *count, NetId *source, NetId *destination, unsigned long network, unsigned long mask);	// 0x004a3940
 
 // name: inferred - whether one of the four addresses belongs to a network, expanded three times in 0x4a39c0

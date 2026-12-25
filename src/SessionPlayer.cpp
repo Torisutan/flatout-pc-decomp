@@ -253,7 +253,17 @@ int SessionPlayer::SetReady(lua_State *L)
 {
 	LuaState lua(L);
 	SessionPlayer *player = GetObject<SessionPlayer>(lua.m_state, 1);
-	player->SetReady(LuaValue(lua.m_state, 2).ToBool() != 0);
+	bool ready = LuaValue(lua.m_state, 2).ToBool() != 0;
+	if (!g_session->m_isHost)
+	{
+		// the host decides, a client only sends the wish to it
+		PlayerReadyMessage message(player->m_userId, ready);
+		int connection = g_network->m_hostConnection;
+		NetworkLock transport(g_network->m_transport);
+		transport->Send(connection, &message, 1);
+	}
+	else
+		player->ChangeReady(ready);
 	return 0;
 }
 

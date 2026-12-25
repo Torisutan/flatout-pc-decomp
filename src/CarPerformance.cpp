@@ -32,17 +32,24 @@ void Differential::Load()
 
 // FUNCTION: FLATOUT 0x004309f0
 // name: inferred - gives the torque to both wheels, a wheel can stand still while its brake is stronger
-// Not finished: the torque of a wheel is less when its member at +0x1CC is smaller than 2 (times 0.45 plus 0.1).
 void Differential::CalculateAcceleration(float torque, float inertia)
 {
 	DrivetrainPart *left = m_children[0];
 	DrivetrainPart *right = m_children[1];
 	float leftInertia = left->m_inertia;
 	float rightInertia = right->m_inertia;
+	float leftFactor = 1.0f;
+	float rightFactor = 1.0f;
+	float leftValue = static_cast<CarWheel *>(left)->m_unk1CC;
+	float rightValue = static_cast<CarWheel *>(right)->m_unk1CC;
+	if (leftValue < 2.0f)
+		leftFactor = leftValue * 0.45f + 0.1f;
+	if (rightValue < 2.0f)
+		rightFactor = rightValue * 0.45f + 0.1f;
 	float leftBrake = left->m_unk3C;
 	float rightBrake = right->m_unk3C;
-	float leftTorque = left->m_unk38;
-	float rightTorque = right->m_unk38;
+	float leftTorque = left->m_unk38 * leftFactor;
+	float rightTorque = right->m_unk38 * rightFactor;
 	float wheelInertia = rightInertia + leftInertia;
 	float totalInertia = wheelInertia + inertia;
 	if (!m_unk48)
@@ -62,7 +69,7 @@ void Differential::CalculateAcceleration(float torque, float inertia)
 			leftBrake = -leftBrake;
 			rightBrake = -rightBrake;
 		}
-		m_acceleration = (rightBrake + rightTorque + leftBrake + leftTorque + torque) / totalInertia;
+		m_acceleration = ((rightBrake + rightTorque) + (leftBrake + leftTorque) + torque) / totalInertia;
 		m_wheelAcceleration[0] = m_acceleration;
 		m_wheelAcceleration[1] = m_acceleration;
 		return;
@@ -127,11 +134,9 @@ CarPerformance::CarPerformance()
 	m_root = &m_engine;
 	m_car = 0;
 	m_engine.m_performance = this;
-	m_engine.m_children[0] = &m_gearbox;
-	m_gearbox.m_parent = &m_engine;
+	m_engine.SetChild(0, &m_gearbox);
 	m_gearbox.m_performance = this;
-	m_gearbox.m_children[0] = &m_differential;
-	m_differential.m_parent = &m_gearbox;
+	m_gearbox.SetChild(0, &m_differential);
 	m_differential.m_performance = this;
 	m_clutchLocked = 1;
 	m_unk264 = 500.0f;

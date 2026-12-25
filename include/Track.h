@@ -80,7 +80,8 @@ struct TrackSection
 	Vector3 m_left;			// +0x2C
 	Vector3 m_right;		// +0x38
 	Vector3 m_unk44;		// +0x44, point of the line that 0x409d00 follows
-	char m_pad50[0x18];		// +0x50
+	Vector3 m_unk50;		// +0x50, direction from m_unk44 to that of the next section
+	Vector3 m_unk5C;		// +0x5C, at right angles to it
 	float m_unk68;			// +0x68, smallest side a driver should use
 	float m_unk6C;			// +0x6C, the best side
 	float m_unk70;			// +0x70, largest side a driver should use

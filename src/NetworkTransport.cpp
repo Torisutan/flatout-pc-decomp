@@ -6,7 +6,7 @@
 
 FixedArray<int, 8> g_noConnections;
 static NetworkMessage s_disconnectMessage(5, 0);	// 0x00694d2c, name: inferred - 0x4a16f0 returns it once for a connection that has ended
-static int s_lastConnection;	// 0x006c5290, name: inferred - the one that sent last, 0x4a1e20
+int NetworkTransport::s_lastConnection;
 FixedArray<int, 8> g_unk694D30;
 
 // FUNCTION: FLATOUT 0x004a19b0
@@ -206,7 +206,7 @@ void NetworkTransport::Receive(NetworkPacket *packet, const sockaddr_in *address
 {
 	NetId netId;
 	memset(&netId, 0, sizeof(NetId));
-	if (packet->m_header.m_version != *(int *)g_networkVersion)
+	if (memcmp(&packet->m_header.m_version, g_networkVersion, sizeof(packet->m_header.m_version)) != 0)
 	{
 		packet->Release();
 		return;
@@ -229,31 +229,26 @@ void NetworkTransport::Receive(NetworkPacket *packet, const sockaddr_in *address
 		netId.m_ports[0] = address->sin_port;
 		void *memory = g_connectionPool.Alloc();
 		connection = memory ? new (memory) NetworkConnection(netId, -1, this, false) : NULL;
-		if (!connection)
-		{
-			packet->Release();
-			return;
-		}
-		m_removed.Add(connection);
+		if (connection)
+			m_removed.Add(connection);
 	}
 	else
 		connection = *position;
-	if (!connection)
+	if (connection)
 	{
+		if (packet->m_header.m_relay && connection->GetId() != -1)
+		{
+			int destination = packet->m_header.m_connection;
+			packet->m_header.m_connection = connection->GetId();
+			packet->GetHeader()->m_relay = false;
+			packet->GetHeader()->m_relayed = true;
+			m_relayed.Add(RelayedPacket(destination, packet));
+		}
+		else
+			connection->Receive(packet, address);
+	}
+	else
 		packet->Release();
-		return;
-	}
-	if (packet->m_header.m_relay && connection->m_id != -1)
-	{
-		int destination = packet->m_header.m_connection;
-		packet->m_header.m_connection = connection->m_id;
-		packet->m_header.m_relay = false;
-		packet->m_header.m_relayed = true;
-		RelayedPacket relayed(destination, packet);
-		m_relayed.Add(relayed);
-		return;
-	}
-	connection->Receive(packet, address);
 }
 
 // FUNCTION: FLATOUT 0x004a16f0
@@ -309,7 +304,7 @@ NetworkMessage *NetworkTransport::GetNextMessage(MessageSender *sender)
 // name: inferred - next message of the packets that CollectPackets has put in the queue, NULL at the end
 NetworkMessage *NetworkTransport::GetNextNewMessage(MessageSender *sender)
 {
-	while (m_nextPacket != m_packets.m_last)
+	while (m_nextPacket != m_packets.GetEnd())
 	{
 		ReceivedPacket &received = *m_nextPacket;
 		NetworkMessage *message = received.m_packet->GetNextMessage();
@@ -336,17 +331,18 @@ void NetworkTransport::SendPackets()
 	m_time = time;
 	AddTime(elapsed);
 	m_sendRates.Update(m_elapsed);
-	while (m_relayed.m_end != m_relayed.m_begin && m_packetSocket.CanSend())
+	while (!m_relayed.IsEmpty() && m_packetSocket.CanSend())
 	{
-		RelayedPacket relayed = m_relayed.m_end[-1];
-		int index = FindConnection(relayed.m_connection);
+		NetworkPacket *packet = m_relayed.GetLast().m_packet;
+		int connection = m_relayed.GetLast().m_connection;
+		int index = FindConnection(connection);
 		if (index != -1)
 		{
 			sockaddr_in address = m_connections[index]->GetAddress();
-			m_packetSocket.Send(relayed.m_packet, &address);
+			m_packetSocket.Send(packet, &address);
 		}
 		else
-			relayed.m_packet->Release();
+			packet->Release();
 		m_relayed.RemoveLast();
 	}
 	if (m_connections.GetCount() > 0)
@@ -403,8 +399,12 @@ void NetworkTransport::SendPackets()
 		NetworkPacket *packet = received.m_packet;
 		address = received.m_address;
 		packet->m_size = (unsigned short)received.m_size - (int)sizeof(PacketHeader);
-		if (g_session && g_session->m_voiceManager)
-			g_session->m_voiceManager->PutData(&packet->m_data[packet->m_size], packet->m_voiceSize);
+		if (g_session)
+		{
+			VoiceManager *voiceManager = g_session->m_voiceManager;
+			if (voiceManager)
+				voiceManager->PutData(&packet->m_data[packet->m_size], packet->m_voiceSize);
+		}
 		g_networkClock.Update();
 		Receive(packet, &address);
 	}

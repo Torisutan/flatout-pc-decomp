@@ -168,11 +168,11 @@ class Image:
         d = self.d = open(exe, 'rb').read(); e = struct.unpack_from('<I', d, 60)[0]; n = struct.unpack_from('<H', d, e + 6)[0]
         o = e + 24 + struct.unpack_from('<H', d, e + 20)[0]; self.base = struct.unpack_from('<I', d, e + 52)[0]; self.secs = []
         for i in range(n): vs, va, rs, ro = struct.unpack_from('<IIII', d, o + 40 * i + 8); self.secs.append((self.base + va, max(vs, rs), ro, rs)); self.wr = getattr(self, 'wr', []) + [bool(struct.unpack_from('<I', d, o + 40 * i + 36)[0] & 0x80000000)]
-        self.syms = {}; self.funcs = set()
-        for m in re.finditer(r'^ [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})( f)?', open(mapf, errors='replace').read(), re.M):
+        self.syms = {}; self.funcs = set(); self.obj = {}
+        for m in re.finditer(r'^ [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})( f)?(?: i)?(?:\s+(\S+))?', open(mapf, errors='replace').read(), re.M):
             a = int(m.group(2), 16)
             if a < self.base: continue
-            self.syms.setdefault(a, []).append(m.group(1)); self.funcs |= {a} if m.group(3) else set()
+            self.syms.setdefault(a, []).append(m.group(1)); self.obj[a] = m.group(4) or ''; self.funcs |= {a} if m.group(3) else set()
         self.addrs = sorted(self.syms); self.rel = set()
         rva, size = struct.unpack_from('<II', d, e + 24 + 96 + 40)
         r = self.read(self.base + rva, size); p = 0

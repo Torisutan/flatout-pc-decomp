@@ -174,6 +174,8 @@ public:
 	PlayerMessage GetPlayerMessage(int action) const;	// 0x0049cf00
 	void ReadMessage(const PlayerMessage &message);	// 0x0049cfc0
 	NetworkId GetUserId() const { return m_userId; }
+	// name: inferred - 0x43efc0 takes the iterators of a constant string
+	const WideString &GetName() const { return m_name; }
 	// name: inferred - expanded in 0x4985b0 and twice in 0x49d490
 	void ChangeReady(bool ready)
 	{
@@ -212,7 +214,6 @@ public:
 		m_unk50 = false;
 		return unk50;
 	}
-	void SetReady(bool ready);	// name: inferred - inlined in the script function 0x49d490
 
 	NetworkId m_userId;		// +0x08
 	int m_connection;		// +0x0C, name: inferred - 0x49ce40 looks it up among the connections
@@ -388,21 +389,6 @@ extern void *g_sessionMemory;	// 0x006c3dd0, name: inferred - place of the sessi
 extern void *g_sessionListMemory;	// 0x006c3dd4, name: inferred - place of the session list
 extern Session *g_session;	// 0x006c002c
 
-// The host decides, a client only sends the wish to it
-inline void SessionPlayer::SetReady(bool ready)
-{
-	if (!g_session->m_isHost)
-	{
-		PlayerReadyMessage message(m_userId, ready);
-		NetworkLock transport(g_network->m_transport);
-		transport->Send(g_network->m_hostConnection, &message, 1);
-	}
-	else
-	{
-		ChangeReady(ready);
-	}
-}
-
 // VTABLE: FLATOUT 0x00663a68
 // name: string - "SessionListClass" 0x659e18. Virtual functions are named after the script functions that call them
 class SessionList
@@ -433,7 +419,7 @@ public:
 	virtual bool IsRefreshConnectionQualityCompleted() = 0;
 	virtual void SetParameter(const String &name, __int64 value) {}
 	virtual SessionInfo GetSessionInfo() = 0;
-	virtual ~SessionList();	// 0x0049bca0
+	virtual ~SessionList();	// expanded in 0x0049bca0 and 0x0049c890
 
 	// name: script - functions of the class for scripts
 	static int SetParameter(lua_State *L);	// 0x0049c3d0

@@ -7,7 +7,9 @@
 #include "Inventory.h"
 #include "Model.h"
 #include "NodeTree.h"
+#include "Race.h"
 #include "ScriptHost.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x0042a980
 // name: inferred - for the message to the other machines, 0x490430
@@ -180,6 +182,101 @@ void Car::SetUpWheels()
 		m_wheelSuspension[i].m_bumperStart = axle.m_bumperLength + axle.m_minLength + lift;
 		m_wheelSuspension[i].m_bumperConst = axle.m_bumperConst;
 		m_wheelSuspension[i].m_bumperRestitution = axle.m_bumperRestitution;
+	}
+}
+
+// FUNCTION: FLATOUT 0x0042e020
+// name: inferred - moves the visible parts of the suspension with the wheels and turns a part of the engine.
+// The original has inline assembly for the center of the box and the cross products, written in C++, stays OPEN
+void Car::Unk42e020()
+{
+	m_state.m_unk0 = true;
+	TransformPoint(m_state.m_unk8, m_body.m_matrix, m_body.m_box.m_center);
+	ObjectNode *hub;
+	ObjectNode *shock;
+	ObjectNode *spring;
+
+	hub = m_wheelHubs[0];
+	if (hub)
+	{
+		hub->m_matrix = m_wheels[0].m_matrix;
+		shock = m_shocks[0];
+		if (shock)
+			m_shockShape[0].w = (shock->m_matrix.m[3][1] - hub->m_matrix.m[3][1] - m_shockShape[0].y) / m_shockShape[0].x;
+	}
+	spring = m_springs[0];
+	if (spring)
+		m_springShape[0].w = (m_wheels[0].m_matrix.m[3][1] - spring->m_matrix.m[3][1]) / spring->m_boxMin.x;
+
+	hub = m_wheelHubs[1];
+	if (hub)
+	{
+		hub->m_matrix = m_wheels[1].m_matrix;
+		shock = m_shocks[1];
+		if (shock)
+			m_shockShape[1].w = (shock->m_matrix.m[3][1] - hub->m_matrix.m[3][1] - m_shockShape[1].y) / m_shockShape[1].x;
+	}
+	spring = m_springs[1];
+	if (spring)
+		m_springShape[1].w = (m_wheels[1].m_matrix.m[3][1] - spring->m_matrix.m[3][1]) / spring->m_boxMin.x;
+
+	hub = m_wheelHubs[2];
+	if (hub)
+	{
+		hub->m_matrix = m_wheels[2].m_matrix;
+		shock = m_shocks[2];
+		if (shock)
+			m_shockShape[2].w = (shock->m_matrix.m[3][1] - hub->m_matrix.m[3][1] - m_shockShape[2].y) / m_shockShape[2].x;
+	}
+	spring = m_springs[2];
+	if (spring)
+		m_springShape[2].w = (m_wheels[2].m_matrix.m[3][1] - spring->m_matrix.m[3][1]) / spring->m_boxMin.x;
+
+	hub = m_wheelHubs[3];
+	if (hub)
+	{
+		hub->m_matrix = m_wheels[3].m_matrix;
+		shock = m_shocks[3];
+		if (shock)
+			m_shockShape[3].w = (shock->m_matrix.m[3][1] - hub->m_matrix.m[3][1] - m_shockShape[3].y) / m_shockShape[3].x;
+	}
+	spring = m_springs[3];
+	if (spring)
+		m_springShape[3].w = (m_wheels[3].m_matrix.m[3][1] - spring->m_matrix.m[3][1]) / spring->m_boxMin.x;
+
+	// the axles lie between the places of their two wheels
+	if (m_suspension[0])
+	{
+		Matrix &matrix = m_suspension[0]->m_matrix;
+		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+		matrix.m[3][1] = (m_wheels[0].m_matrix.m[3][1] + m_wheels[1].m_matrix.m[3][1]) * 0.5f;
+		Vector3 axis(m_wheels[1].m_matrix.m[3][0] - m_wheels[0].m_matrix.m[3][0], m_wheels[1].m_matrix.m[3][1] - m_wheels[0].m_matrix.m[3][1], 0.0f);
+		*(Vector3 *)matrix.m[0] = axis * (1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y));
+		SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
+	}
+	if (m_suspension[1])
+	{
+		Matrix &matrix = m_suspension[1]->m_matrix;
+		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+		matrix.m[3][1] = (m_wheels[3].m_matrix.m[3][1] + m_wheels[2].m_matrix.m[3][1]) * 0.5f;
+		Vector3 axis(m_wheels[2].m_matrix.m[3][0] - m_wheels[3].m_matrix.m[3][0], m_wheels[2].m_matrix.m[3][1] - m_wheels[3].m_matrix.m[3][1], 0.0f);
+		*(Vector3 *)matrix.m[0] = axis * (1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y));
+		SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
+	}
+	if (m_driveshaft)
+		m_driveshaftShape.w = ((m_wheels[3].m_matrix.m[3][1] + m_wheels[2].m_matrix.m[3][1]) * 0.5f - m_driveshaft->m_matrix.m[3][1]) / m_driveshaft->m_boxMin.x;
+	ObjectNode *node = m_unk1074.GetCurrent();
+	if (node)
+	{
+		float angle = ((unsigned int)g_race->m_unk1E24C & 0xFF) * (2.0f * 3.14159265f / 255.0f);
+		float s = sinf(angle);
+		float c = cosf(angle);
+		Vector4 right(c, s, 0.0f, 0.0f);
+		Vector4 up(-s, c, 0.0f, 0.0f);
+		Vector4 forward(0.0f, 0.0f, 1.0f, 0.0f);
+		*(Vector4 *)node->m_matrix.m[0] = right;
+		*(Vector4 *)node->m_matrix.m[1] = up;
+		*(Vector4 *)node->m_matrix.m[2] = forward;
 	}
 }
 

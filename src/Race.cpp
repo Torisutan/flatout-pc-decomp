@@ -183,7 +183,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
 	m_unk1E248->m_physics = &m_world;
 	if (m_unk1E248->m_objects)
-		m_world.m_matrix.Set(m_unk1E248->m_objects->m_unk60);
+		m_world.m_matrix = m_unk1E248->m_objects->m_unk60;
 	g_driverList->Load(m_unk1E248);
 	screen->AddProgress(0.02f);
 	m_unk1E248->LoadCheckpoints();
@@ -668,9 +668,10 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
 	Matrix inverse;
-	inverse.SetInverseColumn(0, view->m_worldMatrix);
-	inverse.SetInverseColumn(1, view->m_worldMatrix);
-	inverse.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	inverse.SetInverseColumn(0, camera);
+	inverse.SetInverseColumn(1, camera);
+	inverse.SetInverseColumn(2, camera);
 	inverse.SetLastColumn();
 	Matrix transform;
 	transform.SetFullProduct(inverse, projection);

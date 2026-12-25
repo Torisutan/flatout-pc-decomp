@@ -2,11 +2,28 @@
 // File name: inferred, see Light.h.
 #include "Light.h"
 #include <malloc.h>
+#include <math.h>
+#include <string.h>
 #include "Material.h"
 #include "RadixSort.h"
 #include "RenderDevice.h"
 #include "Shader.h"
 #include "Tree.h"
+#include "VectorTools.h"
+
+enum
+{
+	MAX_TREES_AT_ONCE = 64	// name: inferred - 0x4f44c0 fills the vertex buffer for so many trees
+};
+
+const float g_treeCoordinates[32] =
+{
+	0.0f, 0.0625f, 0.125f, 0.1875f, 0.25f, 0.3125f, 0.375f, 0.4375f,
+	0.5f, 0.5625f, 0.625f, 0.6875f, 0.75f, 0.8125f, 0.875f, 0.9375f,
+	1.0f
+};
+DrawCall g_treeDrawCall;
+Vector3 g_treeSide;
 
 float Tree::s_maxDistance[2];
 float Tree::s_fadeEnd[2];
@@ -42,7 +59,7 @@ Tree::Tree()
 	m_trunk = NULL;
 	m_branches = NULL;
 	m_leaves = NULL;
-	m_unk68 = 0;
+	m_leafColors = NULL;
 }
 
 // FUNCTION: FLATOUT 0x004f3460
@@ -134,7 +151,7 @@ void Tree::Draw(const CameraView *view, int a, DrawList *lists)
 	}
 	if (farAlpha > 0)
 	{
-		entry.m_call = m_far;
+		entry.m_picture = m_far;
 		entry.m_place = NULL;
 		entry.m_distance = distance;
 		entry.m_unkC = farAlpha << 24;
@@ -152,7 +169,7 @@ void Tree::DrawFar(const CameraView *view, DrawList *lists) const
 	if (m_far)
 	{
 		DrawEntry entry;
-		entry.m_call = m_far;
+		entry.m_picture = m_far;
 		entry.m_place = NULL;
 		entry.m_distance = distance;
 		entry.m_unkC = 0xFF000000;
@@ -432,6 +449,287 @@ void DrawLists::DrawFarToNear(int layer)
 	m_lists[layer].Clear();
 }
 
+// FUNCTION: FLATOUT 0x004f44c0
+// name: inferred - draws the leaves of the near trees, pictures that turn to the camera, from far to near and 64 trees at a time.
+// The first pass writes the solid parts and the depth, the second one the edges. The original has inline assembly in SetCross and
+// TransformPoint, written in C++, stays OPEN
+void DrawLists::DrawLeaves(int layer, Material *material)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	RenderDevice *device = g_renderDevice;
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	SetCross(g_treeSide, up, *(const Vector3 *)device->GetUnk6C5130()->m[2]);
+	float lengthSquared = g_treeSide.LengthSquared();
+	if (lengthSquared > 0.000001f)
+		g_treeSide *= 1.0f / sqrtf(lengthSquared);
+	else
+		g_treeSide = Vector3(1.0f, 0.0f, 0.0f);
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	float *distances = (float *)_alloca(count * sizeof(float));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	RadixSort(distances, (void **)entries, count, 1);
+	m_entries.Clear();
+	m_unk150[0] = 0;
+	m_unk150[1] = 0;
+	device->ResetWorldMatrix();
+	m_place = NULL;
+	g_treeDrawCall.m_material = material;
+	g_treeDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+	g_treeDrawCall.m_vertexSize = sizeof(SpriteVertex);
+	g_treeDrawCall.m_primitiveType = D3DPT_TRIANGLELIST;
+	g_treeDrawCall.m_numPrimitives = 0;
+	g_treeDrawCall.m_firstVertex = 0;
+	g_treeDrawCall.m_unk20 = 0;
+	g_treeDrawCall.m_firstIndex = 0;
+	g_treeDrawCall.m_indexBuffer = device->GetQuadIndices();
+	VertexBuffer *buffer = device->GetDynamicVertexBuffer(g_treeDrawCall.m_format, g_treeDrawCall.m_vertexSize);
+	g_treeDrawCall.m_vertexBuffer = buffer;
+	if (!buffer)
+		return;
+	int first = 0;
+	int numLeft = count;
+	do
+	{
+		int numTrees = numLeft < MAX_TREES_AT_ONCE ? numLeft : MAX_TREES_AT_ONCE;
+		numLeft -= numTrees;
+		int numVertices = 0;
+		int numIndices = 0;
+		int j;
+		for (j = 0; j < numTrees; j++)
+		{
+			const DrawCall *call = entries[first + j]->m_call;
+			numVertices += call->m_numVertices;
+			numIndices += call->m_numPrimitives * 6;
+		}
+		g_treeDrawCall.m_numVertices = numVertices;
+		g_treeDrawCall.m_numPrimitives = numVertices / 2;
+		g_treeDrawCall.m_numIndices = numIndices;
+		SpriteVertex *vertices = (SpriteVertex *)buffer->Lock(numVertices * sizeof(SpriteVertex));
+		if (vertices)
+		{
+			for (j = 0; j < numTrees; j++)
+			{
+				const DrawEntry *entry = entries[first + j];
+				const Tree *tree = (const Tree *)entry->m_place;
+				const DrawCall *call = entry->m_call;
+				const TreePicture *picture = (const TreePicture *)call->m_memory;
+				SpriteVertex *corners = vertices;
+				for (unsigned int k = 0; k < call->m_numPrimitives; k++)
+				{
+					Vector3 position;
+					TransformPoint(position, tree->m_matrix, picture->m_position);
+					float halfWidth = picture->m_halfWidth * tree->m_scale.x;
+					float x = g_treeSide.x * halfWidth;
+					float z = g_treeSide.z * halfWidth;
+					float halfHeight = picture->m_halfHeight * tree->m_scale.y;
+					Vector3 start(position.x - x, position.y + halfHeight, position.z - z);
+					Vector3 end(position.x + x, position.y - halfHeight, position.z + z);
+					unsigned int places = picture->m_corners;
+					float left = g_treeCoordinates[places & 31];
+					float top = g_treeCoordinates[(places >> 8) & 31];
+					float right = g_treeCoordinates[(places >> 16) & 31];
+					float bottom = g_treeCoordinates[(places >> 24) & 31];
+					DWORD color = (tree->m_leafColors[k] & 0xFFFFFF) | entry->m_unkC;
+					SpriteVertex quad[4];
+					quad[0].m_position.x = start.x;
+					quad[0].m_position.y = start.y;
+					quad[0].m_position.z = start.z;
+					quad[0].m_color = color;
+					quad[0].m_u = left;
+					quad[0].m_v = top;
+					quad[1].m_position.x = end.x;
+					quad[1].m_position.y = start.y;
+					quad[1].m_position.z = end.z;
+					quad[1].m_color = color;
+					quad[1].m_u = right;
+					quad[1].m_v = top;
+					quad[2].m_position.x = end.x;
+					quad[2].m_position.y = end.y;
+					quad[2].m_position.z = end.z;
+					quad[2].m_color = color;
+					quad[2].m_u = right;
+					quad[2].m_v = bottom;
+					quad[3].m_position.x = start.x;
+					quad[3].m_position.y = end.y;
+					quad[3].m_position.z = start.z;
+					quad[3].m_color = color;
+					quad[3].m_u = left;
+					quad[3].m_v = bottom;
+					memcpy(corners, quad, sizeof(quad));
+					picture++;
+					corners += 4;
+				}
+				vertices += call->m_numVertices;
+			}
+			g_treeDrawCall.m_firstVertex = buffer->m_firstVertex;
+			buffer->Unlock();
+			int flags = material->m_flags;
+			int unk18 = material->m_unk18;
+			int unk14 = material->m_unk14;
+			material->m_flags = (flags & ~2) | 0x40;
+			material->m_unk18 = 0xC0;
+			material->m_unk14 = 0;
+			device->SetState(3, 4);
+			int numPasses = device->BeginMaterial(material);
+			int pass;
+			for (pass = 0; pass < numPasses; pass++)
+			{
+				device->BeginPass(pass);
+				device->Draw(&g_treeDrawCall, 0);
+			}
+			device->EndMaterial();
+			material->m_unk14 = unk14;
+			material->m_unk18 = unk18;
+			material->m_flags |= 2;
+			device->SetState(3, 2);
+			numPasses = device->BeginMaterial(material);
+			for (pass = 0; pass < numPasses; pass++)
+			{
+				device->BeginPass(pass);
+				device->Draw(&g_treeDrawCall, 0);
+			}
+			device->EndMaterial();
+			material->m_flags = flags;
+		}
+		first += numTrees;
+	} while (numLeft);
+	device->SetState(3, 4);
+	m_lists[layer].Clear();
+}
+
+// FUNCTION: FLATOUT 0x004f4bc0
+// name: inferred - draws the far trees, one picture each, from far to near in two passes like DrawLeaves.
+// The original has inline assembly in SetCross, written in C++, stays OPEN
+void DrawLists::DrawFarTrees(int layer, Material *material)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	RenderDevice *device = g_renderDevice;
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	SetCross(g_treeSide, up, *(const Vector3 *)device->GetUnk6C5130()->m[2]);
+	float lengthSquared = g_treeSide.LengthSquared();
+	if (lengthSquared > 0.000001f)
+		g_treeSide *= 1.0f / sqrtf(lengthSquared);
+	else
+		g_treeSide = Vector3(1.0f, 0.0f, 0.0f);
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	float *distances = (float *)_alloca(count * sizeof(float));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	RadixSort(distances, (void **)entries, count, 1);
+	device->ResetWorldMatrix();
+	m_place = NULL;
+	g_treeDrawCall.m_material = material;
+	g_treeDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+	g_treeDrawCall.m_vertexSize = sizeof(SpriteVertex);
+	g_treeDrawCall.m_primitiveType = D3DPT_TRIANGLELIST;
+	g_treeDrawCall.m_numVertices = count * 4;
+	g_treeDrawCall.m_numPrimitives = count * 2;
+	g_treeDrawCall.m_numIndices = count * 6;
+	g_treeDrawCall.m_firstVertex = 0;
+	g_treeDrawCall.m_unk20 = 0;
+	g_treeDrawCall.m_firstIndex = 0;
+	g_treeDrawCall.m_indexBuffer = device->GetQuadIndices();
+	VertexBuffer *buffer = device->GetDynamicVertexBuffer(g_treeDrawCall.m_format, g_treeDrawCall.m_vertexSize);
+	g_treeDrawCall.m_vertexBuffer = buffer;
+	if (!buffer)
+		return;
+	SpriteVertex *vertices = (SpriteVertex *)buffer->Lock(count * 4 * sizeof(SpriteVertex));
+	if (vertices)
+	{
+		for (i = 0; i < count; i++)
+		{
+			const TreePicture *picture = entries[i]->m_picture;
+			float halfWidth = picture->m_halfWidth;
+			float x = g_treeSide.x * halfWidth;
+			float z = g_treeSide.z * halfWidth;
+			float halfHeight = picture->m_halfHeight;
+			Vector3 start(picture->m_position.x - x, picture->m_position.y + halfHeight, picture->m_position.z - z);
+			Vector3 end(picture->m_position.x + x, picture->m_position.y - halfHeight, picture->m_position.z + z);
+			unsigned int corners = picture->m_corners;
+			float left = g_treeCoordinates[corners & 31];
+			float top = g_treeCoordinates[(corners >> 8) & 31];
+			float right = g_treeCoordinates[(corners >> 16) & 31];
+			float bottom = g_treeCoordinates[(corners >> 24) & 31];
+			DWORD color = (picture->m_color & 0xFFFFFF) | entries[i]->m_unkC;
+			SpriteVertex quad[4];
+			quad[0].m_position.x = start.x;
+			quad[0].m_position.y = start.y;
+			quad[0].m_position.z = start.z;
+			quad[0].m_color = color;
+			quad[0].m_u = left;
+			quad[0].m_v = top;
+			quad[1].m_position.x = end.x;
+			quad[1].m_position.y = start.y;
+			quad[1].m_position.z = end.z;
+			quad[1].m_color = color;
+			quad[1].m_u = right;
+			quad[1].m_v = top;
+			quad[2].m_position.x = end.x;
+			quad[2].m_position.y = end.y;
+			quad[2].m_position.z = end.z;
+			quad[2].m_color = color;
+			quad[2].m_u = right;
+			quad[2].m_v = bottom;
+			quad[3].m_position.x = start.x;
+			quad[3].m_position.y = end.y;
+			quad[3].m_position.z = start.z;
+			quad[3].m_color = color;
+			quad[3].m_u = left;
+			quad[3].m_v = bottom;
+			memcpy(vertices, quad, sizeof(quad));
+			vertices += 4;
+		}
+		g_treeDrawCall.m_firstVertex = buffer->m_firstVertex;
+		buffer->Unlock();
+		int flags = material->m_flags;
+		int unk18 = material->m_unk18;
+		int unk14 = material->m_unk14;
+		material->m_flags = (flags & ~2) | 0x40;
+		material->m_unk18 = 0xC0;
+		material->m_unk14 = 0;
+		device->SetState(3, 4);
+		int numPasses = device->BeginMaterial(material);
+		int pass;
+		for (pass = 0; pass < numPasses; pass++)
+		{
+			device->BeginPass(pass);
+			device->Draw(&g_treeDrawCall, 0);
+		}
+		device->EndMaterial();
+		material->m_unk14 = unk14;
+		material->m_unk18 = unk18;
+		material->m_flags |= 2;
+		device->SetState(3, 2);
+		numPasses = device->BeginMaterial(material);
+		for (pass = 0; pass < numPasses; pass++)
+		{
+			device->BeginPass(pass);
+			device->Draw(&g_treeDrawCall, 0);
+		}
+		device->EndMaterial();
+		material->m_flags = flags;
+		device->SetState(3, 4);
+	}
+	m_lists[layer].Clear();
+}
+
 // FUNCTION: FLATOUT 0x004f5680
 // name: inferred - everything with the same material and without a matrix
 void DrawLists::DrawWithMaterial(int layer, Material *material)
@@ -701,6 +999,121 @@ void DrawLists::DrawWithTextures(int layer, Material *materials)
 	if (m_entries.m_end != m_entries.m_begin)
 		DrawEntries(material);
 	m_entries.Clear();
+	m_lists[layer].Clear();
+}
+
+// FUNCTION: FLATOUT 0x004f61c0
+// name: inferred - the same pictures as DrawFarTrees in one pass with another shader, only used for the view to the sun 0x4c7500.
+// The original has inline assembly in SetCross, written in C++, stays OPEN
+void DrawLists::DrawFarTreeShapes(int layer, Material *material)
+{
+	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+		return;
+	RenderDevice *device = g_renderDevice;
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	SetCross(g_treeSide, up, *(const Vector3 *)device->GetUnk6C5130()->m[2]);
+	float lengthSquared = g_treeSide.LengthSquared();
+	if (lengthSquared > 0.000001f)
+		g_treeSide *= 1.0f / sqrtf(lengthSquared);
+	else
+		g_treeSide = Vector3(1.0f, 0.0f, 0.0f);
+	unsigned int count = m_lists[layer].GetCount();
+	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
+	float *distances = (float *)_alloca(count * sizeof(float));
+	DrawEntry *next = m_lists[layer].m_begin;
+	unsigned int i;
+	for (i = 0; i < count; i++)
+	{
+		entries[i] = next;
+		distances[i] = next->m_distance;
+		next++;
+	}
+	RadixSort(distances, (void **)entries, count, 1);
+	device->ResetWorldMatrix();
+	m_place = NULL;
+	g_treeDrawCall.m_material = material;
+	g_treeDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+	g_treeDrawCall.m_vertexSize = sizeof(SpriteVertex);
+	g_treeDrawCall.m_primitiveType = D3DPT_TRIANGLELIST;
+	g_treeDrawCall.m_numVertices = count * 4;
+	g_treeDrawCall.m_numPrimitives = count * 2;
+	g_treeDrawCall.m_numIndices = count * 6;
+	g_treeDrawCall.m_firstVertex = 0;
+	g_treeDrawCall.m_unk20 = 0;
+	g_treeDrawCall.m_firstIndex = 0;
+	g_treeDrawCall.m_indexBuffer = device->GetQuadIndices();
+	VertexBuffer *buffer = device->GetDynamicVertexBuffer(g_treeDrawCall.m_format, g_treeDrawCall.m_vertexSize);
+	g_treeDrawCall.m_vertexBuffer = buffer;
+	if (!buffer)
+		return;
+	SpriteVertex *vertices = (SpriteVertex *)buffer->Lock(count * 4 * sizeof(SpriteVertex));
+	if (vertices)
+	{
+		for (i = 0; i < count; i++)
+		{
+			const TreePicture *picture = entries[i]->m_picture;
+			float halfWidth = picture->m_halfWidth;
+			float x = g_treeSide.x * halfWidth;
+			float z = g_treeSide.z * halfWidth;
+			float halfHeight = picture->m_halfHeight;
+			Vector3 start(picture->m_position.x - x, picture->m_position.y + halfHeight, picture->m_position.z - z);
+			Vector3 end(picture->m_position.x + x, picture->m_position.y - halfHeight, picture->m_position.z + z);
+			unsigned int corners = picture->m_corners;
+			float left = g_treeCoordinates[corners & 31];
+			float top = g_treeCoordinates[(corners >> 8) & 31];
+			float right = g_treeCoordinates[(corners >> 16) & 31];
+			float bottom = g_treeCoordinates[(corners >> 24) & 31];
+			DWORD color = (picture->m_color & 0xFFFFFF) | entries[i]->m_unkC;
+			SpriteVertex quad[4];
+			quad[0].m_position.x = start.x;
+			quad[0].m_position.y = start.y;
+			quad[0].m_position.z = start.z;
+			quad[0].m_color = color;
+			quad[0].m_u = left;
+			quad[0].m_v = top;
+			quad[1].m_position.x = end.x;
+			quad[1].m_position.y = start.y;
+			quad[1].m_position.z = end.z;
+			quad[1].m_color = color;
+			quad[1].m_u = right;
+			quad[1].m_v = top;
+			quad[2].m_position.x = end.x;
+			quad[2].m_position.y = end.y;
+			quad[2].m_position.z = end.z;
+			quad[2].m_color = color;
+			quad[2].m_u = right;
+			quad[2].m_v = bottom;
+			quad[3].m_position.x = start.x;
+			quad[3].m_position.y = end.y;
+			quad[3].m_position.z = start.z;
+			quad[3].m_color = color;
+			quad[3].m_u = left;
+			quad[3].m_v = bottom;
+			memcpy(vertices, quad, sizeof(quad));
+			vertices += 4;
+		}
+		g_treeDrawCall.m_firstVertex = buffer->m_firstVertex;
+		buffer->Unlock();
+		int flags = material->m_flags;
+		int unk18 = material->m_unk18;
+		int unk14 = material->m_unk14;
+		Shader *shader = material->m_shader;
+		material->m_unk18 = 0x80;
+		material->m_unk14 = 0;
+		material->m_flags = 0x42;
+		material->m_shader = device->GetShader(39);
+		int numPasses = device->BeginMaterial(material);
+		for (int pass = 0; pass < numPasses; pass++)
+		{
+			device->BeginPass(pass);
+			device->Draw(&g_treeDrawCall, 0);
+		}
+		device->EndMaterial();
+		material->m_unk18 = unk18;
+		material->m_unk14 = unk14;
+		material->m_flags = flags;
+		material->m_shader = shader;
+	}
 	m_lists[layer].Clear();
 }
 

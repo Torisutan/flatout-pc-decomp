@@ -61,7 +61,7 @@ struct Lamp
 	~Lamp() {}	// evidence: 0x41cf90 tests the pointer before it frees a lamp, so there is a destructor
 
 	Matrix m_matrix;		// +0x00
-	ObjectNode *m_parent;	// +0x40, 0x41d6a0 sets it to the root node of the car
+	Dummy *m_parent;		// +0x40, 0x41d6a0 sets it to the root node of the car
 	Vector3 m_corners[4];	// +0x44
 	float m_sharpness;		// +0x74
 	float m_radius;			// +0x78

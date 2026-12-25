@@ -1,8 +1,11 @@
 // File name: inferred, see Car.h.
 #include <stdio.h>
 #include "Application.h"
+#include "Bfs.h"
 #include "Car.h"
+#include "CarLid.h"
 #include "CarLights.h"
+#include "CollisionQuery.h"
 #include "CollisionSound.h"
 #include "DebrisParticles.h"
 #include "File.h"
@@ -14,14 +17,146 @@
 #include "LuaTable.h"
 #include "Network.h"
 #include "NetworkMessage.h"
+#include "NodeTree.h"
 #include "Protection.h"
 #include "Race.h"
+#include "RaceLoop.h"
 #include "Random.h"
 #include "RenderDevice.h"
 #include "ScriptHost.h"
 #include "Settings.h"
 #include "Scoring.h"
 #include "Texture.h"
+#include "VectorTools.h"
+
+// FUNCTION: FLATOUT 0x00413260
+// name: inferred - speed of the place of the driver from the turning of the car, 0x4133b0 compares it with the one after the movement.
+// The original has inline assembly for the place and the cross product, written in C++, stays OPEN
+void Car::Unk413260()
+{
+	Vector3 place = m_unk278C + m_driverPlace;
+	Vector3 position;
+	TransformPoint(position, m_body.m_matrix, place);
+	Vector3 distance = position - *(const Vector3 *)m_body.m_matrix.m[3];
+	SetCross(m_unk12E8, m_body.m_unk120, distance);
+}
+
+// FUNCTION: FLATOUT 0x004133b0
+// name: inferred - smooths the acceleration of the car and of the place of the driver, 0 while the car stands.
+// The original has inline assembly for the place and the cross product, written in C++, stays OPEN
+void Car::Unk4133b0()
+{
+	float strength = 0.0f;
+	float speedSquared = m_body.m_speed.LengthSquared();
+	if (speedSquared > 0.01f)
+	{
+		if (speedSquared > 0.25f)
+			strength = 1.0f;
+		else
+			strength = (sqrtf(speedSquared) - 0.1f) * 2.5f;
+	}
+	Vector3 place = m_unk278C + m_driverPlace;
+	Vector3 position;
+	TransformPoint(position, m_body.m_matrix, place);
+	Vector3 distance = position - *(const Vector3 *)m_body.m_matrix.m[3];
+	Vector3 speed;
+	SetCross(speed, m_body.m_unk120, distance);
+	m_unk12E8 = speed - m_unk12E8;
+	m_unk12E8 *= m_unk12C0;
+	m_unk12E8 += m_acceleration;
+	m_unk12E8 *= strength;
+	m_unk12F4 *= 0.5f;
+	m_unk12F4 += m_acceleration * 0.5f;
+	m_unk1300 *= 0.65f;
+	m_unk1300 += m_unk12E8 * 0.35f;
+}
+
+// FUNCTION: FLATOUT 0x00413750
+// name: inferred - turns the steering wheel with a small tremble, smooths the push on the driver and moves the wipers.
+// The original has inline assembly for the cross products and the place of the wipers, written in C++, stays OPEN
+void Car::Unk413750(float time)
+{
+	static float s_tremble = m_wheelDisplacement;	// 0x006c6044
+	float steering = m_steering;
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	Vector3 forward(0.0f, 0.0f, 1.0f);
+	float speed = m_body.m_speed.Length();
+	float tremble;
+	if (speed > 5.0f)
+	{
+		float strength = 1.0f;
+		if (speed < 20.0f)
+			strength = (speed - 5.0f) * (1.0f / 15.0f);
+		tremble = (GetRandomFloat() * 2.0f - 1.0f) * strength * 0.4f;
+	}
+	else
+		tremble = (GetRandomFloat() * 2.0f - 1.0f) * 0.0f;
+	float keep = FastPower(0.00001f, time);
+	m_unk2764 = m_unk2764 * keep + (1.0f - keep) * (tremble * s_tremble);
+	float angle = steering + m_unk2764;
+	if (angle < -1.0f)
+		angle = -1.0f;
+	else if (angle > 1.0f)
+		angle = 1.0f;
+	if (m_unk2740)
+	{
+		ObjectNode *wheel = m_unk2740;
+		const Vector3 &axis = *(const Vector3 *)wheel->m_matrix.m[2];
+		Matrix basis;
+		*(Vector3 *)basis.m[2] = axis;
+		SetCross(*(Vector3 *)basis.m[0], up, axis);
+		Normalize(*(Vector3 *)basis.m[0]);
+		SetCross(*(Vector3 *)basis.m[1], *(const Vector3 *)basis.m[2], *(const Vector3 *)basis.m[0]);
+		Matrix rotation;
+		rotation.SetFromAxisAngle(forward, angle * (3.14159265f * 0.5f));
+		SetTranslation(rotation, *(const Vector3 *)wheel->m_matrix.m[3]);
+		wheel->m_matrix = rotation;
+		wheel->m_matrix.MultiplyRotation(basis);
+	}
+
+	float keepFast = FastPower(0.000001f, time);
+	float keepSlow = FastPower(0.00002f, time);
+	Vector3 push = m_unk1300;
+	float size = push.LengthSquared();
+	if (size > 14.0f * 14.0f)
+		push *= 1.0f / sqrtf(size);
+	else if (size < 2.0f * 2.0f)
+		push.Clear();
+	else
+	{
+		push *= 1.0f / sqrtf(size);
+		push *= (sqrtf(size) - 2.0f) * (1.0f / 12.0f);
+	}
+	Vector3 local;
+	RotateInverse(local, m_body.m_matrix, push);
+	m_unk2768 = m_unk2768 * keepFast + local * (1.0f - keepFast);
+	m_unk2774 = m_unk2774 * keepSlow + local * (1.0f - keepSlow);
+
+	m_wiperTime = fmodf(m_wiperTime + time, 2.0f);
+	float position = m_wiperTime;
+	if (position >= 1.0f)
+		position = 2.0f - position;
+	for (int i = 0; i < 2; i++)
+	{
+		if (m_wipers[i] && m_wiperAnimations[i])
+		{
+			Matrix matrix = m_body.m_matrix;
+			Vector3 place = m_wiperPositions[i];
+			TransformPoint(place, m_body.m_matrix, place);
+			SetTranslation(matrix, place);
+			ObjectNode *node = m_wipers[i];
+			node->m_worldMatrix = matrix;
+			node->m_matrix = matrix;
+			AddFlaggedNode(node);
+			node->m_flags |= 0x200;
+			m_state.m_unk0 = true;
+			m_state.m_unk8 = *(const Vector3 *)matrix.m[3];
+			m_wiperAnimations[i]->Animate(0, m_wipers[i], position, m_wiperBones[i]);
+			m_wipers[i]->m_bones.m_count = m_wiperAnimations[i]->m_numBones;
+			m_wipers[i]->m_bones.m_matrices = m_wiperBones[i];
+		}
+	}
+}
 
 // FUNCTION: FLATOUT 0x00413f90
 // name: inferred - the engine in the inventory of the player tells the file of its sounds. All sounds only for up to two players at this machine.
@@ -72,6 +207,8 @@ void Car::StartSounds()
 }
 
 // name: inferred - 0x415580 multiplies the speed of the parts of the driver with these
+static const float s_ejectSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dc44
+static const float s_launchSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dc18, for 0x4150f0
 static const float s_ragdollSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dbec
 
 // FUNCTION: FLATOUT 0x00414220
@@ -145,19 +282,167 @@ void Car::Unk414460()
 	m_unk4FEC.Clear();
 }
 
+// FUNCTION: FLATOUT 0x00414580
+// name: inferred - the driver leaves the car through the front window. While the car is played back the place, speed and random numbers are the recorded ones
+void Car::Unk414580(float strength)
+{
+	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	{
+		if (m_player->m_unk328 == 2 || m_unk37B1)
+			return;
+	}
+	else if (g_game->m_eventType != EVENTTYPE_DERBY && !g_settings.m_ragdoll)
+		return;
+
+	Vector3 direction = *(const Vector3 *)m_body.m_matrix.m[2];
+	Vector3 speed = m_body.m_speed;
+	Matrix matrix;
+	if (m_recorderState == RECORDER_RECORD)
+	{
+		m_unk1E34 = 1;
+		m_releaseSeed = GetRandom();
+		SeedRandom(m_releaseSeed);
+		m_releaseStrength = strength;
+		m_releaseDirection = direction;
+		m_releaseSpeed = speed;
+		Matrix rotation;
+		rotation.SetRotationX(3.14159265f * 0.3f);
+		matrix.SetProduct(rotation, m_body.m_matrix);
+		matrix.m[3][1] += 0.2f;
+		matrix.m[3][0] += direction.x * 0.2f;
+		matrix.m[3][1] += direction.y * 0.2f;
+		matrix.m[3][2] += direction.z * 0.2f;
+		m_unk1E48 = *(const Vector3 *)m_body.m_matrix.m[3];
+		m_releaseMatrix = matrix;
+		m_releasePosition = *(const Vector3 *)matrix.m[3];
+		if (m_player->m_unk328 == 1)
+			m_player->AddNitro(0.2f);
+	}
+	else
+	{
+		direction = m_releaseDirection;
+		speed = m_releaseSpeed;
+		SeedRandom(m_releaseSeed);
+		matrix = m_releaseMatrix;
+		*(Vector3 *)matrix.m[3] = m_releasePosition;
+		m_unk1E48 = *(const Vector3 *)m_body.m_matrix.m[3];
+	}
+
+	m_ragdoll.SetSimulated(0);
+	g_scene->m_physics->SetStartShape(&m_body.m_shape);
+	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
+	m_ragdoll.SetRandomPose(matrix);
+	m_ragdoll.SetSimulated(1);
+
+	speed.y += 5.0f;
+	speed.x += (1.0f - GetRandomFloat() * 2.0f) * 0.1f;
+	speed.z += (1.0f - GetRandomFloat() * 2.0f) * 0.1f;
+	speed.x += direction.x * strength;
+	speed.y += direction.y * strength;
+	speed.z += direction.z * strength;
+	RigidBody *bodies = m_ragdoll.m_bodies;
+	for (int i = 0; i < m_ragdoll.m_numBodies; i++)
+	{
+		Vector3 bodySpeed;
+		bodySpeed.x = (0.5f - GetRandomFloat()) * 4.0f + speed.x;
+		bodySpeed.y = (0.5f - GetRandomFloat()) * 4.0f + speed.y;
+		bodySpeed.z = (0.5f - GetRandomFloat()) * 4.0f + speed.z;
+		float forward = (GetRandomFloat() * 3.0f + 1.0f) * s_ejectSpeeds[i];
+		bodySpeed.x += direction.x * forward;
+		bodySpeed.y += direction.y * forward;
+		bodySpeed.z += direction.z * forward;
+		bodies[i].m_speed = bodySpeed;
+	}
+
+	if ((g_game->m_gameMode == GAMEMODE_JOIN || g_game->m_gameMode == GAMEMODE_HOST) && m_player->m_unk320)
+	{
+		RagdollMessage message;
+		message.m_player = (unsigned char)(m_player->m_index - 1);
+		Quaternion rotation;
+		matrix.GetRotation(rotation);
+		float scale = 1.0f / sqrtf(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z);
+		Vector3 axis;
+		axis.x = rotation.x * scale;
+		axis.y = rotation.y * scale;
+		axis.z = rotation.z * scale;
+		((PackedDirection *)message.m_rotation)->Pack(axis);
+		SET_BITS(message.m_rotation, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
+		SET_BITS(message.m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(matrix.m[3][0], -10000.0f, 10000.0f) * 16777215.0f, 16777215.0f))
+		SET_BITS(message.m_position, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(matrix.m[3][1], -100.0f, 100.0f) * 65535.0f, 65535.0f))
+		SET_BITS(message.m_position, 40, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(matrix.m[3][2], -10000.0f, 10000.0f) * 16777215.0f, 16777215.0f))
+		SET_BITS(message.m_speed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(speed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+		SET_BITS(message.m_speed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(speed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f))
+		SET_BITS(message.m_speed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(speed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f))
+		message.m_time = m_unk37BC;
+		NetworkLock transport(g_network->m_transport);
+		transport->SendToAll(g_noConnections, &message, 1);
+	}
+	AddSpecialSound(m_player->m_unk2D0 ? 5 : 4, &bodies[0], -1.0f);
+	BreakWindow(0, 1);
+}
+
+// FUNCTION: FLATOUT 0x004150f0
+// name: inferred - in a stunt event the driver leaves the car upwards at an angle, without the message that 0x414580 sends.
+// The original has inline assembly for turning the speed, written in C++, stays OPEN
+void Car::Unk4150f0(float speed, float angle)
+{
+	if (m_recorderState == RECORDER_RECORD)
+	{
+		m_unk1E34 = 1;
+		m_unk1E44 = angle;
+		m_releaseSeed = GetRandom();
+		SeedRandom(m_releaseSeed);
+	}
+	else
+		SeedRandom(m_releaseSeed);
+	m_unk1E48 = *(const Vector3 *)m_body.m_matrix.m[3];
+	Matrix rotation;
+	rotation.SetRotationX(3.14159265f * 0.3f);
+	Matrix matrix;
+	matrix.SetProduct(rotation, m_body.m_matrix);
+	matrix.m[3][1] += 0.5f;
+	matrix.m[3][0] += m_body.m_matrix.m[2][0] * 0.5f;
+	matrix.m[3][1] += m_body.m_matrix.m[2][1] * 0.5f;
+	matrix.m[3][2] += m_body.m_matrix.m[2][2] * 0.5f;
+
+	m_ragdoll.SetSimulated(0);
+	g_scene->m_physics->SetStartShape(&m_body.m_shape);
+	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
+	m_ragdoll.SetRandomPose(matrix);
+	m_ragdoll.SetSimulated(1);
+
+	Vector3 velocity = m_body.m_speed;
+	Matrix direction;
+	direction.SetRotationX(-angle);
+	direction.MultiplyRotation(m_body.m_matrix);
+	Vector3 push;
+	Rotate(push, direction, Vector3(0.0f, 0.0f, speed));
+	velocity += push;
+	RigidBody *bodies = m_ragdoll.m_bodies;
+	for (int i = 0; i < m_ragdoll.m_numBodies; i++)
+	{
+		float forward = (GetRandomFloat() * 3.0f + 1.0f) * s_launchSpeeds[i];
+		bodies[i].m_speed.x = m_body.m_matrix.m[2][0] * forward + velocity.x;
+		bodies[i].m_speed.y = m_body.m_matrix.m[2][1] * forward + velocity.y;
+		bodies[i].m_speed.z = m_body.m_matrix.m[2][2] * forward + velocity.z;
+	}
+	AddSpecialSound(m_player->m_unk2D0 ? 5 : 4, &bodies[0], -1.0f);
+	BreakWindow(0, 1);
+}
+
 // FUNCTION: FLATOUT 0x00415580
 // name: inferred - the driver leaves the car as on the machine that controls it.
-// Missing: two members of the world at +0x48 and +0x4C get addresses inside the body of the car
 void Car::ReleaseRagdoll(const RagdollMessage *message)
 {
 	float time = (m_unk37BC - message->m_time) * 0.001f;
-	Vector3 position(GetBits<0, 24>(message->m_position) * (1.0f / 16777215.0f) * 20000.0f - 10000.0f,
-		GetBits<24, 16>(message->m_position) * (1.0f / 65535.0f) * 200.0f - 100.0f,
-		GetBits<40, 24>(message->m_position) * (1.0f / 16777215.0f) * 20000.0f - 10000.0f);
-	Vector3 speed(GetBits<0, 14>(message->m_speed) * (1.0f / 16383.0f) * 200.0f - 100.0f,
-		GetBits<14, 12>(message->m_speed) * (1.0f / 4095.0f) * 200.0f - 100.0f,
-		GetBits<26, 14>(message->m_speed) * (1.0f / 16383.0f) * 200.0f - 100.0f);
-	position += speed * time;
+	Vector3 unitPosition(BitsToUnit<24>(GetBits<0, 24>(message->m_position)), BitsToUnit<16>(GetBits<24, 16>(message->m_position)),
+		BitsToUnit<24>(GetBits<40, 24>(message->m_position)));
+	Vector3 start(UnitToRange(unitPosition.x, -10000.0f, 10000.0f), UnitToRange(unitPosition.y, -100.0f, 100.0f),
+		UnitToRange(unitPosition.z, -10000.0f, 10000.0f));
+	Vector3 unitSpeed(BitsToUnit<14>(GetBits<0, 14>(message->m_speed)), BitsToUnit<12>(GetBits<14, 12>(message->m_speed)),
+		BitsToUnit<14>(GetBits<26, 14>(message->m_speed)));
+	Vector3 speed(UnitToRange(unitSpeed.x, -100.0f, 100.0f), UnitToRange(unitSpeed.y, -100.0f, 100.0f), UnitToRange(unitSpeed.z, -100.0f, 100.0f));
+	Vector3 position = start + speed * time;
 	Vector3 direction;
 	((const PackedDirection *)message->m_rotation)->Unpack(direction);
 	float w = GetBits<24, 16>(message->m_rotation) * (1.0f / 65535.0f) * 2.0f - 1.0f;
@@ -174,6 +459,7 @@ void Car::ReleaseRagdoll(const RagdollMessage *message)
 	matrix.m[3][2] = position.z;
 	matrix.m[3][3] = 1.0f;
 	m_ragdoll.SetSimulated(0);
+	g_scene->m_physics->SetStartShape(&m_body.m_shape);
 	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
 	m_ragdoll.SetRandomPose(matrix);
 	m_ragdoll.SetSimulated(1);
@@ -219,16 +505,17 @@ int Car::BreakWindow(int index, int playSound)
 // name: inferred - appends the contacts of this update to the second list until it holds 64
 void Car::CollectContacts()
 {
-	if (m_contacts.m_end == m_contacts.m_begin)
+	Array<Contact> &contacts = m_contacts;
+	if (contacts.m_end == contacts.m_begin)
 		return;
-	int count = m_contacts.GetCount();
+	int count = contacts.GetCount();
 	int used = m_allContacts.GetCount();
 	int space = 64 - used;
-	count = count <= space ? count : space;
-	if (count)
+	int numNew = count <= space ? count : space;
+	if (numNew)
 	{
-		m_allContacts.Resize(used + count);
-		memcpy(m_allContacts.m_begin + used, m_contacts.m_begin, count * sizeof(Contact));
+		m_allContacts.Resize(used + numNew);
+		memcpy(m_allContacts.m_begin + used, contacts.m_begin, numNew * sizeof(Contact));
 	}
 }
 
@@ -265,6 +552,52 @@ void Car::Unk418120(int a, int timeStep)
 	m_timeStepSeconds = timeStep * 0.001f;
 	m_previousSpeed = m_body.m_speed;
 	m_contacts.Clear();
+}
+
+// FUNCTION: FLATOUT 0x00418290
+// name: inferred - brings the parts, lights, damage and the driver up to date after the simulation has moved the car.
+// The original has inline assembly for the place of the driver, written in C++, stays OPEN
+void Car::Unk418290()
+{
+	CollectContacts();
+	float time = m_timeStep * 0.001f;
+	m_unk12C4 = m_body.m_speed;
+	m_unk12C4 -= m_previousSpeed;
+	m_unk12C4 *= 1.0f / time;
+	for (int i = 0; i < 4; i++)
+		m_wheels[i].UpdateNode();
+	Unk413750(time);
+	UpdateLights();
+	Unk42e020();
+	UpdateNodes();
+	if (m_trunk)
+		m_trunk->Unk42d1b0();
+	if (m_hood)
+		m_hood->Unk42d1b0();
+	if (!m_unk3790)
+	{
+		UpdateDamage();
+		if (!m_ragdoll.m_isSimulated)
+		{
+			Matrix matrix = m_body.m_matrix;
+			Vector3 place = m_driverPlace;
+			TransformPoint(place, m_body.m_matrix, place);
+			*(Vector3 *)matrix.m[3] = place;
+			if (m_unk1C70)
+			{
+				m_ragdoll.SetActive(1);
+				m_ragdoll.SetPose(matrix, m_steering);
+			}
+		}
+	}
+	else if (m_unk3794 > 10000)
+		m_unk3790 = 0;
+	m_unk3784 = 0;
+	m_unk378C = 0;
+	if (m_unk3798 && m_unk379C > 10000)
+		m_unk3798 = 0;
+	if (!m_unk3798)
+		m_unk37A0 = 0.0f;
 }
 
 // FUNCTION: FLATOUT 0x0041aa20
@@ -694,6 +1027,98 @@ void Car::Unk419780()
 	Unk414460();
 }
 
+// FUNCTION: FLATOUT 0x00417bd0
+// name: inferred - turns the axes of the wheels: the front ones by the steering and the camber, the rear ones by the camber or with their axle.
+// The original has inline assembly for the cross products, written in C++, stays OPEN
+void Car::UpdateWheelAxes(float time)
+{
+	const AxleSuspension &front = m_axleSuspension[0];
+	const AxleSuspension &rear = m_axleSuspension[1];
+	float steering = m_steering;
+	float health0 = m_wheels[0].m_unk178;
+	float health1 = m_wheels[1].m_unk178;
+	float camber0 = front.m_camberAngle;
+	float camber1 = front.m_camberAngle;
+	float angle0 = (health0 + 1.0f) * 0.5f * steering - (1.0f - health0) * 0.25f;
+	float angle1 = (health1 + 1.0f) * 0.5f * steering + (1.0f - health1) * 0.25f;
+	if (IsNegative(steering))
+	{
+		angle0 *= m_unk78;
+		angle1 *= m_unk74;
+		camber0 += angle0 * front.m_camberChangeOut;
+		camber1 += angle1 * front.m_camberChangeIn;
+	}
+	else
+	{
+		angle0 *= m_unk74;
+		angle1 *= m_unk78;
+		camber0 += angle0 * front.m_camberChangeIn;
+		camber1 += angle1 * front.m_camberChangeOut;
+	}
+	float up0 = front.m_unk40 - m_wheelSuspension[0].m_length;
+	float up1 = front.m_unk40 - m_wheelSuspension[1].m_length;
+	if (IsNegative(up0))
+		camber0 -= up0 * front.m_camberChangeDown;
+	else
+		camber0 += up0 * front.m_camberChangeUp;
+	if (IsNegative(up1))
+		camber1 -= up1 * front.m_camberChangeDown;
+	else
+		camber1 += up1 * front.m_camberChangeUp;
+
+	Matrix &matrix0 = m_wheels[0].m_matrix;
+	float sine = cosf(angle0 - 1.57079637f);
+	float cosine = cosf(angle0);
+	*(Vector3 *)matrix0.m[2] = Vector3(sine, 0.0f, cosine);
+	float tilt = cosf(camber0 - 1.57079637f);
+	*(Vector3 *)matrix0.m[1] = Vector3(tilt * cosine, cosf(camber0), -(tilt * sine));
+	SetCross(*(Vector3 *)matrix0.m[0], *(Vector3 *)matrix0.m[1], *(Vector3 *)matrix0.m[2]);
+
+	Matrix &matrix1 = m_wheels[1].m_matrix;
+	sine = cosf(angle1 - 1.57079637f);
+	cosine = cosf(angle1);
+	*(Vector3 *)matrix1.m[2] = Vector3(sine, 0.0f, cosine);
+	camber1 = -camber1;
+	tilt = cosf(camber1 - 1.57079637f);
+	*(Vector3 *)matrix1.m[1] = Vector3(tilt * cosine, cosf(camber1), -(tilt * sine));
+	SetCross(*(Vector3 *)matrix1.m[0], *(Vector3 *)matrix1.m[1], *(Vector3 *)matrix1.m[2]);
+
+	Matrix &matrix2 = m_wheels[2].m_matrix;
+	Matrix &matrix3 = m_wheels[3].m_matrix;
+	if (rear.m_unk0 == 0)
+	{
+		// both wheels sit on one axle
+		float roll = atanf((matrix2.m[3][1] - matrix3.m[3][1]) / (matrix2.m[3][0] - matrix3.m[3][0]));
+		matrix2.m[0][0] = cosf(roll - rear.m_camberAngle);
+		matrix2.m[0][1] = cosf(roll - rear.m_camberAngle - 1.57079637f);
+		matrix3.m[0][0] = cosf(roll + rear.m_camberAngle);
+		matrix3.m[0][1] = cosf(roll + rear.m_camberAngle - 1.57079637f);
+		SetCross(*(Vector3 *)matrix2.m[1], *(Vector3 *)matrix2.m[2], *(Vector3 *)matrix2.m[0]);
+		SetCross(*(Vector3 *)matrix3.m[1], *(Vector3 *)matrix3.m[2], *(Vector3 *)matrix3.m[0]);
+		return;
+	}
+
+	float camber3 = rear.m_camberAngle;
+	float camber2 = rear.m_camberAngle;
+	float up3 = rear.m_unk40 - m_wheelSuspension[3].m_length;
+	float up2 = rear.m_unk40 - m_wheelSuspension[2].m_length;
+	if (IsNegative(up3))
+		camber3 -= up3 * rear.m_camberChangeDown;
+	else
+		camber3 += up3 * rear.m_camberChangeUp;
+	if (IsNegative(up2))
+		camber2 -= up2 * rear.m_camberChangeDown;
+	else
+		camber2 += up2 * rear.m_camberChangeUp;
+	*(Vector3 *)matrix3.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+	*(Vector3 *)matrix3.m[1] = Vector3(cosf(camber3 - 1.57079637f), cosf(camber3), 0.0f);
+	SetCross(*(Vector3 *)matrix3.m[0], *(Vector3 *)matrix3.m[1], *(Vector3 *)matrix3.m[2]);
+	camber2 = -camber2;
+	*(Vector3 *)matrix2.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+	*(Vector3 *)matrix2.m[1] = Vector3(cosf(camber2 - 1.57079637f), cosf(camber2), 0.0f);
+	SetCross(*(Vector3 *)matrix2.m[0], *(Vector3 *)matrix2.m[1], *(Vector3 *)matrix2.m[2]);
+}
+
 // FUNCTION: FLATOUT 0x00419810
 // name: inferred - moves the clock of the car on and tells the result of the driver, 0x44bc20 calls it
 void Car::Unk419810(PhysicsWorld *world)
@@ -708,7 +1133,7 @@ void Car::Unk419810(PhysicsWorld *world)
 				g_scoringManager->m_scoring->GetResult(m_player->m_index)->Update(m_player, m_track, m_unk37BC);
 		}
 	}
-	Unk417bd0(time);
+	UpdateWheelAxes(time);
 }
 
 // FUNCTION: FLATOUT 0x0041ee50
@@ -743,29 +1168,59 @@ void Car::Unk42f100()
 	m_exhaustSmoke.AddFire(this, m_smokePosition, m_firePosition, strength, -1.0f);
 }
 
+// FUNCTION: FLATOUT 0x0042ee60
+// name: inferred - searches water between the top of the car and the lower end of each wheel, the particles follow.
+// The original has inline assembly for the places of the wheels, written in C++, stays OPEN
+void Car::Unk42ee60()
+{
+	const RigidBody *body = &m_body;
+	float top = body->m_box.m_halfSize.y + body->m_box.m_center.y;
+	Vector3 direction;
+	direction.x = -body->m_matrix.m[1][0];
+	direction.y = -body->m_matrix.m[1][1];
+	direction.z = -body->m_matrix.m[1][2];
+	Ray ray;
+	RayHit hit;
+	const TrackCollision *track = g_scene->m_collision;
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel *wheel = &m_wheels[i];
+		Vector3 place(wheel->m_matrix.m[3][0], top, wheel->m_matrix.m[3][2]);
+		Vector3 start;
+		TransformPoint(start, body->m_matrix, place);
+		float length = top - (wheel->m_matrix.m[3][1] - wheel->m_radius);
+		ray.m_length = length;
+		ray.m_unk40 = 1.0f / length;
+		if (track->CastRay(ray, start, 0, direction, &hit, 4, NULL))
+			m_unk1D34->Unk4705c0(wheel, this);
+	}
+}
+
 // FUNCTION: FLATOUT 0x0042efe0
 // name: inferred - particles at the contacts of this update
 void Car::Unk42efe0()
 {
+	const Scene *scene = g_scene;
+	const Array<Contact> &contacts = *m_body.m_contacts;
 	const Contact *strongest = NULL;
 	const Contact *strongestWater = NULL;
 	float strength = 0.0f;
 	float waterStrength = 0.0f;
-	for (const Contact *contact = m_body.m_contacts->m_begin; contact != m_body.m_contacts->m_end; contact++)
+	for (const Contact *contact = contacts.m_begin; contact != contacts.m_end; contact++)
 	{
 		if (contact->m_strength > strength)
 		{
 			strength = contact->m_strength;
 			strongest = contact;
 		}
-		if (g_scene->m_groundKinds[contact->m_unk2C].m_bodyEffect[0] && contact->m_strength > waterStrength)
+		if (scene->m_groundKinds[contact->m_unk2C].m_bodyEffect[0] && contact->m_strength > waterStrength)
 		{
 			waterStrength = contact->m_strength;
 			strongestWater = contact;
 		}
 		if (contact->m_unk18.LengthSquared() > 2.0f)
 		{
-			if ((contact->m_otherBody && contact->m_otherBody->m_shape.m_category & 4) || g_scene->m_groundKinds[contact->m_unk2C].m_sparks)
+			if ((contact->m_otherBody && contact->m_otherBody->m_shape.m_category & 4) || scene->m_groundKinds[contact->m_unk2C].m_sparks)
 				m_debris->AddSplinters(this, *contact);
 		}
 	}
@@ -775,13 +1230,276 @@ void Car::Unk42efe0()
 		m_unk1D34->AddSplash(this, 0, *strongestWater);
 }
 
+float g_unk6B0454;	// 0x006b0454
+float g_unk6B0458;	// 0x006b0458
+
+// FUNCTION: FLATOUT 0x00418510
+// name: inferred - first half of the update of a car: weight, resistance of the air and the drivetrain; with the second argument only the movement.
+// The original has inline assembly for the place of the resistance and its torque, written in C++, stays OPEN
+void Car::Unk418510(PhysicsWorld *world, bool a)
+{
+	m_acceleration = m_body.m_speed;
+	if (!a)
+	{
+		if (m_recorderState)
+		{
+			m_recorder.Update(this, m_unk37BC);
+			if (m_flags & 1)
+				m_driverRecorder.Update(&m_ragdoll, m_unk37BC);
+		}
+		Unk413260();
+	}
+	float weight = m_unk1130 * -9.81f;
+	int milliseconds = world->m_milliseconds;
+	g_unk6B0458 = world->m_seconds;
+	g_unk6B0454 = 1.0f / world->m_seconds;
+	float time = milliseconds * 0.001f;
+	m_unk12BC = time;
+	m_unk12C0 = 1000.0f / milliseconds;
+	if (!a && m_unk12B0 > 0.001f)
+	{
+		float nitro = m_performance.m_engine.m_nitro - time * m_unk12B0;
+		if (nitro < 0.0f)
+			nitro = 0.0f;
+		m_performance.m_engine.m_nitro = nitro;
+	}
+
+	int numInAir = 0;
+	if (!m_wheels[0].m_unk170)
+		numInAir++;
+	if (!m_wheels[1].m_unk170)
+		numInAir++;
+	if (!m_wheels[2].m_unk170)
+		numInAir++;
+	if (!m_wheels[3].m_unk170)
+		numInAir++;
+	if (numInAir == 4)
+		weight *= 1.2f;
+	Vector3 force = m_body.m_force;
+	force.y += weight;
+	RigidBody *body = &m_body;
+	body->m_force = force;
+
+	Vector3 direction = m_body.m_speed;
+	float speedSquared = direction.LengthSquared();
+	body->m_force += *(const Vector3 *)m_body.m_matrix.m[1] * -(speedSquared * m_unk1130 * (9.81f * 0.00012f));
+	if (speedSquared > 1.0f)
+	{
+		direction *= 1.0f / sqrtf(speedSquared);
+		float x = direction.Dot(*(const Vector3 *)body->m_matrix.m[0]);
+		float y = direction.Dot(*(const Vector3 *)body->m_matrix.m[1]);
+		float z = direction.Dot(*(const Vector3 *)body->m_matrix.m[2]);
+		float drag = (z * m_aeroDrag.z * z + y * m_aeroDrag.y * y + x * m_aeroDrag.x * x) * (m_unk377C * 0.4f + 1.0f) * speedSquared;
+		Vector3 place;
+		TransformPoint(place, body->m_matrix, m_aeroDragPlace);
+		direction *= -drag;
+		AddForceAt(*body, direction, place);
+	}
+	Unk419b80();
+	UpdateBrakes();
+	Engine *engine = &m_performance.m_engine;
+	engine->m_unkFC = engine->m_unk104 * m_throttle + engine->m_unk100;
+	engine->CalculateTorque();
+	for (int i = 0; i < 4; i++)
+	{
+		DrivetrainPart *wheel = &m_wheels[i];
+		wheel->CalculateTorque();
+	}
+	Unk4189d0();
+	m_performance.CalculateTorque();
+}
+
+// FUNCTION: FLATOUT 0x00419b80
+// name: inferred - forces of the springs, dampers and roll bars on the body, a wheel in the air only pulls with its weight.
+// The original has inline assembly for the places of the wheels and the torque, written in C++, stays OPEN. It also turns the second row of the
+// matrix of the wheel into the world and does not use the result, this step is left out here
+void Car::Unk419b80()
+{
+	float front = (m_wheelSuspension[1].m_length - m_wheelSuspension[0].m_length) * m_axleSuspension[0].m_rollBarStiffness;
+	float rear = (m_wheelSuspension[2].m_length - m_wheelSuspension[3].m_length) * m_axleSuspension[1].m_rollBarStiffness;
+	float rollForces[4];
+	rollForces[0] = front;
+	rollForces[1] = -front;
+	rollForces[2] = -rear;
+	rollForces[3] = rear;
+	RigidBody *body = &m_body;
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		const WheelSuspension &suspension = m_wheelSuspension[i];
+		if (wheel.m_unk170)
+		{
+			float length = suspension.m_length;
+			float force = (suspension.m_restLength - length) * suspension.m_springRate;
+			if (length < suspension.m_bumperStart)
+				force += (suspension.m_bumperStart - length) * suspension.m_bumperConst;
+			float speed = suspension.m_springSpeed;
+			float damp;
+			if (speed < 0.0f)
+			{
+				damp = speed * suspension.m_reboundDamp;
+				float limit = m_unk12C0 * wheel.m_mass * speed;
+				if (damp < limit)
+					damp = limit;
+			}
+			else
+			{
+				damp = speed * suspension.m_bumpDamp;
+				float limit = m_unk12C0 * wheel.m_mass * speed;
+				if (damp > limit)
+					damp = limit;
+			}
+			force += damp;
+			force += rollForces[i];
+			if (IsNegative(force))
+				force = 0.0f;
+			Vector3 push = *(const Vector3 *)m_body.m_matrix.m[1] * force;
+			Vector3 place(wheel.m_matrix.m[3][0], 0.0f, wheel.m_matrix.m[3][2]);
+			Vector3 position;
+			TransformPoint(position, body->m_matrix, place);
+			AddForceAt(*body, push, position);
+			wheel.m_unk180 = wheel.m_mass * 9.81f + force;
+		}
+		else
+		{
+			wheel.m_unk180 = 0.0f;
+			Vector3 weight(0.0f, wheel.m_mass * -9.81f, 0.0f);
+			Vector3 position;
+			TransformPoint(position, body->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+			AddForceAt(*body, weight, position);
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0041a040
+// name: inferred - searches the ground below each wheel and moves the wheel with its spring, a spring that is pushed in to the end gets damage.
+// The original has inline assembly for the places of the wheels, written in C++, stays OPEN
+void Car::Unk41a040()
+{
+	Scene *scene = g_scene;
+	TrackCollision *track = scene->m_collision;
+	float weight = -(m_axleTires[0].m_mass * m_body.m_matrix.m[1][1] * 9.81f);
+	RigidBody *body = &m_body;
+	m_unk4FF8.Unk4adb40(body, track, 1.0f, 1);
+	CollisionQuery query;
+	const TrackTriangle *triangles[64];
+	TrackHit hit;
+	Segment line;
+	CenterBox box;
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		WheelSuspension &suspension = m_wheelSuspension[i];
+		float radius = m_axleTires[0].m_radius;
+		float longest = suspension.m_maxLength + radius;
+		float distance = longest + 1.0f;
+		Vector3 place = wheel.m_unk130;
+		place.y += 0.05f;
+		TransformPoint(line.m_start, body->m_matrix, place);
+		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -distance;
+		Vector3 low;
+		Vector3 high;
+		SetSphere(low, high, line.m_start, 0.06f);
+		AddSphere(low, high, line.m_direction + line.m_start, 0.06f);
+		SetLimits(box, low, high);
+		bool isInAir = true;
+		float fraction = 1.0f;
+		int count = query.FindTriangles(track, m_unk4FF8.m_nodes, box, triangles, scene->m_surfaces, 1, 64);
+		if (count && track->SweepSphere(&hit, line, 0.05f, triangles, count, &fraction, true))
+			isInAir = false;
+
+		float length = fraction * distance;
+		float depth = length + 0.05f - place.y;
+		if (depth < 0.0f)
+			depth = 0.0f;
+		wheel.m_unk144 = depth;
+		if (length >= longest)
+		{
+			wheel.m_unk170 = 0;
+			length = longest;
+		}
+		else
+			wheel.m_unk170 = 1;
+		length -= radius;
+		if (length < 0.0f)
+			length = 0.0f;
+
+		float y = wheel.m_matrix.m[3][1];
+		float speed = suspension.m_springSpeed;
+		float damp;
+		if (speed < 0.0f)
+			damp = suspension.m_reboundDamp;
+		else
+			damp = suspension.m_bumpDamp;
+		float force = (suspension.m_restLength - suspension.m_length) * suspension.m_springRate;
+		if (suspension.m_length < suspension.m_bumperStart)
+			force += (suspension.m_bumperStart - suspension.m_length) * suspension.m_bumperConst;
+		float inverseMass = 1.0f / wheel.m_mass;
+		float change = (weight - force) * inverseMass * m_unk12BC;
+		float newSpeed = (change + speed) / (inverseMass * damp * m_unk12BC + 1.0f);
+		float newY = (change * 0.5f + speed) * m_unk12BC + y;
+		float ground = wheel.m_unk130.y - length;
+		float groundSpeed = (ground - y) * m_unk12C0;
+		suspension.m_bumperDepth = 0.0f;
+		if (ground >= newY && !isInAir)
+		{
+			if (wheel.m_unk130.y - suspension.m_minLength < ground)
+			{
+				AddSpecialSound(3, &m_body, groundSpeed);
+				suspension.m_bumperDepth = ground - (wheel.m_unk130.y - suspension.m_minLength);
+				newY = wheel.m_unk130.y - suspension.m_minLength;
+				groundSpeed = (suspension.m_length - suspension.m_minLength) * m_unk12C0;
+				float hitSpeed = m_body.m_speed.Dot(*(const Vector3 *)m_body.m_matrix.m[1]) + 1.5f;
+				if (hitSpeed < 0.0f)
+				{
+					float health = suspension.m_health - hitSpeed * -0.01f;
+					if (health < 0.0f)
+						health = 0.0f;
+					suspension.m_health = health;
+				}
+			}
+			else
+				newY = ground;
+		}
+		else
+		{
+			float highest = wheel.m_unk130.y - suspension.m_minLength;
+			if (newY > highest)
+			{
+				wheel.m_unk170 = 0;
+				groundSpeed = newSpeed * 0.7f;
+				newY = highest;
+			}
+			else
+			{
+				groundSpeed = newSpeed;
+				if (newY < ground)
+					newY = ground;
+				wheel.m_unk170 = 0;
+			}
+		}
+		suspension.m_springSpeed = groundSpeed;
+		suspension.m_length = wheel.m_unk130.y - newY;
+		wheel.m_matrix.m[3][1] = newY;
+		if (wheel.m_unk170)
+		{
+			m_groundNormals[i] = hit.m_unk18;
+			m_groundPoints[i] = hit.m_position;
+			m_wheelSurfaces[i] = hit.m_surface;
+			wheel.m_unk188 = hit.m_normal;
+			wheel.m_surface = &m_tireDynamics[g_scene->m_groundKinds[hit.m_surface].m_dynamics];
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x00419920
 // name: inferred - whole update of a car, 0x448f70 calls it; with the second argument only the movement
 void Car::Unk419920(PhysicsWorld *world, bool a)
 {
 	float time = m_unk12BC;
 	int milliseconds = world->m_milliseconds;
-	m_rootNode->m_worldMatrix = m_rootNode->m_matrix = m_body.m_matrix;
+	m_rootNode->m_matrix = m_body.m_matrix;
+	m_rootNode->m_worldMatrix = m_rootNode->m_matrix;
 	Unk41a040();
 	for (int i = 0; i < 4; i++)
 	{
@@ -793,7 +1511,7 @@ void Car::Unk419920(PhysicsWorld *world, bool a)
 	{
 		m_acceleration = m_body.m_speed - m_acceleration;
 		m_acceleration *= m_unk12C0;
-		Unk417bd0(time);
+		UpdateWheelAxes(time);
 		return;
 	}
 	m_acceleration = m_body.m_speed - m_acceleration;
@@ -805,7 +1523,7 @@ void Car::Unk419920(PhysicsWorld *world, bool a)
 			g_scoringManager->m_scoring->GetResult(m_player->m_index)->Update(m_player, m_track, m_unk37BC);
 	}
 	m_unk37BC += milliseconds;
-	Unk417bd0(time);
+	UpdateWheelAxes(time);
 	if (!m_unk37CC)
 	{
 		Unk42ed00();
@@ -815,9 +1533,8 @@ void Car::Unk419920(PhysicsWorld *world, bool a)
 	}
 	if (m_player->m_unk320 && m_recorderState != RECORDER_PLAY)
 		CheckReset(time);
-	PhysicsWorld *ownWorld = m_world;
 	for (int k = 0; k < m_parts.GetCount(); k++)
-		m_parts[k]->Unk20(ownWorld, ownWorld->m_seconds);
+		m_parts[k]->Unk20(m_world, m_world->m_seconds);
 	if (m_body.m_contacts->m_end != m_body.m_contacts->m_begin)
 		m_unk505C = m_unk37BC;
 }
@@ -833,6 +1550,43 @@ void Car::Unk419890()
 		m_parts[i]->Unk20(m_world, m_world->m_seconds);
 	if (m_body.m_contacts->m_end != m_body.m_contacts->m_begin)
 		m_unk505C = m_unk37BC;
+}
+
+static const float s_skidMarkHeight = 0.015f;	// 0x00659860, name: inferred
+
+// FUNCTION: FLATOUT 0x0042f190
+// name: inferred - a wheel that slides or spins leaves marks on the ground, the front wheels only fewer when they slide sideways alone.
+// The original has inline assembly for the place of the mark, written in C++, stays OPEN
+void Car::Unk42f190()
+{
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		int kind = g_scene->m_groundKinds[m_wheelSurfaces[i]].m_skidMark;
+		if (wheel.m_unk170 && kind)
+		{
+			Vector3 point;
+			TransformPoint(point, m_rootNode->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+			point += m_groundNormals[i] * (s_skidMarkHeight - m_axleTires[i >> 1].m_radius);
+			const float *values = g_scene->m_unkCA4[kind - 1];
+			float slide = fabsf(wheel.m_unk1C4);
+			if (i < 2 && fabsf(wheel.m_unk1C0) < 0.8f)
+				slide *= 0.4f;
+			float spin = fabsf(wheel.m_unk1C8);
+			if (slide > values[1] || spin > values[3])
+			{
+				float strength = (slide - values[1]) * values[2];
+				float spinStrength = (spin - values[3]) * values[4];
+				if (strength <= spinStrength)
+					strength = spinStrength;
+				if (strength > 1.0f)
+					strength = 1.0f;
+				m_skidMarks[i].Unk4c1f50(point, m_groundNormals[i], m_rootNode->m_matrix, strength, values[0], kind - 1);
+				continue;
+			}
+		}
+		m_skidMarks[i].End();
+	}
 }
 
 // FUNCTION: FLATOUT 0x0041aad0
@@ -1029,16 +1783,16 @@ void Car::WriteState(CarState *state)
 			m_releaseMatrix.GetRotation(rotation);
 			unsigned char *bytes = state->m_rotation;
 			Vector3 axis(rotation.x, rotation.y, rotation.z);
-			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			Normalize(axis);
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			state->m_brake = (unsigned char)LIMIT_TO_BITS(m_releaseStrength * 255.0f, 255.0f);
 			SET_BITS(state->m_speed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.x, -100.0f, 100.0f) * 16383.0f, 16383.0f))
 			SET_BITS(state->m_speed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.y, -100.0f, 100.0f) * 4095.0f, 4095.0f))
 			SET_BITS(state->m_speed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseSpeed.z, -100.0f, 100.0f) * 16383.0f, 16383.0f))
-			SET_BITS(state->m_angularSpeed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
-			SET_BITS(state->m_angularSpeed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
-			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseAngularSpeed.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseDirection.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
+			SET_BITS(state->m_angularSpeed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseDirection.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
+			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releaseDirection.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
 			SET_BITS(state->m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.x, -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
 			SET_BITS(state->m_position, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.y, -100.0f, 100.0f) * 65535.0f, 65535.0f))
 			SET_BITS(state->m_position, 40, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_releasePosition.z, -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
@@ -1053,7 +1807,7 @@ void Car::WriteState(CarState *state)
 			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
 			unsigned char *bytes = state->m_rotation;
 			Vector3 axis(m_body.m_rotation.x, m_body.m_rotation.y, m_body.m_rotation.z);
-			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			Normalize(axis);
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			SET_BITS(state->m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_matrix.m[3][0], -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))
@@ -1115,7 +1869,7 @@ void Car::ReadState(const CarState *state)
 		m_releaseSpeed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_speed)), -100.0f, 100.0f),
 			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_speed)), -100.0f, 100.0f),
 			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_speed)), -100.0f, 100.0f));
-		m_releaseAngularSpeed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), -20.0f, 20.0f),
+		m_releaseDirection = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), -20.0f, 20.0f),
 			UnitToRange(BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed)), -20.0f, 20.0f),
 			UnitToRange(BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed)), -20.0f, 20.0f));
 		m_releasePosition = Vector3(UnitToRange(BitsToUnit<24>(GetBits<0, 24>(state->m_position)), -1000.0f, 1000.0f),
@@ -1353,6 +2107,117 @@ void Car::LoadBody()
 	m_unk74 = m_tireTurnAngleIn;
 	m_unk78 = m_tireTurnAngleOut;
 	lua_settop(state, top);
+}
+
+// FUNCTION: FLATOUT 0x0041c1d0
+// name: inferred - constructor, reads the values of all equipment and puts the center of mass between body and wheels.
+// In the original the copy protection computes the counters of the three loops over four parts (0x41ee50 and 0x41ef40..0x420070).
+// Written with the plain numbers that they stand for, so this function stays OPEN
+Car::Car(Player *player, int flags, LoadingScreen *screen)
+{
+	int i;
+	m_performance.m_car = this;
+	m_unk1C70 = false;
+	m_unk1C71 = false;
+	m_player = player;
+	m_world = NULL;
+	m_unk6C = true;
+	m_unk10D8 = NULL;
+	m_unk10DC = 0;
+	m_damagedSkin = NULL;
+	m_damagedLights = NULL;
+	m_unk1D34 = NULL;
+	m_unk1D38 = NULL;
+	m_debris = NULL;
+	m_unk3790 = 0;
+	m_unk3798 = 0;
+	m_unk37A0 = 0.0f;
+	m_flags = flags;
+	m_unk12A0 = 0.0f;
+	m_unk37CC = false;
+	m_unk68 = 0;
+	m_contacts.Reserve(32);
+	m_allContacts.Reserve(64);
+	m_unk3780 = 0;
+	m_unk3788 = 0;
+	m_unk3784 = 0;
+	m_unk378C = 0;
+	for (i = 0; i < 4; i++)
+		m_unk376C[i] = 0.0f;
+	m_unk377C = 0.0f;
+	m_lids[0] = NULL;
+	m_lids[1] = NULL;
+	m_trunk = NULL;
+	m_hood = NULL;
+	m_track = NULL;
+	m_numExhausts = 0;
+	m_rootNode = NULL;
+	m_unkE50 = NULL;
+	m_dash = NULL;
+	m_unkE54 = NULL;
+	m_wheelHubs[0] = m_wheelHubs[1] = m_wheelHubs[2] = m_wheelHubs[3] = NULL;
+	m_driveshaft = NULL;
+	m_suspension[0] = NULL;
+	m_suspension[1] = NULL;
+	m_springs[0] = m_springs[1] = m_springs[2] = m_springs[3] = NULL;
+	for (i = 0; i < 4; i++)
+	{
+		m_shocks[i] = NULL;
+		m_springShape[i].Clear();
+		m_shockShape[i].Clear();
+	}
+	m_driveshaftShape.Clear();
+	m_unk1D30 = NULL;
+	m_unk2740 = NULL;
+	m_unk1E30 = NULL;
+	m_unk2744.x = m_unk2744.y = 0.0f;
+	m_unk2780.Clear();
+	m_unk278C.Clear();
+	m_unk2768.Clear();
+	m_unk2774.Clear();
+	m_unk2764 = 0.0f;
+	m_recorderState = RECORDER_OFF;
+	m_unk1C68 = -1;
+	m_shadow = NULL;
+	m_driverShadow = NULL;
+	m_body.m_shape.m_category = 4;
+	m_body.m_shape.m_mask = 0x1D;
+	m_body.m_shape.m_group = GetNewShapeGroup();
+	m_body.m_contacts = &m_contacts;
+	m_rootNode = new Dummy;
+
+	m_performance.m_engine.Load();
+	m_performance.m_gearbox.Load();
+	m_performance.m_differential.Load();
+	LoadBody();
+	char fileName[512];
+	sprintf(fileName, "%sbody.ini", m_unk98.c_str());
+	if (g_bfsManager)
+		g_bfsManager->ReadAhead(fileName, 1);
+	LoadTires();
+	if (screen)
+		screen->AddProgress(0.05f);
+	LoadSuspension();
+	if (screen)
+		screen->AddProgress(0.05f);
+
+	m_unk1130 = m_mass;
+	m_bodyMass = m_mass + (m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f;
+	float weight = m_mass * 0.25f;
+	float front = (m_axleTires[0].m_radius - (m_axleTires[0].m_suspensionLift + m_axleSuspension[0].m_restLength - weight / m_axleSuspension[0].m_springRate)) * m_axleTires[0].m_mass;
+	float rear = (m_axleTires[1].m_radius - (m_axleTires[1].m_suspensionLift + m_axleSuspension[1].m_restLength - weight / m_axleSuspension[1].m_springRate)) * m_axleTires[1].m_mass;
+	m_centerOfMass.y = ((front + rear) * 2.0f + m_mass * m_unk1150.y) / ((m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f + m_mass);
+	m_inertia *= m_mass;
+	m_driverPlace -= m_centerOfMass;
+	m_aeroDragPlace -= m_centerOfMass;
+	m_centerOfDownForce -= m_centerOfMass;
+	m_performance.m_gearbox.CalculateShiftSpeeds(m_axleTires[1].m_radius);
+	m_suspension[1] = NULL;
+	for (i = 0; i < 4; i++)
+	{
+		m_wheelHubs[i] = NULL;
+		m_springs[i] = NULL;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00423890

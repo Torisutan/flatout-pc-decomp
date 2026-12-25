@@ -1143,15 +1143,7 @@ public:
 	void DrawLayer(int layer);								// 0x004dde70
 	void RegisterClasses();						// 0x004dd820
 
-	// name: inferred - expanded in 0x462900 and 0x463180, both keep the manager in a second register behind the test
-	void Update()
-	{
-		if (m_menuActive)
-		{
-			m_timer.Update();
-			DispatchEvents();
-		}
-	}
+	void Update();	// name: inferred - expanded in 0x462900 and 0x463180, stands in Window.cpp because of the aliasing switch
 	void SetSystemFont(const void *font) { m_font = AddFont("SystemFont", font); }	// name: inferred - expanded in 0x461740, which keeps the manager over the call
 	// name: inferred - expanded in 0x461740, which reads the height before the width and keeps the address of m_rootWindow
 	void SetScreenSize(int width, int height)
@@ -1173,6 +1165,8 @@ public:
 		m_menuResult = 0;
 		m_menuFinished = 0;
 	}
+	// name: inferred - 0x462930 loads the value on its own before it compares it, 0x46295b
+	int IsMenuActive() const { return m_menuActive; }
 	void SetToolTip(const char *text, const Vector2 &position);	// 0x004dd960
 	const char *CreateWindowName()
 	{

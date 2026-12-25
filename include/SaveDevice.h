@@ -137,7 +137,9 @@ public:
 	virtual SaveFile *Save(int device, unsigned int slot, const wchar_t *name) = 0;	// slot 11
 	virtual SaveFile *SaveNew(int device, const wchar_t *name);	// slot 12
 	virtual void Delete(int device, unsigned int slot) = 0;		// slot 13
+	// INSTANCE: FLATOUT 0x0044b5a0 ?Unk38@SaveDevice@@UAEXXZ
 	virtual void Unk38() {}								// slot 14, 0x0044b5a0
+	// INSTANCE: FLATOUT 0x0044b5a0 ?Unk3C@SaveDevice@@UAEXXZ
 	virtual void Unk3C() {}								// slot 15, 0x0044b5a0
 	virtual ~SaveDevice()								// slot 16
 	{
@@ -196,26 +198,6 @@ public:
 	const char *GetFileName(int device, int slot);			// 0x004a6900
 	bool ReadHeader(const char *fileName, SaveHeader *header);	// 0x004a69a0
 	void FindSaves();										// 0x004a6a50
-	// name: inferred - gives a file the slot with the same name, expanded in 0x4a6a50
-	void AddSave(const char *fileName)
-	{
-		for (int device = 0; device < NUM_SAVE_TYPES; device++)
-		{
-			unsigned int count = GetNumSlots(device);
-			for (unsigned int slot = 0; slot < count; slot++)
-			{
-				if (!stricmp(fileName, GetFileName(device, slot)))
-				{
-					SaveSlot *save = &m_slots[device][slot];
-					save->m_fileName = fileName;
-					ReadHeader(save->m_fileName.c_str(), &save->m_header);
-					m_slots[device][slot].m_used = true;
-					m_numExisting[device]++;
-					return;
-				}
-			}
-		}
-	}
 
 	unsigned char m_buffer[SAVE_BUFFER_SIZE];	// +0x40, header and data
 	bool m_refreshed;							// +0x2040

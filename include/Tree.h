@@ -17,6 +17,20 @@ enum
 	TREE_LAYER_FAR = 15
 };
 
+// name: inferred - upright picture that turns to the camera, 0x1C bytes. A far tree is one of them, the leaves of a near tree are many
+struct TreePicture
+{
+	Vector3 m_position;			// +0x00, the middle
+	float m_halfWidth;			// +0x0C
+	float m_halfHeight;			// +0x10
+	unsigned int m_corners;		// +0x14, a byte each for left, top, right and bottom in the texture, numbers of g_treeCoordinates
+	DWORD m_color;				// +0x18, 0x4f4bc0 puts the alpha in the highest byte
+};
+
+extern const float g_treeCoordinates[32];	// 0x0065d370, name: inferred - sixteenths of the texture
+extern DrawCall g_treeDrawCall;			// 0x00695094
+extern Vector3 g_treeSide;				// 0x006c48e8, name: inferred - direction of the width of the pictures
+
 // VTABLE: FLATOUT 0x00667198
 // name: inferred - three parts that fade out with the distance while another one fades in, 0x70 bytes, made by 0x4ca150
 class Tree : public DrawnObject
@@ -38,13 +52,13 @@ public:
 
 	int m_type;				// +0x04, 12
 	int m_kind;				// +0x08, 0 or 1
-	DrawCall *m_far;		// +0x0C
+	const TreePicture *m_far;	// +0x0C
 	Matrix m_matrix;		// +0x10
 	Vector3 m_scale;		// +0x50, the rows of the matrix are multiplied with it
 	DrawCall *m_trunk;		// +0x5C
 	DrawCall *m_branches;	// +0x60
 	DrawCall *m_leaves;		// +0x64
-	int m_unk68;			// +0x68
+	const DWORD *m_leafColors;	// +0x68, name: inferred - one for each picture of the leaves, 0x4f44c0
 
 	// name: inferred - for the two kinds. The alpha of the near parts goes from 255 to 0 between start and end, the scale is
 	// 255 / (end - start)

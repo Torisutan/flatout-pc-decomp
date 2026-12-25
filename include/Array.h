@@ -18,8 +18,9 @@ template <class T> class Array
 {
 public:
 	Array() : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) {}
-	// name: inferred - expanded in 0x4565c0, the only place in the exe
-	Array(const Array &array) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) { *this = array; }
+	// name: inferred - copies the elements, not the storage
+	// evidence: 0x004565c0 and 0x00480530 (m_frames) expand it, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
+	__forceinline Array(const Array &array) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL) { *this = array; }
 	// name: inferred - with room for so many elements, expanded in 0x4918e0
 	explicit Array(unsigned int capacity) : m_begin(NULL), m_end(NULL), m_storageEnd(NULL)
 	{

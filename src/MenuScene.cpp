@@ -106,7 +106,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	CameraView *view = m_camera;
 	view->m_nearClipping = 1.0f;
 	view->m_farClipping = 500.0f;
-	view->m_fov = m_cameraFov;
+	view->m_fov = 77.4f * 0.017453292f;
 	m_targetMatrix.SetIdentity();
 	if (!m_world)
 		m_world = new PhysicsWorld;
@@ -124,7 +124,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	loadingScreen->AddProgress(0.1f);
 	scene->m_physics = m_world;
 	if (scene->m_objects)
-		m_world->m_matrix.Set(scene->m_objects->m_unk60);
+		m_world->m_matrix = scene->m_objects->m_unk60;
 
 	TextureManager *textures = g_textureManager;
 	TextureManager::SetDirectory("data/cars/shared");

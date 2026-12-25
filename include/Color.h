@@ -10,6 +10,9 @@ public:
 	Color() {}
 	~Color() {}	// evidence: 0x4d3ef0 keeps the number of the colors in front of the array
 	Color(int r, int g, int b, int a);
+	// name: inferred - one store of the whole value in 0x47c570 and 0x47e080. Not the constructor above: that one stands in a file without /Oa, and these functions
+	// and 0x451ba0 keep loaded values over calls
+	Color(unsigned int value) { m_value = value; }
 
 	// name: inferred - 0x4df1c0 packs the parts first and takes them out again
 	void Set(unsigned int argb)

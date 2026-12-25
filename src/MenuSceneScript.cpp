@@ -186,7 +186,9 @@ static int SetCameraTarget(lua_State *L)
 	scene->m_setCameraTarget = 1;
 	scene->m_newTargetPosition = position;
 	scene->m_newTargetMatrix = matrix;
-	scene->m_newTargetMatrix.SetPosition(position);
+	scene->m_newTargetMatrix.m[3][0] = position.x;
+	scene->m_newTargetMatrix.m[3][1] = position.y;
+	scene->m_newTargetMatrix.m[3][2] = position.z;
 	return 0;
 }
 

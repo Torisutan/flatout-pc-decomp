@@ -75,6 +75,22 @@ public:
 	unsigned int m_sample;	// +0x08
 };
 
+// name: inferred - expanded twice in 0x40d320, the sound waits for its position; 0 when there is no sample or no channel
+inline int StartCollisionSample(CollisionSample *sample, int volume, int frequency)
+{
+	if (sample)
+	{
+		int channel = sample->Start();
+		if (channel)
+		{
+			FSOUND_SetVolume(channel, volume);
+			FSOUND_SetFrequency(channel, frequency);
+		}
+		return channel;
+	}
+	return 0;
+}
+
 // name: inferred - samples of one type, sorted by force. 0x40d050 releases them.
 struct CollisionSoundType
 {

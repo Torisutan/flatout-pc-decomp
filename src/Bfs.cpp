@@ -184,9 +184,11 @@ void BfsManager::LoadPage(BfsArchive *archive, unsigned int page)
 		m_readAhead.m_wait = false;
 	}
 	if (next * m_pageSize < archive->m_size)
+	{
 		StartRead(archive, m_nextPage.m_data, next * m_pageSize, m_pageSize);
-	m_nextPage.m_archive = archive;
-	m_nextPage.m_page = next;
+		m_nextPage.m_archive = archive;
+		m_nextPage.m_page = next;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004f9aa0

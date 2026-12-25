@@ -25,8 +25,9 @@ void ObjectParts::Read(Model *model, ObjectNode *node, int count, File &file)
 		ObjectPart *part = new ObjectPart;
 		part->m_minRadius = m_minRadius;
 		part->m_maxRadius = m_maxRadius;
-		part->m_minStrength = m_minStrength;
-		part->m_radiusScale = (m_maxRadius - m_minRadius) / (m_maxStrength - part->m_minStrength);
+		float minStrength = m_minStrength;
+		part->m_minStrength = minStrength;
+		part->m_radiusScale = (m_maxRadius - m_minRadius) / (m_maxStrength - minStrength);
 		part->m_strengthScale = 1.0f / m_unk20;
 		part->Read(file, model->m_parts[i]);
 		m_parts.Add(part);
@@ -149,13 +150,14 @@ void ObjectPart::FindNearestPoint(const Vector3 &point, const PartPoint **result
 void ObjectPart::Read(File &file, DrawCall *shape)
 {
 	file.Read(&m_numPoints, sizeof(m_numPoints));
-	PartPoint *point = (PartPoint *)malloc(m_numPoints * sizeof(PartPoint) + 64);
-	m_points = point;
+	PartPoint *points = (PartPoint *)malloc(m_numPoints * sizeof(PartPoint) + 64);
+	m_points = points;
 	m_shape = shape;
 	int size;
 	file.Read(&size, sizeof(size));
 	shape->m_memory = (char *)malloc((size >> 2) * 4);
 	file.Read(shape->m_memory, size);
+	PartPoint *point = points;
 	for (int i = 0; i < m_numPoints; i++, point++)
 	{
 		PartPointData data;

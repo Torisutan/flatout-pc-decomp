@@ -62,15 +62,15 @@ template <class T> struct SplineSegment
 		m_hasAfter = false;
 	}
 
-	// name: inferred - point of the piece; a missing neighbour at the end of the curve is mirrored
+	// name: inferred - point of the piece; a missing neighbour at the end of the curve is mirrored. As a sum: 0x467b30 and 0x484230 add the point to itself
 	T Interpolate(float t)
 	{
 		if (!m_hasEnd)
 			return m_start;
 		if (!m_hasBefore)
-			m_before = m_start * 2.0f - m_end;
+			m_before = m_start + m_start - m_end;
 		if (!m_hasAfter)
-			m_after = m_end * 2.0f - m_start;
+			m_after = m_end + m_end - m_start;
 		return CatmullRom(m_before, m_start, m_end, m_after, t);
 	}
 

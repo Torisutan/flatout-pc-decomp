@@ -212,11 +212,13 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 	time -= time % 10;
 	bool passed = false;
 	const float *place = player->m_car->m_body.m_matrix.m[3];
-	Vector3 position(place[0], 0.0f, place[2]);
+	float x = place[0];
+	float z = place[2];
+	Vector3 position(x, 0.0f, z);
 	int numCheckpoints = track->m_numCheckpoints;
 	m_time = time;
 	const RaceCheckpoint &checkpoint = track->m_checkpoints[m_numLaps % numCheckpoints];
-	Vector3 offset = position - checkpoint.m_position;
+	Vector3 offset = Vector3(x, 0.0f, z) - checkpoint.m_position;
 	if (offset.Dot(offset) <= checkpoint.m_radius * checkpoint.m_radius)
 	{
 		float distance = (position - checkpoint.m_position).Dot(checkpoint.m_normal);
@@ -235,8 +237,7 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 	}
 
 	Game *game = g_game;
-	int eventType = game->m_eventType;
-	if (eventType == EVENTTYPE_RACE)
+	if (game->m_eventType == EVENTTYPE_RACE)
 	{
 		if (game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
 		{
@@ -262,10 +263,11 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 						if (game->m_subEventType == SUBEVENTTYPE_RACE_CAREER)
 						{
 							Car *car = g_race->GetLocalPlayer(0)->m_car;
+							SmashScore *scores = game->m_profile.m_smashScores;
 							for (int i = 0; i < 10; i++)
 							{
-								game->m_profile.m_smashScores[i].m_unk0 = car->m_unk0[i];
-								game->m_profile.m_smashScores[i].m_money = (int)(car->m_unk0[i] * g_smashMoney[i]);
+								scores[i].m_unk0 = car->m_unk0[i];
+								scores[i].m_money = (int)(car->m_unk0[i] * g_smashMoney[i]);
 							}
 						}
 					}
@@ -282,7 +284,7 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 	}
 
 	DriverList *drivers = g_driverList;
-	if (eventType == EVENTTYPE_STUNT)
+	if (game->m_eventType == EVENTTYPE_STUNT)
 	{
 		if (player->m_unk34C && !player->m_unk33C)
 			m_out = true;
@@ -303,7 +305,7 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 			m_distance = m_numLapTimes * length + m_lapDistance;
 		}
 	}
-	if (eventType == EVENTTYPE_DERBY)
+	if (game->m_eventType == EVENTTYPE_DERBY)
 	{
 		if (player->m_unk33C)
 		{
@@ -975,11 +977,12 @@ void LocalScoring::DrawBowling(LocalDriverResult *result, Player *player)
 		if (result->m_index == m_currentPlayer && i == g_scoringManager->m_scoring->GetCurrentRound())
 		{
 			Car *car = player->m_car;
+			Game *game = g_game;
 			if (car->m_ragdoll.m_isSimulated && !result->m_finished && !result->m_out)
 			{
 				int pins = 0;
 				for (int pin = 0; pin < 10; pin++)
-					pins += g_game->m_eventInfo.m_hits[pin];
+					pins += game->m_eventInfo.m_hits[pin];
 				result->m_unk4C[i] = pins;
 				if (car->m_unk1E3C && result->m_endTime == INT_MAX)
 					result->m_endTime = result->m_time;
@@ -1190,9 +1193,10 @@ int LocalScoring::Unk1C()
 		LocalDriverResult *result = NULL;
 		for (i = 0; i < m_numResults; i++)
 		{
-			if (m_results[i]->m_index == index)
+			LocalDriverResult *other = m_results[i];
+			if (index == other->m_index)
 			{
-				result = m_results[i];
+				result = other;
 				break;
 			}
 		}
@@ -1249,9 +1253,10 @@ int LocalScoring::Unk1C()
 	LocalDriverResult *result = NULL;
 	for (i = 0; i < m_numResults; i++)
 	{
-		if (m_results[i]->m_index == index)
+		LocalDriverResult *other = m_results[i];
+		if (index == other->m_index)
 		{
-			result = m_results[i];
+			result = other;
 			break;
 		}
 	}
@@ -1259,7 +1264,8 @@ int LocalScoring::Unk1C()
 		return 0;
 	if (g_game->m_careerMode && g_game->m_eventType != EVENTTYPE_STUNT && g_game->m_eventType != EVENTTYPE_DERBY)
 	{
-		g_game->m_profile.m_data.m_totalKilometers = (unsigned int)(g_game->m_profile.m_data.m_totalKilometers + result->GetDistance() * 0.001f);
+		unsigned int kilometers = g_game->m_profile.m_data.m_totalKilometers;
+		g_game->m_profile.m_data.m_totalKilometers = (unsigned int)(result->GetDistance() * 0.001f + kilometers);
 		int position = result->m_position;
 		if (position > 0)
 		{

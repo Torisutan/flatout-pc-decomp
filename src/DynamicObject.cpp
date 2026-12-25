@@ -4,7 +4,9 @@
 #include "Camera.h"
 #include "DynamicObject.h"
 #include "LuaTable.h"
+#include "NodeTree.h"
 #include "RenderDevice.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00417180
 // name: inferred - constructor without arguments, stores the vtable 0x65dc88
@@ -191,6 +193,52 @@ void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, const Dumm
 	}
 }
 
+// FUNCTION: FLATOUT 0x00427b60
+// name: inferred - collects the contacts of the car that are strong and near enough for this object, moved into its space.
+// The original has inline assembly for the moved point and normal, written in C++, stays OPEN
+void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact> &contacts)
+{
+	const Contact *contact = contacts.m_begin;
+	if (contacts.m_end == contact)
+		return;
+	Matrix inverse;
+	inverse.SetInverseColumn(0, m_node->m_worldMatrix);
+	inverse.SetInverseColumn(1, m_node->m_worldMatrix);
+	inverse.SetInverseColumn(2, m_node->m_worldMatrix);
+	inverse.SetLastColumn();
+	Matrix matrix;
+	matrix.SetProduct(m_car->m_rootNode->m_worldMatrix, inverse);
+	for (; contact != contacts.m_end; contact++)
+	{
+		if (contact->m_strength < m_crashMomentum.x)
+			continue;
+		Contact moved;
+		TransformPoint(moved.m_position, matrix, contact->m_position);
+		float radius = m_crashVolume.y;
+		if (contact->m_strength <= m_crashMomentum.y)
+			radius = (m_crashVolume.y - m_crashVolume.x) * (contact->m_strength - m_crashMomentum.x) / (m_crashMomentum.y - m_crashMomentum.x) + m_crashVolume.x;
+
+		// distance from the box of the body
+		float distance = 0.0f;
+		float x = fabsf(m_body.m_box.m_center.x - moved.m_position.x) - m_body.m_box.m_halfSize.x;
+		if (x > 0.0f)
+			distance = x * x;
+		float y = fabsf(m_body.m_box.m_center.y - moved.m_position.y) - m_body.m_box.m_halfSize.y;
+		if (y > 0.0f)
+			distance += y * y;
+		float z = fabsf(m_body.m_box.m_center.z - moved.m_position.z) - m_body.m_box.m_halfSize.z;
+		if (z > 0.0f)
+			distance += z * z;
+		if (distance < radius * radius)
+		{
+			Rotate(moved.m_normal, matrix, contact->m_normal);
+			moved.m_strength = contact->m_strength;
+			moved.m_otherBody = contact->m_otherBody;
+			result.Add(moved);
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x004286a0
 // name: inferred - tenth virtual function, adds up the strength of the contacts, enough of them break the object
 void DynamicObject::Unk24(const Array<Contact> &contacts)
@@ -223,6 +271,25 @@ void ApplyGravity(float time, void *object)
 	body.m_force += Vector3(0.0f, body.m_mass * -9.81f, 0.0f);
 }
 
+// FUNCTION: FLATOUT 0x004287d0
+// name: inferred - callback of the body, 0x426f30 stores its address; the node follows the body.
+// The original has inline assembly for the place, written in C++, stays OPEN
+void UpdateNode(float time, void *object)
+{
+	DynamicObject *dynamicObject = (DynamicObject *)object;
+	ObjectNode *node = dynamicObject->m_node;
+	const RigidBody &body = dynamicObject->m_body;
+	AddFlaggedNode(node);
+	node->m_matrix = body.m_matrix;
+	node->m_worldMatrix = body.m_matrix;
+	node->m_flags |= 0x200;
+	if (dynamicObject->m_unk10 == 2)
+	{
+		dynamicObject->m_state.m_unk0 = true;
+		TransformPoint(dynamicObject->m_state.m_unk8, body.m_matrix, body.m_box.m_center);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004288f0
 // name: inferred - fourth virtual function, puts a moved object back to its start position and clears its three vectors
 void DynamicObject::Reset()
@@ -237,6 +304,43 @@ void DynamicObject::Reset()
 		m_unkA8.Clear();
 		m_unkB4.Clear();
 	}
+}
+
+// FUNCTION: FLATOUT 0x00428980
+// name: inferred - eleventh virtual function, the object gets loose and starts with the speed that the car has at its place.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void DynamicObject::Unk28()
+{
+	m_unk10 = 1;
+	m_unkA8.Clear();
+	m_unkC0.Clear();
+	const RigidBody &carBody = m_car->m_body;
+	Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
+	SetCross(m_unkB4, carBody.m_unk120, distance);
+	m_unkB4 += carBody.m_speed;
+}
+
+// FUNCTION: FLATOUT 0x00428a70
+// name: inferred - twelfth virtual function, the object leaves the car and is simulated on its own, see 0x42d1b0.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void DynamicObject::Unk2C()
+{
+	m_unk10 = 2;
+	m_body.m_shape.m_group = 0;
+	m_node->Detach();
+	m_node->m_flags &= ~2;
+	m_body.SetMatrix(m_node->m_worldMatrix);
+	PhysicsWorld *world = g_scene->m_physics;
+	world->SetStartShape(&m_car->m_body.m_shape);
+	world->Add(&m_body);
+	world->Activate(&m_body);
+	const RigidBody &carBody = m_car->m_body;
+	Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
+	Vector3 speed;
+	SetCross(speed, carBody.m_unk120, distance);
+	speed += carBody.m_speed;
+	m_body.m_speed = speed;
+	m_node->m_state = &m_state;
 }
 
 // FUNCTION: FLATOUT 0x00428c00

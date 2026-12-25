@@ -142,6 +142,8 @@ public:
 	virtual void GetSize(JointSize *size);	// 0x00503f60
 	virtual void GetRows(JointRows *rows);	// 0x005040e0
 	virtual void Unk8();	// 0x00503d20
+	// name: inferred - the point both bodies share, 0x4d5480 calls the copy of HingeJoint 0x4acc00, the linker folded the two
+	void SetAnchor(const Vector3 &position) { SetAnchors(this, position, m_anchors); }
 	void SetFirstAxis(const Vector3 &axis);		// 0x00503d50
 	void SetSecondAxis(const Vector3 &axis);	// 0x00503d60
 	void SetStartRotations();	// 0x00503d70

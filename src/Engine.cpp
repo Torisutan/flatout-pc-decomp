@@ -3,6 +3,7 @@
 #include "Inventory.h"
 #include "Protection.h"
 #include "ScriptHost.h"
+#include "Spline.h"
 
 // FUNCTION: FLATOUT 0x004312e0
 // name: community - nya-common-fo1 "Engine", re-checked: constructor, stores the vtable 0x65ea68, called from 0x430d30
@@ -69,23 +70,19 @@ float Engine::GetEngineSpeed(float rpm)
 			break;
 	}
 	if (i == 0)
-		return rpm / m_torqueCurve[1][0] * (m_torqueCurve[1][1] - m_torqueCurve[0][1]) + m_torqueCurve[0][1];
+	{
+		float t = rpm / m_torqueCurve[1][0];
+		return t * (m_torqueCurve[1][1] - m_torqueCurve[0][1]) + m_torqueCurve[0][1];
+	}
 	if (i >= last - 1)
 	{
-		return (rpm - m_torqueCurve[last - 1][0]) / (m_torqueCurve[last][0] - m_torqueCurve[last - 1][0])
-			* (m_torqueCurve[last][1] - m_torqueCurve[last - 1][1]) + m_torqueCurve[last - 1][1];
+		float t = (rpm - m_torqueCurve[last - 1][0]) / (m_torqueCurve[last][0] - m_torqueCurve[last - 1][0]);
+		return t * (m_torqueCurve[last][1] - m_torqueCurve[last - 1][1]) + m_torqueCurve[last - 1][1];
 	}
 	float t = (rpm - m_torqueCurve[i][0]) / (m_torqueCurve[i + 1][0] - m_torqueCurve[i][0]);
 	float t2 = t * t;
 	float t3 = t2 * t;
-	float p0 = m_torqueCurve[i - 1][1];
-	float p1 = m_torqueCurve[i][1];
-	float p2 = m_torqueCurve[i + 1][1];
-	float p3 = m_torqueCurve[i + 2][1];
-	return (-0.5f * p0 + 1.5f * p1 - 1.5f * p2 + 0.5f * p3) * t3
-		+ (p0 - 2.5f * p1 + 2.0f * p2 - 0.5f * p3) * t2
-		+ (-0.5f * p0 + 0.5f * p2) * t
-		+ p1;
+	return CatmullRom(m_torqueCurve[i - 1][1], m_torqueCurve[i][1], m_torqueCurve[i + 1][1], m_torqueCurve[i + 2][1], t, t2, t3);
 }
 
 // FUNCTION: FLATOUT 0x00431e80

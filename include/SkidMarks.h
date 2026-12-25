@@ -56,6 +56,7 @@ public:
 	// name: inferred - expanded in 0x41cf90
 	~SkidMarks() { delete[] m_vertices; }
 	void End();
+	void Unk4c1f50(const Vector3 &point, const Vector3 &normal, const Matrix &matrix, float strength, float a, int kind);	// 0x004c1f50, name: unknown - makes the mark longer, contains inline assembly
 	void RemoveFirst(int numVertices);	// 0x004c1d40
 	void Fade(int firstVertex);			// 0x004c1e20
 	// name: inferred - expanded in the constructor and in 0x42c400

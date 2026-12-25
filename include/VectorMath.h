@@ -4,6 +4,7 @@
 #define VECTORMATH_H
 
 #include <math.h>
+#include <string.h>
 
 // name: inferred - two consecutive floats, read as a pair by 0x4d6400
 struct Vector2
@@ -115,12 +116,14 @@ struct Matrix
 	// name: sdk - operator of D3DXMATRIX in d3dx9math.h, expanded in 0x4f1a00, the only function known to use it
 	float &operator()(unsigned int row, unsigned int column) { return m[row][column]; }
 
+	// evidence: the unit matrix is written as integers. 0x504de0 stores the zeros of SetIdentity from the register that holds the integer 0, and right behind
+	// them the 0.0f of g_projection as a constant. Local unit matrices come from registers in 0x466d30, 0x467260, 0x476d30 and 0x4d4ab0, local floats never do
 	void SetIdentity()	// no standalone copy found, expanded in 0x466d30
 	{
-		m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
-		m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
-		m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
-		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+		bits[0][0] = 0x3F800000; bits[0][1] = 0; bits[0][2] = 0; bits[0][3] = 0;
+		bits[1][0] = 0; bits[1][1] = 0x3F800000; bits[1][2] = 0; bits[1][3] = 0;
+		bits[2][0] = 0; bits[2][1] = 0; bits[2][2] = 0x3F800000; bits[2][3] = 0;
+		bits[3][0] = 0; bits[3][1] = 0; bits[3][2] = 0; bits[3][3] = 0x3F800000;
 	}
 	void Reset()	// expanded in 0x465040, the unit matrix too, but the ones are stored after the zeros
 	{
@@ -136,30 +139,35 @@ struct Matrix
 		m[3][1] = v.y;
 		m[3][2] = v.z;
 	}
-	// name: inferred - called in 0x44ad00, 0x465320 and 0x4ca150
-	// INSTANCE: FLATOUT 0x00413f80 ?Set@Matrix@@QAEXABU1@@Z
-	void Set(const Matrix &source) { *this = source; }
+	// name: inferred - called in 0x44ad00, 0x465320 and 0x4ca150, returns nothing there. Expanded elsewhere: 0x419700 reads the pointer to the node again
+	// behind the first copy
+	// INSTANCE: FLATOUT 0x00413f80 ??4Matrix@@QAEXABU0@@Z
+	void operator=(const Matrix &source) { memcpy(this, &source, sizeof(Matrix)); }
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
 	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470
 	void SetRelative(const Matrix &a, const Matrix &b);	// 0x00502250, name: inferred - a times the inverse of b
 	void SetFullProduct(const Matrix &a, const Matrix &b);	// 0x00502320, name: inferred - with the last column too
 	Matrix &operator*=(const Matrix &m);	// 0x00501cd0
+	void MultiplyRotation(const Matrix &m);	// 0x00502510, name: inferred - three rows and columns only, inline assembly
+	void Multiply(const Matrix &m);	// 0x005023e0, name: inferred - without the last column, inline assembly
 	// name: inferred - an axis of the other matrix and the distance of its position along this axis
+	// evidence: the axis is copied as integers, like the elements that Transpose exchanges. As floats 0x502250 gets other factors first in the products
 	void SetInverseColumn(int column, const Matrix &source)
 	{
-		m[0][column] = source.m[column][0];
-		m[1][column] = source.m[column][1];
-		m[2][column] = source.m[column][2];
+		bits[0][column] = source.bits[column][0];
+		bits[1][column] = source.bits[column][1];
+		bits[2][column] = source.bits[column][2];
 		m[3][column] = -(source.m[column][0] * source.m[3][0] + source.m[column][1] * source.m[3][1] + source.m[column][2] * source.m[3][2]);
 	}
 	// name: inferred - of a matrix that turns and moves
+	// evidence: integers as in SetIdentity. 0x4761c0, 0x4c1070, 0x4c13e0, 0x4c7940 and 0x502250 take the three zeros from a register
 	void SetLastColumn()
 	{
-		m[0][3] = 0.0f;
-		m[1][3] = 0.0f;
-		m[2][3] = 0.0f;
-		m[3][3] = 1.0f;
+		bits[0][3] = 0;
+		bits[1][3] = 0;
+		bits[2][3] = 0;
+		bits[3][3] = 0x3F800000;
 	}
 	void Orthonormalize();
 	void SetRotationX(float angle);
@@ -169,7 +177,11 @@ struct Matrix
 	void SetRotationProduct(const Matrix &a, const Matrix &b);	// 0x00502580
 	void GetRotation(Quaternion &q) const;
 
-	float m[4][4];	// +0x00
+	union
+	{
+		float m[4][4];				// +0x00
+		unsigned int bits[4][4];	// +0x00, name: inferred - the same as integers, see SetIdentity. 0x506d30 and 0x5075f0 exchange rows and columns so
+	};
 };
 
 extern int g_nextAxis[3];	// 0x00695ec0, name: inferred - the axis behind each one, see Matrix::GetRotation

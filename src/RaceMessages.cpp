@@ -95,7 +95,17 @@ void RaceMessages::Update(int time)
 	if (!m_unk1A50)
 		return;
 	SetTime(time);
-	if (AllFinished() && !m_unk1B69)
+	bool finished = true;
+	unsigned int i;
+	for (i = 0; i < m_nodes.GetCount(); i++)
+	{
+		if (!m_nodes[i]->m_lost && !m_nodes[i]->m_unk52C)
+		{
+			finished = false;
+			break;
+		}
+	}
+	if (finished && !m_unk1B69)
 	{
 		m_unk1B69 = true;
 		NetworkMessage message(0x76, 0);
@@ -105,20 +115,21 @@ void RaceMessages::Update(int time)
 	}
 
 	bool complete = true;
-	unsigned int i;
 	for (i = 0; i < m_nodes.GetCount(); i++)
 	{
-		if (!m_nodes[i]->m_active)
+		RaceMessageNode *node = m_nodes[i];
+		if (!node->m_active)
 			continue;
-		if (m_nodes[i]->m_lost && m_nodes[i]->m_lostTime == -1)
-			m_nodes[i]->m_lostTime = m_frame * 500;
-		if (m_nodes[i]->m_numFrames > m_frame || m_nodes[i]->m_lost)
+		if (node->m_lost && node->m_lostTime == -1)
+			node->m_lostTime = m_frame * 500;
+		if (node->m_numFrames > m_frame || node->m_lost)
 			continue;
 		complete = false;
 		if (m_nodes[i]->m_relay != -1)
 		{
 			int relay = FindNode(m_nodes[i]->m_relay);
-			if ((m_nodes[relay]->m_states[i].m_disconnected && m_nodes[relay]->m_states[i].m_frame <= m_frame) || m_nodes[relay]->IsDisconnected())
+			const RaceNodeState &state = m_nodes[relay]->m_states[i];
+			if ((state.m_disconnected && state.m_frame <= m_frame) || m_nodes[relay]->IsDisconnected())
 				m_nodes[i]->SetRelay(-1);
 		}
 		if (m_nodes[i]->IsDisconnected() && !m_nodes[i]->m_lost && m_nodes[i]->m_relay == -1)
@@ -386,7 +397,7 @@ void RaceMessageNode::Receive(const NetworkMessage *message, int connection, boo
 				int index = m_messages->FindNode(m_connections[i]);
 				if (index != -1)
 				{
-					UnwrapSequence(&m_states[index].m_frame, time->m_numFrames[i]);
+					m_states[index].m_frame.Unwrap(time->m_numFrames[i]);
 					m_states[index].m_disconnected = time->Disconnected(i);
 				}
 			}

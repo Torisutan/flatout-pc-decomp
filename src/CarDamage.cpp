@@ -81,15 +81,14 @@ void Car::UpdateDamage()
 		}
 	}
 	Array<Contact> &contacts = m_allContacts;
-	Contact *end = contacts.m_end;
-	if (!m_unk3784 || end == contacts.m_begin)
+	if (!m_unk3784 || contacts.m_begin == contacts.m_end)
 		return;
 
 	int canFall = 1;
 	int anyDirection = 0;
 	if (g_game->m_eventType == 1)
 	{
-		for (Contact *p = contacts.m_begin; p != end; p++)
+		for (Contact *p = contacts.m_begin, *end = contacts.m_end; p != end; p++)
 		{
 			if (p->m_otherBody && p->m_otherBody->m_shape.m_category & 4)
 				p->m_strength = (((Car *)p->m_otherBody->m_object)->m_player->m_unk328 == 1 ? 1.25f : 1.0f) * p->m_unk28 * p->m_strength;

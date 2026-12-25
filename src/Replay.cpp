@@ -4,6 +4,7 @@
 #include "FloatToInt.h"
 #include "PackedVector.h"
 #include "Replay.h"
+#include "VectorTools.h"
 
 int ControlTrack::s_firstBuffer;
 int ControlTrack::s_maxFrames;
@@ -172,7 +173,7 @@ void MotionTrack::Update(Ragdoll *ragdoll, int time)
 		{
 			unsigned char *bytes = frame->m_rotations[i];
 			Vector3 axis(body->m_rotation.x, body->m_rotation.y, body->m_rotation.z);
-			axis *= 1.0f / sqrtf(axis.x * axis.x + (axis.y * axis.y + axis.z * axis.z));
+			Normalize(axis);
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			SET_BITS(frame->m_positions[i], 0, 17, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_matrix.m[3][0], -500.0f, 500.0f) * 131071.0f, 131071.0f))

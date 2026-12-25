@@ -113,6 +113,19 @@ void Background::Load(const char *name)
 	m_fileState = BACKGROUND_LOADING;
 }
 
+// FUNCTION: FLATOUT 0x0045ff50
+// name: inferred - looks whether the file that Load asked for has been read.
+// The original reads the time counter of the processor with inline assembly before and after Close and does not use it. That part is missing, stays OPEN
+void Background::Update()
+{
+	if (m_fileState == BACKGROUND_LOADING && m_file.IsReadAllDone())
+	{
+		m_file.Close();
+		m_state = BACKGROUND_LOADED;
+		m_fileState = BACKGROUND_LOADED;
+	}
+}
+
 // FUNCTION: FLATOUT 0x0045ffb0
 // name: inferred - returns the picture that Load asked for, a new one replaces the picture not used for the longest time
 FullScreenImage *Background::TakeImage()
@@ -434,7 +447,7 @@ int GUI::MenuLoop()
 	m_unk104[1] = 0;
 	if (g_networkScript)
 		g_networkScript->m_unk11 = false;
-	if (g_windowManager->m_menuActive && !g_application->m_unk2C)
+	if (g_windowManager->IsMenuActive() && !g_application->m_unk2C)
 	{
 		g_application->PumpMessages(s_lostDevice != NULL);
 		if (!device->m_unk10[3])
@@ -450,7 +463,7 @@ int GUI::MenuLoop()
 		do
 		{
 			m_timer.Update();
-			s_restTime += m_timer.m_frameTime;
+			s_restTime += m_timer.GetFrameTime();
 		} while (s_restTime < 10);
 		unsigned int time = s_restTime - s_restTime % 10;
 		s_restTime %= 10;
@@ -460,13 +473,11 @@ int GUI::MenuLoop()
 		if (m_fading)
 			m_fadeTime += frameTime;
 		if (m_fadeOnRequested)
-		{
 			m_unk164 += frameTime;
-			if (!m_menu->m_unk24 && !m_menuScene->m_fading && !m_background.m_state)
-			{
-				StartFadeOn();
-				m_fadeOnRequested = 0;
-			}
+		if (m_fadeOnRequested && !m_menu->m_unk24 && !m_menuScene->m_fading && !m_background.m_state)
+		{
+			StartFadeOn();
+			m_fadeOnRequested = 0;
 		}
 		if (m_fading)
 		{
@@ -518,7 +529,7 @@ int GUI::MenuLoop()
 			HandleInput();
 		UpdateWindows();
 		if (g_networkScript)
-			g_networkScript->Update();
+			g_networkScript->Update(time);
 		g_game->UpdateSaveState();
 		m_menu->Update(m_unk18, frameTime);
 		m_menuScene->m_unk10 = m_menu->m_unk24;
@@ -527,7 +538,7 @@ int GUI::MenuLoop()
 
 		if (device->BeginFrame(0.0f))
 		{
-			device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
+			device->Clear(0, 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
 			if (m_backgroundImage && m_backgroundVisible)
 			{
 				if (m_fade < 1.0f)
@@ -540,7 +551,7 @@ int GUI::MenuLoop()
 				m_menuScene->Draw();
 			}
 			else
-				device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
+				device->Clear(0, 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
 			device->SetState(2, 0);
 			device->SetState(3, 8);
 			device->SetState(8, 0);
@@ -578,7 +589,12 @@ int GUI::MenuLoop()
 					m_video.CloseFile();
 			}
 			if (!m_videoPlaying && (m_disconnected || m_unk11C))
-				DrawDisconnected(m_unk11C ? m_unk120 : m_menuController);
+			{
+				if (m_unk11C)
+					DrawDisconnected(m_unk120);
+				else
+					DrawDisconnected(m_menuController);
+			}
 			device->Unk44();
 			device->EndFrame();
 			device->Present();
@@ -588,7 +604,7 @@ int GUI::MenuLoop()
 	UpdateSound();
 	if (g_networkScript)
 		g_networkScript->m_unk11 = true;
-	return !g_application->m_unk2C && g_windowManager->m_menuActive;
+	return !g_application->m_unk2C && g_windowManager->IsMenuActive();
 }
 
 // FUNCTION: FLATOUT 0x00462f30
@@ -659,7 +675,7 @@ void GUI::DrawDisconnected(int controller)
 int GUI::MenuLoopIngame()
 {
 	RenderDevice *device = g_renderDevice;
-	if (g_windowManager->m_menuActive && !g_application->m_unk2C)
+	if (g_windowManager->IsMenuActive() && !g_application->m_unk2C)
 	{
 		m_timer.Update();
 		float frameTime = m_timer.m_frameTime * 0.001f;
@@ -672,7 +688,7 @@ int GUI::MenuLoopIngame()
 		m_menu->DrawTitle();
 		device->Unk44();
 	}
-	return g_windowManager->m_menuActive != 0;
+	return g_windowManager->IsMenuActive() != 0;
 }
 
 // FUNCTION: FLATOUT 0x00463250
@@ -701,7 +717,7 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 		do
 		{
 			m_timer.Update();
-			s_restTime += m_timer.m_frameTime;
+			s_restTime += m_timer.GetFrameTime();
 		} while (s_restTime < 10);
 		unsigned int time = s_restTime - s_restTime % 10;
 		s_restTime %= 10;
@@ -726,7 +742,7 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 			if (m_backgroundImage && !m_renderScene)
 				m_backgroundImage->Draw(1.0f - m_fade);
 			else
-				device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
+				device->Clear(0, 1.0f, CLEAR_COLOR | CLEAR_DEPTH);
 			if (m_renderScene)
 				m_menuScene->Update(frameTime);
 			device->Unk40();
@@ -768,8 +784,8 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 					length++;
 				}
 				line[length] = 0;
-				float lineWidth = font->GetTextWidth(line);
-				font->Draw(x - lineWidth * 0.5f, y, 0, 0.0f, line);
+				float halfWidth = font->GetTextWidth(line) * 0.5f;
+				font->Draw(x - halfWidth, y, 0, 0.0f, line);
 				y += font->m_scaleY * font->m_lineHeight;
 				if (!rest[length])
 					break;

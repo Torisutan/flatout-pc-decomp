@@ -268,11 +268,11 @@ HWND RenderDevice::Open(HWND parent, HINSTANCE instance, const char *title, HICO
 	windowClass.lpszClassName = "BDX9 Render Window";
 	RegisterClassA(&windowClass);
 	int withoutFrame = flags & OPEN_WITHOUT_FRAME;
-	if (withoutFrame)
-		g_renderWindow = CreateWindowExA(0, "BDX9 Render Window", title, style, 0, 0, width, height, parent, NULL, instance, NULL);
-	else
+	if (!withoutFrame)
 		g_renderWindow = CreateWindowExA(0, "BDX9 Render Window", title, style, CW_USEDEFAULT, CW_USEDEFAULT, width, height, parent,
 			NULL, instance, NULL);
+	else
+		g_renderWindow = CreateWindowExA(0, "BDX9 Render Window", title, style, 0, 0, width, height, parent, NULL, instance, NULL);
 	if (!g_renderWindow)
 		return NULL;
 	m_unk1A0 = ShowCursor(m_windowed);
@@ -280,15 +280,15 @@ HWND RenderDevice::Open(HWND parent, HINSTANCE instance, const char *title, HICO
 	EnableWindow(g_renderWindow, TRUE);
 	UpdateWindow(g_renderWindow);
 	SetFocus(g_renderWindow);
-	if (withoutFrame)
-	{
-		g_presentParameters.BackBufferWidth = displayMode.Width;
-		g_presentParameters.BackBufferHeight = displayMode.Height;
-	}
-	else
+	if (!withoutFrame)
 	{
 		g_presentParameters.BackBufferWidth = g_displayMode->m_displayMode.Width;
 		g_presentParameters.BackBufferHeight = g_displayMode->m_displayMode.Height;
+	}
+	else
+	{
+		g_presentParameters.BackBufferWidth = displayMode.Width;
+		g_presentParameters.BackBufferHeight = displayMode.Height;
 	}
 	g_presentParameters.BackBufferFormat = displayMode.Format;
 	g_presentParameters.BackBufferCount = (flags & OPEN_TRIPLE_BUFFER) ? 2 : 1;
@@ -326,7 +326,7 @@ HWND RenderDevice::Open(HWND parent, HINSTANCE instance, const char *title, HICO
 	SetViewport(0, 0, width, height, -1);
 	CheckTextureFormats();
 	SetLight(Vector4(0.0f, 0.0f, 0.0f, 0.0f), Vector4(1.0f, 1.0f, 1.0f, 1.0f));
-	Clear(Color(0, 0, 0, 0), 1.0f, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER);
+	Clear(0, 1.0f, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER);
 	g_direct3DDevice->SetRenderState(D3DRS_AMBIENT, 0);
 	return g_renderWindow;
 }
@@ -976,13 +976,12 @@ void RenderDevice::AllocateSprites()
 // name: inferred - rows become columns for a vertex shader. The elements are exchanged as integers: the exe moves both halves with integer registers
 inline void Transpose(Matrix &matrix)
 {
-	DWORD *values = (DWORD *)&matrix;
-	std::swap(values[1], values[4]);
-	std::swap(values[2], values[8]);
-	std::swap(values[3], values[12]);
-	std::swap(values[6], values[9]);
-	std::swap(values[7], values[13]);
-	std::swap(values[11], values[14]);
+	std::swap(matrix.bits[0][1], matrix.bits[1][0]);
+	std::swap(matrix.bits[0][2], matrix.bits[2][0]);
+	std::swap(matrix.bits[0][3], matrix.bits[3][0]);
+	std::swap(matrix.bits[1][2], matrix.bits[2][1]);
+	std::swap(matrix.bits[1][3], matrix.bits[3][1]);
+	std::swap(matrix.bits[2][3], matrix.bits[3][2]);
 }
 
 enum

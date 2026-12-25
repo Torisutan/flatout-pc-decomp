@@ -22,7 +22,7 @@ void NodeSwitch::Show(int index)
 
 // FUNCTION: FLATOUT 0x00426db0
 // name: inferred - hangs the current node below another one
-void NodeSwitch::SetParent(ObjectNode *parent)
+void NodeSwitch::SetParent(Dummy *parent)
 {
 	if (m_current != -1 && parent)
 	{

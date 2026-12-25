@@ -373,6 +373,143 @@ private:
 int Unk50C820(int a, int b);	// 0x0050c820
 int Unk50C690(int a, int b);	// 0x0050c690
 
+// name: inferred - the arguments of Unk4D0000, packed for the protection
+class Arguments4CFF70
+{
+public:
+	Arguments4CFF70(int *a, int *b);	// 0x004cff70
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4D0000(int a, int b);	// 0x004d0000
+// name: inferred - compares two encoded numbers. The same test as in the functions of 100 bytes, but expanded everywhere: 0x4ce800
+inline int Call4D0000(int a, int b)
+{
+	if (g_unk68DB6C.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68DB6C.m_function;
+		__int64 context = g_unk68DB6C.m_context;
+		Arguments4CFF70 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0000(a, b);
+}
+
+// name: inferred - the arguments of Unk4CFE80, packed for the protection
+class Arguments4CFDF0
+{
+public:
+	Arguments4CFDF0(int *a, int *b);	// 0x004cfdf0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4CFE80(int a, int b);	// 0x004cfe80
+// name: inferred - adds two encoded numbers. The same test as in the functions of 100 bytes, but expanded everywhere: 0x4ce800
+inline int Call4CFE80(int a, int b)
+{
+	if (g_unk68DB6C.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68DB6C.m_function;
+		__int64 context = g_unk68DB6C.m_context;
+		Arguments4CFDF0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CFE80(a, b);
+}
+
+// name: inferred - the arguments of Unk4D0190, packed for the protection
+class Arguments4D0100
+{
+public:
+	Arguments4D0100(int *a, int *b);	// 0x004d0100
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4D0190(int a, int b);	// 0x004d0190
+// name: inferred - compares two encoded numbers. The same test as in the functions of 100 bytes, but expanded everywhere: 0x4ce800
+inline int Call4D0190(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments4D0100 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0190(a, b);
+}
+
+// name: inferred - the arguments of Unk44D5E0, packed for the protection
+class Arguments4D0670
+{
+public:
+	Arguments4D0670(int *a, int *b);	// 0x004d0670
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk44D5E0(int a, int b);	// 0x0044d5e0
+// name: inferred - adds two encoded numbers. The same test as in the functions of 100 bytes, but expanded everywhere: 0x4ce800
+inline int Call44D5E0(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments4D0670 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk44D5E0(a, b);
+}
+
+// name: inferred - what the constructors of the encoded numbers get
+enum
+{
+	PROTECTED_PLAIN = 1,	// the first argument is encoded
+	PROTECTED_ENCODED = 2	// the last argument is taken as it is
+};
+
+// name: inferred - encoded index in 0x4ce800
+class ProtectedInt4D0290
+{
+public:
+	explicit ProtectedInt4D0290(int encoded) { m_encoded = encoded; }	// always encoded in 0x4ce800
+	int Decode() const { return Unk4D0290(m_encoded, m_encoded); }
+	bool operator!=(const ProtectedInt4D0290 &other) const { return Call4D0000(m_encoded, other.m_encoded) != (int)0xE0403A6C; }
+	void Increment() { m_encoded = Call4CFE80(m_encoded, 0x41423B6D); }
+	// name: inferred - the number after this one, decoded
+	int GetNext() const
+	{
+		int next = Call4CFE80(m_encoded, 0x41423B6D);
+		return Unk4D0290(next, next);
+	}
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
+// name: inferred - encoded index in 0x4ce800
+class ProtectedInt4D0300
+{
+public:
+	ProtectedInt4D0300(int value, int mode, int encoded)
+	{
+		if (mode == PROTECTED_ENCODED)
+			m_encoded = encoded;
+		else if (mode == PROTECTED_PLAIN)
+			m_encoded = Unk4CFD70(value, value);
+	}
+	int Decode() const { return Unk4D0300(m_encoded, m_encoded); }
+	bool operator!=(const ProtectedInt4D0300 &other) const { return Call4D0190(m_encoded, other.m_encoded) != 0x190AA5A0; }
+	void Increment() { m_encoded = Call44D5E0(m_encoded, 0x38588589); }
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
 // name: inferred - the same, but the exe passes the object for the packed arguments in eax. That depends on a function of the protection, so they stay open
 int Unk41EEC0(int a, int b);	// 0x0041eec0
 int Unk431F10(int a, int b);	// 0x00431f10
@@ -400,12 +537,16 @@ int Unk4CD9E0(int a, int b);	// 0x004cd9e0
 int Unk4CDCC0(int a, int b);	// 0x004cdcc0
 int Unk50C700(int a, int b);	// 0x0050c700
 
-// name: inferred - what the constructors of the encoded numbers get
-enum
+// name: inferred - two addresses that the constructor of Game gives to Unk4434E0
+struct ProtectedRequest
 {
-	PROTECTED_PLAIN = 1,	// the first argument is encoded
-	PROTECTED_ENCODED = 2	// the last argument is taken as it is
+	const int *m_unk0;	// +0x0, g_unk68BC58
+	int **m_unk4;		// +0x4, the variable is read again behind the call
 };
+
+// Tables that only the constructor of Game uses, their meaning is not known. The number of entries is the space until the next known variable
+extern int g_unk68BC58[23];	// 0x0068bc58
+extern int g_unk68BCB4[10];	// 0x0068bcb4
 
 // Three kinds of encoded numbers follow. They have the same layout and differ only in the functions that encode and decode them.
 // name: inferred - a number that the copy protection keeps encoded, 0x4ca150 uses it. See the comment above
