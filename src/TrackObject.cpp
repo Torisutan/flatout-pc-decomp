@@ -288,9 +288,9 @@ void ApplyTrackObjectForces(float time, void *object)
 void ClearSmashValues()
 {
 	// 0 to 10 in steps of 1
-	for (int i = 0xCF0A02C1; Call4C5C60(i, 0x9D5FB49F) != 0xCF0A02C1; i = Call4C6160(i, 0xED1A83F8))
+	for (ProtectedInt4C62E0 i(0xCF0A02C1); i < ProtectedInt4C62E0(0x9D5FB49F); i.Increment())
 	{
-		int index = Call4C62E0(i, i);
+		int index = i.Decode();
 		g_smashNitro[index] = 0.01f;
 		g_smashMoney[index] = 1.0f;
 		g_unk6BD9E0[index] = 0;
@@ -303,9 +303,9 @@ void ClearSmashValues()
 void ResetSmashObjects()
 {
 	// 0 to 10 in steps of 1
-	for (int i = Unk4C5B50(0, 0); Call4C5DF0(i, 0x95831F34) != 0xDF31FF7E; i = Call4C6460(i, 0xFC30FE5F))
+	for (ProtectedInt4C65E0 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt4C65E0(0, PROTECTED_ENCODED, 0x95831F34); i.Increment())
 	{
-		int index = Call4C65E0(i, i);
+		int index = i.Decode();
 		g_smashObjects[index] = g_unk6BD9E0[index];
 	}
 }
@@ -360,26 +360,8 @@ Arguments4C5B50::Arguments4C5B50(int *a, int *b)
 	PackArguments(m_unk0, g_unk695BA4, g_unk695BB4, 0x480018C5, 0x480018C1, 0x480018C5, a, b);
 }
 
-static const unsigned int g_unk695B64[4] = { 0x2CF2C40F, 0x65E45ECF, 0x045B810F, 0x6350240F };	// 0x00695b64
-static const unsigned int g_unk695B74[4] = { 0x685ECC8A, 0x3544564A, 0x0077C18A, 0x67F42C8A };	// 0x00695b74
-// FUNCTION: FLATOUT 0x004c6250
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
-ArgumentsPlain4C62E0::ArgumentsPlain4C62E0(int *a, int *b)
-{
-	PackArguments(m_unk0, g_unk695B64, g_unk695B74, 0x54845280, 0x54845284, 0x0C20480C, a, b);
-}
-
-static const unsigned int g_unk695B24[4] = { 0xBCB2533F, 0x562A11FE, 0xA52356BE, 0x1D251E7E };	// 0x00695b24
-static const unsigned int g_unk695B34[4] = { 0xF4B613BB, 0x4E2E517A, 0xF92B043A, 0x0D094CFA };	// 0x00695b34
-// FUNCTION: FLATOUT 0x004c6550
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
-ArgumentsPlain4C65E0::ArgumentsPlain4C65E0(int *a, int *b)
-{
-	PackArguments(m_unk0, g_unk695B24, g_unk695B34, 0x480018C5, 0x480018C1, 0x0CAC5AC9, a, b);
-}
-
 // FUNCTION: FLATOUT 0x004c8b50
-// name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
+// name: inferred - constructor. The numbers of the loop and the pointers it stores are encoded
 TrackObjects::TrackObjects()
 {
 	m_unk60.Reset();
@@ -392,8 +374,14 @@ TrackObjects::TrackObjects()
 	m_trees = NULL;
 	m_leafColors = NULL;
 	m_treePictures = NULL;
-	for (int i = 0; i < 8; i++)
-		m_unkF8[i] = NULL;
+	// 0 to 2 in steps of 1, each pointer is NULL
+	for (ProtectedInt4C9F90 i(0x2968FE6F); i < ProtectedInt4C9F90(0x533D5FED); i.Increment())
+	{
+		m_trunkMaterials[i.Decode()] = ProtectedMaterial(0x0E5CE61B).Decode();
+		m_branchMaterials[i.Decode()] = ProtectedMaterial(0x0E5CE61B).Decode();
+		m_leafMaterials[i.Decode()] = ProtectedMaterial(0x0E5CE61B).Decode();
+		m_farTreeMaterials[i.Decode()] = ProtectedMaterial(0x0E5CE61B).Decode();
+	}
 	m_groups = NULL;
 }
 

@@ -254,7 +254,7 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawWithMaterial(10, scene->m_objects->m_unkF8[2]);
+		m_drawLists[i].DrawWithMaterial(10, scene->m_objects->m_trunkMaterials[0]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
@@ -302,32 +302,32 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawFarTrees(16, scene->m_objects->m_unkF8[1]);
+		m_drawLists[i].DrawFarTrees(16, scene->m_objects->m_farTreeMaterials[1]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawFarTrees(15, scene->m_objects->m_unkF8[0]);
+		m_drawLists[i].DrawFarTrees(15, scene->m_objects->m_farTreeMaterials[0]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawTransparentWithMaterial(scene->m_objects->m_unkF8[5], 12);
+		m_drawLists[i].DrawTransparentWithMaterial(scene->m_objects->m_branchMaterials[1], 12);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawTransparentWithMaterial(scene->m_objects->m_unkF8[4], 11);
+		m_drawLists[i].DrawTransparentWithMaterial(scene->m_objects->m_branchMaterials[0], 11);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawLeaves(14, scene->m_objects->m_unkF8[7]);
+		m_drawLists[i].DrawLeaves(14, scene->m_objects->m_leafMaterials[1]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
 		SetViewport(i, views[i]);
-		m_drawLists[i].DrawLeaves(13, scene->m_objects->m_unkF8[6]);
+		m_drawLists[i].DrawLeaves(13, scene->m_objects->m_leafMaterials[0]);
 	}
 	for (i = 0; i < numViewports; i++)
 	{
@@ -493,7 +493,7 @@ void SceneRenderer::Draw(CameraView **views)
 	device->SetState(3, 4);
 	lists->DrawLayer(3);
 	lists->DrawLayer(0);
-	lists->DrawWithMaterial(10, scene->m_objects->m_unkF8[2]);
+	lists->DrawWithMaterial(10, scene->m_objects->m_trunkMaterials[0]);
 	lists->DrawLayer(2);
 	lists->DrawLayer(1);
 	lists->DrawSkins(SKIN_LAYER);
@@ -502,12 +502,12 @@ void SceneRenderer::Draw(CameraView **views)
 	lists->DrawLayer(4);
 	lists->DrawLayer(5);
 	lists->DrawTransparent(19);
-	lists->DrawFarTrees(16, scene->m_objects->m_unkF8[1]);
-	lists->DrawFarTrees(15, scene->m_objects->m_unkF8[0]);
-	lists->DrawTransparentWithMaterial(scene->m_objects->m_unkF8[5], 12);
-	lists->DrawTransparentWithMaterial(scene->m_objects->m_unkF8[4], 11);
-	lists->DrawLeaves(14, scene->m_objects->m_unkF8[7]);
-	lists->DrawLeaves(13, scene->m_objects->m_unkF8[6]);
+	lists->DrawFarTrees(16, scene->m_objects->m_farTreeMaterials[1]);
+	lists->DrawFarTrees(15, scene->m_objects->m_farTreeMaterials[0]);
+	lists->DrawTransparentWithMaterial(scene->m_objects->m_branchMaterials[1], 12);
+	lists->DrawTransparentWithMaterial(scene->m_objects->m_branchMaterials[0], 11);
+	lists->DrawLeaves(14, scene->m_objects->m_leafMaterials[1]);
+	lists->DrawLeaves(13, scene->m_objects->m_leafMaterials[0]);
 	if (m_unk198)
 		lists->DrawTransparent(6);
 	else

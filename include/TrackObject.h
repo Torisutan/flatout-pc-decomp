@@ -162,7 +162,10 @@ public:
 	int m_numTrees;					// +0x0EC
 	Tree *m_trees;					// +0x0F0
 	TreePicture *m_treePictures;	// +0x0F4, the far trees
-	Material *m_unkF8[8];			// +0x0F8, 0x47e080 draws the layers 10 and 11 to 16 with them
+	Material *m_farTreeMaterials[2];	// +0x0F8, by Tree::m_kind like the next three, 0x47e080 draws the layers 15 and 16 with them. The constructor clears four arrays of two
+	Material *m_trunkMaterials[2];	// +0x100, only the first one is drawn (layer 10)
+	Material *m_branchMaterials[2];	// +0x108, layers 11 and 12
+	Material *m_leafMaterials[2];	// +0x110, layers 13 and 14
 	Color *m_leafColors;			// +0x118
 	BodyGroup *m_groups;			// +0x11C
 	int m_numParts;					// +0x120

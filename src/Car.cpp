@@ -2049,8 +2049,8 @@ void Car::LoadTextures(const String &directory)
 void Car::Reset()
 {
 	// 0 to 4 in steps of 1
-	for (int i = 0x633CB0BC; Call41F3E0(i, 0xE17C10B0) != 0x633CB0BC; i = Call420160(i, 0x437E94BD))
-		m_skidMarks[Call4202E0(i, i)].Clear();
+	for (ProtectedInt4202E0 i(0x633CB0BC); i < ProtectedInt4202E0(0xE17C10B0); i.Increment())
+		m_skidMarks[i.Decode()].Clear();
 	m_unk37BC = 0;
 	m_unk12A0 = 0.0f;
 	m_forceTime = 0;
@@ -2070,10 +2070,10 @@ void Car::Reset()
 	m_unk4FEC.Clear();
 	m_unk37A4 = NULL;
 	// 0 to 8 in steps of 1
-	for (int i = Unk41EEC0(0, 0); Call41F260(i, 0x2F89C283) != 0x1F7C450B; i = Call41FE60(i, 0x9D7E6428))
+	for (ProtectedInt41FFE0 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt41FFE0(0, PROTECTED_ENCODED, 0x2F89C283); i.Increment())
 	{
-		m_hits[Call41FFE0(i, i)].m_nitro = 0.0f;
-		m_hits[Call41FFE0(i, i)].m_time = -1000;
+		m_hits[i.Decode()].m_nitro = 0.0f;
+		m_hits[i.Decode()].m_time = -1000;
 	}
 	memset(m_unk0, 0, sizeof(m_unk0));
 }
@@ -2522,11 +2522,9 @@ void Car::LoadBody()
 
 // FUNCTION: FLATOUT 0x0041c1d0
 // name: inferred - constructor, reads the values of all equipment and puts the center of mass between body and wheels.
-// In the original the copy protection computes the counters of the three loops over four parts (0x41ee50 and 0x41ef40..0x420070).
-// Written with the plain numbers that they stand for, so this function stays OPEN
+// The numbers of the three loops over four parts are encoded
 Car::Car(Player *player, int flags, LoadingScreen *screen)
 {
-	int i;
 	m_performance.m_car = this;
 	m_unk1C70 = false;
 	m_unk1C71 = false;
@@ -2553,8 +2551,9 @@ Car::Car(Player *player, int flags, LoadingScreen *screen)
 	m_unk3788 = 0;
 	m_unk3784 = 0;
 	m_unk378C = 0;
-	for (i = 0; i < 4; i++)
-		m_unk376C[i] = 0.0f;
+	// 0 to 4 in steps of 1, as in the two other loops
+	for (ProtectedInt41F9E0 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt41F9E0(0, PROTECTED_ENCODED, 0xB41241C0); i.Increment())
+		m_unk376C[i.Decode()] = 0.0f;
 	m_unk377C = 0.0f;
 	m_lids[0] = NULL;
 	m_lids[1] = NULL;
@@ -2571,11 +2570,11 @@ Car::Car(Player *player, int flags, LoadingScreen *screen)
 	m_suspension[0] = NULL;
 	m_suspension[1] = NULL;
 	m_springs[0] = m_springs[1] = m_springs[2] = m_springs[3] = NULL;
-	for (i = 0; i < 4; i++)
+	for (ProtectedInt41FCE0 i(0x802D0674); i < ProtectedInt41FCE0(0x223C8278); i.Increment())
 	{
-		m_shocks[i] = NULL;
-		m_springShape[i].Clear();
-		m_shockShape[i].Clear();
+		m_shocks[i.Decode()] = NULL;
+		m_springShape[i.Decode()].Clear();
+		m_shockShape[i.Decode()].Clear();
 	}
 	m_driveshaftShape.Clear();
 	m_unk1D30 = NULL;
@@ -2624,10 +2623,10 @@ Car::Car(Player *player, int flags, LoadingScreen *screen)
 	m_centerOfDownForce -= m_centerOfMass;
 	m_performance.m_gearbox.CalculateShiftSpeeds(m_axleTires[1].m_radius);
 	m_suspension[1] = NULL;
-	for (i = 0; i < 4; i++)
+	for (ProtectedInt41FFE0 i(0, PROTECTED_ENCODED, 0x1F7C450B); i < ProtectedInt41FFE0(0, PROTECTED_ENCODED, 0x3C3C6427); i.Increment())
 	{
-		m_wheelHubs[i] = NULL;
-		m_springs[i] = NULL;
+		m_wheelHubs[i.Decode()] = NULL;
+		m_springs[i.Decode()] = NULL;
 	}
 }
 

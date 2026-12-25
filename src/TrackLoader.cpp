@@ -421,23 +421,23 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 		if (header[0] != -1)
 		{
 			tree.m_trunk = &m_parts[header[0]];
-			m_unkF8[2 + tree.m_kind] = tree.m_trunk->m_material;
+			m_trunkMaterials[tree.m_kind] = tree.m_trunk->m_material;
 		}
 		if (header[1] != -1)
 		{
 			tree.m_branches = &m_parts[header[1]];
-			m_unkF8[4 + tree.m_kind] = tree.m_branches->m_material;
+			m_branchMaterials[tree.m_kind] = tree.m_branches->m_material;
 		}
 		if (header[2] != -1)
 		{
 			tree.m_leaves = &m_parts[header[2]];
-			m_unkF8[6 + tree.m_kind] = tree.m_leaves->m_material;
+			m_leafMaterials[tree.m_kind] = tree.m_leaves->m_material;
 		}
 		tree.m_leafColors = &m_leafColors[header[3]];
 		if (header[4] != -1)
 			tree.m_far = &m_treePictures[header[4]];
 		if (header[5] != -1)
-			m_unkF8[tree.m_kind] = m_materials[header[5]];
+			m_farTreeMaterials[tree.m_kind] = m_materials[header[5]];
 		nodes->SetSector(sector, &tree);
 	}
 	delete[] vertexColors;

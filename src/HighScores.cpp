@@ -11,23 +11,23 @@
 void HighScores::Reset()
 {
 	// 0 to 80 in steps of 1, the size is that of an entry
-	for (int i = Unk446A10(0, 0); Call446B10(i, 0x3EE87AD1) != 0xA9C8C681; i = Call447110(i, 0x2B8BC39A))
+	for (ProtectedInt447290 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt447290(0, PROTECTED_ENCODED, 0x3EE87AD1); i.Increment())
 	{
-		HighScore *score = &m_arcade[Call447290(i, i)];
-		int size = Call432DA0(0x84B90800, 0x84B90800);
-		memset(&m_arcade[Call447290(i, i)], 0, size);
+		HighScore *score = &m_arcade[i.Decode()];
+		int size = ProtectedInt432DA0(0x84B90800).Decode();
+		memset(&m_arcade[i.Decode()], 0, size);
 		wcscpy(score->m_name, L"");
 		score->m_car = 0;
 		score->m_score = 0;
 		score->m_time = INT_MAX;
 		score->m_unk2C = 0;
-		size = Call432DA0(0x84B90800, 0x84B90800);
-		memset(&m_career[Call447290(i, i)], 0, size);
-		wcscpy(m_career[Call447290(i, i)].m_name, L"");
-		m_career[Call447290(i, i)].m_car = -1;
-		m_career[Call447290(i, i)].m_score = 0;
-		m_career[Call447290(i, i)].m_time = INT_MAX;
-		m_career[Call447290(i, i)].m_unk2C = 0;
+		size = ProtectedInt432DA0(0x84B90800).Decode();
+		memset(&m_career[i.Decode()], 0, size);
+		wcscpy(m_career[i.Decode()].m_name, L"");
+		m_career[i.Decode()].m_car = -1;
+		m_career[i.Decode()].m_score = 0;
+		m_career[i.Decode()].m_time = INT_MAX;
+		m_career[i.Decode()].m_unk2C = 0;
 	}
 }
 

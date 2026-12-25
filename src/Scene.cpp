@@ -22,7 +22,7 @@
 Scene *g_scene;
 
 // FUNCTION: FLATOUT 0x004b8a10
-// name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
+// name: inferred - constructor. The numbers of the loop are encoded
 Scene::Scene()
 {
 	m_unk0 = NULL;
@@ -41,12 +41,13 @@ Scene::Scene()
 	m_water = NULL;
 	m_flares = NULL;
 	m_physics = NULL;
-	for (int i = 0; i < NUM_PLANT_KINDS; i++)
+	// 0 to NUM_PLANT_KINDS in steps of 1
+	for (ProtectedInt4BDD00 i(0x75156AE2); i < ProtectedInt4BDD00(0x7606EADE); i.Increment())
 	{
-		m_plants.m_minSizes[i].x = 0.1f;
-		m_plants.m_minSizes[i].y = 0.1f;
-		m_plants.m_maxSizes[i].x = 1.0f;
-		m_plants.m_maxSizes[i].y = 1.0f;
+		m_plants.m_minSizes[i.Decode()].x = 0.1f;
+		m_plants.m_minSizes[i.Decode()].y = 0.1f;
+		m_plants.m_maxSizes[i.Decode()].x = 1.0f;
+		m_plants.m_maxSizes[i.Decode()].y = 1.0f;
 	}
 	m_plants.m_x.m_min = 0.0f;
 	m_plants.m_x.m_max = 1.0f;
@@ -452,7 +453,7 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 
 // FUNCTION: FLATOUT 0x004bb7f0
 // name: inferred - the cube texture of the reflections in "data/tracks/shared/cubemaps" and, for m_unk38, the ones for the light of the sun and
-// the color of the water. The loops run through the copy protection of the exe, so this one cannot match
+// the color of the water. The numbers of the loops over the sides are encoded
 void Scene::Unk4bb7f0(const char *reflection)
 {
 	RenderDevice *device = g_renderDevice;
@@ -470,8 +471,10 @@ void Scene::Unk4bb7f0(const char *reflection)
 		m_unk4 = device->CreateCubeTexture(NULL, width, 1, 0, lightFormat, D3DPOOL_MANAGED);
 		m_unk8 = device->CreateCubeTexture(NULL, width, 1, 0, waterFormat, D3DPOOL_MANAGED);
 		Vector3 light(-m_lightMatrix(2, 0), -m_lightMatrix(2, 1), -m_lightMatrix(2, 2));
-		for (int side = 0; side < 6; side++)
+		// 0 to 6 in steps of 1
+		for (ProtectedInt4BD7F0 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt4BD7F0(0, PROTECTED_ENCODED, 0x591305F9); i.Increment())
 		{
+			int side = i.Decode();
 			String name = "data/tracks/shared/cubemaps/";
 			name += reflection;
 			name += sides[side];
@@ -585,8 +588,10 @@ void Scene::Unk4bb7f0(const char *reflection)
 		m_unk0 = texture;
 		if (texture)
 		{
-			for (int side = 0; side < 6; side++)
+			// 0 to 6 in steps of 1
+			for (ProtectedInt4BD6A0 i(0, PROTECTED_PLAIN, 0); i < ProtectedInt4BD6A0(0, PROTECTED_ENCODED, 0xB247631C); i.Increment())
 			{
+				int side = i.Decode();
 				String name = "data/tracks/shared/cubemaps/";
 				name += reflection;
 				name += sides[side];

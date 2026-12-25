@@ -2,6 +2,7 @@
 #include "File.h"
 #include "DeviceBuffers.h"
 #include "ModelFile.h"
+#include "Protection.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
 
@@ -24,8 +25,7 @@ static String ReadString(File *file)
 
 // FUNCTION: FLATOUT 0x004c3290
 // name: inferred - reads a model file, 0x460be0 does the same with a file in memory
-// open: cannot match. Retail sends the three comparisons of the buffer type and the number of bytes skipped in a material through scrambled
-// checks (0x4c4a60, 0x4c4d70: dead marker or rdtsc, origin unproven). The plain values are those of 0x460be0, which does the same steps without them.
+// The type of a buffer and the number of bytes skipped in a material are encoded
 void ModelFile::Load(const char *name)
 {
 	m_unk0 = 0;
@@ -63,7 +63,7 @@ void ModelFile::Load(const char *name)
 		record.m_unk7C[0] = unk7C[0];
 		record.m_unk7C[1] = unk7C[1];
 		record.m_unk7C[2] = unk7C[2];
-		file.Skip(6 * sizeof(int));
+		file.Skip(ProtectedInt4C4CE0(0x77A86472).Decode());	// 6 * sizeof(int)
 		file.Read(record.m_unk90, sizeof(record.m_unk90));
 		file.Read(record.m_unkA0, sizeof(record.m_unkA0));
 		file.Read(record.m_unkB0, sizeof(record.m_unkB0));
@@ -83,7 +83,8 @@ void ModelFile::Load(const char *name)
 		ModelBuffer &buffer = m_buffers[j];
 		int type;
 		file.Read(&type, sizeof(type));
-		if (type == BUFFER_VERTICES)
+		ProtectedInt4C4B60 encoded(type, PROTECTED_PLAIN, 0);
+		if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0x2D6F6774))	// BUFFER_VERTICES
 		{
 			VertexHeader header;
 			file.Read(&header, sizeof(header));
@@ -101,7 +102,7 @@ void ModelFile::Load(const char *name)
 			buffer.m_format = header.m_format;
 			buffer.m_vertices = vertices;
 		}
-		else if (type == BUFFER_INDICES)
+		else if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0x64E12B83))	// BUFFER_INDICES
 		{
 			IndexHeader header;
 			file.Read(&header, sizeof(header));
@@ -120,7 +121,7 @@ void ModelFile::Load(const char *name)
 			buffer.m_format = 0;
 			buffer.m_indices = indices;
 		}
-		else if (type == BUFFER_MEMORY)
+		else if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0xC6F10EB2))	// BUFFER_MEMORY
 		{
 			MemoryHeader header;
 			file.Read(&header, sizeof(header));

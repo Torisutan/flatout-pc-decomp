@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **44.58 %** of game code bytes `#############.................`  
-Byte-identical: **79.58 %** of game functions `########################......`
+Byte-identical: **44.64 %** of game code bytes `#############.................`  
+Byte-identical: **79.62 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,331 (79.58 %) | 434,258 (44.58 %) |
+| Byte-identical with the original | 2,332 (79.62 %) | 434,858 (44.64 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 541 | 529,432 |
+| Written, not yet byte-identical | 540 | 528,832 |
 | Not yet written | 57 | 10,521 |
 | **Game code total** | **2,929** | **974,211** |
 
@@ -195,7 +195,7 @@ Bugbear changed much of this code.
 | `src/SaveFlow.cpp` | 6/12 | 15.6 % |
 | `src/SaveGame.cpp` | 8/8 | 100.0 % |
 | `src/SaveScript.cpp` | 29/29 | 100.0 % |
-| `src/Scene.cpp` | 14/21 | 11.7 % |
+| `src/Scene.cpp` | 15/21 | 14.8 % |
 | `src/SceneRenderer.cpp` | 7/11 | 14.8 % |
 | `src/Scoring.cpp` | 31/36 | 50.7 % |
 | `src/ScriptError.cpp` | 2/2 | 100.0 % |

@@ -239,8 +239,8 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	lists->DrawWithTextures(6, g_unk6C4240);
 	lists->DrawWithTextures(19, g_unk6C4240);
 	TrackObjects *objects = scene->m_objects;
-	lists->DrawFarTreeShapes(16, objects->m_unkF8[1]);
-	lists->DrawFarTreeShapes(15, objects->m_unkF8[0]);
+	lists->DrawFarTreeShapes(16, objects->m_farTreeMaterials[1]);
+	lists->DrawFarTreeShapes(15, objects->m_farTreeMaterials[0]);
 
 	device->SetRenderTarget(m_unk590, NULL, 0, 0, 0);
 	device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR);
