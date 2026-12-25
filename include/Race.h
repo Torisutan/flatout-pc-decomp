@@ -245,8 +245,7 @@ inline void Race::PlacePlayer(Player *player, int a)
 		m_unk1E258 = 0;
 	}
 	player->UnkC();
-	const StartPlace &place = m_unk1E248->m_startPlaces[player->m_unk32C - 1];
-	car->Unk41ab90(place.m_position, place.m_matrix);
+	car->Unk41ab90(m_unk1E248->m_startPlaces[player->m_unk32C - 1].m_position, m_unk1E248->m_startPlaces[player->m_unk32C - 1].m_matrix);
 	player->m_unk4A0 = 3;
 }
 

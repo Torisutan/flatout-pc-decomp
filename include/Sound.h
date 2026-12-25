@@ -39,31 +39,6 @@ enum
 // name: inferred - a loaded FMOD sample, entry of the table that 0x411bc0 fills
 struct Sample
 {
-	// name: inferred - inlined in 0x40fdf0 and 0x4104a0
-	int Play(int volume)
-	{
-		if (!m_sample)
-			return 0;
-		int channel;
-		if (volume == -1)
-		{
-			channel = FSOUND_PlaySound(FSOUND_FREE, m_sample);
-			printf("** PlaySound: %s -> channel %d\n", m_name, channel);
-		}
-		else
-		{
-			channel = FSOUND_PlaySoundEx(FSOUND_FREE, m_sample, 0, true);
-			if (channel != -1)
-			{
-				FSOUND_SetVolume(channel, volume);
-				FSOUND_SetPaused(channel, false);
-			}
-		}
-		if (channel == -1)
-			return 0;
-		return channel;
-	}
-
 	FSOUND_SAMPLE *m_sample;	// +0x00
 	char m_name[48];			// +0x04
 	int m_flags;				// +0x34
@@ -155,9 +130,31 @@ inline int StartSample(unsigned int sample)
 // name: inferred - inlined in 0x40fdf0 and 0x4104a0. A volume of -1 keeps the defaults of the sample.
 inline int PlaySample(unsigned int sample, int volume)
 {
-	if (sample > g_numSamples)
-		return 0;
-	return g_samples[sample].Play(volume);
+	if (sample <= g_numSamples)
+	{
+		FSOUND_SAMPLE *data = g_samples[sample].m_sample;
+		if (data)
+		{
+			int channel;
+			if (volume == -1)
+			{
+				channel = FSOUND_PlaySound(FSOUND_FREE, data);
+				printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
+			}
+			else
+			{
+				channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+				if (channel != -1)
+				{
+					FSOUND_SetVolume(channel, volume);
+					FSOUND_SetPaused(channel, false);
+				}
+			}
+			if (channel != -1)
+				return channel;
+		}
+	}
+	return 0;
 }
 
 // name: inferred - the same with a start position, inlined in 0x4107c0 with a random one

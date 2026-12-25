@@ -39,13 +39,15 @@ int LuaState::RunString(const char *text)
 }
 
 // FUNCTION: FLATOUT 0x004d5bd0
-// name: inferred - compiles a script file, "Load error" 0x664e1c. The flags go to File::Open
+// name: inferred - compiles a script file, "Load error" 0x664e1c. The flags go to File::Open. The result in the loop is a second variable, so the one
+// that is returned stays LUA_ERRRUN as in the exe
 int LuaState::LoadFile(const char *name, int flags)
 {
-	char chunkName[256];
+	char chunkName[MAX_PATH];
 	sprintf(chunkName, "@%s", name);
 	bool retry = true;
-	while (retry)
+	int result = LUA_ERRRUN;
+	while (result && retry)
 	{
 		File file;
 		file.Open(name, flags | STREAM_READ | FILE_UNK8 | STREAM_SHORT_READ);
@@ -67,7 +69,7 @@ int LuaState::LoadFile(const char *name, int flags)
 			return LUA_ERRMEM;
 		}
 	}
-	return LUA_ERRRUN;
+	return result;
 }
 
 // FUNCTION: FLATOUT 0x004d5e40

@@ -64,8 +64,8 @@ void Race::SetNumViewports(int count)
 {
 	if (count == m_numViewports)
 		return;
-	for (int i = 0x190AA5A0; Unk44D260(i, 0x9A58219C) != 0x190AA5A0; i = Unk44D3D0(i, 0x38588589))
-		m_viewports[Unk44D440(i, i)].m_player = NULL;
+	for (ProtectedInt44D440 i(0x190AA5A0); i < ProtectedInt44D440(0x9A58219C); i.Increment())
+		m_viewports[i.Decode()].m_player = NULL;
 	int width = g_renderDevice->m_width;
 	int height = g_renderDevice->m_height;
 	m_numViewports = count;

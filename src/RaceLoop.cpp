@@ -576,7 +576,7 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 		g_displayAdapter->Present();
 		if (KeyboardController::IsKeyPressed(VK_F12))
 		{
-			char fileName[256];
+			char fileName[MAX_PATH];
 			CreateDirectory("Screenshots", NULL);
 			sprintf(fileName, "Screenshots/shot_%i.bmp", g_numScreenshots);
 			g_displayAdapter->SaveScreen(fileName);

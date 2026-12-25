@@ -149,14 +149,12 @@ void TrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, 
 	node->m_state = &m_state;
 	node->m_matrix = &m_body.m_matrix;
 	matrix.GetRotation(m_startRotation);
-	m_startPosition = Vector3(matrix.m[3]);
-	m_body.m_matrix = matrix;
-	matrix.GetRotation(m_body.m_rotation);
-	m_body.SetFlags(0x10);
+	m_startPosition = *(const Vector3 *)matrix.m[3];
+	m_body.SetMatrix(matrix);
 
-	const Bounds &bounds = node->m_lods.m_lods[0].m_model->m_bounds;
-	Vector3 halfSize = (bounds.m_max - bounds.m_min) * 0.5f;
-	Vector3 center = (bounds.m_max + bounds.m_min) * 0.5f;
+	const Model *model = node->m_lods.m_lods[0].m_model;
+	Vector3 halfSize = (model->m_bounds.m_max - model->m_bounds.m_min) * 0.5f;
+	Vector3 center = (model->m_bounds.m_max + model->m_bounds.m_min) * 0.5f;
 	Vector3 boxSize = halfSize;
 	float xx = halfSize.x * halfSize.x;
 	float yy = halfSize.y * halfSize.y;
@@ -173,9 +171,7 @@ void TrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, 
 		boxSize.y = 0.025f;
 	if (!(halfSize.z > 0.025f))
 		boxSize.z = 0.025f;
-	m_body.m_box.m_center = center;
-	m_body.m_box.m_halfSize = boxSize;
-	m_body.SetFlags(0x20);
+	m_body.SetBox(center, boxSize);
 
 	float mass = script.GetFloat("Mass");
 	float restitution = script.GetFloat("Restitution");
@@ -210,24 +206,27 @@ void TrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, 
 	m_body.m_shape.m_category = categories & ~1;
 	m_body.m_shape.m_mask = Unk4C5EE0(0x476C036C, 0x476C036C);
 
+	Vector3 size = boxSize;
 	Vector3 inertia;
 	switch (script.GetInt("Inertia"))
 	{
 	case 1:
-		GetBoxInertia(boxSize, inertia, mass);
+		GetBoxInertia(size, inertia, mass);
 		break;
 	case 2:
-		GetCylinderInertia(boxSize, inertia, mass);
+		GetCylinderInertia(size, inertia, mass);
 		break;
 	case 3:
 		{
-			float radius = (boxSize.x * 2.0f + boxSize.z * 2.0f) * 0.25f;
+			float width = size.x * 2.0f;
+			float depth = size.z * 2.0f;
+			float radius = (width + depth) * 0.25f;
 			float moment = radius * radius * mass * 0.4f;
 			inertia = Vector3(moment, moment, moment);
 		}
 		break;
 	case 4:
-		GetTubeInertia(boxSize, inertia, mass);
+		GetTubeInertia(size, inertia, mass);
 		break;
 	default:
 		FatalError("Invalid inertia type for %s", name);

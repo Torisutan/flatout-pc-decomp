@@ -356,7 +356,7 @@ void DebrisParticleSystem::AddImpact(Car *car, const Contact &contact)
 		particle.m_color.m_value = m_color | 0xFF000000;
 		particle.m_position = velocity * g_particleRenderer.m_unk20 + point;
 		particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
-		m_particles.Add(particle);
+		memcpy(m_particles.Add(), &particle, sizeof(particle));
 	}
 }
 
@@ -1110,6 +1110,8 @@ void WaterParticleSystem::AddDrops(int index, CarWheel *wheel, Car *car)
 			if (strength > 1.0f)
 				strength = 1.0f;
 			Vector3 velocity = car->m_body.m_speed * 0.2f;
+			Vector3 place;
+			place = position;
 			SmokeParticle particle;
 			unsigned int random = GetRandomInt() & 0xFFFF;
 			unsigned int column = (random & 2) | 8;
@@ -1118,22 +1120,22 @@ void WaterParticleSystem::AddDrops(int index, CarWheel *wheel, Car *car)
 			particle.m_color.m_value = (int)((strength * 0.7f + 0.3f) * 255.0f) << 24 | (m_color & 0xFFFFFF);
 			particle.m_angle = (float)(GetRandomInt() & 0x3FF);
 			particle.m_angleSpeed = (float)((GetRandomInt() & 0x1FF) - 256) * (strength * 0.9f + 0.1f) * g_particleRenderer.m_stepTime;
-			particle.m_time = g_particleRenderer.m_unk20;
 			particle.m_life = 1.0f;
 			particle.m_fadePeak = 0.15f;
-			particle.m_weight = 0.0f;
 			particle.m_grow = wheel->m_radius * 2.0f;
 			float factor = GetRandomFloat();
 			particle.m_size = factor * 0.05f + wheel->m_radius * 1.5f;
+			particle.m_time = g_particleRenderer.m_unk20;
+			particle.m_weight = 0.0f;
 			velocity.y += particle.m_grow;
 			particle.m_grow *= g_particleRenderer.m_stepTime;
-			position += velocity * g_particleRenderer.m_unk20;
-			particle.m_position = position;
-			position -= velocity * g_particleRenderer.m_stepTime;
-			particle.m_velocity = particle.m_position - position;
+			place += velocity * g_particleRenderer.m_unk20;
+			particle.m_position = place;
+			place -= velocity * g_particleRenderer.m_stepTime;
+			particle.m_velocity = particle.m_position - place;
 			particle.m_size += particle.m_grow * g_particleRenderer.m_unk20;
-			m_particles.Add(particle);
-			m_position = position;
+			memcpy(m_particles.Add(), &particle, sizeof(particle));
+			m_position = place;
 		}
 	}
 }
@@ -1217,7 +1219,7 @@ void WaterParticleSystem::AddSpray(Car *car, CarWheel *wheel)
 	position -= velocity * g_particleRenderer.m_stepTime;
 	particle.m_velocity = particle.m_position - position;
 	particle.m_size += particle.m_grow * g_particleRenderer.m_unk20;
-	m_particles.Add(particle);
+	memcpy(m_particles.Add(), &particle, sizeof(particle));
 }
 
 // FUNCTION: FLATOUT 0x00470030
@@ -1365,7 +1367,7 @@ ExhaustParticleSystem::ExhaustParticleSystem() : m_particles(128), m_fires(128)
 	m_particles.m_count = 0;
 	m_fires.m_count = 0;
 	m_position = Vector3(0.0f, 0.0f, 0.0f);
-	m_unk7C = 0;
+	m_unk7C = 0.0f;
 	m_unk3C = 10;
 }
 

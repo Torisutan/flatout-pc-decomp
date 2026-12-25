@@ -1,5 +1,6 @@
 // The parts of a camera: animation, position, target, zoom, area.
 // File name: inferred (functions 0x47ee50..0x487b20 share the classes of Camera.h).
+#include "FloatToInt.h"
 #include <math.h>
 #include "Camera.h"
 #include "Car.h"
@@ -942,7 +943,7 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	float z = matrix.m[2][2];
 	if (matrix.m[2][2] * matrix.m[2][2] + matrix.m[2][0] * matrix.m[2][0] <= 0.001f)
 	{
-		if (matrix.m[2][1] < 0.0f)
+		if (IsNegative(matrix.m[2][1]))
 		{
 			x = matrix.m[1][0];
 			z = matrix.m[1][2];
@@ -1138,7 +1139,7 @@ bool CameraTracker3::Update(float time, CameraView *view)
 			z = carMatrix.m[2][2];
 			if (carMatrix.m[2][2] * carMatrix.m[2][2] + carMatrix.m[2][0] * carMatrix.m[2][0] <= 0.001f)
 			{
-				if (carMatrix.m[2][1] < 0.0f)
+				if (IsNegative(carMatrix.m[2][1]))
 				{
 					x = carMatrix.m[1][0];
 					z = carMatrix.m[1][2];
@@ -1168,7 +1169,7 @@ bool CameraTracker3::Update(float time, CameraView *view)
 		z = driverMatrix.m[2][2];
 		if (driverMatrix.m[2][2] * driverMatrix.m[2][2] + driverMatrix.m[2][0] * driverMatrix.m[2][0] <= 0.001f)
 		{
-			if (driverMatrix.m[2][1] < 0.0f)
+			if (IsNegative(driverMatrix.m[2][1]))
 			{
 				x = driverMatrix.m[1][0];
 				z = driverMatrix.m[1][2];
@@ -1203,8 +1204,8 @@ bool CameraTracker3::Update(float time, CameraView *view)
 	else
 		m_unk14.y = 2.0f * PI - fmodf(m_unk14.y, 2.0f * PI);
 
-	Vector3 offset;
-	m_camera->m_position->GetOffset(offset);
+	Vector3 buffer;
+	Vector3 offset = m_camera->m_position->GetOffset(buffer);
 	offset.x = -offset.x;
 	offset.z = -offset.z;
 	Matrix rotation;

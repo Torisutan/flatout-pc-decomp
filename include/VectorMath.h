@@ -91,6 +91,8 @@ struct Vector4
 	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
 	Vector4 &operator=(const Vector4 &v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }	// expanded four times in 0x4efaf0
+	// name: inferred - expanded five times in 0x4b9250, one part after the other. The last part is set again behind it
+	Vector4 &operator=(const Vector3 &v) { x = v.x; y = v.y; z = v.z; w = 0.0f; return *this; }
 
 	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
 	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }

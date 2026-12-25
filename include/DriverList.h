@@ -39,7 +39,8 @@ struct DriverList
 	{
 		if (index < 0)
 			index = m_numSections - 1;
-		return &m_sections[index % m_numSections];
+		int count = m_numSections;
+		return &m_sections[index % count];
 	}
 
 	AILine *m_raceLine;		// +0x0000, name: string - "AIRaceLine"

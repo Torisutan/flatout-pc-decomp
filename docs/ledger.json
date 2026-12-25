@@ -45,7 +45,7 @@
   "file": "src/Track.cpp",
   "name": "DriverList::LoadSections",
   "size": 739,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00402bc0": {
   "file": "src/Track.cpp",
@@ -2217,7 +2217,7 @@
   "file": "src/Settings.cpp",
   "name": "Settings::Save",
   "size": 608,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00439ba0": {
   "file": "src/Settings.cpp",
@@ -4455,7 +4455,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -11097,7 +11097,7 @@
   "file": "src/LuaState.cpp",
   "name": "LuaState::LoadFile",
   "size": 623,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d5e40": {
   "file": "src/LuaState.cpp",

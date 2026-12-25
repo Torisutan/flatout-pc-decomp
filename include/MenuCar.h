@@ -8,7 +8,6 @@
 #include "IndexList.h"
 #include "DynamicObject.h"
 #include "Material.h"
-#include "ModelFile.h"
 #include "Model.h"
 
 // name: inferred - a file that is on its way into memory

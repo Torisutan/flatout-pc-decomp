@@ -210,14 +210,13 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 	if (m_finished || m_out)
 		return;
 	time -= time % 10;
+	m_time = time;
 	bool passed = false;
 	const float *place = player->m_car->m_body.m_matrix.m[3];
 	float x = place[0];
 	float z = place[2];
 	Vector3 position(x, 0.0f, z);
-	int numCheckpoints = track->m_numCheckpoints;
-	m_time = time;
-	const RaceCheckpoint &checkpoint = track->m_checkpoints[m_numLaps % numCheckpoints];
+	const RaceCheckpoint &checkpoint = track->m_checkpoints[m_numLaps % track->m_numCheckpoints];
 	Vector3 offset = Vector3(x, 0.0f, z) - checkpoint.m_position;
 	if (offset.Dot(offset) <= checkpoint.m_radius * checkpoint.m_radius)
 	{
@@ -236,10 +235,9 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 		m_unk24 = 1e9f;
 	}
 
-	Game *game = g_game;
-	if (game->m_eventType == EVENTTYPE_RACE)
+	if (g_game->m_eventType == EVENTTYPE_RACE)
 	{
-		if (game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
+		if (g_game->m_subEventType == SUBEVENTTYPE_RACE_SMASHYSMASH)
 		{
 			if (time >= 300000)
 				m_finished = true;
@@ -250,7 +248,7 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 			if (passed)
 			{
 				m_numLaps++;
-				if (m_numLaps % numCheckpoints == 0)
+				if (m_numLaps % track->m_numCheckpoints == 0)
 				{
 					m_lapTimes[m_numLapTimes] = m_time;
 					m_numLapTimes++;
@@ -260,10 +258,10 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 					{
 						m_endTime = m_time;
 						m_finished = true;
-						if (game->m_subEventType == SUBEVENTTYPE_RACE_CAREER)
+						if (g_game->m_subEventType == SUBEVENTTYPE_RACE_CAREER)
 						{
 							Car *car = g_race->GetLocalPlayer(0)->m_car;
-							SmashScore *scores = game->m_profile.m_smashScores;
+							SmashScore *scores = g_game->m_profile.m_smashScores;
 							for (int i = 0; i < 10; i++)
 							{
 								scores[i].m_unk0 = car->m_unk0[i];
@@ -271,7 +269,7 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 							}
 						}
 					}
-					else if (m_position > 1 || game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL)
+					else if (m_position > 1 || g_game->m_subEventType == SUBEVENTTYPE_RACE_TIMETRIAL)
 					{
 						m_unkC = 1;
 						m_unk14 = m_time;
@@ -283,21 +281,20 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 		}
 	}
 
-	DriverList *drivers = g_driverList;
-	if (game->m_eventType == EVENTTYPE_STUNT)
+	if (g_game->m_eventType == EVENTTYPE_STUNT)
 	{
 		if (player->m_unk34C && !player->m_unk33C)
 			m_out = true;
 	}
 	else
 	{
-		TrackSection *section = drivers->FindSection(position, player->m_trackPosition.m_unk8, 50.0f);
+		TrackSection *section = g_driverList->FindSection(position, player->m_trackPosition.m_unk8, 50.0f);
 		m_section = section;
 		if (section)
 		{
-			float distance = section->GetPart(position) * section->m_length + section->m_distance - track->m_checkpoints[numCheckpoints - 1].m_distance;
+			float distance = section->GetPart(position) * section->m_length + section->m_distance - track->m_checkpoints[track->m_numCheckpoints - 1].m_distance;
 			m_lapDistance = distance;
-			float length = drivers->m_length;
+			float length = g_driverList->m_length;
 			if (distance > length)
 				m_lapDistance = distance - length;
 			else if (distance < 0.0f)
@@ -305,14 +302,14 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 			m_distance = m_numLapTimes * length + m_lapDistance;
 		}
 	}
-	if (game->m_eventType == EVENTTYPE_DERBY)
+	if (g_game->m_eventType == EVENTTYPE_DERBY)
 	{
 		if (player->m_unk33C)
 		{
 			m_endTime = m_time;
 			m_out = true;
 		}
-		else if (drivers->GetCount() == 1)
+		else if (g_driverList->GetCount() == 1)
 		{
 			m_finished = true;
 			m_endTime = m_time;
@@ -1276,10 +1273,7 @@ int LocalScoring::Unk1C()
 			if (!g_game->m_arenaMode && position < 4)
 				profile->SetLevelCompleted(g_game->m_currentLevel);
 			int level = g_game->m_currentLevel;
-			int oldPosition = 0xFF;
-			if (level > 0)
-				oldPosition = profile->m_data.m_levelPosition[level];
-			if (oldPosition > position || !profile->GetLevelPosition(level))
+			if (profile->GetLevelPosition(level) > position || !profile->GetLevelPosition(level))
 				profile->SetLevelPosition(level, position);
 			profile->AddMoney(profile->GetSmashTotalMoney());
 			profile->m_lastRaceWinning = winning;

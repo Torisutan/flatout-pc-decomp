@@ -242,7 +242,7 @@ public:
 
 	RigidBody *m_bodies;	// +0x000, an array
 	int m_numBodies;		// +0x004
-	Array<Joint *> m_joints;	// +0x008
+	PointerList<Joint *> m_joints;	// +0x008, 0x4bf450 counts the elements with a sign and grows it as 0x4d8700 does
 	RagdollTemplate *m_template;	// +0x014
 	int m_unk18;			// +0x018
 	int m_collisionGroup;	// +0x01C, see CollisionShape::m_group

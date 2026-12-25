@@ -50,12 +50,14 @@ public:
 
 	// name: inferred - place for a new particle, the last one is used again when all are taken. Expanded in 0x46e820 and 0x479f50
 	T *Add() { return m_count < (unsigned int)m_capacity - 1 ? &m_particles[m_count++] : &m_particles[m_capacity - 1]; }
+	// The particle is copied as one block, as in Remove. 0x46e820 and 0x470030 have the copy once for each branch,
+	// 0x46f7a0, 0x46f280 and 0x46abe0 choose the place first and copy once
 	void Add(const T &particle)
 	{
 		if (m_count < (unsigned int)m_capacity - 1)
-			m_particles[m_count++] = particle;
+			memcpy(&m_particles[m_count++], &particle, sizeof(T));
 		else
-			m_particles[m_capacity - 1] = particle;
+			memcpy(&m_particles[m_capacity - 1], &particle, sizeof(T));
 	}
 
 	T *m_particles;		// +0x00
@@ -255,7 +257,7 @@ public:
 	ParticlePool<ExhaustParticle> m_particles;	// +0x58
 	ParticlePool<ExhaustParticle> m_fires;		// +0x64
 	Vector3 m_position;							// +0x70
-	int m_unk7C;								// +0x7C
+	float m_unk7C;								// +0x7C
 };
 
 // name: inferred - particle of a surface, 0x479820 moves it

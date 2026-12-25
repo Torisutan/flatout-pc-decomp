@@ -91,12 +91,6 @@ inline void RotateInverse(Vector3 &result, const Matrix &matrix, const Vector3 &
 	result.z = z;
 }
 
-// name: inferred - expanded five times in 0x4b9250, the last part is set afterwards
-inline void SetColor(Vector4 &color, const Vector3 &value)
-{
-	color.Set(value.x, value.y, value.z, 0.0f);
-}
-
 // name: inferred - expanded eight times in 0x4b9250
 inline void Scale(Vector4 &color, float factor)
 {

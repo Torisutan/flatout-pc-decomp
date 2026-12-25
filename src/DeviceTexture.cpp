@@ -881,7 +881,7 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 		g_deviceTextures.Add(deviceTexture);
 	}
 	Texture *result = NULL;
-	char fileName[256];
+	char fileName[MAX_PATH];
 	int length = strlen(name);
 	strcpy(fileName, name);
 	fileName[length - 3] = 'd';

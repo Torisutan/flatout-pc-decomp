@@ -44,7 +44,7 @@ int TrackMap::Contains(const Vector3 &point) const
 // name: inferred - reads the picture "resetmap.raw", one byte or one bit for each place, and its corners from "resetmap.bed"
 void TrackMap::Load(const char *path)
 {
-	char name[256];
+	char name[MAX_PATH];
 	memset(m_outside, 0, sizeof(m_outside));
 	m_topLeft = Vector2(-1000.0f, 1000.0f);
 	m_bottomRight = Vector2(1000.0f, -1000.0f);

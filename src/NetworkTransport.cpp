@@ -256,7 +256,7 @@ void NetworkTransport::Receive(NetworkPacket *packet, const sockaddr_in *address
 // deleted later
 NetworkMessage *NetworkTransport::GetNextMessage(MessageSender *sender)
 {
-	while (m_packets.m_first != m_packets.m_last)
+	while (m_packets.m_first != m_packets.GetEnd())
 	{
 		ReceivedPacket &received = m_packets.GetFirst();
 		NetworkMessage *message = received.m_packet->GetNextUnreadMessage();

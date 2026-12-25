@@ -1861,6 +1861,19 @@ public:
 	int m_encoded;		// +0x04
 };
 
+// name: inferred - encoded index in 0x44aa30, see ProtectedInt4C62E0
+class ProtectedInt44D440
+{
+public:
+	explicit ProtectedInt44D440(int encoded) { m_encoded = encoded; }
+	int Decode() const { return Unk44D440(m_encoded, m_encoded); }
+	bool operator<(const ProtectedInt44D440 &other) const { return Unk44D260(m_encoded, other.m_encoded) != 0x190AA5A0; }
+	void Increment() { m_encoded = Unk44D3D0(m_encoded, 0x38588589); }
+
+	int m_unk0;			// +0x00, not set by the constructor
+	int m_encoded;		// +0x04
+};
+
 // name: inferred - encoded index in 0x4c50f0
 class ProtectedInt4C65E0
 {

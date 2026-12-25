@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **44.64 %** of game code bytes `#############.................`  
-Byte-identical: **79.62 %** of game functions `########################......`
+Byte-identical: **44.94 %** of game code bytes `#############.................`  
+Byte-identical: **79.75 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,332 (79.62 %) | 434,858 (44.64 %) |
+| Byte-identical with the original | 2,336 (79.75 %) | 437,788 (44.94 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 540 | 528,832 |
+| Written, not yet byte-identical | 536 | 525,902 |
 | Not yet written | 57 | 10,521 |
 | **Game code total** | **2,929** | **974,211** |
 
@@ -132,7 +132,7 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 3/6 | 27.7 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
+| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -149,7 +149,7 @@ Bugbear changed much of this code.
 | `src/LuaMath.cpp` | 1/1 | 100.0 % |
 | `src/LuaMemory.cpp` | 3/3 | 100.0 % |
 | `src/LuaObject.cpp` | 3/3 | 100.0 % |
-| `src/LuaState.cpp` | 3/5 | 27.2 % |
+| `src/LuaState.cpp` | 4/5 | 87.4 % |
 | `src/LuaTable.cpp` | 16/16 | 100.0 % |
 | `src/Material.cpp` | 3/3 | 100.0 % |
 | `src/Memory.cpp` | 13/16 | 60.9 % |
@@ -205,7 +205,7 @@ Bugbear changed much of this code.
 | `src/Session.cpp` | 51/59 | 61.4 % |
 | `src/SessionList.cpp` | 20/20 | 100.0 % |
 | `src/SessionPlayer.cpp` | 23/25 | 85.3 % |
-| `src/Settings.cpp` | 8/10 | 61.2 % |
+| `src/Settings.cpp` | 9/10 | 78.1 % |
 | `src/Setup.cpp` | 11/13 | 67.6 % |
 | `src/Shader.cpp` | 4/5 | 66.7 % |
 | `src/ShaderTypes.cpp` | 8/8 | 100.0 % |
@@ -222,7 +222,7 @@ Bugbear changed much of this code.
 | `src/SystemLink.cpp` | 17/18 | 90.1 % |
 | `src/Texture.cpp` | 10/11 | 87.8 % |
 | `src/Timer.cpp` | 3/3 | 100.0 % |
-| `src/Track.cpp` | 5/11 | 12.9 % |
+| `src/Track.cpp` | 6/11 | 22.3 % |
 | `src/TrackCameras.cpp` | 30/30 | 100.0 % |
 | `src/TrackCollision.cpp` | 5/9 | 15.6 % |
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |

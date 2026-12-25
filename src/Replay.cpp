@@ -218,22 +218,26 @@ void MotionTrack::Update(Ragdoll *ragdoll, int time)
 				Quaternion rotation;
 				Vector3 axis;
 				((const PackedDirection *)frame->m_rotations[i])->Unpack(axis);
-				float w = UnitToRange(BitsToUnit<16>(GetBits<24, 16>(frame->m_rotations[i])), -1.0f, 1.0f);
+				float unit = BitsToUnit<16>(GetBits<24, 16>(frame->m_rotations[i]));
+				float w = UnitToRange(unit, -1.0f, 1.0f);
 				float scale = sqrtf(1.0f - w * w);
 				rotation.x = axis.x * scale;
 				rotation.y = axis.y * scale;
 				rotation.z = axis.z * scale;
 				rotation.w = w;
 				body->SetRotation(rotation);
-				body->SetPosition(Vector3(UnitToRange(BitsToUnit<17>(GetBits<0, 17>(frame->m_positions[i])), -500.0f, 500.0f),
-					UnitToRange(BitsToUnit<14>(GetBits<17, 14>(frame->m_positions[i])), -50.0f, 150.0f),
-					UnitToRange(BitsToUnit<17>(GetBits<31, 17>(frame->m_positions[i])), -500.0f, 500.0f)));
-				body->m_speed = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(frame->m_speeds[i])), -100.0f, 100.0f),
-					UnitToRange(BitsToUnit<12>(GetBits<14, 12>(frame->m_speeds[i])), -100.0f, 100.0f),
-					UnitToRange(BitsToUnit<14>(GetBits<26, 14>(frame->m_speeds[i])), -100.0f, 100.0f));
-				body->m_unk120 = Vector3(UnitToRange(BitsToUnit<14>(GetBits<0, 14>(frame->m_angularSpeeds[i])), -20.0f, 20.0f),
-					UnitToRange(BitsToUnit<12>(GetBits<14, 12>(frame->m_angularSpeeds[i])), -20.0f, 20.0f),
-					UnitToRange(BitsToUnit<14>(GetBits<26, 14>(frame->m_angularSpeeds[i])), -20.0f, 20.0f));
+				Vector3 unitPosition(BitsToUnit<17>(GetBits<0, 17>(frame->m_positions[i])),
+					BitsToUnit<14>(GetBits<17, 14>(frame->m_positions[i])),
+					BitsToUnit<17>(GetBits<31, 17>(frame->m_positions[i])));
+				body->SetPosition(Vector3(UnitToRange(unitPosition.x, -500.0f, 500.0f), UnitToRange(unitPosition.y, -50.0f, 150.0f), UnitToRange(unitPosition.z, -500.0f, 500.0f)));
+				Vector3 unitSpeed(BitsToUnit<14>(GetBits<0, 14>(frame->m_speeds[i])),
+					BitsToUnit<12>(GetBits<14, 12>(frame->m_speeds[i])),
+					BitsToUnit<14>(GetBits<26, 14>(frame->m_speeds[i])));
+				body->m_speed = Vector3(UnitToRange(unitSpeed.x, -100.0f, 100.0f), UnitToRange(unitSpeed.y, -100.0f, 100.0f), UnitToRange(unitSpeed.z, -100.0f, 100.0f));
+				Vector3 unitAngularSpeed(BitsToUnit<14>(GetBits<0, 14>(frame->m_angularSpeeds[i])),
+					BitsToUnit<12>(GetBits<14, 12>(frame->m_angularSpeeds[i])),
+					BitsToUnit<14>(GetBits<26, 14>(frame->m_angularSpeeds[i])));
+				body->m_unk120 = Vector3(UnitToRange(unitAngularSpeed.x, -20.0f, 20.0f), UnitToRange(unitAngularSpeed.y, -20.0f, 20.0f), UnitToRange(unitAngularSpeed.z, -20.0f, 20.0f));
 			}
 		}
 		else if (!next)

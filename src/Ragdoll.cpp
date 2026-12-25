@@ -309,7 +309,7 @@ Ragdoll::~Ragdoll()
 {
 	g_ragdolls.Remove(this);
 	delete[] m_bodies;
-	for (Joint **joint = m_joints.m_begin; joint != m_joints.m_end; joint++)
+	for (Joint **joint = m_joints.Begin(); joint != m_joints.End(); joint++)
 		delete *joint;
 	if (m_template)
 		m_template->Release();
@@ -342,9 +342,13 @@ void Ragdoll::Load(const char *fileName)
 		const RagdollSegment &segment = m_template->m_segments[i];
 		Vector3 halfSize = segment.m_dimension * 0.5f;
 		Vector3 inertia;
-		inertia.x = (segment.m_dimension.y * segment.m_dimension.y + segment.m_dimension.z * segment.m_dimension.z) * segment.m_mass * (1.0f / 12.0f);
-		inertia.y = (segment.m_dimension.x * segment.m_dimension.x + segment.m_dimension.z * segment.m_dimension.z) * segment.m_mass * (1.0f / 12.0f);
-		inertia.z = (segment.m_dimension.x * segment.m_dimension.x + segment.m_dimension.y * segment.m_dimension.y) * segment.m_mass * (1.0f / 12.0f);
+		float factor = segment.m_mass * (1.0f / 12.0f);
+		float zz = segment.m_dimension.z * segment.m_dimension.z;
+		float yy = segment.m_dimension.y * segment.m_dimension.y;
+		float xx = segment.m_dimension.x * segment.m_dimension.x;
+		inertia.x = (yy + zz) * factor;
+		inertia.y = (xx + zz) * factor;
+		inertia.z = (xx + yy) * factor;
 		// a thin body would turn too easily about its long axis
 		float smallest = Maximum(Maximum(inertia.x, inertia.y), inertia.z) * 0.1f;
 		if (inertia.x < smallest)

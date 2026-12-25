@@ -1,7 +1,6 @@
 // File name: inferred (0x4c3290 reads the model files and is the only caller of 0x4c31c0).
 #include "File.h"
 #include "DeviceBuffers.h"
-#include "ModelFile.h"
 #include "Protection.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
@@ -42,6 +41,7 @@ void ModelFile::Load(const char *name)
 	int version;	// not checked
 	file.Read(&version, sizeof(version));
 
+	int header[16];		// the records of the file
 	Material *materials[512];
 	MaterialRecord record;
 	int numMaterials;
@@ -51,18 +51,20 @@ void ModelFile::Load(const char *name)
 		int unk;
 		file.Read(&unk, sizeof(unk));
 		record.m_name = ReadString(&file);
+		int unk7C;
 		int type;
-		int unk7C[3];
+		int unk80;
+		int unk84;
 		file.Read(&record.m_unk74, sizeof(record.m_unk74));
 		file.Read(&record.m_flags, sizeof(record.m_flags));
-		file.Read(&unk7C[0], sizeof(unk7C[0]));
+		file.Read(&unk7C, sizeof(unk7C));
 		file.Read(&type, sizeof(type));
-		file.Read(&unk7C[1], sizeof(unk7C[1]));
-		file.Read(&unk7C[2], sizeof(unk7C[2]));
+		file.Read(&unk80, sizeof(unk80));
+		file.Read(&unk84, sizeof(unk84));
 		record.m_type = type;
-		record.m_unk7C[0] = unk7C[0];
-		record.m_unk7C[1] = unk7C[1];
-		record.m_unk7C[2] = unk7C[2];
+		record.m_unk7C[0] = unk7C;
+		record.m_unk7C[1] = unk80;
+		record.m_unk7C[2] = unk84;
 		file.Skip(ProtectedInt4C4CE0(0x77A86472).Decode());	// 6 * sizeof(int)
 		file.Read(record.m_unk90, sizeof(record.m_unk90));
 		file.Read(record.m_unkA0, sizeof(record.m_unkA0));
@@ -75,8 +77,8 @@ void ModelFile::Load(const char *name)
 		materials[i] = m_makeMaterial(&record, m_object);
 	}
 
-	int numBuffers;
-	file.Read(&numBuffers, sizeof(numBuffers));
+	file.Read(header, sizeof(int));
+	int numBuffers = header[0];
 	m_buffers = new ModelBuffer[numBuffers];
 	for (int j = 0; j < numBuffers; j++)
 	{
@@ -86,50 +88,53 @@ void ModelFile::Load(const char *name)
 		ProtectedInt4C4B60 encoded(type, PROTECTED_PLAIN, 0);
 		if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0x2D6F6774))	// BUFFER_VERTICES
 		{
-			VertexHeader header;
-			file.Read(&header, sizeof(header));
-			VertexBuffer *vertices = g_renderDevice->CreateVertexBuffer(header.m_format, header.m_vertexSize, header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			file.Read(header, 4 * sizeof(int));
+			int count = header[1];
+			int size = header[2];
+			DWORD format = header[3];
+			VertexBuffer *vertices = g_renderDevice->CreateVertexBuffer(format, size, count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
 			if (!vertices)
 				FatalError("Cannot create vertex buffers");
 			void *memory = vertices->Lock(0, 0, 0);
 			if (!memory)
 				FatalError("Cannot lock vertex buffers");
-			file.Read(memory, header.m_vertexSize * header.m_count);
+			file.Read(memory, count * size);
 			vertices->Unlock();
 			buffer.m_type = BUFFER_VERTICES;
-			buffer.m_count = header.m_count;
-			buffer.m_elementSize = header.m_vertexSize;
-			buffer.m_format = header.m_format;
+			buffer.m_count = count;
+			buffer.m_elementSize = size;
+			buffer.m_format = format;
 			buffer.m_vertices = vertices;
 		}
 		else if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0x64E12B83))	// BUFFER_INDICES
 		{
-			IndexHeader header;
-			file.Read(&header, sizeof(header));
-			IndexBuffer *indices = g_renderDevice->CreateIndexBuffer(header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			file.Read(header, 2 * sizeof(int));
+			int count = header[1];
+			IndexBuffer *indices = g_renderDevice->CreateIndexBuffer(count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
 			if (!indices)
 				FatalError("Cannot create index buffers");
 			void *memory = indices->Lock(0, 0, 0);
 			if (memory)
 			{
-				file.Read(memory, header.m_count * sizeof(short));
+				file.Read(memory, count * sizeof(short));
 				indices->Unlock();
 			}
 			buffer.m_type = BUFFER_INDICES;
-			buffer.m_count = header.m_count;
+			buffer.m_count = count;
 			buffer.m_elementSize = sizeof(short);
 			buffer.m_format = 0;
 			buffer.m_indices = indices;
 		}
 		else if (encoded == ProtectedInt4C4B60(0, PROTECTED_ENCODED, 0xC6F10EB2))	// BUFFER_MEMORY
 		{
-			MemoryHeader header;
-			file.Read(&header, sizeof(header));
-			char *memory = (char *)malloc(header.m_elementSize * header.m_count);
-			file.Read(memory, header.m_elementSize * header.m_count);
+			file.Read(header, 3 * sizeof(int));
+			int count = header[1];
+			int size = header[2];
+			char *memory = new char[count * size];
+			file.Read(memory, count * size);
 			buffer.m_type = BUFFER_MEMORY;
-			buffer.m_count = header.m_count;
-			buffer.m_elementSize = header.m_elementSize;
+			buffer.m_count = count;
+			buffer.m_elementSize = size;
 			buffer.m_format = 0;
 			buffer.m_memory = memory;
 		}
@@ -144,38 +149,44 @@ void ModelFile::Load(const char *name)
 	m_unk0 = numParts;
 	for (int k = 0; k < numParts; k++)
 	{
+		file.Read(header, 7 * sizeof(int));
+		int material = header[1];
+		int numVertices = header[2];
+		int format = header[3];
+		int numPrimitives = header[4];
+		int primitiveType = header[5];
+		int numIndices = header[6];
 		DrawCall &part = m_unk10[k];
-		PartHeader header;
-		file.Read(&header, sizeof(header));
-		part.m_material = materials[header.m_material];
-		part.m_numVertices = (short)header.m_unk8;
-		part.m_format = header.m_unkC;
-		part.m_numPrimitives = (short)header.m_unk10;
-		part.m_primitiveType = header.m_primitiveType;
-		part.m_numIndices = (short)header.m_unk18;
+		part.m_material = materials[material];
+		part.m_numVertices = (unsigned short)numVertices;
+		part.m_format = format;
 		part.m_memory = NULL;
 		part.m_indices = NULL;
-		file.Skip(PART_RECORD_SIZE - sizeof(header));
-		int numUsed;
-		file.Read(&numUsed, sizeof(numUsed));
+		part.m_numPrimitives = (unsigned short)numPrimitives;
+		part.m_primitiveType = (D3DPRIMITIVETYPE)primitiveType;
+		part.m_numIndices = (unsigned short)numIndices;
+		file.Skip(2 * sizeof(Vector3));		// center and half of the size
+		file.Read(header, sizeof(int));
+		int numUsed = header[0];
 		for (int n = 0; n < numUsed; n++)
 		{
-			PartBuffer used;
-			file.Read(&used, sizeof(used));
-			ModelBuffer &buffer = m_buffers[used.m_buffer];
+			file.Read(header, 2 * sizeof(int));
+			int index = header[0];
+			int offset = header[1];
+			ModelBuffer &buffer = m_buffers[index];
 			switch (buffer.m_type)
 			{
 			case BUFFER_VERTICES:
-				part.m_unk20 = (short)(used.m_offset / buffer.m_elementSize);
+				part.m_unk20 = (short)(offset / buffer.m_elementSize);
 				part.m_vertexSize = buffer.m_elementSize;
 				part.m_vertexBuffer = buffer.m_vertices;
 				break;
 			case BUFFER_INDICES:
-				part.m_firstIndex = (short)(used.m_offset / 2);
+				part.m_firstIndex = (short)(offset / 2);
 				part.m_indexBuffer = buffer.m_indices;
 				break;
 			case BUFFER_MEMORY:
-				part.m_memory = buffer.m_memory + used.m_offset;
+				part.m_memory = buffer.m_memory + offset;
 				break;
 			}
 		}

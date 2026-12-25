@@ -1,4 +1,5 @@
 // File name: inferred, see TrackCollision.h.
+#include "FloatToInt.h"
 #include "File.h"
 #include "TrackCollision.h"
 #include "VectorTools.h"
@@ -101,7 +102,7 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 	if (IsBeyond(halfSize.x, offset.x))
 	{
 		isInside = false;
-		if (offset.x * m_direction.x >= 0.0f)
+		if (!HaveDifferentSigns(offset.x, m_direction.x))
 			return 0;
 		distance = (fabsf(offset.x) - halfSize.x) * m_inverse.x;
 		if (distance > m_length)
@@ -110,7 +111,7 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 	if (IsBeyond(halfSize.y, offset.y))
 	{
 		isInside = false;
-		if (offset.y * m_direction.y >= 0.0f)
+		if (!HaveDifferentSigns(offset.y, m_direction.y))
 			return 0;
 		float next = (fabsf(offset.y) - halfSize.y) * m_inverse.y;
 		if (next > distance)
@@ -123,7 +124,7 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 	}
 	if (IsBeyond(halfSize.z, offset.z))
 	{
-		if (offset.z * m_direction.z >= 0.0f)
+		if (!HaveDifferentSigns(offset.z, m_direction.z))
 			return 0;
 		float next = (fabsf(offset.z) - halfSize.z) * m_inverse.z;
 		if (next > distance)

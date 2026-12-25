@@ -93,7 +93,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	sunColor.w *= sunColor.w;
 
 	// a bright one for each color of the vertices, in the light of this weather
-	char colorName[256];
+	char colorName[MAX_PATH];
 	Color *vertexColors = NULL;
 	unsigned int numColors = 0;
 	sprintf(colorName, "%slighting/vertexcolors_w%i.w32", m_unk38.c_str(), weather + 1);
@@ -107,7 +107,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	}
 
 	int i;
-	int header[10];
+	int header[16];		// the records of the file
 	MaterialRecord record;
 	int numMaterials;
 	file.Read(&numMaterials, sizeof(numMaterials));
@@ -115,20 +115,22 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	for (i = 0; i < numMaterials; i++)
 	{
 		int unk;
+		int unk7C;
 		int type;
-		int unk7C[3];
+		int unk80;
+		int unk84;
 		file.Read(&unk, sizeof(unk));
 		record.m_name = ReadLevelString(&file);
 		file.Read(&record.m_unk74, sizeof(record.m_unk74));
 		file.Read(&record.m_flags, sizeof(record.m_flags));
-		file.Read(&unk7C[0], sizeof(unk7C[0]));
+		file.Read(&unk7C, sizeof(unk7C));
 		file.Read(&type, sizeof(type));
-		file.Read(&unk7C[1], sizeof(unk7C[1]));
-		file.Read(&unk7C[2], sizeof(unk7C[2]));
+		file.Read(&unk80, sizeof(unk80));
+		file.Read(&unk84, sizeof(unk84));
 		record.m_type = type;
-		record.m_unk7C[0] = unk7C[0];
-		record.m_unk7C[1] = unk7C[1];
-		record.m_unk7C[2] = unk7C[2];
+		record.m_unk7C[0] = unk7C;
+		record.m_unk7C[1] = unk80;
+		record.m_unk7C[2] = unk84;
 		ProtectedInt4CD800 skipped(ProtectedInt4CD800(0, 2, 0x44219fe4));
 		file.Seek(skipped.Decode(), 0);
 		file.Read(record.m_unk90, sizeof(record.m_unk90));
@@ -311,15 +313,22 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	for (i = 0; i < numParts; i++)
 	{
 		file.Read(header, 7 * sizeof(int));
+		int unk = header[0];	// the exe copies it as well and does not use it
+		int material = header[1];
+		int numVertices = header[2];
+		int format = header[3];
+		int numPrimitives = header[4];
+		int primitiveType = header[5];
+		int numIndices = header[6];
 		DrawCall &part = m_parts[i];
-		part.m_material = m_materials[header[1]];
-		part.m_numVertices = (unsigned short)header[2];
-		part.m_format = header[3];
+		part.m_material = m_materials[material];
+		part.m_numVertices = (unsigned short)numVertices;
+		part.m_format = format;
 		part.m_memory = NULL;
 		part.m_indices = NULL;
-		part.m_numPrimitives = (unsigned short)header[4];
-		part.m_primitiveType = (D3DPRIMITIVETYPE)header[5];
-		part.m_numIndices = (unsigned short)header[6];
+		part.m_numPrimitives = (unsigned short)numPrimitives;
+		part.m_primitiveType = (D3DPRIMITIVETYPE)primitiveType;
+		part.m_numIndices = (unsigned short)numIndices;
 		file.Read(&bounds[i * 2], sizeof(Vector3));
 		file.Read(&bounds[i * 2 + 1], sizeof(Vector3));
 		file.Read(header, sizeof(int));

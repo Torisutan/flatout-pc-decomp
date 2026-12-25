@@ -287,6 +287,7 @@ void MenuCar::CreateModel()
 		data += sizeof(int);
 		int type = *(const int *)data;
 		data += sizeof(int);
+		int shader = type;
 		material.m_unk8C = type;
 		data += 2 * sizeof(int);
 		MaterialNumbers unk44 = *(const MaterialNumbers *)data;
@@ -322,16 +323,17 @@ void MenuCar::CreateModel()
 		case 11:
 		case 12:
 			material.m_unk4 = (int)scene->m_unk4;
-			type = 3;
+			shader = 3;
 			break;
 		}
-		material.m_unk8C = type;
-		material.m_shader = g_renderDevice->GetShader(type);
+		material.m_unk8C = shader;
+		material.m_shader = g_renderDevice->GetShader(shader);
 		if (material.m_unk14)
-			material.m_unk90 = g_renderDevice->GetUnk2CC(type);
+			material.m_unk90 = g_renderDevice->GetUnk2CC(shader);
 		else
-			material.m_unk90 = g_renderDevice->GetUnk2C8(type);
+			material.m_unk90 = g_renderDevice->GetUnk2C8(shader);
 	}
+	int header[16];		// the records of the file, as in 0x4c3290
 	int numBuffers = *(const int *)data;
 	data += sizeof(int);
 	model.m_buffers = new ModelBuffer[numBuffers];
@@ -342,55 +344,55 @@ void MenuCar::CreateModel()
 		data += sizeof(int);
 		if (type == BUFFER_VERTICES)
 		{
-			VertexHeader header = *(const VertexHeader *)data;
-			data += sizeof(VertexHeader);
-			VertexBuffer *vertices = g_renderDevice->CreateVertexBuffer(header.m_format, header.m_vertexSize, header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			memcpy(header, data, 4 * sizeof(int));
+			data += 4 * sizeof(int);
+			VertexBuffer *vertices = g_renderDevice->CreateVertexBuffer(header[3], header[2], header[1], D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
 			if (!vertices)
 				FatalError("Cannot create vertex buffers");
 			void *memory = vertices->Lock(0, 0, 0);
 			if (!memory)
 				FatalError("Cannot lock vertex buffers");
-			int size = header.m_vertexSize * header.m_count;
+			int size = header[2] * header[1];
 			memcpy(memory, data, size);
 			data += size;
 			vertices->Unlock();
 			buffer.m_type = BUFFER_VERTICES;
-			buffer.m_count = header.m_count;
-			buffer.m_elementSize = header.m_vertexSize;
-			buffer.m_format = header.m_format;
+			buffer.m_count = header[1];
+			buffer.m_elementSize = header[2];
+			buffer.m_format = header[3];
 			buffer.m_vertices = vertices;
 		}
 		else if (type == BUFFER_INDICES)
 		{
-			IndexHeader header = *(const IndexHeader *)data;
-			data += sizeof(IndexHeader);
-			IndexBuffer *indices = g_renderDevice->CreateIndexBuffer(header.m_count, D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
+			memcpy(header, data, 2 * sizeof(int));
+			data += 2 * sizeof(int);
+			IndexBuffer *indices = g_renderDevice->CreateIndexBuffer(header[1], D3DUSAGE_WRITEONLY, D3DPOOL_MANAGED);
 			if (!indices)
 				FatalError("Cannot create index buffers");
 			void *memory = indices->Lock(0, 0, 0);
 			if (memory)
 			{
-				memcpy(memory, data, header.m_count * sizeof(short));
+				memcpy(memory, data, header[1] * sizeof(short));
 				indices->Unlock();
 			}
-			data += header.m_count * sizeof(short);
+			data += header[1] * sizeof(short);
 			buffer.m_type = BUFFER_INDICES;
-			buffer.m_count = header.m_count;
+			buffer.m_count = header[1];
 			buffer.m_elementSize = sizeof(short);
 			buffer.m_format = 0;
 			buffer.m_indices = indices;
 		}
 		else if (type == BUFFER_MEMORY)
 		{
-			MemoryHeader header = *(const MemoryHeader *)data;
-			data += sizeof(MemoryHeader);
-			int size = header.m_elementSize * header.m_count;
+			memcpy(header, data, 3 * sizeof(int));
+			data += 3 * sizeof(int);
+			int size = header[2] * header[1];
 			char *memory = (char *)malloc(size);
 			memcpy(memory, data, size);
 			data += size;
 			buffer.m_type = BUFFER_MEMORY;
-			buffer.m_count = header.m_count;
-			buffer.m_elementSize = header.m_elementSize;
+			buffer.m_count = header[1];
+			buffer.m_elementSize = header[2];
 			buffer.m_format = 0;
 			buffer.m_memory = memory;
 		}
@@ -402,36 +404,36 @@ void MenuCar::CreateModel()
 	for (int k = 0; k < numParts; k++)
 	{
 		DrawCall &part = model.m_parts[k];
-		PartHeader header = *(const PartHeader *)data;
-		part.m_material = &model.m_materials[header.m_material];
-		part.m_numVertices = (short)header.m_unk8;
-		part.m_format = header.m_unkC;
-		part.m_numPrimitives = (short)header.m_unk10;
-		part.m_primitiveType = header.m_primitiveType;
-		part.m_numIndices = (short)header.m_unk18;
-		data += PART_RECORD_SIZE;
+		memcpy(header, data, 7 * sizeof(int));
+		part.m_material = &model.m_materials[header[1]];
+		part.m_numVertices = (unsigned short)header[2];
+		part.m_format = header[3];
+		part.m_numPrimitives = (unsigned short)header[4];
+		part.m_primitiveType = (D3DPRIMITIVETYPE)header[5];
+		part.m_numIndices = (unsigned short)header[6];
+		data += 7 * sizeof(int) + 2 * sizeof(Vector3);	// center and half of the size are not used
 		part.m_memory = NULL;
 		part.m_indices = NULL;
 		int numUsed = *(const int *)data;
 		data += sizeof(int);
 		for (int n = 0; n < numUsed; n++)
 		{
-			PartBuffer used = *(const PartBuffer *)data;
-			data += sizeof(PartBuffer);
-			ModelBuffer &buffer = model.m_buffers[used.m_buffer];
+			memcpy(header, data, 2 * sizeof(int));
+			data += 2 * sizeof(int);
+			ModelBuffer &buffer = model.m_buffers[header[0]];
 			switch (buffer.m_type)
 			{
 			case BUFFER_VERTICES:
-				part.m_unk20 = (short)(used.m_offset / buffer.m_elementSize);
+				part.m_unk20 = (short)(header[1] / buffer.m_elementSize);
 				part.m_vertexSize = buffer.m_elementSize;
 				part.m_vertexBuffer = buffer.m_vertices;
 				break;
 			case BUFFER_INDICES:
-				part.m_firstIndex = (short)(used.m_offset / 2);
+				part.m_firstIndex = (short)(header[1] / 2);
 				part.m_indexBuffer = buffer.m_indices;
 				break;
 			case BUFFER_MEMORY:
-				part.m_memory = buffer.m_memory + used.m_offset;
+				part.m_memory = buffer.m_memory + header[1];
 				break;
 			}
 		}

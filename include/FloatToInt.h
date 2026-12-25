@@ -4,9 +4,9 @@
 #define FLOATTOINT_H
 
 // name: inferred - truncates a float to int without the FPU, the same sequence is expanded in every function that turns Lua numbers into int
-inline int FloatToInt(float value)
+inline int FloatToInt(const float &value)
 {
-	int bits = *(int *)&value;
+	int bits = *(const int *)&value;
 	int sign = bits >> 31;
 	int mantissa = (bits & 0x7FFFFF) | 0x800000;
 	int exponent = ((bits >> 23) & 0xFF) - 127;

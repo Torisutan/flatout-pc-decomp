@@ -70,4 +70,11 @@ inline float UnitToRange(float value, float low, float high)
 	return value * (high - low) + low;
 }
 
+// name: inferred - both steps at once, 0x429d90 does it three times with the same value
+template <int position, int count> inline float UnpackRange(const unsigned char *bytes, float low, float high)
+{
+	float unit = BitsToUnit<count>(GetBits<position, count>(bytes));
+	return UnitToRange(unit, low, high);
+}
+
 #endif

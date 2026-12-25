@@ -26,9 +26,9 @@ DRIVES = [(f, drive(f)) for f in (os.path.join(os.path.abspath(ASSETS), 'toolcha
 VC = A('toolchain', 'msvc710', 'Vc7'); DX = A('toolchain', 'dx_oct2004', 'sdk'); LUA = A('toolchain', 'src', 'lua-5.0.2', 'include')
 CFLAGS = ['/nologo', '/c', '/MT', '/O2', '/QIfist', '/GL', '/W3', '/DWIN32', '/DNDEBUG']
 # The aliasing switch is the only one that differs between source files. Measured 2026-12-23 over all files, see docs/FACTS.md: /Oa for the game,
-# none for the Lua table, window and menu code, /Ow for the player profile. A file moves only when that is measured over the whole tree.
+# none for the Lua table, window and menu code, /Ow for the player profile and the settings. A file moves only when that is measured over the whole tree.
 # MenuScene is split at 0x466760: its inline ViewVolume::SetPerspective needs /Oa in 0x4c8a80 (24.1 to 100 %) and 0x4c68b0, 0x4676d0 and 0x4677d0 fit only without.
-ALIAS = {'LuaState': '', 'LuaTable': '', 'GameScript': '/Ow', 'MenuSceneScript': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow', 'InventoryScript': '', 'CommandLine': '', 'VirtualKeyboard': ''}
+ALIAS = {'LuaState': '', 'LuaTable': '', 'GameScript': '/Ow', 'MenuSceneScript': '', 'StateMachine': '', 'BaseLibrary': '', 'Menu': '', 'InputHandler': '', 'Window': '', 'PlayerProfile': '/Ow', 'Settings': '/Ow', 'InventoryScript': '', 'CommandLine': '', 'VirtualKeyboard': ''}
 # Only functions marked inline are expanded in these files: the exe calls their short functions, /O2 alone expands them. Measured 2026-12-24 over the whole tree, see
 # docs/FACTS.md.
 OB1 = ('ForceEffects', 'Joint', 'BodyRecord', 'CollisionSpace', 'PhysicsWorld', 'TrackCollision', 'StateMachine', 'LuaState', 'LinearSolver', 'IslandStep', 'LcpSolver')
