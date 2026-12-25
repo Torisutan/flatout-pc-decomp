@@ -25,3 +25,4 @@ ProtectedObject g_unk68DE74;
 ProtectedObject g_unk690458;
 ProtectedObject g_unk68F228;
 ProtectedObject g_unk690A68;
+ProtectedObject g_unk691C98;

@@ -2045,11 +2045,12 @@ void Car::LoadTextures(const String &directory)
 }
 
 // FUNCTION: FLATOUT 0x0041e910
-// name: inferred - see Player::Unk8. Both loops run through the copy protection of the exe, so this one cannot match
+// name: inferred - see Player::Unk8. The numbers of both loops are encoded
 void Car::Reset()
 {
-	for (int i = 0; i < 4; i++)
-		m_skidMarks[i].Clear();
+	// 0 to 4 in steps of 1
+	for (int i = 0x633CB0BC; Call41F3E0(i, 0xE17C10B0) != 0x633CB0BC; i = Call420160(i, 0x437E94BD))
+		m_skidMarks[Call4202E0(i, i)].Clear();
 	m_unk37BC = 0;
 	m_unk12A0 = 0.0f;
 	m_forceTime = 0;
@@ -2068,10 +2069,11 @@ void Car::Reset()
 	m_unk1E3C = 0;
 	m_unk4FEC.Clear();
 	m_unk37A4 = NULL;
-	for (int i = 0; i < 8; i++)
+	// 0 to 8 in steps of 1
+	for (int i = Unk41EEC0(0, 0); Call41F260(i, 0x2F89C283) != 0x1F7C450B; i = Call41FE60(i, 0x9D7E6428))
 	{
-		m_hits[i].m_nitro = 0.0f;
-		m_hits[i].m_time = -1000;
+		m_hits[Call41FFE0(i, i)].m_nitro = 0.0f;
+		m_hits[Call41FFE0(i, i)].m_time = -1000;
 	}
 	memset(m_unk0, 0, sizeof(m_unk0));
 }

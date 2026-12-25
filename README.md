@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **44.67 %** of game code bytes `#############.................`  
-Byte-identical: **79.62 %** of game functions `########################......`
+Byte-identical: **44.58 %** of game code bytes `#############.................`  
+Byte-identical: **79.58 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,332 (79.62 %) | 435,218 (44.67 %) |
+| Byte-identical with the original | 2,331 (79.58 %) | 434,258 (44.58 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 540 | 528,472 |
+| Written, not yet byte-identical | 541 | 529,432 |
 | Not yet written | 57 | 10,521 |
 | **Game code total** | **2,929** | **974,211** |
 
@@ -132,7 +132,7 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 3/6 | 27.7 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
+| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |

@@ -1124,4 +1124,292 @@ inline int Call447110(int a, int b)
 	return Unk447110(a, b);
 }
 
+extern ProtectedObject g_unk691C98;	// 0x00691c98
+
+// name: inferred - the arguments of Unk4C5C60, packed for the protection
+class ArgumentsPlain4C5C60
+{
+public:
+	ArgumentsPlain4C5C60(int *a, int *b);	// 0x004c5bd0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C5C60(int a, int b);	// 0x004c5c60
+
+// name: inferred - compares two encoded numbers; the exe only expands it, in 0x4c4f80
+inline int Call4C5C60(int a, int b)
+{
+	if (g_unk691C98.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691C98.m_function;
+		__int64 context = g_unk691C98.m_context;
+		ArgumentsPlain4C5C60 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C5C60(a, b);
+}
+
+// name: inferred - the arguments of Unk4C62E0, packed for the protection
+class ArgumentsPlain4C62E0
+{
+public:
+	ArgumentsPlain4C62E0(int *a, int *b);	// 0x004c6250
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C62E0(int a, int b);	// 0x004c62e0
+
+// name: inferred - decodes a number; the exe only expands it, in 0x4c4f80
+inline int Call4C62E0(int a, int b)
+{
+	if (g_unk691C98.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691C98.m_function;
+		__int64 context = g_unk691C98.m_context;
+		ArgumentsPlain4C62E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C62E0(a, b);
+}
+
+// name: inferred - the arguments of Unk4C6160, packed for the protection
+class ArgumentsPlain4C6160
+{
+public:
+	ArgumentsPlain4C6160(int *a, int *b);	// 0x004c60d0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C6160(int a, int b);	// 0x004c6160
+
+// name: inferred - adds two encoded numbers; the exe only expands it, in 0x4c4f80
+inline int Call4C6160(int a, int b)
+{
+	if (g_unk691C98.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691C98.m_function;
+		__int64 context = g_unk691C98.m_context;
+		ArgumentsPlain4C6160 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C6160(a, b);
+}
+
+// name: inferred - the arguments of Unk4C5DF0, packed for the protection
+class ArgumentsPlain4C5DF0
+{
+public:
+	ArgumentsPlain4C5DF0(int *a, int *b);	// 0x004c5d60
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C5DF0(int a, int b);	// 0x004c5df0
+
+// name: inferred - compares two encoded numbers; the exe only expands it, in 0x4c50f0
+inline int Call4C5DF0(int a, int b)
+{
+	if (g_unk690A68.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690A68.m_function;
+		__int64 context = g_unk690A68.m_context;
+		ArgumentsPlain4C5DF0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C5DF0(a, b);
+}
+
+// name: inferred - the arguments of Unk4C65E0, packed for the protection
+class ArgumentsPlain4C65E0
+{
+public:
+	ArgumentsPlain4C65E0(int *a, int *b);	// 0x004c6550
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C65E0(int a, int b);	// 0x004c65e0
+
+// name: inferred - decodes a number; the exe only expands it, in 0x4c50f0
+inline int Call4C65E0(int a, int b)
+{
+	if (g_unk690A68.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690A68.m_function;
+		__int64 context = g_unk690A68.m_context;
+		ArgumentsPlain4C65E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C65E0(a, b);
+}
+
+// name: inferred - the arguments of Unk4C6460, packed for the protection
+class ArgumentsPlain4C6460
+{
+public:
+	ArgumentsPlain4C6460(int *a, int *b);	// 0x004c63d0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C6460(int a, int b);	// 0x004c6460
+
+// name: inferred - adds two encoded numbers; the exe only expands it, in 0x4c50f0
+inline int Call4C6460(int a, int b)
+{
+	if (g_unk690A68.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690A68.m_function;
+		__int64 context = g_unk690A68.m_context;
+		ArgumentsPlain4C6460 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C6460(a, b);
+}
+
+// name: inferred - the arguments of Unk41F470, packed for the protection
+class Arguments41F3E0
+{
+public:
+	Arguments41F3E0(int *a, int *b);	// 0x0041f3e0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk41F470(int a, int b);	// 0x0041f470
+
+// name: inferred - compares two encoded numbers; the exe only expands it, in 0x41e910. Unk41F470 with its own arguments
+inline int Call41F3E0(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments41F3E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk41F470(a, b);
+}
+
+// name: inferred - the arguments of Unk432DA0, packed for the protection
+class Arguments4202E0
+{
+public:
+	Arguments4202E0(int *a, int *b);	// 0x004202e0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - decodes a number; the exe only expands it, in 0x41e910. Unk432DA0 with its own arguments
+inline int Call4202E0(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments4202E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk432DA0(a, b);
+}
+
+// name: inferred - the arguments of Unk4201F0, packed for the protection
+class Arguments420160
+{
+public:
+	Arguments420160(int *a, int *b);	// 0x00420160
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - adds two encoded numbers; the exe only expands it, in 0x41e910. Unk4201F0 with its own arguments
+inline int Call420160(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		Arguments420160 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4201F0(a, b);
+}
+
+// name: inferred - the arguments of Unk41F2F0, packed for the protection
+class Arguments41F260
+{
+public:
+	Arguments41F260(int *a, int *b);	// 0x0041f260
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk41F2F0(int a, int b);	// 0x0041f2f0
+
+// name: inferred - compares two encoded numbers; the exe only expands it, in 0x41e910. Unk41F2F0 with its own arguments
+inline int Call41F260(int a, int b)
+{
+	if (g_unk690458.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690458.m_function;
+		__int64 context = g_unk690458.m_context;
+		Arguments41F260 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk41F2F0(a, b);
+}
+
+// name: inferred - the arguments of Unk420070, packed for the protection
+class Arguments41FFE0
+{
+public:
+	Arguments41FFE0(int *a, int *b);	// 0x0041ffe0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk420070(int a, int b);	// 0x00420070
+
+// name: inferred - decodes a number; the exe only expands it, in 0x41e910. Unk420070 with its own arguments
+inline int Call41FFE0(int a, int b)
+{
+	if (g_unk690458.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690458.m_function;
+		__int64 context = g_unk690458.m_context;
+		Arguments41FFE0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk420070(a, b);
+}
+
+// name: inferred - the arguments of Unk41FEF0, packed for the protection
+class Arguments41FE60
+{
+public:
+	Arguments41FE60(int *a, int *b);	// 0x0041fe60
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk41FEF0(int a, int b);	// 0x0041fef0
+
+// name: inferred - adds two encoded numbers; the exe only expands it, in 0x41e910. Unk41FEF0 with its own arguments
+inline int Call41FE60(int a, int b)
+{
+	if (g_unk690458.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690458.m_function;
+		__int64 context = g_unk690458.m_context;
+		Arguments41FE60 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk41FEF0(a, b);
+}
+
 #endif

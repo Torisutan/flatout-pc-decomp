@@ -4455,7 +4455,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -10598,6 +10598,18 @@
  "0x004c5f50": {
   "file": "src/TrackObject.cpp",
   "name": "Arguments4C5B50::Arguments4C5B50",
+  "size": 134,
+  "status": "DIFF"
+ },
+ "0x004c6250": {
+  "file": "src/TrackObject.cpp",
+  "name": "ArgumentsPlain4C62E0::ArgumentsPlain4C62E0",
+  "size": 134,
+  "status": "DIFF"
+ },
+ "0x004c6550": {
+  "file": "src/TrackObject.cpp",
+  "name": "ArgumentsPlain4C65E0::ArgumentsPlain4C65E0",
   "size": 134,
   "status": "DIFF"
  },
