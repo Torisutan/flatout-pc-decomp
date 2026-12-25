@@ -66,9 +66,7 @@ void IngameMap::Draw(Race *race)
 	worldScale.y -= m_worldTopLeft.y;
 	worldScale.x = 1.0f / worldScale.x;
 	worldScale.y = 1.0f / worldScale.y;
-	int numLocalPlayers = race->GetNumLocalPlayers();
-	int i;
-	for (i = 0; i < numLocalPlayers; i++)
+	for (int i = 0, numLocalPlayers = race->GetNumLocalPlayers(); i < numLocalPlayers; i++)
 	{
 		if (!race->GetLocalPlayer(i)->m_unk34C)
 			continue;
@@ -95,24 +93,26 @@ void IngameMap::Draw(Race *race)
 		quad.m_bottom = point.y + iconHeight;
 		device->DrawQuad(quad);
 	}
-	for (i = race->GetNumPlayers() - 1; i >= 0; i--)
+	for (int i = race->GetNumPlayers() - 1; i >= 0; i--)
 	{
 		Player *player = race->GetPlayer(i);
 		Car *car = player->m_car;
 		if (!car)
 			continue;
 		quad.m_color.m_value = 0xFFFFFFFF;
-		quad.m_sourceTop = 0.0f;
-		quad.m_sourceBottom = 0.5f;
 		if (player->m_unk328 == 1)
 		{
 			quad.m_sourceLeft = 0.0f;
+			quad.m_sourceTop = 0.0f;
 			quad.m_sourceRight = 0.5f;
+			quad.m_sourceBottom = 0.5f;
 		}
 		else
 		{
 			quad.m_sourceLeft = 0.5f;
+			quad.m_sourceTop = 0.0f;
 			quad.m_sourceRight = 1.0f;
+			quad.m_sourceBottom = 0.5f;
 			if (g_game->m_eventType == EVENTTYPE_DERBY && player->m_unk338)
 				quad.m_color.m_value = 0xFF000000;
 		}

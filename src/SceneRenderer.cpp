@@ -16,6 +16,7 @@
 #include "CarLights.h"
 #include "ParticleSystem.h"
 #include "SkidMarks.h"
+#include "TrackNodes.h"
 #include "TrackObject.h"
 #include "Tree.h"
 #include "Settings.h"
@@ -212,18 +213,18 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
-						FindShadow(collision, state, shadowMap);
+						state->FindShadow(collision, shadowMap);
 					node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
 			else if (node->m_unk4 == 6)
 			{
-				TrackDrawn6 *drawn = (TrackDrawn6 *)(DrawnObject *)node;
+				TrackModel *drawn = (TrackModel *)(SceneNode *)node;
 				ObjectState *state = drawn->m_state;
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
-						FindShadow(collision, state, shadowMap);
+						state->FindShadow(collision, shadowMap);
 					drawn->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
@@ -465,18 +466,18 @@ void SceneRenderer::Draw(CameraView **views)
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
-						FindShadow(collision, state, shadowMap);
+						state->FindShadow(collision, shadowMap);
 					node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
 			else if (node->m_unk4 == 6)
 			{
-				TrackDrawn6 *drawn = (TrackDrawn6 *)(DrawnObject *)node;
+				TrackModel *drawn = (TrackModel *)(SceneNode *)node;
 				ObjectState *state = drawn->m_state;
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
-						FindShadow(collision, state, shadowMap);
+						state->FindShadow(collision, shadowMap);
 					drawn->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
@@ -501,19 +502,18 @@ void SceneRenderer::Draw(CameraView **views)
 	lists->DrawLayer(4);
 	lists->DrawLayer(5);
 	lists->DrawTransparent(19);
-	TrackObjects *objects = scene->m_objects;
-	lists->DrawFarTrees(16, objects->m_unkF8[1]);
-	lists->DrawFarTrees(15, objects->m_unkF8[0]);
-	lists->DrawTransparentWithMaterial(objects->m_unkF8[5], 12);
-	lists->DrawTransparentWithMaterial(objects->m_unkF8[4], 11);
-	lists->DrawLeaves(14, objects->m_unkF8[7]);
-	lists->DrawLeaves(13, objects->m_unkF8[6]);
+	lists->DrawFarTrees(16, scene->m_objects->m_unkF8[1]);
+	lists->DrawFarTrees(15, scene->m_objects->m_unkF8[0]);
+	lists->DrawTransparentWithMaterial(scene->m_objects->m_unkF8[5], 12);
+	lists->DrawTransparentWithMaterial(scene->m_objects->m_unkF8[4], 11);
+	lists->DrawLeaves(14, scene->m_objects->m_unkF8[7]);
+	lists->DrawLeaves(13, scene->m_objects->m_unkF8[6]);
 	if (m_unk198)
 		lists->DrawTransparent(6);
 	else
 		lists->DrawLayer2(6);
-	if (objects && !objects->m_wires.IsEmpty())
-		DrawWires(objects->m_wires, view, &scene->m_unkF20);
+	if (scene->m_objects && !scene->m_objects->m_wires.IsEmpty())
+		DrawWires(scene->m_objects->m_wires, view, &scene->m_unkF20);
 	lists->DrawFarToNear(7);
 	DrawPlants(view, device, view->m_nearClipping);
 	lists = m_drawLists;
@@ -614,7 +614,11 @@ void SceneRenderer::DrawPlants(CameraView *view, RenderDevice *device, float nea
 	}
 	RadixSort(distances, (void **)sectors, numSectors, 1);
 
-	float turn = (g_race ? g_race->GetTime() & 4095 : g_application->m_timer.m_time & 4095) * (6.2831855f / 4096.0f);
+	float turn;
+	if (g_race)
+		turn = (g_race->GetTime() & 4095) * (6.2831855f / 4096.0f);
+	else
+		turn = (g_application->m_timer.m_time & 4095) * (6.2831855f / 4096.0f);
 	for (i = 0; i < 16; i++)
 	{
 		float angle = i * (6.2831855f / 16.0f) + turn;
@@ -625,14 +629,18 @@ void SceneRenderer::DrawPlants(CameraView *view, RenderDevice *device, float nea
 	}
 
 	const Matrix &matrix = view->m_worldMatrix;
-	Vector3 direction(matrix.m[2][0], matrix.m[2][1], matrix.m[2][2]);
-	float offset = -(matrix.m[2][0] * matrix.m[3][0] + matrix.m[2][1] * matrix.m[3][1] + matrix.m[2][2] * matrix.m[3][2]) - m_plantStart;
+	const Vector3 &front = *(const Vector3 *)matrix.m[2];
+	Vector4 plane;
+	plane.x = front.x;
+	plane.y = front.y;
+	plane.z = front.z;
+	plane.w = -front.Dot(*(const Vector3 *)matrix.m[3]) - m_plantStart;
 	float scale = 255.0f / (m_plantEnd - m_plantStart);
 	Vector4 fade;
-	fade.x = -(scale * direction.x);
-	fade.y = -(scale * direction.y);
-	fade.z = -(scale * direction.z);
-	fade.w = 255.0f - scale * offset;
+	fade.x = -(scale * plane.x);
+	fade.y = -(scale * plane.y);
+	fade.z = -(scale * plane.z);
+	fade.w = 255.0f - scale * plane.w;
 	int maxAlpha = (int)((m_plantEnd - nearDistance) * scale);
 
 	VertexBuffer *vertexBuffer = device->GetDynamicVertexBuffer(s_plantCall.m_format, s_plantCall.m_vertexSize);
@@ -683,32 +691,22 @@ void SceneRenderer::DrawPlants(CameraView *view, RenderDevice *device, float nea
 				if (alpha >= 255)
 					alpha = 255;
 				int size = ((plant->m_bits & 12) << 6) + plant->m_size;
-				const Vector2 &circle = s_circle[plant->m_angle];
-				const Vector3 &sway = s_plantSways[plant->m_bits >> 4];
-				float width = circle.x * s_plantWidths[0][size];
-				float depth = circle.y * s_plantWidths[0][size];
-				corners[0].m_position.x = position.x + width;
-				corners[0].m_position.y = position.y;
-				corners[0].m_position.z = position.z + depth;
-				corners[1].m_position.x = position.x - width;
-				corners[1].m_position.y = position.y;
-				corners[1].m_position.z = position.z - depth;
-				float bend = sway.x * s_plantHeights[0][size];
-				Vector3 top;
-				top.x = bend * circle.y + width * sway.z;
-				top.y = sway.y * s_plantHeights[0][size];
-				top.z = depth * sway.z - bend * circle.x;
+				unsigned char angle = plant->m_angle;
+				int sway = plant->m_bits >> 4;
+				float width = s_circle[angle].x * s_plantWidths[0][size];
+				float depth = s_circle[angle].y * s_plantWidths[0][size];
+				corners[0].m_position = Vector3(position.x + width, position.y, position.z + depth);
+				corners[1].m_position = Vector3(position.x - width, position.y, position.z - depth);
+				float bend = s_plantSways[sway].x * s_plantHeights[0][size];
+				float topX = bend * s_circle[angle].y + width * s_plantSways[sway].z;
+				float topZ = depth * s_plantSways[sway].z - bend * s_circle[angle].x;
 				DWORD color = (plant->m_color & 0xFFFFFF) | (alpha << 24);
-				corners[0].m_color = color;
-				corners[1].m_color = color;
-				corners[2].m_color = color;
-				corners[3].m_color = color;
-				corners[2].m_position.x = corners[1].m_position.x + top.x;
-				corners[2].m_position.y = position.y + top.y;
-				corners[2].m_position.z = corners[1].m_position.z + top.z;
-				corners[3].m_position.x = corners[0].m_position.x + top.x;
-				corners[3].m_position.y = position.y + top.y;
-				corners[3].m_position.z = corners[0].m_position.z + top.z;
+				corners[0].m_color = corners[1].m_color = corners[2].m_color = corners[3].m_color = color;
+				corners[2].m_position.y = corners[3].m_position.y = position.y + s_plantSways[sway].y * s_plantHeights[0][size];
+				corners[2].m_position.x = corners[1].m_position.x + topX;
+				corners[2].m_position.z = corners[1].m_position.z + topZ;
+				corners[3].m_position.x = corners[0].m_position.x + topX;
+				corners[3].m_position.z = corners[0].m_position.z + topZ;
 				int column = plant->m_bits & 3;
 				int row = (plant->m_bits >> 2) & 3;
 				corners[0].m_u = s_plantCorners[column + 1];

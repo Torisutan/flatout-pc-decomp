@@ -11,7 +11,7 @@ TrackModel::TrackModel()
 	m_unkC = 0;
 	m_unk4 = 6;
 	m_matrix = NULL;
-	m_unk28 = 0;
+	m_state = 0;
 }
 
 // FUNCTION: FLATOUT 0x004f92b0

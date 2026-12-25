@@ -102,20 +102,19 @@ SkyDome::~SkyDome()
 void SkyDome::GetColor(const Vector3 &direction, Vector3 &color) const
 {
 	float radius = m_domeRadius;
+	int last = m_gradientSize - 1;
 	Vector3 sun = m_sunDirection;
 	float intensity = m_sunIntensity;
 	float ambient = m_domeAmbient;
-	int last = m_gradientSize - 1;
 	float height = direction.y * radius;
 	float fraction = 1.0f - height / radius;
-	float place = last * fraction;
-	int first = (int)place;
+	int first = (int)(last * fraction);
 	int second = first + 1;
 	if (second > last)
 		second = last;
 	Vector3 a = m_gradient[first];
 	Vector3 b = m_gradient[second];
-	float part = place - first;
+	float part = last * fraction - first;
 	Vector3 gradient;
 	gradient.x = a.x * (1.0f - part) + b.x * part;
 	gradient.y = a.y * (1.0f - part) + b.y * part;
@@ -155,14 +154,13 @@ void SkyDome::BuildDome()
 			direction.z = (float)cos(angle - PI / 2) * (float)cos(height - PI / 2);
 			vertices[count].m_position = direction * radius;
 			float fraction = 1.0f - vertices[count].m_position.y / radius;
-			float place = last * fraction;
-			int first = (int)place;
+			int first = (int)(last * fraction);
 			int second = first + 1;
 			if (second > last)
 				second = last;
 			Vector3 a = m_gradient[first];
 			Vector3 b = m_gradient[second];
-			float part = place - first;
+			float part = last * fraction - first;
 			Vector3 color;
 			color.x = a.x * (1.0f - part) + b.x * part;
 			color.y = a.y * (1.0f - part) + b.y * part;
@@ -239,10 +237,10 @@ void SkyDome::BuildClouds()
 {
 	int layers = m_numCloudLayers;
 	int size = m_cloudGridSize;
-	float altitude = m_cloudAltitude;
 	float width = m_cloudSize;
-	float tiling = m_cloudTiling;
 	float curvature = m_cloudCurvature;
+	float altitude = m_cloudAltitude;
+	float tiling = m_cloudTiling;
 	int numVertices = size * size;
 	int numStripVertices = (size - 1) * size * 2;
 	SpriteVertex *vertices = new SpriteVertex[numVertices];
@@ -274,16 +272,14 @@ void SkyDome::BuildClouds()
 			float alpha = power * 2.0f + 0.5f;
 			if (alpha > 1.0f)
 				alpha = 1.0f;
-			float bright = light * 0.5f + ambient * 0.5f;
-			Vector3 color(bright, bright, bright);
+			Vector3 color = Vector3(1.0f, 1.0f, 1.0f) * (light * 0.5f + ambient * 0.5f);
 			if (color.x > 1.0f)
 				color.x = 1.0f;
 			if (color.y > 1.0f)
 				color.y = 1.0f;
 			if (color.z > 1.0f)
 				color.z = 1.0f;
-			float dark = ambient * 0.5f;
-			Vector3 shadow(dark, dark, dark);
+			Vector3 shadow = Vector3(ambient, ambient, ambient) * 0.5f;
 			if (shadow.x > 1.0f)
 				shadow.x = 1.0f;
 			if (shadow.y > 1.0f)
@@ -295,7 +291,7 @@ void SkyDome::BuildClouds()
 				fade = 0.0f;
 			else if (fade > 1.0f)
 				fade = 1.0f;
-			vertices[count].m_color = Color((int)(color.x * 255.0f), (int)(color.y * 255.0f), (int)(color.z * 255.0f), (int)(alpha * fade * 255.0f)).m_value;
+			vertices[count].m_color = D3DCOLOR_ARGB((int)(alpha * fade * 255.0f), (int)(color.x * 255.0f), (int)(color.y * 255.0f), (int)(color.z * 255.0f));
 			colors[count].Set((int)(shadow.x * 255.0f), (int)(shadow.y * 255.0f), (int)(shadow.z * 255.0f), (int)(fade * 255.0f));
 			vertices[count].m_u = j * tiling / size;
 			vertices[count].m_v = i * tiling / size;

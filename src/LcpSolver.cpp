@@ -1,9 +1,10 @@
 // File name: inferred, see LcpSolver.h.
 // Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
-// Not written: 0x4b7100 and 0x4b71e0 (solve1), 0x4b7c00 (dSolveLCP) and 0x4b85f0 (dLDLTRemove), their products of vectors are inline
-// assembly in the original.
+// Not written: 0x4b71e0 (the rest of solve1), with inline assembly in the original.
 #include <string.h>
+#include <math.h>
 #include "LcpSolver.h"
+#include "Joint.h"
 #include "LinearSolver.h"
 
 // name: inferred - 0x4b6b70 swaps floats in integer registers; an inline function with references gives other addressing than the exe
@@ -158,4 +159,318 @@ void LcpSolver::TransferFromCToN(int i)
 	SwapProblem(i, m_nC - 1);
 	m_nC--;
 	m_nN++;
+}
+
+// FUNCTION: FLATOUT 0x004b7100
+// name: inferred - solves with row i for the rows of C
+// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: only the first half, the rest is 0x4b71e0. The original has inline assembly for the product, stays OPEN
+void LcpSolver::SolveRow(int i)
+{
+	if (m_nC > 0)
+	{
+		int j;
+		const float *aptr = m_A + i * SOLVER_ROW;
+		for (j = 0; j < m_nub; j++)
+			m_Dell[j] = aptr[j];
+		for (j = m_nub; j < m_nC; j++)
+			m_Dell[j] = aptr[m_C[j]];
+		SolveL(m_L, m_Dell, m_nC);
+		for (j = 0; j < m_nC; j++)
+			m_ell[j] = m_Dell[j] * m_d[j];
+	}
+}
+
+// FUNCTION: FLATOUT 0x004b7c00
+// name: sdk - ODE 0.5 "dSolveLCP", false when no step was possible, the rest of x and w is 0 then
+// origin: ODE 0.5 ode/src/lcp.cpp dSolveLCP, changed: rows of 8 floats, the arrays lie in one buffer, the class is filled here, limits are compared as
+// whole numbers, at most 2 * n steps for a row. The original has inline assembly for the product with m_d and counts all steps without using the number
+bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, float *lo, float *hi, int *findex, float *buffer)
+{
+	bool solved = true;
+	int i;
+	int k;
+	m_L = buffer;
+	m_d = buffer + SOLVER_ROW * SOLVER_ROW;
+	m_deltaX = m_d + SOLVER_ROW;
+	m_deltaW = m_deltaX + SOLVER_ROW;
+	m_Dell = m_deltaW + SOLVER_ROW;
+	m_ell = m_Dell + SOLVER_ROW;
+	m_p = (int *)(m_ell + SOLVER_ROW);
+	m_C = m_p + SOLVER_ROW;
+	m_unk48 = (float *)(m_C + SOLVER_ROW);
+	m_unk4C = m_unk48 + SOLVER_ROW;
+	m_unk50 = m_unk4C + SOLVER_ROW;
+	m_state = (bool *)(m_unk50 + SOLVER_ROW);
+	if (nub >= n)
+	{
+		FactorLDLT(A, w, n);
+		SolveLDLT(A, w, b, n);
+		memcpy(x, b, SOLVER_ROW * sizeof(float));
+		memset(w, 0, SOLVER_ROW * sizeof(float));
+		return true;
+	}
+
+	m_n = n;
+	m_nub = nub;
+	m_nC = 0;
+	m_nN = 0;
+	m_A = A;
+	m_b = b;
+	m_lo = lo;
+	m_hi = hi;
+	m_w = w;
+	m_findex = findex;
+	m_tmp = m_deltaW;
+	m_x = x;
+	memset(x, 0, SOLVER_ROW * sizeof(float));
+	for (k = 0; k < n; k++)
+		m_p[k] = k;
+	if (nub > 0)
+	{
+		for (k = 0; k < m_nub; k++)
+			memcpy(m_L + k * SOLVER_ROW, A + k * SOLVER_ROW, (k + 1) * sizeof(float));
+		FactorLDLT(m_L, m_d, nub);
+		for (k = 0; k < m_nub; k++)
+			w[k] = 0.0f;
+		for (k = 0; k < m_nub; k++)
+			x[k] = b[k];
+		for (k = 0; k < m_nub; k++)
+			m_C[k] = k;
+		SolveL(m_L, x, nub);
+		for (k = 0; k < nub; k++)
+			x[k] *= m_d[k];
+		SolveLTransposed(m_L, x, nub);
+		m_nC = m_nub;
+	}
+
+	bool hitFriction = false;
+	for (i = m_nC; i < m_n; i++)
+	{
+		if (!hitFriction && findex[i] >= 0)
+		{
+			for (k = 0; k < m_n; k++)
+				m_deltaW[m_p[k]] = x[k];
+			for (k = i; k < m_n; k++)
+			{
+				float limit = m_deltaW[findex[k]];
+				if (limit == 0.0f)
+				{
+					hi[k] = 0.0f;
+					lo[k] = 0.0f;
+				}
+				else
+				{
+					hi[k] = fabsf(hi[k] * limit);
+					lo[k] = -hi[k];
+				}
+			}
+			hitFriction = true;
+		}
+
+		float sum = 0.0f;
+		int count = m_nC + m_nN;
+		for (k = 0; k < count; k++)
+			sum += A[i * SOLVER_ROW + k] * x[k];
+		w[i] = sum - m_b[i];
+		if (IsZero(lo[i]) && !IsBelowZero(w[i]))
+		{
+			m_nN++;
+			m_state[i] = false;
+		}
+		else if (IsZero(hi[i]) && !IsAboveZero(w[i]))
+		{
+			m_nN++;
+			m_state[i] = true;
+		}
+		else if (IsZero(w[i]))
+		{
+			SolveRow(i);
+			TransferToC(i);
+		}
+		else
+		{
+			int numSteps = 0;
+			int command;
+			do
+			{
+				numSteps++;
+				int direction;
+				float sign;
+				if (!IsAboveZero(w[i]))
+				{
+					direction = 1;
+					sign = 1.0f;
+				}
+				else
+				{
+					direction = -1;
+					sign = -1.0f;
+				}
+				Unk4b71e0(m_deltaX, i, direction);
+
+				command = 1;
+				int si = 0;
+				float s = -1.0f / m_deltaW[i] * w[i];
+				if (direction > 0)
+				{
+					if (!IsInfinite(hi[i]))
+					{
+						float step = hi[i] - x[i];
+						if (step < s)
+						{
+							command = 3;
+							s = step;
+						}
+					}
+				}
+				else if (lo[i] > g_minusInfinity.m_value)
+				{
+					float step = x[i] - lo[i];
+					if (step < s)
+					{
+						command = 2;
+						s = step;
+					}
+				}
+
+				for (k = 0; k < m_nN; k++)
+				{
+					int row = m_nC + k;
+					if (IsZero(lo[row]) && IsZero(hi[row]))
+						continue;
+					if ((!m_state[row] && IsBelowZero(m_deltaW[row]) && s * m_deltaW[row] < -w[row])
+						|| (m_state[row] && IsAboveZero(m_deltaW[row]) && s * m_deltaW[row] > -w[row]))
+					{
+						command = 4;
+						si = row;
+						s = -1.0f / m_deltaW[row] * w[row];
+					}
+				}
+				for (k = m_nub; k < m_nC; k++)
+				{
+					if (IsBelowZero(m_deltaX[k]) && lo[k] > g_minusInfinity.m_value)
+					{
+						float step = lo[k] - x[k];
+						if (step > s * m_deltaX[k])
+						{
+							command = 5;
+							si = k;
+							s = step / m_deltaX[k];
+						}
+					}
+					else if (IsAboveZero(m_deltaX[k]) && hi[k] < g_infinity.m_value)
+					{
+						float step = hi[k] - x[k];
+						if (step < s * m_deltaX[k])
+						{
+							command = 6;
+							si = k;
+							s = step / m_deltaX[k];
+						}
+					}
+				}
+
+				if (s <= 0.0f || numSteps > m_n * 2)
+				{
+					if (i < m_n - 1)
+					{
+						memset(x + i, 0, (m_n - i) * sizeof(float));
+						memset(w + i, 0, (m_n - i) * sizeof(float));
+					}
+					solved = false;
+					break;
+				}
+
+				for (k = 0; k < m_nC; k++)
+					x[k] += s * m_deltaX[k];
+				x[i] += s * sign;
+				for (k = 0; k < m_nN; k++)
+					w[m_nC + k] += s * m_deltaW[m_nC + k];
+				w[i] += s * m_deltaW[i];
+
+				switch (command)
+				{
+				case 1:
+					w[i] = 0.0f;
+					TransferToC(i);
+					break;
+				case 2:
+					x[i] = lo[i];
+					m_state[i] = false;
+					m_nN++;
+					break;
+				case 3:
+					x[i] = hi[i];
+					m_state[i] = true;
+					m_nN++;
+					break;
+				case 4:
+					w[si] = 0.0f;
+					TransferFromNToC(si);
+					break;
+				case 5:
+					x[si] = lo[si];
+					m_state[si] = false;
+					TransferFromCToN(si);
+					break;
+				case 6:
+					x[si] = hi[si];
+					m_state[si] = true;
+					TransferFromCToN(si);
+					break;
+				}
+			} while (command > 3);
+			if (!solved)
+				break;
+		}
+	}
+
+	memcpy(m_unk48, x, SOLVER_ROW * sizeof(float));
+	for (k = 0; k < m_n; k++)
+		x[m_p[k]] = m_unk48[k];
+	return solved;
+}
+
+// FUNCTION: FLATOUT 0x004b85f0
+// name: inferred - takes a row out of the factorization of the rows in C
+// origin: ODE 0.5 ode/src/matrix.cpp dLDLTRemove and dRemoveRowCol, changed: member with the row alone, rows of 8 floats, the work space lies in the buffer
+// of the solver. The original has inline assembly for the dot product, stays OPEN
+void LcpSolver::RemoveRow(int r)
+{
+	int n = m_nC;
+	int i;
+	if (r == n - 1)
+		return;
+	if (r == 0)
+	{
+		for (i = 0; i < n; i++)
+			m_unk48[i] = -GetElement(m_A, m_C[i], m_C[0]);
+		m_unk48[0] += 1.0f;
+		LDLTAddTL(m_L, m_d, m_unk48, n, m_unk4C);
+	}
+	else
+	{
+		float *l = m_L + r * SOLVER_ROW;
+		for (i = 0; i < r; i++)
+			m_unk4C[i] = l[i] / m_d[i];
+		for (i = 0; i < n - r; i++)
+		{
+			float sum = 0.0f;
+			for (int k = 0; k < r; k++)
+				sum += l[i * SOLVER_ROW + k] * m_unk4C[k];
+			m_unk48[i] = sum - GetElement(m_A, m_C[r + i], m_C[r]);
+		}
+		m_unk48[0] += 1.0f;
+		LDLTAddTL(l + r, m_d + r, m_unk48, n - r, m_unk4C);
+	}
+	if (r < n - 1)
+	{
+		for (i = 0; i < r; i++)
+			memmove(m_L + i * SOLVER_ROW + r, m_L + i * SOLVER_ROW + r + 1, (n - r - 1) * sizeof(float));
+		for (i = r; i < n - 1; i++)
+			memcpy(m_L + i * SOLVER_ROW, m_L + (i + 1) * SOLVER_ROW, r * sizeof(float));
+		for (i = r; i < n - 1; i++)
+			memcpy(m_L + i * SOLVER_ROW + r, m_L + (i + 1) * SOLVER_ROW + r + 1, (n - r - 1) * sizeof(float));
+		memmove(m_d + r, m_d + r + 1, (n - r - 1) * sizeof(float));
+	}
 }

@@ -4,6 +4,7 @@
 #define SPLINE_H
 
 #include "Array.h"
+#include "Curve.h"
 #include "FloatToInt.h"
 #include "VectorMath.h"
 
@@ -17,43 +18,94 @@ inline float ClampToUnit(float value)
 	return value;
 }
 
-// name: inferred - Catmull-Rom curve between b and c, a and d are the points beside them; t2 and t3 are the powers of t.
-// The halves of a and d are multiplied for every coordinate before the first sum (0x467b30, 0x484230), so each coordinate goes through this function
-inline float CatmullRom(float a, float b, float c, float d, float t, float t2, float t3)
+// name: inferred - the same curve for a place given as t
+// evidence: 0x00482560 and 0x004826a0 expand it, there is no copy of its own that is called
+__forceinline float CatmullRom(float a, float b, float c, float d, float t)
 {
-	float halfA = a * -0.5f;
-	float halfD = d * 0.5f;
-	return (halfA + b * 1.5f - c * 1.5f + halfD) * t3
-		+ (a - b * 2.5f + c * 2.0f - halfD) * t2
-		+ (halfA + c * 0.5f) * t
-		+ b;
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
+	return CatmullRom(a, b, c, d, time);
 }
 
-inline float CatmullRom(float a, float b, float c, float d, float t)
+// The exe multiplies the halves for x, y and z in this order before the first sum. As arguments of the constructor they come from z to x
+// evidence: expanded for two floats in 0x00484230 and for three in 0x00467b30, there is no copy of its own that is called
+__forceinline Vector2 CatmullRom(const Vector2 &a, const Vector2 &b, const Vector2 &c, const Vector2 &d, float t)
 {
-	float t2 = t * t;
-	float t3 = t2 * t;
-	return CatmullRom(a, b, c, d, t, t2, t3);
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
+	float x = CatmullRom(a.x, b.x, c.x, d.x, time);
+	float y = CatmullRom(a.y, b.y, c.y, d.y, time);
+	return Vector2(x, y);
 }
 
-inline Vector2 CatmullRom(const Vector2 &a, const Vector2 &b, const Vector2 &c, const Vector2 &d, float t)
+// evidence: 0x00467b30 and 0x00481cc0 expand it, there is no copy of its own that is called
+__forceinline Vector3 CatmullRom(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &d, float t)
 {
-	float t2 = t * t;
-	float t3 = t2 * t;
-	return Vector2(CatmullRom(a.x, b.x, c.x, d.x, t, t2, t3), CatmullRom(a.y, b.y, c.y, d.y, t, t2, t3));
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
+	float x = CatmullRom(a.x, b.x, c.x, d.x, time);
+	float y = CatmullRom(a.y, b.y, c.y, d.y, time);
+	float z = CatmullRom(a.z, b.z, c.z, d.z, time);
+	return Vector3(x, y, z);
 }
 
-inline Vector3 CatmullRom(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &d, float t)
+// name: inferred - with the result as a parameter: 0x481430 stores each coordinate as soon as it is known, the form above stores them at the end
+// evidence: 0x00481430 and 0x00486800 expand it, there is no copy of its own that is called
+__forceinline void CatmullRom(Vector3 &result, const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &d, float t)
 {
-	float t2 = t * t;
-	float t3 = t2 * t;
-	return Vector3(CatmullRom(a.x, b.x, c.x, d.x, t, t2, t3), CatmullRom(a.y, b.y, c.y, d.y, t, t2, t3), CatmullRom(a.z, b.z, c.z, d.z, t, t2, t3));
+	CurveTime time;
+	time.m_time = t;
+	time.m_square = t * t;
+	time.m_cube = time.m_square * t;
+	float x = CatmullRom(a.x, b.x, c.x, d.x, time);
+	float y = CatmullRom(a.y, b.y, c.y, d.y, time);
+	float z = CatmullRom(a.z, b.z, c.z, d.z, time);
+	result.x = x;
+	result.y = y;
+	result.z = z;
+}
+
+// name: inferred - expanded in 0x483320, 0x483b50 and 0x486800, the length of a difference vector takes the products in another order there
+inline float GetDistance(const Vector3 &a, const Vector3 &b)
+{
+	float x = b.x - a.x;
+	float y = b.y - a.y;
+	float z = b.z - a.z;
+	return sqrtf(x * x + y * y + z * z);
 }
 
 // name: inferred - the four points that a piece of a curve needs: the one before it, both ends and the one after it. Retail assigns it by a call
 // of its own (0x480b70, for Vector3), and 0x482560 has one of floats as a local
 template <class T> struct SplineSegment
 {
+	// name: inferred - all four expanded in 0x481430, 0x481cc0 and 0x482560
+	void SetBefore(const T &value)
+	{
+		m_before = value;
+		m_hasBefore = true;
+	}
+	void SetStart(const T &value)
+	{
+		m_start = value;
+		m_hasStart = true;
+	}
+	void SetEnd(const T &value)
+	{
+		m_end = value;
+		m_hasEnd = true;
+	}
+	void SetAfter(const T &value)
+	{
+		m_after = value;
+		m_hasAfter = true;
+	}
+
 	void Clear()
 	{
 		m_hasBefore = false;
@@ -63,7 +115,8 @@ template <class T> struct SplineSegment
 	}
 
 	// name: inferred - point of the piece; a missing neighbour at the end of the curve is mirrored. As a sum: 0x467b30 and 0x484230 add the point to itself
-	T Interpolate(float t)
+	// evidence: 0x00467b30 and 0x00481cc0 expand it, there is no copy of its own that is called
+	__forceinline T Interpolate(float t)
 	{
 		if (!m_hasEnd)
 			return m_start;
@@ -72,6 +125,21 @@ template <class T> struct SplineSegment
 		if (!m_hasAfter)
 			m_after = m_end + m_end - m_start;
 		return CatmullRom(m_before, m_start, m_end, m_after, t);
+	}
+
+	// evidence: 0x00481430 and 0x00486800 expand it, there is no copy of its own that is called
+	__forceinline void Interpolate(T &result, float t)
+	{
+		if (!m_hasEnd)
+		{
+			result = m_start;
+			return;
+		}
+		if (!m_hasBefore)
+			m_before = m_start + m_start - m_end;
+		if (!m_hasAfter)
+			m_after = m_end + m_end - m_start;
+		CatmullRom(result, m_before, m_start, m_end, m_after, t);
 	}
 
 	bool m_hasBefore;	// +0x00
@@ -338,17 +406,20 @@ template <class T> float Spline<T>::GetLength(float position, int steps)
 	float end = SetPosition(position);
 	float step = 1.0f / (steps - 1.0f);
 	float length = m_lengths[segment];
-	T previous = m_control.Interpolate(0.0f);
+	T previous;
+	m_control.Interpolate(previous, 0.0f);
 	for (int i = 1; i < steps; i++)
 	{
 		float t = i * step;
 		if (t > end)
 		{
-			T point = m_control.Interpolate(end);
-			return length + (point - previous).Length();
+			T point;
+			m_control.Interpolate(point, end);
+			return length + GetDistance(previous, point);
 		}
-		T point = m_control.Interpolate(t);
-		length += (point - previous).Length();
+		T point;
+		m_control.Interpolate(point, t);
+		length += GetDistance(previous, point);
 		previous = point;
 	}
 	return length;
@@ -368,16 +439,19 @@ template <class T> float Spline<T>::FindLength(float length, int steps)
 	if (segment == m_lengths.GetCount() - 1)
 		return 1.0f;
 	SetSegment(segment);
+	float part = 1.0f / (m_lengths.GetCount() - 1);
+	float size = part * (1.0f / (steps - 1));
 	float step = 1.0f / (steps - 1);
-	float size = 1.0f / (m_lengths.GetCount() - 1) * step;
-	T previous = m_control.Interpolate(0.0f);
+	T previous;
+	m_control.Interpolate(previous, 0.0f);
 	float start = GetSegmentStart(segment);
 	float current = m_lengths[segment];
 	for (int i = 1; i < steps; i++)
 	{
 		float position = i * size + start;
-		T point = m_control.Interpolate(i * step);
-		float distance = (point - previous).Length();
+		T point;
+		m_control.Interpolate(point, i * step);
+		float distance = GetDistance(previous, point);
 		current += distance;
 		if (length - current < 0.0f)
 			return position - size + (length - (current - distance)) / distance * size;
@@ -395,11 +469,13 @@ template <class T> void Spline<T>::UpdateLengths(int steps)
 	{
 		m_lengths[i] = length;
 		SetSegment(i);
-		T previous = m_control.Interpolate(0.0f);
+		T previous;
+		m_control.Interpolate(previous, 0.0f);
 		for (int j = 1; j < steps; j++)
 		{
-			T point = m_control.Interpolate(j * step);
-			length += (point - previous).Length();
+			T point;
+			m_control.Interpolate(point, j * step);
+			length += GetDistance(previous, point);
 			previous = point;
 		}
 	}

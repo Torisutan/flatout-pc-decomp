@@ -30,6 +30,8 @@ public:
 	void Start();
 	void Stop();
 	void Update(int time);
+	// name: inferred - expanded in 0x40fa10 and 0x40fd60
+	bool IsLoopPlaying() const { return !m_unk54 && m_loopOn; }
 	void Unk40ff60(float time);	// 0x0040ff60
 	void PlayGearSound();
 	void SetLoop(bool on);

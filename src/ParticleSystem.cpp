@@ -2,6 +2,7 @@
 // File name: string - "DirtParticleSystem" and "SurfaceParticleSystem" in the functions 0x46daf0 and 0x479240.
 #include "ParticleSystem.h"
 #include "RadixSort.h"
+#include "BodyRecord.h"
 #include "Camera.h"
 #include "Car.h"
 #include "DebrisParticles.h"
@@ -9,6 +10,7 @@
 #include "Material.h"
 #include "ConfigRegistry.h"
 #include "Curve.h"
+#include "FloatToInt.h"
 #include "LuaTable.h"
 #include "Random.h"
 #include "Setup.h"
@@ -51,6 +53,7 @@ int g_surfacesLoaded;
 char g_surfaceFileName[256];
 ParticleType g_surfaceTypes[NUM_SURFACE_TYPES];
 SurfaceRow g_surfaceRows[NUM_SURFACE_TYPES][NUM_SURFACE_ROWS];
+float g_dirtDamping = 0.999f;
 Bounds g_dirtBounds;		// 0x006c0920
 Vector2 g_waterEmitSpeed;
 float g_waterEmitPosX;
@@ -98,6 +101,154 @@ DebrisParticleSystem::DebrisParticleSystem() : m_particles(256), m_unk64(256)
 	m_unk64.m_count = 0;
 	m_position = Vector3(0.0f, 0.0f, 0.0f);
 	m_unk3C = 3;
+}
+
+// FUNCTION: FLATOUT 0x00469f80
+// name: inferred - moves the particles and removes the old ones. With the most detail they bounce off the ground.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void DebrisParticleSystem::Update(float time)
+{
+	float fall = time * time * 7.81f;
+	DebrisParticle *particle = m_particles.m_particles;
+	if (m_unk44 == 3)
+	{
+		Ray ray;
+		RayHit hit;
+		ray.m_unk75 = false;
+		ray.m_unk74 = true;
+		const TrackCollision *track = g_scene->m_collision;
+		BodyRecord record;
+		CenterBox box;
+		box.m_halfSize = (m_bounds.m_max - m_bounds.m_min) * 0.5f;
+		box.m_center = (m_bounds.m_min + m_bounds.m_max) * 0.5f;
+		box.m_halfSize += Vector3(1.0f, 1.0f, 1.0f);
+		record.FindNodes(box, track, 8);
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (IsPositiveGreater(particle->m_life, particle->m_time))
+			{
+				Vector3 start = particle->m_position;
+				Vector3 velocity = particle->m_velocity;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				float square = velocity.LengthSquared();
+				if (square > 0.00001f)
+				{
+					float length = sqrtf(square);
+					float inverse = 1.0f / length;
+					Vector3 direction = velocity * inverse;
+					ray.m_length = length;
+					ray.m_unk40 = inverse;
+					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
+					{
+						particle->m_position = direction * hit.m_distance + start;
+						const TrackVertex *points[3];
+						hit.m_triangle->GetPoints(track->m_vertices, points);
+						Vector3 normal;
+						SetCross(normal, points[1]->m_position - points[0]->m_position, points[2]->m_position - points[0]->m_position);
+						Normalize(normal);
+						normal *= velocity.Dot(normal) * 1.5f;
+						velocity = (velocity - normal) * 0.7f;
+						particle->m_position += velocity * (1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_velocity = velocity;
+					}
+				}
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
+	else
+	{
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (particle->m_time < particle->m_life)
+			{
+				Vector3 velocity = particle->m_velocity;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
+	particle = m_unk64.m_particles;
+	if (m_unk44 == 3)
+	{
+		Ray ray;
+		RayHit hit;
+		ray.m_unk75 = false;
+		ray.m_unk74 = true;
+		const TrackCollision *track = g_scene->m_collision;
+		BodyRecord record;
+		CenterBox box;
+		box.m_halfSize = (m_bounds.m_max - m_bounds.m_min) * 0.5f;
+		box.m_center = (m_bounds.m_min + m_bounds.m_max) * 0.5f;
+		box.m_halfSize += Vector3(1.0f, 1.0f, 1.0f);
+		record.FindNodes(box, track, 8);
+		for (unsigned int i = m_unk64.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (IsPositiveGreater(particle->m_life, particle->m_time))
+			{
+				Vector3 start = particle->m_position;
+				Vector3 velocity = particle->m_velocity;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				float square = velocity.LengthSquared();
+				if (square > 0.00001f)
+				{
+					float length = sqrtf(square);
+					float inverse = 1.0f / length;
+					Vector3 direction = velocity * inverse;
+					ray.m_length = length;
+					ray.m_unk40 = inverse;
+					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
+					{
+						particle->m_position = direction * hit.m_distance + start;
+						const TrackVertex *points[3];
+						hit.m_triangle->GetPoints(track->m_vertices, points);
+						Vector3 normal;
+						SetCross(normal, points[1]->m_position - points[0]->m_position, points[2]->m_position - points[0]->m_position);
+						Normalize(normal);
+						normal *= velocity.Dot(normal) * 1.5f;
+						velocity = (velocity - normal) * 0.7f;
+						particle->m_position += velocity * (1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_velocity = velocity;
+					}
+				}
+				particle++;
+			}
+			else
+				m_unk64.Remove(particle);
+		}
+	}
+	else
+	{
+		for (unsigned int i = m_unk64.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (particle->m_time < particle->m_life)
+			{
+				Vector3 velocity = particle->m_velocity;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle++;
+			}
+			else
+				m_unk64.Remove(particle);
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x0046a9f0
@@ -690,6 +841,87 @@ void DirtParticleSystem::Reset()
 	m_position = Vector3(0.0f, 0.0f, 0.0f);
 }
 
+// FUNCTION: FLATOUT 0x0046e0c0
+// name: inferred - moves the particles and removes the old ones. With the most detail they bounce off the ground.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void DirtParticleSystem::Update(float time)
+{
+	float fall = time * time * 9.81f;
+	SmokeParticle *particle = m_particles.m_particles;
+	if (m_unk44 == 3)
+	{
+		Ray ray;
+		RayHit hit;
+		ray.m_unk75 = false;
+		ray.m_unk74 = true;
+		const TrackCollision *track = g_scene->m_collision;
+		BodyRecord record;
+		CenterBox box;
+		box.m_halfSize = (m_bounds.m_max - m_bounds.m_min) * 0.5f;
+		box.m_center = (m_bounds.m_min + m_bounds.m_max) * 0.5f;
+		box.m_halfSize += Vector3(1.0f, 1.0f, 1.0f);
+		record.FindNodes(box, track, 8);
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (IsPositiveGreater(particle->m_life, particle->m_time))
+			{
+				Vector3 start = particle->m_position;
+				Vector3 velocity = particle->m_velocity * g_dirtDamping;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				particle->m_size += particle->m_grow;
+				float square = velocity.LengthSquared();
+				if (square > 0.00001f)
+				{
+					float length = sqrtf(square);
+					float inverse = 1.0f / length;
+					Vector3 direction = velocity * inverse;
+					ray.m_length = length;
+					ray.m_unk40 = inverse;
+					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
+					{
+						particle->m_position = direction * hit.m_distance + start;
+						const TrackVertex *points[3];
+						hit.m_triangle->GetPoints(track->m_vertices, points);
+						Vector3 normal;
+						SetCross(normal, points[1]->m_position - points[0]->m_position, points[2]->m_position - points[0]->m_position);
+						Normalize(normal);
+						normal *= velocity.Dot(normal) * 1.5f;
+						velocity = (velocity - normal) * 0.7f;
+						particle->m_position += velocity * (1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_velocity = velocity;
+					}
+				}
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
+	else
+	{
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (particle->m_time < particle->m_life)
+			{
+				Vector3 velocity = particle->m_velocity * g_dirtDamping;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				particle->m_size += particle->m_grow;
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
+}
+
 // FUNCTION: FLATOUT 0x0046e660
 // name: inferred - moves the bounds to the position of the system
 void DirtParticleSystem::UpdateBounds()
@@ -1037,6 +1269,90 @@ void WaterParticleSystem::AddSplash(Car *car, int a, const Contact &contact)
 	particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
 	particle.m_size = (1.0f - g_particleRenderer.m_unk24) * particle.m_grow + size;
 	m_particles.Add(particle);
+}
+
+// FUNCTION: FLATOUT 0x004705c0
+// name: inferred - a wheel in the water throws a large particle to its side, by chance and more often for a fast car.
+// The original has inline assembly for the places in the world, written in C++, stays OPEN
+void WaterParticleSystem::Unk4705c0(CarWheel *wheel, Car *car)
+{
+	float speed = car->m_body.m_speed.Length();
+	if (speed < g_waterEmitSpeed.x)
+		return;
+	if (speed > g_waterEmitSpeed.y)
+		speed = g_waterEmitSpeed.y;
+	float strength = speed / g_waterEmitSpeed.y;
+	if ((GetRandomInt() & 0xFF) * (1.0f / 256.0f) > strength)
+		return;
+
+	Vector3 side;
+	switch (wheel->m_index)
+	{
+	case 1:
+	case 2:
+		side = Vector3(1.0f, 0.0f, 0.0f);
+		break;
+	case 0:
+	case 3:
+		side = Vector3(-1.0f, 0.0f, 0.0f);
+		break;
+	}
+	float placeX = side.x * g_waterEmitPosX;
+	Matrix turn = car->m_body.m_matrix;
+	turn.m[3][0] = 0.0f;
+	turn.m[3][1] = 0.0f;
+	turn.m[3][2] = 0.0f;
+	float placeZ = GetInRange(g_waterEmitPosZ, GetRandomFloat());
+	float velocityX = GetInRange(g_waterSplashVelX, GetRandomFloat());
+	float velocityY = GetInRange(g_waterSplashVelY, GetRandomFloat());
+	float size = GetInRange(g_waterSize, GetRandomFloat());
+	float grow = GetInRange(g_waterGrow, GetRandomFloat());
+	float life = GetInRange(g_waterLife, GetRandomFloat());
+	float follow = GetInRange(g_waterFollowCar, GetRandomFloat());
+	float alpha = GetInRange(g_waterAlpha, GetRandomFloat());
+	Vector3 tint = g_waterColor;
+	float fadePeak = g_waterFadePeak;
+
+	Vector3 local(wheel->m_matrix.m[3][0] + placeX, wheel->m_matrix.m[3][1] - wheel->m_radius * 0.5f, wheel->m_matrix.m[3][2] + placeZ);
+	Vector3 position;
+	TransformPoint(position, car->m_body.m_matrix, local);
+	Vector3 localVelocity = side * (velocityX * strength);
+	localVelocity.y += velocityY * strength;
+	Vector3 velocity;
+	TransformPoint(velocity, turn, localVelocity);
+	velocity += car->m_body.m_speed * follow;
+
+	SmokeParticle particle;
+	particle.m_grow = grow * g_particleRenderer.m_stepTime;
+	unsigned int column = (GetRandom() & 1) * 4 + 8;
+	unsigned int row = 12;
+	particle.m_unkC = (row + 4) << 24 | (column + 4) << 16 | row << 8 | column;
+	particle.m_time = g_particleRenderer.m_unk20;
+	particle.m_life = life;
+	particle.m_size = size;
+	particle.m_fadePeak = fadePeak;
+	particle.m_weight = 1.0f;
+	unsigned int red = (unsigned int)(((m_color >> 16) & 0xFF) * tint.x);
+	unsigned int green = (unsigned int)(((m_color >> 8) & 0xFF) * tint.y);
+	unsigned int blue = (unsigned int)((m_color & 0xFF) * tint.z);
+	unsigned int opacity = (unsigned int)((m_color >> 24) * alpha);
+	if (red > 255)
+		red = 255;
+	if (green > 255)
+		green = 255;
+	if (blue > 255)
+		blue = 255;
+	if (opacity > 255)
+		opacity = 255;
+	particle.m_color.m_value = ((opacity << 8 | (red & 0xFF)) << 8 | (green & 0xFF)) << 8 | (blue & 0xFF);
+	particle.m_angle = (float)(GetRandom() & 0x3FF);
+	particle.m_angleSpeed = (1.0f - (GetRandom() & 0x3FF) * (1.0f / 512.0f)) * g_particleRenderer.m_stepTime;
+	position += velocity * g_particleRenderer.m_unk20;
+	particle.m_position = position;
+	position -= velocity * g_particleRenderer.m_stepTime;
+	particle.m_velocity = particle.m_position - position;
+	m_particles.Add(particle);
+	m_position = position;
 }
 
 // FUNCTION: FLATOUT 0x00471090
@@ -1404,6 +1720,43 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 	}
 	else
 		m_position = smokePosition;
+}
+
+// FUNCTION: FLATOUT 0x00473490
+// name: inferred - draws the fire, the weaker the older a particle is. The places are those on the car, if there is one.
+// The original has inline assembly for the place in the world, written in C++, stays OPEN
+void ExhaustParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &viewY)
+{
+	float time = g_particleRenderer.m_unk20;
+	int count = m_fires.m_count;
+	if (count > 0)
+	{
+		const ExhaustParticle *particle = m_fires.m_particles;
+		ParticleSprite *sprites = (ParticleSprite *)_alloca(count * sizeof(ParticleSprite));
+		ParticleSprite *sprite = sprites;
+		for (int i = count; i != 0; i--)
+		{
+			float age = particle->m_time - time;
+			float rest = (particle->m_life - age) / particle->m_life;
+			Vector3 position = particle->m_velocity * age + particle->m_position;
+			float size = (particle->m_grow * age + 1.0f) * particle->m_size;
+			unsigned short angle = (unsigned short)(particle->m_angle - particle->m_angleSpeed * age) & 1023;
+			DWORD color = (unsigned int)(particle->m_color.m_alpha * rest * rest) << 24 | (particle->m_color.m_value & 0xFFFFFF);
+			Vector3 place;
+			if (m_car)
+				TransformPoint(place, m_car->m_body.m_matrix, position);
+			else
+				place = position;
+			sprite->m_position = place;
+			sprite->m_size = size;
+			sprite->m_unk10 = particle->m_unkC;
+			sprite->m_angle = angle;
+			sprite->m_color = color;
+			particle++;
+			sprite++;
+		}
+		DrawParticleSprites(count, sprites);
+	}
 }
 
 // FUNCTION: FLATOUT 0x00475d00
@@ -2012,6 +2365,85 @@ void InitSurfaceParticles()
 	g_surfaceBounds.m_max = Vector3(size, size, size);
 	g_surfaceBounds.m_center = Vector3(0.0f, 0.0f, 0.0f);
 	g_surfaceBounds.m_radius = (g_surfaceBounds.m_min - g_surfaceBounds.m_max).Length() * 0.5f;
+}
+
+// FUNCTION: FLATOUT 0x00479820
+// name: inferred - moves the particles and removes the old ones. With the most detail they bounce off the ground.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void SurfaceParticleSystem::Update(float time)
+{
+	float fall = time * time * 9.81f;
+	SurfaceParticle *particle = m_particles.m_particles;
+	if (m_unk44 == 3)
+	{
+		Ray ray;
+		RayHit hit;
+		ray.m_unk75 = false;
+		ray.m_unk74 = true;
+		const TrackCollision *track = g_scene->m_collision;
+		BodyRecord record;
+		CenterBox box;
+		box.m_halfSize = (m_bounds.m_max - m_bounds.m_min) * 0.5f;
+		box.m_center = (m_bounds.m_min + m_bounds.m_max) * 0.5f;
+		box.m_halfSize += Vector3(1.0f, 1.0f, 1.0f);
+		record.FindNodes(box, track, 8);
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (IsPositiveGreater(particle->m_life, particle->m_time))
+			{
+				Vector3 start = particle->m_position;
+				Vector3 velocity = particle->m_velocity * particle->m_damping;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				float square = velocity.LengthSquared();
+				if (square > 0.00001f)
+				{
+					float length = sqrtf(square);
+					float inverse = 1.0f / length;
+					Vector3 direction = velocity * inverse;
+					ray.m_length = length;
+					ray.m_unk40 = inverse;
+					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
+					{
+						particle->m_position = direction * hit.m_distance + start;
+						const TrackVertex *points[3];
+						hit.m_triangle->GetPoints(track->m_vertices, points);
+						Vector3 normal;
+						SetCross(normal, points[1]->m_position - points[0]->m_position, points[2]->m_position - points[0]->m_position);
+						Normalize(normal);
+						normal *= velocity.Dot(normal) * 1.5f;
+						velocity = (velocity - normal) * 0.7f;
+						particle->m_position += velocity * (1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_velocity = velocity;
+					}
+				}
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
+	else
+	{
+		for (unsigned int i = m_particles.m_count; i != 0; i--)
+		{
+			particle->m_time += time;
+			if (particle->m_time < particle->m_life)
+			{
+				Vector3 velocity = particle->m_velocity * particle->m_damping;
+				velocity.y -= fall;
+				particle->m_velocity = velocity;
+				particle->m_position += velocity;
+				particle->m_angle += particle->m_angleSpeed;
+				particle++;
+			}
+			else
+				m_particles.Remove(particle);
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x00479dd0

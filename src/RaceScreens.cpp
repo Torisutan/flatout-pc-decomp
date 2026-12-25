@@ -8,6 +8,8 @@
 #include "RaceLoop.h"
 #include "Random.h"
 
+RaceScreens *g_raceScreens;
+
 // FUNCTION: FLATOUT 0x004847a0
 // name: inferred - follows the car, or the driver when he has left it
 void CameraSelection::Update(float time)
@@ -210,7 +212,7 @@ void TrackCameraSelection::Choose(bool keep)
 		if (camera->m_area && camera->m_area->Contains(place))
 			m_found.Add(camera);
 	}
-	if (m_found.End() != m_found.Begin())
+	if (!m_found.IsEmpty())
 	{
 		for (int j = 0; j < m_found.GetCount(); j++)
 		{

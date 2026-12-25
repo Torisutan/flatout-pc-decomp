@@ -3,8 +3,11 @@
 #ifndef TRACKCOLLISION_H
 #define TRACKCOLLISION_H
 
+#include "Array.h"
 #include "CollisionSpace.h"
+#include "Image.h"
 #include "Segment.h"
+#include "VectorTools.h"
 
 // name: inferred - a CenterBox axis in the whole numbers of TrackCollision::m_scale
 struct PackedInterval
@@ -30,6 +33,7 @@ struct TrackCollisionNode
 		return x & y & z;
 	}
 	const TrackCollisionNode *GetChildren() const { return this + (m_flags >> 12); }
+	const TrackCollisionNode *Find(const FixedBox &box, int *depth) const;	// 0x004ae0d0
 
 	unsigned int m_flags;	// +0x0, categories, LEAF, for a leaf the number of triangles - 1 from bit 5 on, from bit 12 on the first one
 	PackedInterval m_x;		// +0x4
@@ -107,8 +111,9 @@ public:
 	TrackCollision();
 	~TrackCollision();
 	bool Load(const char *name);
-	// name: inferred - finds a triangle on the line, contains inline assembly
-	int CastRay(Ray &ray, const Vector3 &start, int a, const Vector3 &direction, RayHit *hit, int flags, const int *b) const;	// 0x004b30c0
+	// name: inferred - finds the nearest triangle on the line. The search can start at up to four nodes, the last triangle found is tried first
+	int CastRay(Ray &ray, const Vector3 &start, const TrackCollisionNode *const *nodes, const Vector3 &direction, RayHit *hit, int flags, const TrackTriangle **cached) const;	// 0x004b30c0
+	bool CastRay(Ray &ray, const Vector3 &start, const Vector3 &direction, RayHit *hit, int flags, const TrackTriangle **cached) const;	// 0x004b3700
 	bool SweepSphere(TrackHit *hit, const Segment &line, float radius, const TrackTriangle *const *triangles, int count, float *fraction, bool pushOut) const;	// 0x004aa010
 	bool TestSphere(TrackHit *hit, const Vector3 &position, float radius, const TrackTriangle *const *triangles, int count, bool pushOut) const;	// 0x004aa5e0
 	// name: inferred - expanded in 0x4a78e0, 0x4a7da0 and 0x4adcd0, center in the whole numbers of the track
@@ -144,6 +149,88 @@ struct Ray
 {
 	Ray();
 	void Update();
+	bool Test(const TrackTriangle **triangle, RayHit *hit);	// 0x004b28e0
+	int Overlaps(const TrackCollisionNode *node) const;		// 0x004b2e50
+
+	// name: inferred - where the line meets the plane of a triangle, false beside the triangle. Expanded in 0x4b28e0 and 0x4b3700
+	bool Intersect(const TrackTriangle *triangle, float *u, float *v, float *distance) const
+	{
+		const TrackVertex *points[3];
+		triangle->GetPoints(m_vertices, points);
+		const Vector3 &corner = points[0]->m_position;
+		Vector3 first = points[1]->m_position - corner;
+		Vector3 second = points[2]->m_position - corner;
+		Vector3 side;
+		SetCross(side, m_direction, second);
+		float determinant = first.Dot(side);
+		if (m_unk74)
+		{
+			if (determinant < 0.000001f)
+				return false;
+			Vector3 way = m_start - corner;
+			*u = side.Dot(way);
+			if (*u < 0.0f || *u > determinant)
+				return false;
+			Vector3 other;
+			SetCross(other, way, first);
+			*v = other.Dot(m_direction);
+			if (*v < 0.0f || *v + *u > determinant)
+				return false;
+			float factor = 1.0f / determinant;
+			*distance = other.Dot(second) * factor;
+			*u *= factor;
+			*v *= factor;
+			return true;
+		}
+		if (fabsf(determinant) < 0.000001f)
+			return false;
+		float factor = 1.0f / determinant;
+		Vector3 way = m_start - corner;
+		*u = way.Dot(side) * factor;
+		if (*u < 0.0f || *u > 1.0f)
+			return false;
+		Vector3 other;
+		SetCross(other, way, first);
+		*v = other.Dot(m_direction) * factor;
+		if (*v < 0.0f || *u + *v > 1.0f)
+			return false;
+		*distance = other.Dot(second) * factor;
+		return true;
+	}
+
+	// name: inferred - false in a hole of the picture that belongs to the surface: its bit at this place is clear. Expanded in 0x4b28e0 and 0x4b3700
+	bool IsSolid(const TrackTriangle *triangle, float u, float v) const
+	{
+		if (!(triangle->m_flags & 0x40) || !m_unk70)
+			return true;
+		const float *first = (const float *)m_vertices + triangle->GetIndex0();
+		const float *second = (const float *)m_vertices + triangle->GetIndex1();
+		const float *third = (const float *)m_vertices + triangle->GetIndex2();
+		const TrackFloatVertex *a = (const TrackFloatVertex *)first;
+		const TrackFloatVertex *b = (const TrackFloatVertex *)second;
+		const TrackFloatVertex *c = (const TrackFloatVertex *)third;
+		const Image *image = (*m_unk70)[triangle->GetSurface()];
+		float w = 1.0f - u - v;
+		int x = (int)((c->m_u * v + a->m_u * w + b->m_u * u) * image->m_width - 0.5f);
+		int y = (int)((c->m_v * v + a->m_v * w + b->m_v * u) * image->m_height - 0.5f);
+		if (image->m_unk20 & 4)
+		{
+			if (x < 0)
+				x = 0;
+			else if (x > image->m_width - 1)
+				x = image->m_width - 1;
+		}
+		if (image->m_unk20 & 8)
+		{
+			if (y < 0)
+				y = 0;
+			else if (y > image->m_height - 1)
+				y = image->m_height - 1;
+		}
+		x &= image->m_width - 1;
+		y &= image->m_height - 1;
+		return (image->m_pixels[y * image->m_pitch + (x >> 3)] & (1 << (x & 7))) != 0;
+	}
 
 	Vector3 m_start;		// +0x00
 	Vector3 m_end;			// +0x0C
@@ -153,14 +240,15 @@ struct Ray
 	float m_length;			// +0x3C
 	float m_unk40;			// +0x40
 	float m_distance;		// +0x44, 0x4b26d0 starts with the whole length
-	void *m_unk48;			// +0x48
+	int m_flags;			// +0x48, name: inferred - categories of nodes and triangles
 	FixedBox m_box;			// +0x4C
 	const TrackCollision *m_collision;	// +0x64
 	unsigned char *m_vertices;	// +0x68, of m_collision
-	void *m_unk6C;			// +0x6C
-	int m_unk70;			// +0x70
-	bool m_unk74;			// +0x74
-	bool m_unk75;			// +0x75
+	const TrackTriangle **m_cached;	// +0x6C, name: inferred - gets the triangle that was found
+	Array<Image *> *m_unk70;	// +0x70, name: inferred - pictures with one bit for each place, by the surface of a triangle. The type is likely only: size, line, bits
+							// and flags lie as in Image. Only NULL is ever stored
+	bool m_unk74;			// +0x74, name: inferred - only triangles that face the start count, see 0x4b30c0
+	bool m_unk75;			// +0x75, name: inferred - looks for the nearest triangle, otherwise the first one is enough, see 0x4b30c0
 };
 
 #endif

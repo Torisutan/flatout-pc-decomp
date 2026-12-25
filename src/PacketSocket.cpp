@@ -3,8 +3,8 @@
 #include "PacketOperation.h"
 #include "Network.h"
 
-MemoryPool g_sendPool;
-MemoryPool g_receivePool;
+MemoryPool g_sendPool(sizeof(SendOperation), 16, POOL_FATAL);
+MemoryPool g_receivePool(sizeof(ReceiveOperation), 16, POOL_FATAL);
 
 // FUNCTION: FLATOUT 0x004a5340
 // name: inferred - constructor, makes both pools get their first block

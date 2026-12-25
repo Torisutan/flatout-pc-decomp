@@ -77,28 +77,21 @@ void Menu::Reset()
 	m_unk3C = 1;
 	m_unk38 = 1;
 	m_unk64 = m_time;
-	m_unk40.x = 20.0f;
-	m_unk40.y = 28.0f;
-	m_unk50.x = m_unk40.x;
-	m_unk50.y = m_unk40.y;
-	m_unk48.x = 3.0f;
-	m_unk48.y = 2.0f;
+	Vector2 position(20.0f, 28.0f);
+	m_unk40 = position;
+	m_unk50 = position;
+	m_unk48 = Vector2(3.0f, 2.0f);
 	if (m_orientation == MENU_VERTICAL)
 	{
-		m_position.x = 32.0f;
-		m_position.y = 224.0f;
-		m_spacing.x = 0.0f;
-		m_spacing.y = 4.0f;
+		m_position = Vector2(32.0f, 224.0f);
+		m_spacing = Vector2(0.0f, 4.0f);
 	}
 	else
 	{
-		m_position.x = 304.0f;
-		m_position.y = 432.0f;
-		m_spacing.x = 60.0f;
-		m_spacing.y = 0.0f;
+		m_position = Vector2(304.0f, 432.0f);
+		m_spacing = Vector2(60.0f, 0.0f);
 	}
-	m_defaultSpacing.x = 60.0f;
-	m_defaultSpacing.y = 0.0f;
+	m_defaultSpacing = Vector2(60.0f, 0.0f);
 	for (MenuItem *item = m_items.m_begin; item != m_items.m_end; item++)
 	{
 		if (item->m_window)
@@ -258,10 +251,11 @@ void Menu::DrawItems()
 	position.y = m_position.y;
 	for (int i = 0; i < first; i++)
 	{
+		MenuItem &item = m_items[i];
 		if (m_orientation == MENU_VERTICAL)
-			position.y -= m_items[i].m_size.y;
+			position.y -= item.m_size.y;
 		else
-			position.x -= m_items[i].m_size.x;
+			position.x -= item.m_size.x;
 		position.x -= m_spacing.x;
 		position.y -= m_spacing.y;
 	}
@@ -936,31 +930,31 @@ static int SetMenu(lua_State *L)
 	LuaValue options = table["options"];
 	if (options.IsTable())
 	{
-		LuaValue orientation = options["orientation"];
-		if (lua_isnumber(L, orientation.m_index))
-			menu->m_orientation = orientation.ToInt();
-		LuaValue position = options["position"];
-		if (position.IsTable())
-			menu->m_position = Vector2(position[1].ToFloat(), position[2].ToFloat());
+		LuaValue value = options["orientation"];
+		if (value.IsNumeric())
+			menu->m_orientation = value.ToInt();
+		value = options["position"];
+		if (value.IsTable())
+			menu->m_position = Vector2(value[1].ToFloat(), value[2].ToFloat());
 		menu->m_spacing.x = menu->m_defaultSpacing.x;
 		menu->m_spacing.y = menu->m_defaultSpacing.y;
-		LuaValue button = options["button"];
-		if (button.IsTable())
-			menu->m_buttonImage = (Resource *)button.GetUserData("image");
-		LuaValue background = options["background"];
-		if (background.IsUserData())
+		value = options["button"];
+		if (value.IsTable())
+			menu->m_buttonImage = (Resource *)value.GetUserData("image");
+		value = options["background"];
+		if (value.IsUserData())
 		{
-			menu->m_background = (Resource *)background.ToUserData();
+			menu->m_background = (Resource *)value.ToUserData();
 			g_windowManager->m_rootWindow->AttachResource(menu->m_background);
 		}
-		LuaValue menuTitle = options["title"];
-		if (menuTitle.IsNumber())
-			menu->m_title = GetPhrase(menuTitle.ToInt());
-		else if (menuTitle.IsString())
-			menu->m_title = (const wchar_t *)menuTitle.ToString();
-		LuaValue subTitle = options["subtitle"];
-		if (subTitle.IsString())
-			menu->m_subTitle = (const wchar_t *)subTitle.ToString();
+		value = options["title"];
+		if (value.IsNumber())
+			menu->m_title = GetPhrase(value.ToInt());
+		else if (value.IsString())
+			menu->m_title = (const wchar_t *)value.ToString();
+		value = options["subtitle"];
+		if (value.IsString())
+			menu->m_subTitle = (const wchar_t *)value.ToString();
 	}
 	LuaValue items = table["items"];
 	if (items.IsTable())
@@ -1010,7 +1004,7 @@ static int SetMenu(lua_State *L)
 			if (!resource.IsNil())
 				item.m_resource = (Resource *)resource.ToUserData();
 			LuaValue enter = entry[4];
-			if (lua_type(L, enter.m_index) != LUA_TFUNCTION && !enter.IsNil())
+			if (!enter.IsFunction() && !enter.IsNil())
 				item.m_unk0 = 1;
 			g_windowManager->ActivateWindow(window);
 			window->SetCallback1(OnMenuAction, menu);

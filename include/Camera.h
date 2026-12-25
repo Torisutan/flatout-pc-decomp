@@ -663,9 +663,10 @@ inline float DegreesToRadians(float degrees)
 }
 
 // name: inferred - angle at which the picture of a frame from its "VirtualDistance" is seen from another distance, four times in 0x4826a0
-inline float GetViewAngle(const ZoomFrame2 &frame, float distance)
+inline float GetViewAngle(float fov, float virtualDistance, float distance)
 {
-	return atanf(tanf(DegreesToRadians(frame.m_fov) * 0.5f) * frame.m_virtualDistance / distance);
+	fov = DegreesToRadians(fov);
+	return atanf(tanf(fov * 0.5f) * virtualDistance / distance);
 }
 
 // name: inferred - expanded in 0x4829a0
@@ -733,9 +734,10 @@ public:
 	CameraTracker(Camera *camera) : m_camera(camera) {}
 
 	virtual CameraTracker *Clone() = 0;
-	virtual void Update(float time, CameraView *view) = 0;
+	virtual bool Update(float time, CameraView *view) = 0;
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix) = 0;
 	virtual int GetType() = 0;
+	void SetView(const Vector3 &position, const Vector3 &target, CameraView *view);	// 0x004875e0
 
 	Camera *m_camera;	// +0x04
 };
@@ -748,7 +750,7 @@ public:
 	CameraTracker1(Camera *camera) : CameraTracker(camera) {}
 
 	virtual CameraTracker *Clone();
-	virtual void Update(float time, CameraView *view);	// 0x00487940
+	virtual bool Update(float time, CameraView *view);	// 0x00487940
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix) {}
 	virtual int GetType();
 };
@@ -763,7 +765,7 @@ public:
 	CameraTracker2(const CameraTracker2 &tracker);
 
 	virtual CameraTracker *Clone();
-	virtual void Update(float time, CameraView *view);	// 0x00487b80
+	virtual bool Update(float time, CameraView *view);	// 0x00487b80
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488340
 	virtual int GetType();
 
@@ -785,7 +787,7 @@ public:
 
 	// INSTANCE: FLATOUT 0x00486df0 ?Clone@CameraTracker3@@UAEPAVCameraTracker@@XZ
 	virtual CameraTracker *Clone() { return new CameraTracker3(m_camera); }
-	virtual void Update(float time, CameraView *view);	// 0x004883e0
+	virtual bool Update(float time, CameraView *view);	// 0x004883e0
 	virtual void Reset(CameraView *view, const Matrix *carMatrix, const Matrix *targetMatrix);	// 0x00488c60
 	virtual int GetType();
 	bool FindGround(const Vector3 &position, float *height);	// 0x00487890

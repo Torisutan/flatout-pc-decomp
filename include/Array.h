@@ -114,7 +114,7 @@ public:
 		position = (T *)((char *)m_begin + offset);
 		if (offset < used)
 			memmove(position + 1, position, used - offset);
-		new (position) T(element);
+		*position = element;
 		m_end++;
 	}
 

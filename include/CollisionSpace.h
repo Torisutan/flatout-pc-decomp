@@ -9,6 +9,7 @@
 #include <stddef.h>
 
 struct CollisionShape;
+struct ContactPoint;
 class RigidBody;
 
 // name: inferred - box along the axes, 0x4b45e0 puts it around a turned box
@@ -16,6 +17,7 @@ struct CenterBox
 {
 	void SetTransformed(const Matrix &matrix, const Vector3 &center, const Vector3 &halfSize);	// 0x004b45e0
 	bool Overlaps(const Matrix &matrix, const CenterBox &box, const Matrix &boxMatrix) const;	// 0x004b4740
+	int Collide(const CenterBox &box, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts) const;	// 0x004aea90
 
 	Vector3 m_center;	// +0x00
 	Vector3 m_halfSize;	// +0x0C
@@ -111,6 +113,26 @@ struct CollisionShape
 		return (other->m_category & m_mask) | (other->m_mask & m_category);
 	}
 
+	// name: inferred - expanded in 0x4ab250 and 0x4ab3f0, the boxes overlap along one axis: 0 is x, 1 is z
+	bool IsNear(const CollisionShape *other, int axis) const
+	{
+		const int *box = &m_box.m_x.m_center;
+		const int *otherBox = &other->m_box.m_x.m_center;
+		int i = axis * 4;
+		return abs(box[i] - otherBox[i]) <= box[i + 1] + otherBox[i + 1];
+	}
+
+	// name: inferred - expanded in 0x4ab860, which clears m_body here and sets it right behind
+	void Clear()
+	{
+		m_links = NULL;
+		m_numLinks = 0;
+		m_category = 0;
+		m_mask = 0;
+		m_group = 0;
+		m_body = NULL;
+	}
+
 	ShapeEnd m_ends[4];		// +0x00, low and high end along x and along z
 	FixedBox m_box;			// +0x40
 	ShapeLink *m_links;		// +0x58
@@ -127,6 +149,7 @@ class CollisionSpace
 public:
 	CollisionSpace();
 	~CollisionSpace();
+	void SetMatrix(const Matrix &matrix);
 
 	int IsOccupied(const CenterBox &box, const Matrix &matrix, int categories, int group);
 	void AddBody(RigidBody *body);
@@ -156,7 +179,6 @@ public:
 	ShapeEnd *m_firstEnds[2];	// +0x40
 	ShapeEnd *m_startEnds[2];	// +0x48, where the search for the place of the next shape begins
 	MemoryPool m_pool;			// +0x50, of ShapePair
-	int m_unk68[26];			// +0x68
 };
 
 #endif

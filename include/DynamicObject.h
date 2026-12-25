@@ -11,6 +11,7 @@
 #include "LinkedList.h"
 #include "LineBatch.h"
 #include "LodSet.h"
+#include "LcpSolver.h"
 #include "Material.h"
 #include "Model.h"
 #include "ObjectParts.h"
@@ -28,6 +29,8 @@ class Ragdoll;
 class TrackObjects;
 class TrackCollision;
 class RigidBody;
+
+struct TrackTriangle;
 
 typedef void (*BodyCallback)(float time, void *object);
 struct CollisionContact;
@@ -64,10 +67,14 @@ struct BodyGroup
 	int m_count;			// +0x00
 	RigidBody *m_bodies[31];	// +0x04
 
+	BodyGroup() { m_count = 0; }	// 0x4ca150 hands the array 0x00461680, the constructor of ModelBuffer with equal code
 	~BodyGroup() {}	// evidence: 0x4c9100 frees the array 4 bytes in front of it, so there is a destructor
 	void Dissolve();
 	void Connect();
 };
+
+extern float g_lowestTurn[3];	// 0x00694de8, name: inferred - limits of the turning speed of a body, only 0x4abfd0 uses them
+extern float g_highestTurn[3];	// 0x00694df4
 
 // name: inferred - simulated body, constructed by 0x4ab860. 0x4b3e20 clears the force and calls the callback with the object.
 class RigidBody
@@ -81,6 +88,53 @@ public:
 	void LeaveContacts();
 	void Unk4abfd0(float time, const Matrix &inverseInertia);	// 0x004abfd0, name: inferred - turns force and torque into speed, moves and turns the body
 	void Unk4aba80(float time);	// 0x004aba80, name: inferred - moves and turns the body by its speed
+
+	// name: inferred - the next three are expanded in 0x4aba80 and 0x4abfd0: the turning speed stays within the limits
+	void LimitTurn()
+	{
+		float x = m_unk120.x > g_lowestTurn[0] ? m_unk120.x : g_lowestTurn[0];
+		float y = m_unk120.y > g_lowestTurn[1] ? m_unk120.y : g_lowestTurn[1];
+		float z = m_unk120.z > g_lowestTurn[2] ? m_unk120.z : g_lowestTurn[2];
+		m_unk120.x = x < g_highestTurn[0] ? x : g_highestTurn[0];
+		m_unk120.y = y < g_highestTurn[1] ? y : g_highestTurn[1];
+		m_unk120.z = z < g_highestTurn[2] ? z : g_highestTurn[2];
+	}
+	// name: inferred - moves and turns the body by its speed
+	void Advance(float time)
+	{
+		m_matrix.m[3][0] += time * m_speed.x;
+		m_matrix.m[3][1] += time * m_speed.y;
+		m_matrix.m[3][2] += time * m_speed.z;
+		Quaternion &q = m_rotation;
+		float half = time * 0.5f;
+		float w = (-(m_unk120.x * q.x) - m_unk120.y * q.y - m_unk120.z * q.z) * half;
+		float x = (m_unk120.y * q.z + m_unk120.x * q.w - m_unk120.z * q.y) * half;
+		float y = (m_unk120.y * q.w - m_unk120.x * q.z + m_unk120.z * q.x) * half;
+		float z = (m_unk120.x * q.y - m_unk120.y * q.x + m_unk120.z * q.w) * half;
+		q.x += x;
+		q.y += y;
+		q.z += z;
+		q.w += w;
+		float scale = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+		q.x *= scale;
+		q.y *= scale;
+		q.z *= scale;
+		q.w *= scale;
+		m_matrix.SetFromQuaternion(q);
+		m_flags |= 0x10;
+	}
+	// name: inferred - the speed gets a little smaller
+	void SlowDown(float time)
+	{
+		float part = time * 0.01f;
+		m_speed.x -= part * m_speed.x;
+		m_speed.y -= part * m_speed.y;
+		m_speed.z -= part * m_speed.z;
+		part = time * 0.05f;
+		m_unk120.x -= part * m_unk120.x;
+		m_unk120.y -= part * m_unk120.y;
+		m_unk120.z -= part * m_unk120.z;
+	}
 
 	// name: inferred - the next two are expanded in 0x41d6a0
 	void SetMass(float mass)
@@ -139,6 +193,9 @@ public:
 	// name: inferred - inlined in 0x4c5240 and 0x4c59b0, where the address of the body is in a register of its own
 	void SetFlags(unsigned int flags) { m_flags |= flags; }
 	void ClearFlags(unsigned int flags) { m_flags &= ~flags; }
+
+	// name: inferred - somebody wants to know about its movement and it is not in the list for that yet, expanded in 0x4ad590, 0x4ad790 and 0x4b3e20
+	bool MustReportMovement() const { return m_moved && !(m_flags & 0x1000); }
 
 	// name: inferred - expanded in 0x4b23f0, the bonus of the body counts once
 	void ReportBonus(RigidBody *cause)
@@ -372,7 +429,7 @@ struct NodeBox
 class NodeList
 {
 public:
-	void Add(ObjectNode *node, float a);	// 0x004d0e20
+	void Add(SceneNode *node, float a);	// 0x004d0e20
 	void Remove(NodePlace *place);
 	void Move(NodePlace *place);			// 0x004d1160
 	void UpdateBoxes();
@@ -425,7 +482,8 @@ struct Frustum
 
 	// name: inferred - false when the box is completely outside of one plane, else the planes that cut it; expanded twice in
 	// 0x4c11c0, 0x4c15a0 and 0x4c1980
-	bool TestBox(const Vector3 &center, const Vector3 &halfSize, unsigned int planes, unsigned int &crossed) const
+	// evidence: 0x004c11c0 and 0x004c15a0 expand it, far above the size the compiler expands
+	__forceinline bool TestBox(const Vector3 &center, const Vector3 &halfSize, unsigned int planes, unsigned int &crossed) const
 	{
 		crossed = 0;
 		int i = 0;
@@ -445,7 +503,8 @@ struct Frustum
 	}
 
 	// name: inferred - the same for a sphere, expanded in 0x4c1980
-	bool TestSphere(const Vector3 &center, float radius, unsigned int planes, unsigned int &crossed) const
+	// evidence: 0x004c1980 expands it beside TestBox, only this one function has it
+	__forceinline bool TestSphere(const Vector3 &center, float radius, unsigned int planes, unsigned int &crossed) const
 	{
 		crossed = 0;
 		int i = 0;
@@ -494,10 +553,10 @@ public:
 	ActiveNodes();
 	virtual ~ActiveNodes();
 
-	void Remove(ObjectNode *node);
+	void Remove(SceneNode *node);
 	void FreeFlaggedNodes();
 	void LoadVisibility(const char *name);
-	void SetSector(int index, Sector *sector);
+	void SetSector(int index, DrawnObject *drawn);
 	void UpdateVisibleSectors(const CameraView *view);
 	void FindAllVisible(const CameraView *view, VisibleSector **list, float distanceScale);
 	void FindVisibleInTree(const CameraView *view, VisibleSector **list, float farClipping);
@@ -704,8 +763,6 @@ enum
 	MAX_CONTACTS = 1024	// name: inferred - limit in 0x4b24a0 and 0x4b25a0
 };
 
-int CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);
-int CollideBoxes(const CenterBox &aBox, const CenterBox &bBox, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);	// 0x004aea90
 void SetCause(RigidBody *body, const RigidBody *other);
 
 // name: inferred - simulation of all bodies
@@ -722,7 +779,7 @@ public:
 	void FindPairs();
 	void CallMoved();
 	void Step(float time);	// 0x004b3e20
-	void Unk4b10e0();	// 0x004b10e0, name: unknown - after the forces and before the solver
+	void Unk4b10e0();	// 0x004b10e0, name: inferred - contacts of all pairs and of the bodies with the track
 	void StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseInertias);	// 0x004b6250
 	void StepIsland(PointerList<RigidBody *> &bodies, PointerList<Joint *> &joints);	// 0x004b69c0
 	void SetTrack(TrackCollision *track);	// 0x004ad580
@@ -735,8 +792,21 @@ public:
 	}
 
 	void AddContact(RigidBody *body, const Vector3 &point, const Vector3 &normal, float depth, float restitution);
+	int CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);	// 0x004b1000
 	void AddContactJoint(RigidBody *a, RigidBody *b, ContactPoint *contact, unsigned int flags);
+	// name: inferred - a body at rest that was hit hard enough moves from now on, expanded twice in 0x4b10e0
+	void WakeUp(RigidBody *body, const RigidBody *other)
+	{
+		body->m_wakeupVelocity = body->m_reactivationVelocity;
+		SetCause(body, other);
+		body->m_flags &= ~0x40;
+		if (body->m_group)
+			body->m_group->Dissolve();
+		if (body->m_unk1A4)
+			body->m_unk1A4(m_seconds, body->m_object);
+	}
 
+	LcpSolver m_solver;				// +0x070, 0x4b6250 solves the rows of a joint with it
 	PointerList<RigidBody *> m_movedBodies;	// +0x0D0, bodies with flag 0x1000
 	PhysicsList<RigidBody *> m_activeBodies;	// +0x0DC, bodies with flag 1
 	PointerList<RigidBody *> m_unkEC;		// +0x0EC, 0x4b3e20 collects the bodies of an island and then the ones that fall asleep
@@ -776,12 +846,13 @@ struct ObjectState
 		m_unk3 = 0;
 		m_unk8.Clear();
 	}
+	void FindShadow(const TrackCollision *collision, const Image *shadowMap);	// 0x004c0900
 
 	bool m_unk0;				// +0x00
 	unsigned char m_unk1;		// +0x01
 	unsigned char m_unk2;		// +0x02
 	unsigned char m_unk3;		// +0x03
-	int m_unk4;					// +0x04
+	const TrackTriangle *m_unk4;	// +0x04, the triangle 0x4b30c0 found last, it is tried first
 	Vector3 m_unk8;				// +0x08
 };
 
@@ -820,6 +891,7 @@ public:
 	virtual void Load(LuaState *lua, const Dummy *dummies, int numDummies);	// 0x004270c0
 
 	void CollectContacts(Array<Contact> &result, const Array<Contact> &contacts);	// 0x00427b60
+	void SetCrashVolume(const Vector2 &volume) { m_crashVolume = Vector2(volume.x, volume.y); }	// name: inferred - "CrashVolume" in 0x4270c0
 
 	int m_unk10;				// +0x010
 	ObjectNode *m_nodes[2];		// +0x014, 0x42e850 shows the second one when the mesh of the engine is 2

@@ -53,6 +53,12 @@
   "size": 82,
   "status": "MATCHED"
  },
+ "0x00403690": {
+  "kind": "own",
+  "name": "_sqrtf",
+  "size": 7,
+  "status": "MATCHED"
+ },
  "0x004036a0": {
   "kind": "library",
   "name": "?c_str@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QBEPBDXZ",
@@ -81,6 +87,12 @@
   "kind": "compiler",
   "name": "??_GAIDriver@@UAEPAXI@Z",
   "size": 36,
+  "status": "MATCHED"
+ },
+ "0x00409bb0": {
+  "kind": "own",
+  "name": "??0LuaStackGuard@@QAE@ABVLuaState@@@Z",
+  "size": 20,
   "status": "MATCHED"
  },
  "0x0040cfa0": {
@@ -135,6 +147,12 @@
   "kind": "own",
   "name": "?Grow@?$Array@USong@@@@QAEXXZ",
   "size": 83,
+  "status": "MATCHED"
+ },
+ "0x00411540": {
+  "kind": "own",
+  "name": "??2@YAPAXIPAX@Z",
+  "size": 5,
   "status": "MATCHED"
  },
  "0x00411550": {
@@ -537,7 +555,7 @@
   "kind": "own",
   "name": "?GetPoint@?$Spline@UVector3@@@@QAE?AUVector3@@M@Z",
   "size": 630,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00467db0": {
   "kind": "own",
@@ -921,13 +939,13 @@
   "kind": "own",
   "name": "?FindLength@?$Spline@UVector3@@@@QAEMMH@Z",
   "size": 1749,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00484230": {
   "kind": "own",
   "name": "?UpdateSamples@?$Spline@UVector2@@@@QAEXXZ",
   "size": 507,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00484430": {
   "kind": "own",
@@ -1095,7 +1113,7 @@
   "kind": "own",
   "name": "?UpdateLengths@?$Spline@UVector3@@@@QAEXH@Z",
   "size": 1520,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00486df0": {
   "kind": "own",
@@ -2507,6 +2525,12 @@
   "size": 30,
   "status": "MATCHED"
  },
+ "0x004c27d0": {
+  "kind": "compiler",
+  "name": "??4SkidVertex@@QAEAAU0@ABU0@@Z",
+  "size": 35,
+  "status": "MATCHED"
+ },
  "0x004c47c0": {
   "kind": "compiler",
   "name": "??_EModel@@UAEPAXI@Z",
@@ -2529,6 +2553,24 @@
   "kind": "compiler",
   "name": "??_GTrackObject@@UAEPAXI@Z",
   "size": 39,
+  "status": "MATCHED"
+ },
+ "0x004cd650": {
+  "kind": "compiler",
+  "name": "??_ETrackPart@@UAEPAXI@Z",
+  "size": 102,
+  "status": "CANDIDATE"
+ },
+ "0x004cd6d0": {
+  "kind": "compiler",
+  "name": "??_ETree@@UAEPAXI@Z",
+  "size": 102,
+  "status": "CANDIDATE"
+ },
+ "0x004cd740": {
+  "kind": "compiler",
+  "name": "??_ETrackModel@@UAEPAXI@Z",
+  "size": 102,
   "status": "MATCHED"
  },
  "0x004ce6c0": {

@@ -3,6 +3,9 @@
 #include <string.h>
 #include <sys/stat.h>
 
+ReadCallback g_readCallback;
+ReadCallback g_readErrorCallback;
+unsigned int g_directoryKey[4] = { 0xFED41B76, 0x89D32BE0, 0x10DA7A5A, 0x67DD4ACC };
 BfsManager *g_bfsManager;
 BOOL g_useOverlapped;
 char g_path[512];

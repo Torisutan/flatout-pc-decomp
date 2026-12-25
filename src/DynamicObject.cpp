@@ -8,6 +8,8 @@
 #include "RenderDevice.h"
 #include "VectorTools.h"
 
+PointerList<SceneNode *> g_flaggedNodes(8192);
+
 // FUNCTION: FLATOUT 0x00417180
 // name: inferred - constructor without arguments, stores the vtable 0x65dc88
 DynamicObject::DynamicObject()
@@ -99,7 +101,7 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 	Vector2 crashMomentum = table.GetVector2("CrashMomentum");
 	m_crashMomentum.x = crashMomentum.x * carMass;
 	m_crashMomentum.y = crashMomentum.y * carMass;
-	m_crashVolume = table.GetVector2("CrashVolume");
+	SetCrashVolume(table.GetVector2("CrashVolume"));
 	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
 	const Vector2 &unlockMomentum = table.GetVector2("UnlockMomentum");
 	m_unlockMomentum.x = unlockMomentum.x * carMass;
@@ -110,12 +112,10 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 	if (!table["Joints"].IsNil())
 	{
 		LuaValue joints = table["Joints"];
-		int count = joints.GetCount();
-		for (int i = 0; i < count; i++)
+		for (int i = 0, count = joints.GetCount(); i < count; i++)
 		{
 			LuaValue entry = joints[i + 1];
-			PanelJoint &joint = m_joints[i];
-			joint.m_isUsed = 1;
+			m_joints[i].m_isUsed = 1;
 			const char *name = entry.GetString("Position");
 			const Dummy *dummy = NULL;
 			for (int j = 0; j < numDummies; j++)
@@ -128,8 +128,8 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 			}
 			if (!dummy)
 				FatalError("Cannot find dummy %s for panel %s", name, m_node->m_name.c_str());
-			joint.m_position = *(const Vector3 *)dummy->m_matrix.m[3];
-			Vector3 offset = joint.m_position - m_startPosition;
+			m_joints[i].m_position = *(const Vector3 *)dummy->m_matrix.m[3];
+			Vector3 offset = m_joints[i].m_position - m_startPosition;
 			float x = offset.Dot(*(const Vector3 *)m_startMatrix.m[0]);
 			float y = offset.Dot(*(const Vector3 *)m_startMatrix.m[1]);
 			float z = offset.Dot(*(const Vector3 *)m_startMatrix.m[2]);
@@ -146,17 +146,17 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 				z = node->m_boxMin.z + 0.03f;
 			if (z > node->m_boxMax.z - 0.03f)
 				z = node->m_boxMax.z - 0.03f;
-			joint.m_position = m_startPosition;
-			joint.m_position += *(const Vector3 *)m_startMatrix.m[0] * x;
-			joint.m_position += *(const Vector3 *)m_startMatrix.m[1] * y;
-			joint.m_position += *(const Vector3 *)m_startMatrix.m[2] * z;
-			joint.m_minAngle = entry.GetVector3("MinAngle");
-			joint.m_maxAngle = entry.GetVector3("MaxAngle");
-			joint.m_restAngle = entry.GetVector3("RestAngle");
-			joint.m_stiffness = entry.GetVector3("Stiffness");
-			joint.m_minAngle *= 3.14159265f / 180.0f;
-			joint.m_maxAngle *= 3.14159265f / 180.0f;
-			joint.m_restAngle *= 3.14159265f / 180.0f;
+			m_joints[i].m_position = m_startPosition;
+			m_joints[i].m_position += *(const Vector3 *)m_startMatrix.m[0] * x;
+			m_joints[i].m_position += *(const Vector3 *)m_startMatrix.m[1] * y;
+			m_joints[i].m_position += *(const Vector3 *)m_startMatrix.m[2] * z;
+			m_joints[i].m_minAngle = entry.GetVector3("MinAngle");
+			m_joints[i].m_maxAngle = entry.GetVector3("MaxAngle");
+			m_joints[i].m_restAngle = entry.GetVector3("RestAngle");
+			m_joints[i].m_stiffness = entry.GetVector3("Stiffness");
+			m_joints[i].m_minAngle *= 3.14159265f / 180.0f;
+			m_joints[i].m_maxAngle *= 3.14159265f / 180.0f;
+			m_joints[i].m_restAngle *= 3.14159265f / 180.0f;
 		}
 	}
 }
@@ -170,19 +170,21 @@ void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, const Dumm
 		DynamicObject *parent = 0;
 		for (DynamicObject **p = objects.Begin(); p != objects.End(); p++)
 		{
-			if (stricmp((*p)->m_node->m_name.c_str(), m_parentName.c_str()) == 0)
+			DynamicObject *object = *p;
+			if (stricmp(object->m_node->m_name.c_str(), m_parentName.c_str()) == 0)
 			{
-				parent = *p;
+				parent = object;
 				break;
 			}
 		}
 		if (!parent)
 			FatalError("Cannot find parent object %s for %s", m_parentName.c_str(), m_node->m_name.c_str());
 		m_parentNode = parent->m_node;
+		const Matrix &start = parent->m_startMatrix;
 		Matrix inverse;
-		inverse.SetInverseColumn(0, parent->m_startMatrix);
-		inverse.SetInverseColumn(1, parent->m_startMatrix);
-		inverse.SetInverseColumn(2, parent->m_startMatrix);
+		inverse.SetInverseColumn(0, start);
+		inverse.SetInverseColumn(1, start);
+		inverse.SetInverseColumn(2, start);
 		inverse.SetLastColumn();
 		Matrix matrix;
 		matrix.SetProduct(m_startMatrix, inverse);
@@ -201,10 +203,11 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 	const Contact *contact = contacts.m_begin;
 	if (contacts.m_end == contact)
 		return;
+	const Matrix &world = m_node->m_worldMatrix;
 	Matrix inverse;
-	inverse.SetInverseColumn(0, m_node->m_worldMatrix);
-	inverse.SetInverseColumn(1, m_node->m_worldMatrix);
-	inverse.SetInverseColumn(2, m_node->m_worldMatrix);
+	inverse.SetInverseColumn(0, world);
+	inverse.SetInverseColumn(1, world);
+	inverse.SetInverseColumn(2, world);
 	inverse.SetLastColumn();
 	Matrix matrix;
 	matrix.SetProduct(m_car->m_rootNode->m_worldMatrix, inverse);
@@ -237,6 +240,113 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 			result.Add(moved);
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x00427e90
+// name: inferred - ninth virtual function, a loose object swings about its joint: the change of speed at the joint, its weight and the springs turn it
+// within the limits, more of them the more it is damaged.
+// The original has inline assembly for the turned vectors and the cross products, written in C++, stays OPEN
+void DynamicObject::Unk20(PhysicsWorld *world, float time)
+{
+	if (m_unk10 != 1)
+		return;
+	float looseness = (m_damage - m_unlockMomentum.x) / (m_unlockMomentum.y - m_unlockMomentum.x);
+	if (looseness > 1.0f)
+		looseness = 1.0f;
+	const RigidBody &carBody = m_car->m_body;
+	const PanelJoint &joint = m_joints[0];
+
+	// speed of the joint and the force that its change puts on the object
+	Vector3 arm;
+	Rotate(arm, carBody.m_matrix, joint.m_position);
+	Vector3 speed;
+	SetCross(speed, carBody.m_unk120, arm);
+	speed += carBody.m_speed;
+	float factor = m_body.m_mass / time;
+	Vector3 force = (speed - m_unkB4) * factor;
+	force.y += m_body.m_mass * 9.81f;
+	m_unkB4 = speed;
+	Vector3 localForce;
+	RotateInverse(localForce, carBody.m_matrix, force);
+	Vector3 lever = joint.m_position - m_startPosition;
+	Vector3 torque;
+	SetCross(torque, lever, localForce);
+	torque.x *= m_body.m_inverseInertia.x;
+	torque.y *= m_body.m_inverseInertia.y;
+	torque.z *= m_body.m_inverseInertia.z;
+	m_unkA8 += torque * time;
+	if (m_unkA8.x < -3.0f)
+		m_unkA8.x = -3.0f;
+	else if (m_unkA8.x > 3.0f)
+		m_unkA8.x = 3.0f;
+	if (m_unkA8.y < -3.0f)
+		m_unkA8.y = -3.0f;
+	else if (m_unkA8.y > 3.0f)
+		m_unkA8.y = 3.0f;
+	if (m_unkA8.z < -3.0f)
+		m_unkA8.z = -3.0f;
+	else if (m_unkA8.z > 3.0f)
+		m_unkA8.z = 3.0f;
+	m_unkA8 *= 1.0f - time * 0.1f;
+
+	// the springs, m_unkC0 holds the three angles and m_unkA8 their speeds
+	Vector3 minAngle = joint.m_minAngle * looseness;
+	Vector3 maxAngle = joint.m_maxAngle * looseness;
+	Vector3 restAngle = joint.m_restAngle * looseness;
+	Vector3 pull = m_unkC0 - restAngle;
+	pull.x *= joint.m_stiffness.x;
+	pull.y *= joint.m_stiffness.y;
+	pull.z *= joint.m_stiffness.z;
+	m_unkA8 -= pull;
+	m_unkC0 += m_unkA8 * time;
+	if (m_unkC0.x < minAngle.x)
+	{
+		m_unkC0.x = minAngle.x;
+		if (m_unkA8.x < 0.0f)
+			m_unkA8.x *= -0.5f;
+	}
+	else if (m_unkC0.x > maxAngle.x)
+	{
+		m_unkC0.x = maxAngle.x;
+		if (m_unkA8.x > 0.0f)
+			m_unkA8.x *= -0.5f;
+	}
+	if (m_unkC0.y < minAngle.y)
+	{
+		m_unkC0.y = minAngle.y;
+		if (m_unkA8.y < 0.0f)
+			m_unkA8.y *= -0.5f;
+	}
+	else if (m_unkC0.y > maxAngle.y)
+	{
+		m_unkC0.y = maxAngle.y;
+		if (m_unkA8.y > 0.0f)
+			m_unkA8.y *= -0.5f;
+	}
+	if (m_unkC0.z < minAngle.z)
+	{
+		m_unkC0.z = minAngle.z;
+		if (m_unkA8.z < 0.0f)
+			m_unkA8.z *= -0.5f;
+	}
+	else if (m_unkC0.z > maxAngle.z)
+	{
+		m_unkC0.z = maxAngle.z;
+		if (m_unkA8.z > 0.0f)
+			m_unkA8.z *= -0.5f;
+	}
+
+	// the node turns about the joint
+	Matrix rotation;
+	rotation.SetFromAngles(m_unkC0.x, m_unkC0.y, m_unkC0.z);
+	Vector3 distance = m_startPosition - joint.m_position;
+	Vector3 localDistance;
+	RotateInverse(localDistance, m_startMatrix, distance);
+	m_node->m_matrix.SetRotationProduct(m_startMatrix, rotation);
+	Vector3 place;
+	Rotate(place, m_node->m_matrix, localDistance);
+	place += joint.m_position;
+	SetTranslation(m_node->m_matrix, place);
 }
 
 // FUNCTION: FLATOUT 0x004286a0
@@ -386,7 +496,7 @@ void DynamicObject::Hide()
 
 // FUNCTION: FLATOUT 0x004c1900
 // name: inferred - gives the place of the node back, nodes with flag 1 are in a second list
-void ActiveNodes::Remove(ObjectNode *node)
+void ActiveNodes::Remove(SceneNode *node)
 {
 	NodePlace *place = node->m_place;
 	if (place)
@@ -458,6 +568,25 @@ void ObjectNode::Draw(const CameraView *view, int a, DrawList *lists)
 			lists[(*part)->m_layer].Add(entry);
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004ef720
+// name: inferred - constructor, a node without parent and children at the origin
+Dummy::Dummy()
+{
+	m_unk4 = 0;
+	m_flags = 0;
+	m_place = NULL;
+	m_next = NULL;
+	m_parent = NULL;
+	m_firstChild = NULL;
+	m_unkC = 0;
+	m_matrix.Reset();
+	m_worldMatrix.SetIdentity();
+	m_center.Clear();
+	m_radius = 0.0f;
+	m_boxMin.Clear();
+	m_boxMax.Clear();
 }
 
 // FUNCTION: FLATOUT 0x004ef820

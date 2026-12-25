@@ -625,6 +625,20 @@ int GetPartUpgradeString(lua_State *L)
 	return 1;
 }
 
+// FUNCTION: FLATOUT 0x00442cc0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk442CC0(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments442CC0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk442F90(a, b);
+}
+
 // FUNCTION: FLATOUT 0x00442d30
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk442D30(int a, int b)
@@ -653,6 +667,20 @@ int Unk442DA0(int a, int b)
 	return Unk443290(a, b);
 }
 
+// FUNCTION: FLATOUT 0x00442e10
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk442E10(int a, int b)
+{
+	if (g_unk68C4B0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C4B0.m_function;
+		__int64 context = g_unk68C4B0.m_context;
+		Arguments442E10 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4435E0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x00442e80
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk442E80(int a, int b)
@@ -665,6 +693,15 @@ int Unk442E80(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk443760(a, b);
+}
+
+static const unsigned int g_unk695768[4] = { 0x35DD3DB3, 0x80CFC873, 0x127858B3, 0xCD0382F3 };	// 0x00695768
+static const unsigned int g_unk695778[4] = { 0x35D537F2, 0x8847D032, 0x06D440F2, 0x9D0B9AB2 };	// 0x00695778
+// FUNCTION: FLATOUT 0x00442f00
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments442CC0::Arguments442CC0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695768, g_unk695778, 0x54804080, 0x54804084, 0x10885203, a, b);
 }
 
 // FUNCTION: FLATOUT 0x00443390
@@ -721,6 +758,15 @@ int Unk4434E0(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk443B80(a, b);
+}
+
+static const unsigned int g_unk695708[4] = { 0x4E8490F3, 0x8EC563F3, 0xFD4BFE33, 0x3DE5EDF3 };	// 0x00695708
+static const unsigned int g_unk695718[4] = { 0x022088B2, 0x8A4571B2, 0xADE7AE72, 0x6D61E7B2 };	// 0x00695718
+// FUNCTION: FLATOUT 0x00443550
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments442E10::Arguments442E10(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695708, g_unk695718, 0x54804080, 0x54804084, 0x0C884897, a, b);
 }
 
 // FUNCTION: FLATOUT 0x00443d70

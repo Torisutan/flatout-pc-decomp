@@ -920,7 +920,6 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 			if (created == S_OK)
 				result = deviceTexture;
 		}
-		file.Close();
 	}
 	else
 	{
@@ -1526,4 +1525,27 @@ int Unk50C690(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk50C820(a, b);
+}
+
+// FUNCTION: FLATOUT 0x0050c700
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk50C700(int a, int b)
+{
+	if (g_unk691688.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691688.m_function;
+		__int64 context = g_unk691688.m_context;
+		Arguments50C700 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk50C9A0(a, b);
+}
+
+static const unsigned int g_unk695ECC[4] = { 0x4618453A, 0x619DCB7A, 0xE89FB6BA, 0x446B44BA };	// 0x00695ecc
+static const unsigned int g_unk695EDC[4] = { 0x5E1055BA, 0x613983FA, 0xF4BBFC3A, 0x18EB4E3A };	// 0x00695edc
+// FUNCTION: FLATOUT 0x0050c910
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments50C700::Arguments50C700(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695ECC, g_unk695EDC, 0x188450C1, 0x58AC4886, 0x1424408D, a, b);
 }

@@ -501,10 +501,6 @@ public:
 	TimeAverage()
 	{
 		m_waitUntilFull = true;
-		Clear();
-	}
-	void Clear()
-	{
 		m_index = 0;
 		m_rest = 0;
 		m_sum = 0;
@@ -513,11 +509,20 @@ public:
 		for (int i = 0; i < N; i++)
 			m_values[i] = 0;
 	}
+	// evidence: 0x494800 clears the values as one block with a zero of its own, the constructor 0x494650 with the zero that it has for all members
+	void Clear()
+	{
+		m_index = 0;
+		m_rest = 0;
+		m_sum = 0;
+		m_average = 0;
+		m_count = 0;
+		memset(m_values, 0, sizeof(m_values));
+	}
 	void Add(int value)
 	{
-		m_sum -= m_values[m_index];
+		m_sum = m_sum - m_values[m_index] + value;
 		m_values[m_index] = value;
-		m_sum += value;
 		m_index = (m_index + 1) % N;
 		int sum = m_sum + m_rest;
 		m_average = sum / N;

@@ -2,7 +2,11 @@
 // File name: inferred, see CarWheel in Car.h.
 #include <math.h>
 #include "Car.h"
+#include "FloatToInt.h"
 #include "Protection.h"
+#include "VectorTools.h"
+
+float g_unk68B780 = 0.5f;	// 0x0068b780
 
 // FUNCTION: FLATOUT 0x00434a30
 // name: inferred - constructor. The copy protection holds the values of m_node and m_unkC.
@@ -78,6 +82,168 @@ void CarWheel::Reset()
 	m_unk1CC = 1.0f;
 }
 
+// FUNCTION: FLATOUT 0x00434ef0
+// name: inferred - see DrivetrainPart::CalculateTorque. Force of the tire on the ground from its slip along and across the wheel, on the body and on the
+// drivetrain. The original has inline assembly for the turned vectors and the cross products, written in C++, stays OPEN
+void CarWheel::CalculateTorque()
+{
+	RigidBody &body = m_car->m_body;
+	m_unk14C = m_radius;
+	m_unk1BC = 0.0f;
+	m_unk1C4 = 0.0f;
+	m_unk1C8 = 0.0f;
+	if (m_unk170 && m_unk180 > 0.01f)
+	{
+		// speed of the wheel over the ground
+		Vector3 localPlace(m_matrix.m[3][0], m_matrix.m[3][1] - m_radius * 0.5f, m_matrix.m[3][2]);
+		Vector3 place;
+		TransformPoint(place, body.m_matrix, localPlace);
+		Vector3 distance = place - *(const Vector3 *)body.m_matrix.m[3];
+		Vector3 speed;
+		SetCross(speed, body.m_unk120, distance);
+		speed += body.m_speed;
+
+		// directions along and across the wheel on the ground
+		Vector3 axis;
+		Rotate(axis, body.m_matrix, *(const Vector3 *)m_matrix.m[0]);
+		Vector3 ahead;
+		Rotate(ahead, body.m_matrix, *(const Vector3 *)m_matrix.m[2]);
+		Vector3 cross;
+		SetCross(cross, axis, m_unk188);
+		Vector3 forward;
+		float lengthSquared = cross.LengthSquared();
+		if (lengthSquared < 0.0001f)
+			forward = ahead;
+		else
+			forward = cross * (1.0f / sqrtf(lengthSquared));
+		SetCross(cross, m_unk188, ahead);
+		Vector3 side = cross;
+		lengthSquared = cross.LengthSquared();
+		if (lengthSquared < 0.0001f)
+			Rotate(side, body.m_matrix, *(const Vector3 *)m_matrix.m[1]);
+		else
+			side = cross * (1.0f / sqrtf(lengthSquared));
+
+		// stiffness and friction of the tire under this load
+		const TireDynamics *surface = m_surface;
+		float load = m_unk180 * 0.001f;
+		float zStiffness = load * load * surface->m_zStiffness[0] + load * surface->m_zStiffness[1];
+		float xStiffness = cosf(2.0f * atanf(load / surface->m_xStiffness[1]) - 1.57079637f) * surface->m_xStiffness[0];
+		float zFriction = load * surface->m_zFriction.y + surface->m_zFriction.x;
+		float xFriction = load * surface->m_xFriction.y + surface->m_xFriction.x;
+		float stiffnessRatio = zFriction * xStiffness / (xFriction * zStiffness);
+		float inverseGrip = 1.0f / (xFriction * m_unk180);
+
+		// slip along the wheel
+		float sideSpeed = speed.Dot(side);
+		float forwardSpeed = speed.Dot(forward);
+		m_unk164 = sideSpeed;
+		m_unk1C8 = sideSpeed;
+		float slipSpeed = m_unk14C * m_angularVelocity - forwardSpeed;
+		m_unk160 = slipSpeed;
+		float rollingSpeed = fabsf(forwardSpeed);
+		float relaxation = rollingSpeed * g_unk6B0458 * m_unk1B4 * 2.0f;
+		if (relaxation >= 1.0f)
+			m_unk1C0 = slipSpeed / rollingSpeed;
+		else
+		{
+			float previous = m_unk1C0;
+			float slip = (slipSpeed - rollingSpeed * m_unk1C0) * g_unk6B0458 * m_unk1B4 + m_unk1C0;
+			m_unk1C0 = slip;
+			if ((slipSpeed < 0.0f && slip >= 0.0f) || (slipSpeed >= 0.0f && slip < 0.0f))
+				m_unk1C0 = slip * -0.3f;
+			if (previous * m_unk1C0 < 0.0f)
+				m_unk1C0 *= 0.3f;
+			if (m_unk1C0 > 50.0f)
+				m_unk1C0 = 50.0f;
+			else if (m_unk1C0 < -20.0f)
+				m_unk1C0 = -20.0f;
+		}
+		m_unk1CC = relaxation;
+		m_unk1C4 = slipSpeed;
+		float zSlip = zStiffness * m_unk1C0 / (zFriction * m_unk180);
+
+		// slip across the wheel
+		float sideRate = m_unk1B0;
+		if (relaxation < 1.0f)
+			sideRate *= 40.0f - relaxation * 39.0f;
+		float tangent = (sideSpeed - rollingSpeed * m_unk1B8) * sideRate * g_unk6B0458 + m_unk1B8;
+		m_unk1B8 = tangent;
+		float slipAngle = atanf(tangent);
+		m_unk1BC = slipAngle;
+
+		// both together give the part of the friction that is used
+		float xSlip = inverseGrip * tangent * xStiffness;
+		float totalSlip = sqrtf(xSlip * xSlip + zSlip * zSlip);
+		m_unk16C = totalSlip;
+		float balance;
+		if (totalSlip > 6.28318548f)
+			balance = 1.0f;
+		else
+		{
+			float half = stiffnessRatio * 0.5f;
+			balance = (half + 0.5f) - (0.5f - half) * cosf(totalSlip * 0.5f);
+		}
+		float u = totalSlip * 0.714f;
+		float grip = cosf(atanf(1.2f * u - atanf(u) * 0.2f) * 1.4f - 1.57079637f) * g_unk68B780;
+		float length = sqrtf(balance * balance * tangent * tangent + m_unk1C0 * m_unk1C0);
+		if (length < 0.001f)
+			length = 0.001f;
+		float zForce = m_unk1C0 / length * grip;
+		float rest = grip * grip - zForce * zForce;
+		float xForce;
+		if (IsNegative(rest))
+			xForce = 0.0f;
+		else
+			xForce = sqrtf(rest);
+		if (slipAngle >= 0.0f)
+			xForce = -xForce;
+		zForce = zForce * m_unk180 * zFriction;
+		xForce = xForce * m_unk180 * xFriction;
+		xForce += m_inverseRadius * 0.0f;	// evidence: the exe multiplies with 0 and adds the product, as for a camber that is always 0
+
+		// torque of the resistance
+		m_unk1A0.z = fabsf(cosf(slipAngle - 1.57079637f) * xForce) * surface->m_inducedDragCoeff;
+		if (IsNegative(m_angularVelocity))
+			m_unk1A0.z = -m_unk1A0.z;
+		m_unk1A0.x = 0.0f;
+		m_unk1A0.y = 0.0f;
+		m_unk1A0.z += ((1.0f - m_unk178) * (9.81f * 0.002f) + 9.81f * 0.001f) * m_mass * m_angularVelocity;
+
+		// a slow wheel is held against creeping
+		if (fabsf(sideSpeed) <= 0.15f)
+			xForce += sqrtf(sideRate * m_unk180 * xStiffness * (1.0f / 9.81f)) * sideSpeed * -0.3f;
+		if (rollingSpeed <= 0.15f)
+			zForce += sqrtf(zStiffness * m_unk180 * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
+		m_unk194 = Vector3(xForce, 0.0f, zForce);
+		Vector3 force = side * xForce + forward * zForce;
+		AddForceAt(body, force, place);
+
+		m_unk1AC = m_unk180 * surface->m_rollingResistance;
+		float limit = slipSpeed * m_inertia * g_unk6B0454 * m_inverseRadius;
+		m_unk38 = -(zForce * m_unk14C);
+		if (fabsf(limit) < fabsf(m_unk38) && DrivetrainPart::m_parent)
+			m_unk38 = -limit;
+	}
+	else
+	{
+		m_unk1AC = 0.0f;
+		m_unk1C0 = 0.0f;
+		m_unk194.Clear();
+		m_unk1A0.Clear();
+		m_unk1B8 = 0.0f;
+		m_unk38 = 0.0f;
+		m_unk1CC = 1.0f;
+		m_unk1A0.z += ((1.0f - m_unk178) * (9.81f * 0.1f) + 9.81f * 0.001f) * m_mass * m_angularVelocity;
+	}
+	m_unk3C = -(m_unk1A0.z * m_unk14C);
+	float resistance = m_unk1AC * m_unk14C + m_brakeTorque;
+	if (m_angularVelocity < 0.0f)
+		m_unk3C += resistance;
+	else
+		m_unk3C -= resistance;
+}
+
 // FUNCTION: FLATOUT 0x00435ab0
 // name: inferred - speed and angle after the time; a wheel that would turn the other way stops first
 void CarWheel::Process(float time)
@@ -128,6 +294,20 @@ void CarWheel::Process(float time)
 		m_angle += 6.28318548f;
 }
 
+// FUNCTION: FLATOUT 0x00435c80
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk435C80(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments435C80 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk435F50(a, b);
+}
+
 // FUNCTION: FLATOUT 0x00435cf0
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435CF0(int a, int b)
@@ -156,6 +336,57 @@ int Unk435D60(int a, int b)
 	return Unk436250(a, b);
 }
 
+// FUNCTION: FLATOUT 0x00435dd0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk435DD0(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments435DD0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4365A0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00435e40
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk435E40(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments435E40 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk436720(a, b);
+}
+
+static const unsigned int g_unk6955E8[4] = { 0xF18B95E4, 0x772CDCA4, 0x33C22FE4, 0x532CCA64 };	// 0x006955e8
+static const unsigned int g_unk6955F8[4] = { 0xED2FD564, 0x3F88DE24, 0x6F4E2F64, 0x4BA090E4 };	// 0x006955f8
+// FUNCTION: FLATOUT 0x00435ec0
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments435C80::Arguments435C80(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk6955E8, g_unk6955F8, 0x4C244241, 0x4C244245, 0x58284A86, a, b);
+}
+
+// FUNCTION: FLATOUT 0x00436350
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk436350(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments436350 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4368C0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x004363c0
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4363C0(int a, int b)
@@ -168,4 +399,75 @@ int Unk4363C0(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk4BE390(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00436430
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk436430(int a, int b)
+{
+	if (g_unk691688.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691688.m_function;
+		__int64 context = g_unk691688.m_context;
+		Arguments436430 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk436AD0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004364a0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4364A0(int a, int b)
+{
+	if (g_unk68CC44.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68CC44.m_function;
+		__int64 context = g_unk68CC44.m_context;
+		Arguments4364A0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk436C50(a, b);
+}
+
+static const unsigned int g_unk695588[4] = { 0x073A91E4, 0x974968E4, 0xAA5849E4, 0x460AEEE4 };	// 0x00695588
+static const unsigned int g_unk695598[4] = { 0x03BAD164, 0x9F417264, 0xE2580964, 0x4EAEEC64 };	// 0x00695598
+// FUNCTION: FLATOUT 0x00436510
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments435DD0::Arguments435DD0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695588, g_unk695598, 0x4C244241, 0x4C244245, 0x188C0212, a, b);
+}
+
+static const unsigned int g_unk695568[4] = { 0x9B2A36E4, 0xF18B95E4, 0x772CDCA4, 0x33C22FE4 };	// 0x00695568
+static const unsigned int g_unk695578[4] = { 0xC72E3464, 0xED2FD564, 0x3F88DE24, 0x6F4E2F64 };	// 0x00695578
+// FUNCTION: FLATOUT 0x00436690
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments435E40::Arguments435E40(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x4C244245, 0x4C244241, a, b);
+}
+
+static const unsigned int g_unk695548[4] = { 0xE31DE9A4, 0x7884AE64, 0xE94F6824, 0xA482E6E4 };	// 0x00695548
+static const unsigned int g_unk695558[4] = { 0xFF11E924, 0x6CA4ACE4, 0xE5C372A4, 0xEC26E464 };	// 0x00695558
+// FUNCTION: FLATOUT 0x00436830
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments436350::Arguments436350(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695548, g_unk695558, 0x4C244241, 0x4C244245, 0x1C24508D, a, b);
+}
+
+static const unsigned int g_unk695508[4] = { 0x10D4DF52, 0xADF51912, 0x7F3E3CD2, 0xB34B06D2 };	// 0x00695508
+static const unsigned int g_unk695518[4] = { 0x04549512, 0xBD791B52, 0x33B62C92, 0xFB675692 };	// 0x00695518
+// FUNCTION: FLATOUT 0x00436a40
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments436430::Arguments436430(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695508, g_unk695518, 0x188450C1, 0x188450C5, 0x1424408D, a, b);
+}
+
+// FUNCTION: FLATOUT 0x00436bc0
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments4364A0::Arguments4364A0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x58284A82, 0x4C244241, a, b);
 }

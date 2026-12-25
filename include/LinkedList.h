@@ -89,11 +89,23 @@ template <class T> struct ListBlock
 template <class T> class PooledList : public ListNode<T>
 {
 public:
+	PooledList() {}	// for BlockList, which sets the members itself
+	// name: inferred - an empty list with a first block of count nodes, in the start-up functions 0x62f4e0, 0x62f550, 0x62f5c0 and 0x62f7b0. All four have
+	// 0 for later blocks: they end the game when the first block is used up
+	PooledList(int count, int blockSize)
+	{
+		m_previous = this;
+		m_next = this;
+		m_count = 0;
+		m_free = NULL;
+		m_blocks = NULL;
+		m_blockSize = blockSize;
+		AddBlock(count);
+	}
 	// name: inferred - memory for more nodes
 	// evidence: always expanded, e.g. in 0x004c1d80, 0x004c6970 and 0x00507d90 (15 functions), never a function of its own
-	__forceinline void AddBlock()
+	__forceinline void AddBlock(int count)
 	{
-		int count = m_blockSize;
 		if (!count)
 			FatalError("failed to allocate listnodes!");
 		ListBlock<T> *block = (ListBlock<T> *)malloc(count * sizeof(ListNode<T>) + sizeof(void *));
@@ -110,7 +122,7 @@ public:
 	__forceinline ListNode<T> *TakeNode()
 	{
 		if (!m_free)
-			AddBlock();
+			AddBlock(m_blockSize);
 		ListNode<T> *node = m_free;
 		m_free = m_free->m_next;
 		return node;

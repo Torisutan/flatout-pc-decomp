@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "LinkedList.h"
+
+MemoryPool g_nodePool(sizeof(ListNode<void *>), 8192, POOL_FATAL);
 
 // FUNCTION: FLATOUT 0x004d86c0
 // name: inferred - makes room for the given number of elements

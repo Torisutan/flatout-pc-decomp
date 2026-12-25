@@ -17,7 +17,6 @@
 NetworkManager *g_network;
 unsigned int g_numNetworkUsers;
 NetworkClock g_networkClock;
-Heap g_receivedMessageHeap;
 char g_transportMemory[sizeof(NetworkTransport)];
 const char *g_networkVersion = "FO02";
 NetId g_unk6B3260;

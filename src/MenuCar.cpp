@@ -271,19 +271,29 @@ void MenuCar::CreateModel()
 	for (int i = 0; i < numMaterials; i++)
 	{
 		Material &material = model.m_materials[i];
+		data += sizeof(int);	// unknown, 0x4c3290 reads it as well
 		material.m_name = data;
 		data = SkipString(data);
-		bool isBody = false;
+		int isBody = 0;
 		if (material.m_name == "body")
 		{
 			model.m_skinMaterial = i;
-			isBody = true;
+			isBody = 1;
 		}
-		const MaterialHeader *header = (const MaterialHeader *)data;
-		material.m_unk14 = header->m_unk0[0];
-		material.m_flags = header->m_unk0[1];
-		int type = header->m_type;
-		data += sizeof(MaterialHeader);
+		CopyBytes(&material.m_unk14, data, sizeof(int));
+		data += sizeof(int);
+		CopyBytes(&material.m_flags, data, sizeof(int));
+		data += sizeof(int);
+		data += sizeof(int);
+		int type = *(const int *)data;
+		data += sizeof(int);
+		material.m_unk8C = type;
+		data += 2 * sizeof(int);
+		MaterialNumbers unk44 = *(const MaterialNumbers *)data;
+		data += sizeof(MaterialNumbers);
+		MaterialNumbers unk48 = *(const MaterialNumbers *)data;
+		data += sizeof(MaterialNumbers);
+		data += 17 * sizeof(float);	// the colors, see MaterialRecord
 		String textureName = data;
 		data = SkipString(data);
 		data = SkipString(data);
@@ -292,8 +302,8 @@ void MenuCar::CreateModel()
 		{
 			Texture *texture = g_textureManager->Load(textureName.c_str(), 2, 0);
 			material.m_texture = texture;
-			((DeviceTexture *)texture)->m_unk44 = header->m_unk14[0];
-			((DeviceTexture *)texture)->m_unk48 = header->m_unk20[0];
+			((DeviceTexture *)texture)->m_unk44 = unk44.m_unk0[0];
+			((DeviceTexture *)texture)->m_unk48 = unk48.m_unk0[0];
 		}
 		switch (type)
 		{
@@ -438,19 +448,27 @@ void MenuCar::CreateModel()
 		}
 	}
 	data += 3 * sizeof(int);
-	String modelName = data;
-	data = SkipString(data);
-	const ModelBox *box = (const ModelBox *)data;
-	data += sizeof(ModelBox);
-	model.m_model.m_bounds.m_min = box->m_center - box->m_halfSize;
-	model.m_model.m_bounds.m_max = box->m_center + box->m_halfSize;
-	model.m_model.m_bounds.m_center = box->m_center;
-	model.m_model.m_bounds.m_radius = box->m_halfSize.Length();
-	model.m_model.m_parts.Clear();
-	for (int m = 0; m < box->m_numParts; m++)
+	// 0x4c3290 reads the same part once for each model of a file, with its name local to the loop. The file of a car has
+	// one model, and here too the exe frees the name before it reads what follows the parts.
 	{
-		model.m_model.m_parts.Add(&model.m_parts[*(const int *)data]);
+		String modelName = data;
+		data = SkipString(data);
+		Vector3 box[2];		// center and half of the size
+		memcpy(box, data, sizeof(box));
+		data += sizeof(box);
 		data += sizeof(int);
+		int numUsed = *(const int *)data;
+		data += sizeof(int);
+		model.m_model.m_bounds.m_min.SetDifference(box[0], box[1]);
+		model.m_model.m_bounds.m_max.SetSum(box[0], box[1]);
+		model.m_model.m_bounds.m_center = box[0];
+		model.m_model.m_bounds.m_radius = box[1].Length();
+		model.m_model.m_parts.Clear();
+		for (int m = 0; m < numUsed; m++)
+		{
+			model.m_model.m_parts.Add(&model.m_parts[*(const int *)data]);
+			data += sizeof(int);
+		}
 	}
 	data += 2 * sizeof(int);
 	model.m_node.m_name = data;

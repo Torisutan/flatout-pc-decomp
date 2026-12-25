@@ -542,8 +542,8 @@ void SetDefaultConfig(RenderDevice *adapter)
 
 // FUNCTION: FLATOUT 0x004384b0
 // name: inferred - reads the language settings and device.cfg, shows the dialog when it is needed or asked for, opens the window and
-// the sound output. The original also sets the control word of the FPU with inline assembly in two places, before the calls of SetState
-// and after LoadShaders. That is left out here, so this function stays open.
+// the sound output. The exe expands 0x501b90, which has inline assembly for the control word of the FPU, before the calls of SetState
+// and after LoadShaders. Here it is called, so this function stays open.
 int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 {
 	m_instance = instance;
@@ -557,11 +557,10 @@ int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 		g_numLanguages = count;
 		for (int i = 0; i < count; i++)
 		{
-			int top = lua_gettop(lua.m_state);
+			LuaStackGuard guard(lua.m_state);
 			LuaValue language = languages[i + 1];
 			g_languages[i] = language.GetInt("File");
-			g_languageIds[i] = language.GetInt("ID");
-			lua_settop(lua.m_state, top);
+			g_languageIds[i] = language.GetInt("Id");
 		}
 	}
 	SeedRandom(time(NULL));
@@ -660,6 +659,7 @@ int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 		}
 	}
 	g_displayAdapter->SetTextureQuality(g_settings.m_textureQuality);
+	SetFloatingPointMode();
 	g_displayAdapter->SetState(6, g_deviceConfig.m_unk90);
 	g_displayAdapter->SetState(5, g_deviceConfig.m_anisotropy > 1 ? 2 : 1);
 	g_displayAdapter->SetState(7, g_deviceConfig.m_anisotropy);
@@ -670,6 +670,7 @@ int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 	g_displayAdapter->Unk84(0);
 	g_renderDevice->LoadShaders((device.m_caps.m_flags & 8) ? "data/shader/shaderlib_pro.ini" : "data/shader/shaderlib_emu.ini",
 		"data/shader/");
+	SetFloatingPointMode();
 	if (!g_textureManager && !g_numTextureUsers)
 		g_textureManager = new TextureManager;
 	g_numTextureUsers++;

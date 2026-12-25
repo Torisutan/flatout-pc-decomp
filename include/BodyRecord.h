@@ -15,7 +15,6 @@ struct BodyRecord
 	void Clear();	// 0x004adb20
 	void Unk4adb40(RigidBody *body, TrackCollision *track, float a, int b);	// 0x004adb40
 	void FindNodes(const CenterBox &box, const TrackCollision *track, int categories);	// 0x004adcd0
-	const TrackCollisionNode *FindNode(const TrackCollisionNode *node, const FixedBox &box, int *depth);	// 0x004ae0d0
 
 	static int s_categories;	// 0x006bd94c, name: inferred - FindNode looks only at nodes with one of these bits
 

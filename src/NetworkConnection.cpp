@@ -12,8 +12,8 @@
 #include "NetworkPlayer.h"
 #include <algorithm>
 
-MemoryPool g_connectionPool;
-MemoryPool g_packetPool;
+MemoryPool g_connectionPool(sizeof(NetworkConnection), 12, POOL_FIXED);
+MemoryPool g_packetPool(sizeof(NetworkPacket), 512, POOL_FIXED, true);
 CRITICAL_SECTION g_packetLock;
 const int g_sendIntervals[4] = { 100, 70, 50, 30 };
 

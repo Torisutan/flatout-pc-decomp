@@ -148,3 +148,49 @@ int Unk43B3F0(int a, int b)
 	}
 	return Unk4D0580(a, b);
 }
+
+// FUNCTION: FLATOUT 0x0043b460
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk43B460(int a, int b)
+{
+	if (g_unk68C024.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68C024.m_function;
+		__int64 context = g_unk68C024.m_context;
+		Arguments43B460 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk43B800(a, b);
+}
+
+// FUNCTION: FLATOUT 0x0043b4d0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk43B4D0(int a, int b)
+{
+	if (g_unk691688.IsRegistered())
+	{
+		ProtectedFunction function = g_unk691688.m_function;
+		__int64 context = g_unk691688.m_context;
+		Arguments43B4D0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk436AD0(a, b);
+}
+
+static const unsigned int g_unk695628[4] = { 0xEC83A10D, 0x94CE8F0D, 0xC7B45DCD, 0x7846320D };	// 0x00695628
+static const unsigned int g_unk695638[4] = { 0xE027ABCD, 0xD866C5CD, 0xD3B0170D, 0x30E630CD };	// 0x00695638
+// FUNCTION: FLATOUT 0x0043b770
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments43B460::Arguments43B460(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695628, g_unk695638, 0x402C52C1, 0x402C52C5, 0x040C02CD, a, b);
+}
+
+static const unsigned int g_unk695608[4] = { 0xC1D6585A, 0xD9EF081A, 0xD5B9E7DA, 0x87E95BDA };	// 0x00695608
+static const unsigned int g_unk695618[4] = { 0xD9DE421A, 0xD96B125A, 0x919DAF9A, 0x93411B9A };	// 0x00695618
+// FUNCTION: FLATOUT 0x0043b8f0
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments43B4D0::Arguments43B4D0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695608, g_unk695618, 0x188450C1, 0x188450C5, 0x1424408D, a, b);
+}

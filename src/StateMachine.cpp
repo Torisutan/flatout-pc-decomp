@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 const char *Fsm::s_className;
-int Fsm::s_ownedByScripts;
+int Fsm::s_ownedByScripts = 1;
 PointerList<Fsm *> g_fsms;
 
 const luaL_reg g_fsmFunctions[] =

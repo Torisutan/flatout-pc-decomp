@@ -20,15 +20,15 @@ public:
 		m_performance = 0;
 		m_inertia = 0.001f;
 		m_invInertia = 1000.0f;
-		m_angularVelocity = 0.0f;
-		m_angularAcceleration = 0.0f;
 		m_ratio = 1.0f;
 		m_invRatio = 1.0f;
+		m_angularVelocity = 0.0f;
+		m_angularAcceleration = 0.0f;
 	}
 	virtual ~DrivetrainPart() {}
 	virtual void Reset();
 	virtual void CalculateTorque() {}	// 0x0044b5a0
-	virtual void Process(float time) = 0;
+	virtual void Process(float time) {}	// no pure one: the table 0x65ea04 has an empty function here
 	virtual void CollectTorque();
 
 	void SetInertia(float inertia) { m_inertia = inertia; m_invInertia = 1.0f / inertia; }

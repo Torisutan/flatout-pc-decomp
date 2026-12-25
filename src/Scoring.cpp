@@ -500,7 +500,8 @@ void LocalScoring::EnterHighScore()
 		else
 			score.m_score = m_results[0]->GetUnk4CSum();
 		score.m_time = 36000;
-		m_isHighScore = g_game->m_highScores.Add(&score, g_game->m_currentLevel, 0);
+		int level = g_game->m_currentLevel;
+		m_isHighScore = g_game->m_highScores.Add(&score, level, 0);
 	}
 }
 

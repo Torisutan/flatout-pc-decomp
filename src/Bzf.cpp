@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+unsigned int g_bzfDirectoryKey[4] = { 0xFED41B76, 0x89D32BE0, 0x10DA7A5A, 0x67DD4ACC };
 Array<BzfArchive *> g_bzfArchives;
 BzfArchive *g_lastBzfArchive;
 

@@ -24,6 +24,13 @@ public:
 		m_index = lua_gettop(state);
 	}
 	~LuaValue();	// 0x00403650
+	// name: inferred - expanded in 0x4e1780, which keeps the index in a register over the calls behind an assignment; the copy made by the compiler reads it again
+	LuaValue &operator=(const LuaValue &value)
+	{
+		m_index = value.m_index;	// first in every place that keeps both, such as 0x458ea4
+		m_state = value.m_state;
+		return *this;
+	}
 	LuaValue operator[](const char *key) const;	// 0x004035a0
 	LuaValue operator[](int index) const;	// 0x00403580
 	float ToFloat() const;	// 0x00403640

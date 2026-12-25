@@ -309,6 +309,129 @@ bool CollisionQuery::OverlapsNode(const TrackCollisionNode *node) const
 	return true;
 }
 
+// FUNCTION: FLATOUT 0x004a87d0
+// name: inferred - contacts of the turned box with one triangle: cuts the triangle off at the six sides of the box, each corner that is left makes a contact.
+// The original has inline assembly for the products and fcomi, written in C++, so this stays OPEN
+int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
+{
+	const TrackVertex *points[3];
+	triangle->GetPoints(s_vertices, points);
+	unsigned int lowest = g_extremeVertices[(triangle->m_extremes >> 6) & 31];
+	unsigned int highest = g_extremeVertices[triangle->m_extremes >> 11];
+	float aboveX = points[highest & 3]->m_position.x - s_low.x;
+	float belowX = s_high.x - points[lowest & 3]->m_position.x;
+	if (IsOneNegative(aboveX, belowX))
+		return 0;
+	highest >>= 2;
+	lowest >>= 2;
+	float aboveY = points[highest & 3]->m_position.y - s_low.y;
+	float belowY = s_high.y - points[lowest & 3]->m_position.y;
+	if (IsOneNegative(aboveY, belowY))
+		return 0;
+	highest >>= 2;
+	lowest >>= 2;
+	float aboveZ = points[highest]->m_position.z - s_low.z;
+	float belowZ = s_high.z - points[lowest]->m_position.z;
+	if (IsOneNegative(aboveZ, belowZ))
+		return 0;
+
+	const float high[3] = { m_box.m_halfSize.x, m_box.m_halfSize.y, m_box.m_halfSize.z };
+	const float low[3] = { -m_box.m_halfSize.x, -m_box.m_halfSize.y, -m_box.m_halfSize.z };
+	Vector4 corners[3];
+	Vector4 firstPoints[8];
+	Vector4 secondPoints[8];
+	unsigned int firstSides[8];
+	unsigned int secondSides[8];
+	int i;
+	for (i = 0; i < 3; i++)
+	{
+		corners[i].Set(points[i]->m_position.x, points[i]->m_position.y, points[i]->m_position.z, 0.0f);
+		TransformPoint(firstPoints[i], m_inverse, corners[i]);
+	}
+
+	// the plane of the triangle has to cross the box
+	Vector3 normal;
+	SetCross(normal, Vector3(firstPoints[1].x - firstPoints[0].x, firstPoints[1].y - firstPoints[0].y, firstPoints[1].z - firstPoints[0].z),
+		Vector3(firstPoints[2].x - firstPoints[0].x, firstPoints[2].y - firstPoints[0].y, firstPoints[2].z - firstPoints[0].z));
+	Vector3 nearest(normal.x < 0.0f ? high[0] : low[0], normal.y < 0.0f ? high[1] : low[1], normal.z < 0.0f ? high[2] : low[2]);
+	float extent = normal.Dot(nearest);
+	float distance = firstPoints[0].x * normal.x + firstPoints[0].y * normal.y + firstPoints[0].z * normal.z;
+	if (extent > distance || -extent < distance)
+		return 0;
+
+	for (i = 0; i < 3; i++)
+		firstSides[i] = GetSides(firstPoints[i], high, low);
+	unsigned int sides = firstSides[0] | firstSides[1] | firstSides[2];
+	if (firstSides[0] & firstSides[1] & firstSides[2])
+		return 0;
+
+	Vector4 *polygon = firstPoints;
+	Vector4 *newPolygon = secondPoints;
+	unsigned int *polygonSides = firstSides;
+	unsigned int *newSides = secondSides;
+	int count = 3;
+	unsigned int side = 1;
+	for (i = 0; i < 3; i++, side <<= 1)
+	{
+		if (sides & side)
+		{
+			count = CutPolygon(polygon, polygonSides, count, newPolygon, newSides, &sides, i, high[i], side, high, low);
+			std::swap(polygon, newPolygon);
+			std::swap(polygonSides, newSides);
+		}
+	}
+	for (i = 0; i < 3; i++, side <<= 1)
+	{
+		if (sides & side)
+		{
+			count = CutPolygon(polygon, polygonSides, count, newPolygon, newSides, &sides, i, low[i], side, high, low);
+			std::swap(polygon, newPolygon);
+			std::swap(polygonSides, newSides);
+		}
+	}
+	if (count == 0)
+		return 0;
+
+	SetCross(normal, Vector3(corners[1].x - corners[0].x, corners[1].y - corners[0].y, corners[1].z - corners[0].z),
+		Vector3(corners[2].x - corners[0].x, corners[2].y - corners[0].y, corners[2].z - corners[0].z));
+	float scale = 1.0f / count;
+	Vector3 center(0.0f, 0.0f, 0.0f);
+	for (i = 0; i < count; i++)
+	{
+		center.x += polygon[i].x;
+		center.y += polygon[i].y;
+		center.z += polygon[i].z;
+	}
+	center *= scale;
+
+	// only where the body moves towards the triangle
+	ContactPoint contact;
+	TransformPoint(contact.m_point, m_matrix, center);
+	Vector3 offset = contact.m_point - Vector3(s_body->m_matrix.m[3]);
+	SetCross(contact.m_unk18, s_body->m_unk120, offset);
+	contact.m_unk18 += s_body->m_speed;
+	if (!(contact.m_unk18.Dot(normal) < 0.0f))
+		return 0;
+	contact.m_surface = triangle->GetSurface();
+	Normalize(normal);
+	contact.m_normal = normal;
+	int numContacts = count < m_numFree ? count : m_numFree;
+	for (i = 0; i < numContacts; i++)
+	{
+		Vector3 way(polygon[i].x - center.x, polygon[i].y - center.y, polygon[i].z - center.z);
+		Vector3 place(way.x * 0.75f + center.x, way.y * 0.75f + center.y, way.z * 0.75f + center.z);
+		TransformPoint(contact.m_point, m_matrix, place);
+		contact.m_unk24 = place;
+		float depthX = high[0] - fabsf(place.x);
+		float depthY = high[1] - fabsf(place.y);
+		float depthZ = high[2] - fabsf(place.z);
+		contact.m_depth = std::min(std::min(depthZ, depthY), depthX);
+		*m_contacts++ = contact;
+	}
+	m_numFree -= numContacts;
+	return numContacts;
+}
+
 // FUNCTION: FLATOUT 0x004a9a50
 // name: inferred - contacts of a body with the triangles of the track, returns their number
 int CollisionQuery::FindContacts(const TrackCollision *track, const TrackCollisionNode *const *nodes, const RigidBody *body, ContactPoint *contacts, const SurfaceProperties *surfaces, int categories, int maxContacts)

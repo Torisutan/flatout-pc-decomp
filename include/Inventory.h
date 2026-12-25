@@ -55,10 +55,14 @@ public:
 	void Remove(Equipment *equipment);
 };
 
-// name: inferred - lookup by script names, expanded with the same test for a null list in all 8 callers of 0x43cf70
+// name: inferred - lookup by script names, expanded with the same test for a null list in all 8 callers of 0x43cf70.
+// The tests of the two names are inferred: all callers pass literals, so the exe cannot show them. GetEquipmentType 0x43ba90 and Find(name) 0x43cee0 test
+// their names the same way, and without a further condition the compiler expands Find here, which all 8 callers call.
 inline Equipment *FindEquipment(EquipmentList *list, const char *category, const char *name)
 {
-	return list ? list->Find(GetEquipmentType(category, name)) : 0;
+	if (list && category && name)
+		return list->Find(GetEquipmentType(category, name));
+	return 0;
 }
 
 // name: string - the error texts of its member 0x43c250 begin with "EquipmentManager::"

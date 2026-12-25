@@ -33,7 +33,7 @@ const luaL_reg SessionPlayer::s_functions[] =
 
 const char SessionPlayer::s_className[] = "SessionPlayer";
 
-MemoryPool g_sessionPlayerPool;
+MemoryPool g_sessionPlayerPool(sizeof(SessionPlayer), 12, POOL_FATAL, true);
 
 // FUNCTION: FLATOUT 0x0049cc50
 // name: inferred - constructor

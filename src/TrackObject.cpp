@@ -4,32 +4,39 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "DeviceBuffers.h"
 #include "File.h"
 #include "Image.h"
 #include "LoadingScreen.h"
 #include "Protection.h"
 #include "Ragdoll.h"
+#include "RenderDevice.h"
 #include "Scoring.h"
 #include "TrackCollision.h"
+#include "Camera.h"
+#include "NodeTree.h"
+#include "TrackNodes.h"
+#include "Tree.h"
 #include "VectorTools.h"
-#include "VectorTools.h"
+
+DrawCall g_wireDrawCall;
 
 // FUNCTION: FLATOUT 0x004c0900
 // name: inferred - looks up the two kinds of light that the shadow map has for the ground under an object
-void FindShadow(const TrackCollision *collision, ObjectState *state, const Image *shadowMap)
+void ObjectState::FindShadow(const TrackCollision *collision, const Image *shadowMap)
 {
-	state->m_unk0 = false;
+	m_unk0 = false;
 	Ray ray;
 	const unsigned char *vertices = collision->m_vertices;
-	Vector3 start = state->m_unk8;
+	Vector3 start = m_unk8;
 	start.y += 0.5f;
 	ray.m_length = 15.0f;
 	ray.m_unk40 = 1.0f / 15.0f;
 	ray.m_unk74 = true;
-	ray.m_unk75 = state->m_unk3 == 0;
+	ray.m_unk75 = m_unk3 == 0;
 	RayHit hit;
 	Vector3 direction(0.0f, -1.0f, 0.0f);
-	if (!collision->CastRay(ray, start, 0, direction, &hit, 8, state->m_unk3 ? &state->m_unk4 : NULL))
+	if (!collision->CastRay(ray, start, 0, direction, &hit, 8, m_unk3 ? &m_unk4 : NULL))
 		return;
 
 	const TrackTriangle *triangle = hit.m_triangle;
@@ -78,8 +85,8 @@ void FindShadow(const TrackCollision *collision, ObjectState *state, const Image
 		low = 255;
 	if (high > 255)
 		high = 255;
-	state->m_unk1 = (unsigned char)low;
-	state->m_unk2 = (unsigned char)high;
+	m_unk1 = (unsigned char)low;
+	m_unk2 = (unsigned char)high;
 }
 
 // FUNCTION: FLATOUT 0x004c4e60
@@ -130,6 +137,120 @@ TrackObject::TrackObject()
 	m_body.m_applyForces = ApplyTrackObjectForces;
 	m_body.m_moved = UpdateTrackObject;
 	m_body.SetFlags(4);
+}
+
+// FUNCTION: FLATOUT 0x004c52e0
+// name: inferred - first virtual function: takes the place and the box of the model and the values of the script.
+// The original has inline assembly for the largest moment of inertia (fcomi, fcmovb), written in C++, stays OPEN
+void TrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName, const Matrix &matrix, const Dummy *dummies, int dummyCount)
+{
+	m_state.m_unk3 = 1;
+	m_node = node;
+	node->m_state = &m_state;
+	node->m_matrix = &m_body.m_matrix;
+	matrix.GetRotation(m_startRotation);
+	m_startPosition = Vector3(matrix.m[3]);
+	m_body.m_matrix = matrix;
+	matrix.GetRotation(m_body.m_rotation);
+	m_body.SetFlags(0x10);
+
+	const Bounds &bounds = node->m_lods.m_lods[0].m_model->m_bounds;
+	Vector3 halfSize = (bounds.m_max - bounds.m_min) * 0.5f;
+	Vector3 center = (bounds.m_max + bounds.m_min) * 0.5f;
+	Vector3 boxSize = halfSize;
+	float xx = halfSize.x * halfSize.x;
+	float yy = halfSize.y * halfSize.y;
+	float zz = halfSize.z * halfSize.z;
+	float smallest = yy + xx;
+	if (zz + xx < smallest)
+		smallest = zz + xx;
+	if (zz + yy < smallest)
+		smallest = zz + yy;
+	m_radius = sqrtf(smallest) * 0.75f + sqrtf(zz + yy + xx) * 0.25f;
+	if (!(halfSize.x > 0.025f))
+		boxSize.x = 0.025f;
+	if (!(halfSize.y > 0.025f))
+		boxSize.y = 0.025f;
+	if (!(halfSize.z > 0.025f))
+		boxSize.z = 0.025f;
+	m_body.m_box.m_center = center;
+	m_body.m_box.m_halfSize = boxSize;
+	m_body.SetFlags(0x20);
+
+	float mass = script.GetFloat("Mass");
+	float restitution = script.GetFloat("Restitution");
+	int collisionSound = script.GetInt("CollisionSound");
+	if (!script["WakeupVelocity"].IsNil())
+		m_body.m_startWakeupVelocity = script.GetFloat("WakeupVelocity");
+	if (!script["ReactivationVelocity"].IsNil())
+		m_body.m_reactivationVelocity = script.GetFloat("ReactivationVelocity");
+	unsigned int bonusType = 0;
+	if (!script["BonusType"].IsNil())
+	{
+		bonusType = script.GetInt("BonusType");
+		if (bonusType < 10)
+			g_unk6BD9E0[bonusType]++;
+	}
+	m_body.m_bonusType = bonusType;
+
+	LuaValue category = script["Category"];
+	if (category.IsNil())
+		FatalError("Dynamic object<%s> is missing category", name);
+	int categories = 0;
+	if (!category["1"].IsNil())
+		categories |= 1;
+	if (!category["2"].IsNil())
+		categories |= 2;
+	if (!category["3"].IsNil())
+		categories |= 4;
+	if (!category["4"].IsNil())
+		categories |= 8;
+	if (!category["5"].IsNil())
+		categories |= 16;
+	m_body.m_shape.m_category = categories & ~1;
+	m_body.m_shape.m_mask = Unk4C5EE0(0x476C036C, 0x476C036C);
+
+	Vector3 inertia;
+	switch (script.GetInt("Inertia"))
+	{
+	case 1:
+		GetBoxInertia(boxSize, inertia, mass);
+		break;
+	case 2:
+		GetCylinderInertia(boxSize, inertia, mass);
+		break;
+	case 3:
+		{
+			float radius = (boxSize.x * 2.0f + boxSize.z * 2.0f) * 0.25f;
+			float moment = radius * radius * mass * 0.4f;
+			inertia = Vector3(moment, moment, moment);
+		}
+		break;
+	case 4:
+		GetTubeInertia(boxSize, inertia, mass);
+		break;
+	default:
+		FatalError("Invalid inertia type for %s", name);
+		break;
+	}
+	// no moment is less than a tenth of the largest one
+	float lowest = inertia.z;
+	if (lowest < inertia.y)
+		lowest = inertia.y;
+	if (lowest < inertia.x)
+		lowest = inertia.x;
+	lowest *= 0.1f;
+	if (lowest > inertia.x)
+		inertia.x = lowest;
+	if (lowest > inertia.y)
+		inertia.y = lowest;
+	if (lowest > inertia.z)
+		inertia.z = lowest;
+
+	m_body.SetMass(mass);
+	m_body.m_restitution = restitution;
+	m_body.SetInertia(inertia);
+	m_body.m_collisionSound = collisionSound;
 }
 
 // FUNCTION: FLATOUT 0x004c5970
@@ -183,6 +304,33 @@ void ResetSmashObjects()
 		g_smashObjects[i] = g_unk6BD9E0[i];
 }
 
+// FUNCTION: FLATOUT 0x004c5a60
+// name: inferred - called by the body when it has moved, the node is drawn at its new place.
+// The original has inline assembly for the center in the world, written in C++, stays OPEN
+void UpdateTrackObject(float time, void *object)
+{
+	TrackObject *trackObject = (TrackObject *)object;
+	TrackModel *node = trackObject->m_node;
+	AddFlaggedNode(node);
+	node->m_flags |= 0x200;
+	trackObject->m_state.m_unk0 = true;
+	TransformPoint(trackObject->m_state.m_unk8, trackObject->m_body.m_matrix, trackObject->m_body.m_box.m_center);
+}
+
+// FUNCTION: FLATOUT 0x004c5b50
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4C5B50(int a, int b)
+{
+	if (g_unk690A68.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690A68.m_function;
+		__int64 context = g_unk690A68.m_context;
+		Arguments4C5B50 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C5FE0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x004c5ee0
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4C5EE0(int a, int b)
@@ -197,6 +345,15 @@ int Unk4C5EE0(int a, int b)
 	return Unk4C6760(a, b);
 }
 
+static const unsigned int g_unk695BA4[4] = { 0xAD76A9BF, 0x20F2053F, 0x672BD1BF, 0x758726BF };	// 0x00695ba4
+static const unsigned int g_unk695BB4[4] = { 0xA172E93B, 0x20F205BB, 0x7F27913B, 0x3923343B };	// 0x00695bb4
+// FUNCTION: FLATOUT 0x004c5f50
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments4C5B50::Arguments4C5B50(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695BA4, g_unk695BB4, 0x480018C5, 0x480018C1, 0x480018C5, a, b);
+}
+
 // FUNCTION: FLATOUT 0x004c8b50
 // name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
 TrackObjects::TrackObjects()
@@ -205,12 +362,12 @@ TrackObjects::TrackObjects()
 	m_makeMaterial = NULL;
 	m_makeMaterialObject = NULL;
 	m_parts = NULL;
-	m_unkE0 = NULL;
+	m_trackParts = NULL;
 	m_models = NULL;
-	m_unkE4 = NULL;
-	m_unkF0 = NULL;
-	m_unk118 = NULL;
-	m_unkF4 = NULL;
+	m_trackModels = NULL;
+	m_trees = NULL;
+	m_leafColors = NULL;
+	m_treePictures = NULL;
 	for (int i = 0; i < 8; i++)
 		m_unkF8[i] = NULL;
 	m_groups = NULL;
@@ -221,12 +378,12 @@ TrackObjects::TrackObjects()
 TrackObjects::~TrackObjects()
 {
 	delete[] m_buffers;
-	delete[] m_unk118;
-	delete[] m_unkF4;
-	delete[] m_unkF0;
-	delete[] m_unkE0;
+	delete[] m_leafColors;
+	delete[] m_treePictures;
+	delete[] m_trees;
+	delete[] m_trackParts;
 	delete[] m_parts;
-	delete[] m_unkE4;
+	delete[] m_trackModels;
 	delete[] m_models;
 	delete[] m_groups;
 	for (int i = 0; i < m_objects.GetCount(); i++)
@@ -250,16 +407,16 @@ void TrackObjects::SetFolders(const char *a, const char *b, const char *c)
 // name: inferred - gives the nodes of all objects to the scene and their bodies to the simulation
 void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision)
 {
-	for (TrackObject **p = m_objects.Begin(); p != m_objects.End(); p++)
+	for (TrackObject **p = m_objects.Begin(), **end = m_objects.End(); p != end; p++)
 	{
 		TrackObject *object = *p;
-		ObjectNode *node = object->m_node;
+		TrackModel *node = object->m_node;
 		nodes->m_list.Add(node, object->m_radius);
 		physics->Add(&object->m_body);
 		ObjectState *state = &object->m_state;
 		if (shadowMap)
 		{
-			FindShadow(collision, state, shadowMap);
+			state->FindShadow(collision, shadowMap);
 			node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 		}
 	}
@@ -269,8 +426,7 @@ void TrackObjects::Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *
 // name: inferred - takes the nodes and bodies back that Show gave away, 0x465910 calls it when the race is deleted
 void TrackObjects::Hide(ActiveNodes *nodes, PhysicsWorld *physics)
 {
-	TrackObject **end = m_objects.End();
-	for (TrackObject **p = m_objects.Begin(); p != end; p++)
+	for (TrackObject **p = m_objects.Begin(), **end = m_objects.End(); p != end; p++)
 	{
 		TrackObject *object = *p;
 		nodes->Remove(object->m_node);
@@ -282,8 +438,9 @@ void TrackObjects::Hide(ActiveNodes *nodes, PhysicsWorld *physics)
 // name: inferred - puts all objects back to their places before a new race
 void TrackObjects::Reset(PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision)
 {
+	TrackObject **p = m_objects.Begin();
 	TrackObject **end = m_objects.End();
-	for (TrackObject **p = m_objects.Begin(); p != end; p++)
+	while (p != end)
 	{
 		TrackObject *object = *p;
 		object->Reset();
@@ -292,20 +449,25 @@ void TrackObjects::Reset(PhysicsWorld *physics, const Image *shadowMap, const Tr
 		ObjectState *state = &object->m_state;
 		if (shadowMap)
 		{
-			FindShadow(collision, state, shadowMap);
+			state->FindShadow(collision, shadowMap);
 			object->m_node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 		}
+		p++;
 	}
 	for (int i = 0; i < m_numGroups; i++)
 		m_groups[i].Connect();
-	for (Wire **wire = m_wires.Begin(); wire != m_wires.End(); wire++)
+	Wire **wire = m_wires.Begin();
+	while (wire != m_wires.End())
+	{
 		(*wire)->Reset();
+		wire++;
+	}
 	ResetSmashObjects();
 }
 
 // FUNCTION: FLATOUT 0x004c95e0
 // name: inferred - the type in the script of the object decides about its class, "dynamic object" is the word in the error text
-TrackObject *TrackObjects::Create(const char *name, LuaState *lua, ObjectNode *node, const char *dummyName, const Matrix &matrix, int group, const Dummy *dummies, int dummyCount)
+TrackObject *TrackObjects::Create(const char *name, LuaState *lua, TrackModel *node, const char *dummyName, const Matrix &matrix, int group, const Dummy *dummies, int dummyCount)
 {
 	LuaValue script = lua->GetGlobal(name);
 	if (script.IsNil())
@@ -354,6 +516,7 @@ const char *ReadLevelString(File *file)
 	} while (character);
 	return text;
 }
+
 
 // FUNCTION: FLATOUT 0x004cd7e0
 // name: inferred - copies only the number. The linker kept one copy for all three kinds
@@ -457,6 +620,20 @@ int Unk4CD970(int a, int b)
 	return Unk432AA0(a, b);
 }
 
+// FUNCTION: FLATOUT 0x004cd9e0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CD9E0(int a, int b)
+{
+	if (g_unk68F228.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F228.m_function;
+		__int64 context = g_unk68F228.m_context;
+		Arguments4CD9E0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4C4BF0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x004cda50
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4CDA50(int a, int b)
@@ -483,6 +660,20 @@ int Unk4CDC50(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk432DA0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x004cdcc0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4CDCC0(int a, int b)
+{
+	if (g_unk68F228.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68F228.m_function;
+		__int64 context = g_unk68F228.m_context;
+		Arguments4CDCC0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4CE1F0(a, b);
 }
 
 // FUNCTION: FLATOUT 0x004cdd30
@@ -513,6 +704,124 @@ int Unk4CDDA0(int a, int b)
 	return Unk4CE4F0(a, b);
 }
 
+static const unsigned int g_unk695D24[4] = { 0x0F5FA038, 0xA828C2B8, 0xB3C00338, 0xBEC74BB8 };	// 0x00695d24
+static const unsigned int g_unk695D34[4] = { 0x4F7FEAB8, 0xFC248838, 0xEB4003B8, 0xEECF4B38 };	// 0x00695d34
+// FUNCTION: FLATOUT 0x004cdec0
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments4CD9E0::Arguments4CD9E0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695D24, g_unk695D34, 0x44AC5041, 0x44AC5045, 0x44AC5041, a, b);
+}
+
+static const unsigned int g_unk695CC4[4] = { 0x4D15CEB8, 0x1F1713B8, 0x07E71138, 0xCDBCEA38 };	// 0x00695cc4
+static const unsigned int g_unk695CD4[4] = { 0x4199C438, 0x0F1F1338, 0x0FEF11B8, 0x9D94A0B8 };	// 0x00695cd4
+// FUNCTION: FLATOUT 0x004ce160
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments4CDCC0::Arguments4CDCC0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695CC4, g_unk695CD4, 0x44AC5041, 0x44AC5045, 0x180C1ACD, a, b);
+}
+
+// FUNCTION: FLATOUT 0x004d2e90
+// name: inferred - draws the wires the camera can see as flat strips in one call, 18 pairs of points each.
+// The original has inline assembly for the ends in the world, written in C++, stays OPEN
+void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Material *material)
+{
+	Matrix matrix;
+	matrix.SetInverseColumn(0, view->m_worldMatrix);
+	matrix.SetInverseColumn(1, view->m_worldMatrix);
+	matrix.SetInverseColumn(2, view->m_worldMatrix);
+	matrix.SetLastColumn();
+	Matrix projection;
+	view->m_volume.GetProjection(projection);
+	matrix *= projection;
+	Frustum frustum;
+	frustum.SetPlanes(matrix);
+	Wire *visible[256];		// their number is not checked
+	int numWires = 0;
+	for (Wire **p = wires.Begin(); p != wires.End(); p++)
+	{
+		Wire *wire = *p;
+		unsigned int plane;
+		for (plane = 0; plane < 6; plane++)
+		{
+			if (frustum.m_planes[plane].GetDistance(wire->m_center) < -wire->m_radius)
+				break;
+		}
+		if (plane == 6)
+			visible[numWires++] = wire;
+	}
+	if (numWires == 0)
+		return;
+
+	RenderDevice *device = g_renderDevice;
+	VertexBuffer *vertexBuffer = device->GetDynamicVertexBuffer(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, sizeof(SpriteVertex));
+	IndexBuffer *indexBuffer = device->GetDynamicIndexBuffer();
+	if (!vertexBuffer || !indexBuffer)
+		return;
+	int numIndices = numWires * 36 + numWires * 2 - 2;
+	g_wireDrawCall.m_material = material;
+	g_wireDrawCall.m_unk8 = 0;
+	g_wireDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+	g_wireDrawCall.m_vertexSize = sizeof(SpriteVertex);
+	g_wireDrawCall.m_primitiveType = D3DPT_TRIANGLESTRIP;
+	g_wireDrawCall.m_vertexBuffer = vertexBuffer;
+	g_wireDrawCall.m_indexBuffer = indexBuffer;
+	g_wireDrawCall.m_numVertices = numWires * 36;
+	g_wireDrawCall.m_numPrimitives = numIndices - 2;
+	g_wireDrawCall.m_numIndices = numIndices;
+	WORD *indices = (WORD *)indexBuffer->Lock(numIndices * sizeof(WORD));
+	if (!indices)
+		return;
+	int i;
+	int index = 0;
+	for (i = 0; i < numWires; i++)
+	{
+		if (i != 0)
+		{
+			indices[0] = index - 1;
+			indices[1] = index;
+			indices += 2;
+		}
+		for (int j = 0; j < 18; j++)
+		{
+			*indices++ = index++;
+			*indices++ = index++;
+		}
+	}
+	g_wireDrawCall.m_firstIndex = indexBuffer->m_firstIndex;
+	indexBuffer->Unlock();
+	SpriteVertex *vertex = (SpriteVertex *)vertexBuffer->Lock(g_wireDrawCall.m_numVertices * g_wireDrawCall.m_vertexSize);
+	if (!vertex)
+		return;
+	for (i = 0; i < numWires; i++)
+	{
+		const Wire *wire = visible[i];
+		Vector4 start;
+		Vector4 end;
+		TransformPoint(start, wire->m_bodies[0]->m_matrix, wire->m_ends[0]);
+		TransformPoint(end, wire->m_bodies[1]->m_matrix, wire->m_ends[1]);
+		SetWireVertices(vertex, start, 0.0f);
+		vertex += 2;
+		for (int j = 0; j < 16; j += 2)
+		{
+			SetWireVertices(vertex, wire->m_points[j], 8.0f);
+			SetWireVertices(vertex + 2, wire->m_points[j + 1], 0.0f);
+			vertex += 4;
+		}
+		SetWireVertices(vertex, end, 8.0f);
+		vertex += 2;
+	}
+	g_wireDrawCall.m_firstVertex = vertexBuffer->m_firstVertex;
+	g_wireDrawCall.m_unk20 = 0;
+	vertexBuffer->Unlock();
+	device->BeginMaterial(material);
+	device->BeginPass(0);
+	device->ResetWorldMatrix();
+	device->Draw(&g_wireDrawCall, 0);
+	device->EndMaterial();
+}
+
 // FUNCTION: FLATOUT 0x004d4d30
 // name: inferred - constructor, stores the vtable 0x664b64; the other side of the joint is the level
 HingeTrackObject::HingeTrackObject()
@@ -536,6 +845,70 @@ void HingeTrackObject::Reset()
 		m_body.ClearFlags(2);
 		m_body.m_links.Add(&m_joint.m_links[1]);
 	}
+}
+
+// FUNCTION: FLATOUT 0x004d4eb0
+// name: inferred - first virtual function, reads the table "Hinge" of the script and connects the object with the level. The dummy with its name
+// gives the place and the axis, without one it turns around the vertical line at the side of the box.
+// The original has inline assembly for the transformation of this point, written in C++, stays OPEN
+void HingeTrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName, const Matrix &matrix, const Dummy *dummies, int dummyCount)
+{
+	TrackObject::Init(name, lua, script, node, dummyName, matrix, dummies, dummyCount);
+
+	LuaValue settings = script["Hinge"];
+	if (settings.IsNil())
+		FatalError("Cannot find Hinge settings for %s", name);
+	Vector2 limits = settings.GetVector2("AngleLimits");
+	m_joint.m_motor.m_low = limits.x * (3.14159265f / 180.0f);
+	m_joint.m_motor.m_high = limits.y * (3.14159265f / 180.0f);
+	Vector2 restitution = settings.GetVector2("Restitution");
+	m_joint.m_motor.m_unk10 = restitution.x;
+	m_joint.m_motor.m_unk14 = restitution.y;
+	m_joint.m_motor.m_unk8 = settings.GetFloat("Velocity");
+	m_joint.m_motor.m_unkC = settings.GetFloat("MaxForce");
+	float breakForce = settings.GetFloat("BreakForce");
+	float breakTorque = settings.GetFloat("BreakTorque");
+	m_limits.m_unk4 = breakForce;
+	m_limits.m_unk8 = breakTorque;
+	m_limits.m_flags = 0x12;
+	if (breakForce > 1.0f || breakTorque > 1.0f)
+	{
+		m_joint.m_limits = &m_limits;
+		m_limits.m_unk10 = 0.0f;
+		if (breakForce > 1.0f)
+			m_limits.m_flags |= 4;
+		if (breakTorque > 1.0f)
+			m_limits.m_flags |= 8;
+	}
+
+	Vector3 axis;
+	Vector3 anchor;
+	char hingeName[260];
+	sprintf(hingeName, "dummy_%s", dummyName);
+	const Dummy *dummy = NULL;
+	for (int i = 0; i < dummyCount; i++)
+	{
+		if (!stricmp(hingeName, dummies[i].m_name.c_str()))
+		{
+			dummy = &dummies[i];
+			break;
+		}
+	}
+	if (dummy)
+	{
+		anchor = Vector3(dummy->m_matrix.m[3]);
+		axis = Vector3(dummy->m_matrix.m[1]);
+	}
+	else
+	{
+		Vector3 side = m_body.m_box.m_center;
+		side.x -= m_body.m_box.m_halfSize.x;
+		TransformPoint(anchor, m_body.m_matrix, side);
+		axis = Vector3(0.0f, 1.0f, 0.0f);
+	}
+	m_joint.SetAnchor(anchor);
+	m_joint.SetAxis(axis);
+	m_joint.SetStartRotation();
 }
 
 // FUNCTION: FLATOUT 0x004d5290
@@ -576,7 +949,7 @@ void JointTrackObject::Reset()
 // name: inferred - first virtual function, reads the table "Joint" of the script and connects the object with the level. The dummy with its name
 // gives the place and the axes, without one the joint sits at the lower end of the box.
 // The original has inline assembly for the transformation of this point, written in C++, stays OPEN
-void JointTrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName, const Matrix &matrix, const Dummy *dummies, int dummyCount)
+void JointTrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName, const Matrix &matrix, const Dummy *dummies, int dummyCount)
 {
 	m_name = dummyName;
 	TrackObject::Init(name, lua, script, node, dummyName, matrix, dummies, dummyCount);

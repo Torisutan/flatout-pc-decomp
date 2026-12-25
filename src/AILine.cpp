@@ -26,12 +26,11 @@ Vector3 AILine::GetPointAt(float position) const
 	float distance = position * m_length;
 	float sum = 0.0f;
 	Vector3 delta;
-	int index = 0;
-	while (distance > sum)
+	int index;
+	for (index = 0; distance > sum; index++)
 	{
-		delta = GetPoint(index) - GetPoint(index + 1);
+		delta.SetDifference(GetPoint(index), GetPoint(index + 1));
 		sum += delta.Length();
-		index++;
 	}
 	index--;
 	float t;

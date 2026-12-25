@@ -171,6 +171,10 @@ struct CarHit
 	float m_nitro;					// +0x04
 };
 
+extern float g_unk6B0454;	// 0x006b0454, name: inferred - 1 / time step, 0x418510 sets both
+extern float g_unk6B0458;	// 0x006b0458, name: inferred - time step in seconds
+extern float g_unk68B780;	// 0x0068b780, name: inferred - factor of the grip of all tires, only 0x434ef0 reads it
+
 extern PointerList<CarShadow *> g_carShadows;	// 0x006c0a70, those of the cars in the world
 
 // name: inferred - expanded twice in 0x42db60
@@ -294,6 +298,7 @@ public:
 	void Unk419920(PhysicsWorld *world, bool a);	// 0x00419920, called by 0x448f70
 	float Unk416e40() const;	// 0x00416e40
 	void UpdateDamping(int wheel);	// 0x00416a10
+	void SetDamping(const Vector2 &damping) { m_damping = Vector2(damping.x, damping.y); }	// name: inferred - "Damping" in 0x422520
 	void RepairAll();		// 0x00416a60
 	void Repair(int what);	// 0x00416b60
 	void CollectContacts();	// 0x00415b00

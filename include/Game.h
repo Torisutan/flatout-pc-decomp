@@ -159,6 +159,9 @@ public:
 
 	// name: inferred - several players on one machine do a stunt event one after the other
 	bool IsTakingTurns() const { return m_gameMode == GAMEMODE_SPLITSCREEN && m_eventType == EVENTTYPE_STUNT; }
+	// name: inferred - expanded in 0x414580, 0x45b430 and 0x45b670. As one condition it decides there that GetPhrase is expanded and 0x451ab0 is called;
+	// 0x43bd20, 0x43ed70 and 0x44c570 have the comparison written out
+	bool IsNetworkGame() const { return m_gameMode == GAMEMODE_HOST || m_gameMode == GAMEMODE_JOIN; }
 
 	void LoadStuntData();			// 0x00440aa0
 	void Unk440e40();				// 0x00440e40
@@ -259,6 +262,6 @@ extern int g_numCars;				// 0x006c0298
 inline Game *GetGame() { return g_game; }
 
 // name: string - read by the script function "GetPaletteColor", number of entries not proven
-extern unsigned int g_palette[];	// 0x006c44e8
+extern unsigned int g_palette[256];	// 0x006c44e8
 
 #endif

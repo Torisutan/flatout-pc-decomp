@@ -188,8 +188,8 @@ public:
 	virtual ~AIDriver() {}
 	virtual void Unk4(float time);		// 0x00406cf0
 	virtual void Unk10(int a, int timeStep);	// 0x00406c00
-	virtual void Unk14(int a, int b);	// 0x00406c20
-	virtual void Unk18(int a, int b);	// 0x00406c40
+	virtual void Unk14(PhysicsWorld *world, int b);	// 0x00406c20
+	virtual void Unk18(PhysicsWorld *world, int b);	// 0x00406c40
 	virtual void Unk1C(PhysicsWorld *world, int b);	// 0x00406c70
 	virtual void Unk20(PhysicsWorld *world, int b);	// 0x00406ca0
 	virtual void Unk28();				// 0x00406cd0

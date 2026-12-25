@@ -4,6 +4,22 @@
 #ifndef LCPSOLVER_H
 #define LCPSOLVER_H
 
+#include "LinearSolver.h"
+
+// name: inferred - element of a symmetric matrix that is only filled below the diagonal, macro GETA of ODE 0.5, expanded in 0x4b85f0
+inline float GetElement(const float *A, int i, int j)
+{
+	int row = i > j ? i : j;
+	int column = i < j ? i : j;
+	return A[row * SOLVER_ROW + column];
+}
+
+// name: inferred - these four look at the bits of a float as a whole number, expanded in 0x4b7c00
+inline bool IsZero(const float &value) { return (*(const int *)&value & 0x7FFFFFFF) == 0; }
+inline bool IsBelowZero(const float &value) { return *(const unsigned int *)&value > 0x80000000; }
+inline bool IsAboveZero(const float &value) { return *(const int *)&value > 0; }
+inline bool IsInfinite(const float &value) { return *(const int *)&value >= 0x7F800000; }
+
 // name: inferred - does the job of dLCP of ODE 0.5: A x = b + w with lo <= x <= hi, the rows are sorted into the sets C (solved) and N (at a limit).
 // 0x4b7c00 fills the members, every array lies in a buffer of its caller.
 class LcpSolver
@@ -14,6 +30,9 @@ public:
 	void TransferFromNToC(int i);		// 0x004b6e40
 	void TransferFromCToN(int i);		// 0x004b7060
 	void RemoveRow(int r);				// 0x004b85f0
+	void SolveRow(int i);				// 0x004b7100
+	void Unk4b71e0(float *deltaX, int i, int direction);	// 0x004b71e0, name: inferred - the rest of dLCP::solve1, not written: inline assembly
+	bool Solve(int n, int nub, float *A, float *x, float *b, float *w, float *lo, float *hi, int *findex, float *buffer);	// 0x004b7c00
 
 	int m_nub;			// +0x00, rows without limits, they come first
 	int m_nC;			// +0x04

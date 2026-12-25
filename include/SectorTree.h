@@ -6,6 +6,7 @@
 #include "VectorMath.h"
 
 struct Plant;
+class DrawnObject;
 
 // name: inferred - part of the track, the walks store the distance to the near plane in it
 struct Sector
@@ -39,7 +40,11 @@ struct SectorBox
 	Vector3 m_center;		// +0x00
 	Vector3 m_halfSize;		// +0x0C
 	unsigned int m_index;	// +0x18, bit in m_visibleSectors
-	Sector *m_sector;		// +0x1C
+	union
+	{
+		Sector *m_sector;		// +0x1C, in the tree of the plants, see Scene::LoadPlants
+		DrawnObject *m_drawn;	// +0x1C, in the tree of the track: part or tree, 0x4ca150
+	};
 };
 
 // name: inferred - box around two others or around some sectors

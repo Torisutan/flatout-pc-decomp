@@ -561,20 +561,20 @@ int VideoPlayer::DecodeFrame()
 	int height = abs(format.biHeight);
 	if (!m_decoder)
 	{
-		void *newDecoder = CreateDecoder(data, format.biCompression);
-		m_decoder = newDecoder;
-		if (newDecoder)
-		{
-			newDecoder = SetDecoderFormat(newDecoder, data, format.biCompression, 0, abs(format.biWidth), height);
-			m_decoder = newDecoder;
-		}
-		if (!newDecoder)
+		m_decoder = CreateDecoder(data, format.biCompression);
+		if (!m_decoder)
 		{
 			m_video.PopFrame();
 			return 1;
 		}
-		SetDecoderData(newDecoder, data);
-		SetDecoderParameter(newDecoder, 1, 1);
+		m_decoder = SetDecoderFormat(m_decoder, data, format.biCompression, 0, abs(format.biWidth), height);
+		if (!m_decoder)
+		{
+			m_video.PopFrame();
+			return 1;
+		}
+		SetDecoderData(m_decoder, data);
+		SetDecoderParameter(m_decoder, 1, 1);
 	}
 	else
 		SetDecoderData(m_decoder, data);

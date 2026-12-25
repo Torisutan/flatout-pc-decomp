@@ -5,18 +5,18 @@
 #include "FloatToInt.h"
 #include "VectorTools.h"
 
-float g_infinity = (float)(1e300 * 1e300);
-float g_minusInfinity = -(float)(1e300 * 1e300);
+FloatBits g_infinity = { 0x7F800000 };
+FloatBits g_minusInfinity = { 0xFF800000 };
 
 // FUNCTION: FLATOUT 0x004ac650
 // name: sdk - ODE 0.5 "setBall", the first three rows of a joint keep both anchors at the same place
 // The original has inline assembly for both rotations, so this function stays OPEN.
-// origin: ODE 0.5 ode/src/joint.cpp setBall, changed: rows of 8 floats, both anchors come as one array
-void SetBallRows(Joint *joint, JointRows *rows, const Vector4 *anchors)
+// origin: ODE 0.5 ode/src/joint.cpp setBall, changed: a member (clears the stack itself), rows of 8 floats, both anchors come as one array
+void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 {
 	Vector4 a1;
 	Vector4 a2;
-	Rotate(a1, joint->m_links[0].m_body->m_matrix, anchors[0]);
+	Rotate(a1, m_links[0].m_body->m_matrix, anchors[0]);
 	rows->m_J1l[0] = 1.0f;
 	rows->m_J1l[JointRows::ROW_SIZE + 1] = 1.0f;
 	rows->m_J1l[2 * JointRows::ROW_SIZE + 2] = 1.0f;
@@ -28,9 +28,9 @@ void SetBallRows(Joint *joint, JointRows *rows, const Vector4 *anchors)
 	rows->m_J1a[2 * JointRows::ROW_SIZE + 1] = -a1.x;
 
 	float k = rows->m_fps * rows->m_erp;
-	if (joint->m_links[1].m_body)
+	if (m_links[1].m_body)
 	{
-		Rotate(a2, joint->m_links[1].m_body->m_matrix, anchors[1]);
+		Rotate(a2, m_links[1].m_body->m_matrix, anchors[1]);
 		rows->m_J2l[0] = -1.0f;
 		rows->m_J2l[JointRows::ROW_SIZE + 1] = -1.0f;
 		rows->m_J2l[2 * JointRows::ROW_SIZE + 2] = -1.0f;
@@ -40,15 +40,15 @@ void SetBallRows(Joint *joint, JointRows *rows, const Vector4 *anchors)
 		rows->m_J2a[JointRows::ROW_SIZE + 2] = -a2.x;
 		rows->m_J2a[2 * JointRows::ROW_SIZE + 0] = -a2.y;
 		rows->m_J2a[2 * JointRows::ROW_SIZE + 1] = a2.x;
-		rows->m_c[0] = k * (a2.x + joint->m_links[1].m_body->m_matrix.m[3][0] - a1.x - joint->m_links[0].m_body->m_matrix.m[3][0]);
-		rows->m_c[1] = k * (a2.y + joint->m_links[1].m_body->m_matrix.m[3][1] - a1.y - joint->m_links[0].m_body->m_matrix.m[3][1]);
-		rows->m_c[2] = k * (a2.z + joint->m_links[1].m_body->m_matrix.m[3][2] - a1.z - joint->m_links[0].m_body->m_matrix.m[3][2]);
+		rows->m_c[0] = k * (a2.x + m_links[1].m_body->m_matrix.m[3][0] - a1.x - m_links[0].m_body->m_matrix.m[3][0]);
+		rows->m_c[1] = k * (a2.y + m_links[1].m_body->m_matrix.m[3][1] - a1.y - m_links[0].m_body->m_matrix.m[3][1]);
+		rows->m_c[2] = k * (a2.z + m_links[1].m_body->m_matrix.m[3][2] - a1.z - m_links[0].m_body->m_matrix.m[3][2]);
 	}
 	else
 	{
-		rows->m_c[0] = k * (anchors[1].x - a1.x - joint->m_links[0].m_body->m_matrix.m[3][0]);
-		rows->m_c[1] = k * (anchors[1].y - a1.y - joint->m_links[0].m_body->m_matrix.m[3][1]);
-		rows->m_c[2] = k * (anchors[1].z - a1.z - joint->m_links[0].m_body->m_matrix.m[3][2]);
+		rows->m_c[0] = k * (anchors[1].x - a1.x - m_links[0].m_body->m_matrix.m[3][0]);
+		rows->m_c[1] = k * (anchors[1].y - a1.y - m_links[0].m_body->m_matrix.m[3][1]);
+		rows->m_c[2] = k * (anchors[1].z - a1.z - m_links[0].m_body->m_matrix.m[3][2]);
 	}
 }
 
@@ -103,11 +103,11 @@ void GetPlaneSpace(const Vector4 &normal, Vector4 &p, Vector4 &q)
 
 // FUNCTION: FLATOUT 0x004ac8d0
 // name: sdk - ODE 0.5 "setAnchors"
-// origin: ODE 0.5 joint.cpp setAnchors, changed: the position is a vector, both anchors are in one array, no last parts without a second body
+// origin: ODE 0.5 joint.cpp setAnchors, changed: a member (clears the stack itself), the position is a vector, both anchors are in one array, no last parts without a second body
 // Stays open: the exe multiplies with the matrix in inline assembly.
-void SetAnchors(Joint *joint, const Vector3 &position, Vector4 *anchors)
+void Joint::SetAnchors(const Vector3 &position, Vector4 *anchors) const
 {
-	const RigidBody *body = joint->m_links[0].m_body;
+	const RigidBody *body = m_links[0].m_body;
 	if (!body)
 		return;
 	Vector4 point;
@@ -119,7 +119,7 @@ void SetAnchors(Joint *joint, const Vector3 &position, Vector4 *anchors)
 	offset.y = point.y - body->m_matrix.m[3][1];
 	offset.z = point.z - body->m_matrix.m[3][2];
 	RotateInverse(anchors[0], body->m_matrix, offset);
-	body = joint->m_links[1].m_body;
+	body = m_links[1].m_body;
 	if (body)
 	{
 		offset.x = point.x - body->m_matrix.m[3][0];
@@ -198,7 +198,24 @@ void HingeJoint::Unk8()
 // name: inferred - the point both bodies share, in the world
 void HingeJoint::SetAnchor(const Vector3 &position)
 {
-	SetAnchors(this, position, m_anchors);
+	SetAnchors(position, m_anchors);
+}
+
+// FUNCTION: FLATOUT 0x004acc10
+// name: sdk - ODE 0.5 "setAxes", the axis of the hinge in both bodies. The original has inline assembly for the products, so this stays OPEN
+// origin: ODE 0.5 ode/src/joint.cpp setAxes, changed: a member of the hinge, the axis is a vector, no test for the first body
+void HingeJoint::SetAxis(const Vector3 &axis)
+{
+	Vector4 q(axis.x, axis.y, axis.z, 0.0f);
+	float scale = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z);
+	q.x *= scale;
+	q.y *= scale;
+	q.z *= scale;
+	RotateInverse(m_axis, m_links[0].m_body->m_matrix, q);
+	if (m_links[1].m_body)
+		RotateInverse(m_secondAxis, m_links[1].m_body->m_matrix, q);
+	else
+		m_secondAxis = q;
 }
 
 // FUNCTION: FLATOUT 0x004acd80
@@ -272,7 +289,7 @@ void HingeJoint::GetSize(JointSize *size)
 void HingeJoint::GetRows(JointRows *rows)
 {
 	rows->m_erp = 0.35f;
-	SetBallRows(this, rows, m_anchors);
+	SetBallRows(rows, m_anchors);
 
 	Vector4 axis;
 	Vector4 p;
@@ -318,8 +335,8 @@ void HingeJoint::GetRows(JointRows *rows)
 // name: inferred - no limits and no drive
 void JointMotor::Init()
 {
-	m_low = g_minusInfinity;
-	m_high = g_infinity;
+	m_low = g_minusInfinity.m_value;
+	m_high = g_infinity.m_value;
 	m_unk8 = 0.0f;
 	m_unkC = 0.0f;
 	m_unk10 = 0.0f;
@@ -414,19 +431,19 @@ int JointMotor::AddRow(Joint *joint, JointRows *rows, int row, const Vector4 &di
 		rows->m_cfm[row] = m_unk1C;
 		if (m_low == m_high)
 		{
-			rows->m_lo[row] = g_minusInfinity;
-			rows->m_hi[row] = g_infinity;
+			rows->m_lo[row] = g_minusInfinity.m_value;
+			rows->m_hi[row] = g_infinity.m_value;
 		}
 		else
 		{
 			if (m_limit == 1)
 			{
 				rows->m_lo[row] = 0.0f;
-				rows->m_hi[row] = g_infinity;
+				rows->m_hi[row] = g_infinity.m_value;
 			}
 			else
 			{
-				rows->m_lo[row] = g_minusInfinity;
+				rows->m_lo[row] = g_minusInfinity.m_value;
 				rows->m_hi[row] = 0.0f;
 			}
 
@@ -470,6 +487,94 @@ void ContactJoint::GetSize(JointSize *size)
 	size->m_numRows = numRows;
 }
 
+// FUNCTION: FLATOUT 0x004b50b0
+// name: sdk - ODE 0.5 "contactGetInfo2", one row against the contact and two for friction. The original has inline assembly for the cross products, stays OPEN
+// origin: ODE 0.5 ode/src/joint.cpp contactGetInfo2, changed: rows of 8 floats, the normal is never turned round, the depth ends at 0.5, fixed values for cfm
+// and the lowest speed that bounces, one friction for both directions, whose limits always count from the first row
+void ContactJoint::GetRows(JointRows *rows)
+{
+	const Vector3 &normal = m_contact->m_normal;
+	const RigidBody *body = m_links[0].m_body;
+	Vector3 c1;
+	c1.x = m_contact->m_point.x - body->m_matrix.m[3][0];
+	c1.y = m_contact->m_point.y - body->m_matrix.m[3][1];
+	c1.z = m_contact->m_point.z - body->m_matrix.m[3][2];
+	rows->m_J1l[0] = normal.x;
+	rows->m_J1l[1] = normal.y;
+	rows->m_J1l[2] = normal.z;
+	SetCross(*(Vector3 *)rows->m_J1a, c1, normal);
+	Vector3 c2;
+	body = m_links[1].m_body;
+	if (body)
+	{
+		c2.x = m_contact->m_point.x - body->m_matrix.m[3][0];
+		c2.y = m_contact->m_point.y - body->m_matrix.m[3][1];
+		c2.z = m_contact->m_point.z - body->m_matrix.m[3][2];
+		rows->m_J2l[0] = -normal.x;
+		rows->m_J2l[1] = -normal.y;
+		rows->m_J2l[2] = -normal.z;
+		SetCross(*(Vector3 *)rows->m_J2a, c2, *(const Vector3 *)rows->m_J2l);
+	}
+
+	float k = rows->m_fps * rows->m_erp;
+	float depth = m_contact->m_depth;
+	if (depth < 0.0f)
+		depth = 0.0f;
+	else if (depth > 0.5f)
+		depth = 0.5f;
+	rows->m_c[0] = k * depth;
+	if (m_flags & 8)
+		rows->m_cfm[0] = 0.00001f;
+	if (m_flags & 2)
+	{
+		body = m_links[0].m_body;
+		float outgoing = body->m_speed.Dot(*(const Vector3 *)rows->m_J1l) + body->m_unk120.Dot(*(const Vector3 *)rows->m_J1a);
+		body = m_links[1].m_body;
+		if (body)
+			outgoing += body->m_speed.Dot(*(const Vector3 *)rows->m_J2l) + body->m_unk120.Dot(*(const Vector3 *)rows->m_J2a);
+		if (outgoing < -0.05f)
+		{
+			float speed = -(m_restitution * outgoing);
+			if (speed > rows->m_c[0])
+				rows->m_c[0] = speed;
+		}
+	}
+	rows->m_lo[0] = 0.0f;
+	rows->m_hi[0] = g_infinity.m_value;
+
+	if (m_flags & 1)
+	{
+		Vector3 t1;
+		Vector3 t2;
+		GetPlaneSpace(normal, t1, t2);
+		rows->m_J1l[JointRows::ROW_SIZE + 0] = t1.x;
+		rows->m_J1l[JointRows::ROW_SIZE + 1] = t1.y;
+		rows->m_J1l[JointRows::ROW_SIZE + 2] = t1.z;
+		SetCross(*(Vector3 *)&rows->m_J1a[JointRows::ROW_SIZE], c1, t1);
+		rows->m_J1l[2 * JointRows::ROW_SIZE + 0] = t2.x;
+		rows->m_J1l[2 * JointRows::ROW_SIZE + 1] = t2.y;
+		rows->m_J1l[2 * JointRows::ROW_SIZE + 2] = t2.z;
+		SetCross(*(Vector3 *)&rows->m_J1a[2 * JointRows::ROW_SIZE], c1, t2);
+		if (m_links[1].m_body)
+		{
+			rows->m_J2l[JointRows::ROW_SIZE + 0] = -t1.x;
+			rows->m_J2l[JointRows::ROW_SIZE + 1] = -t1.y;
+			rows->m_J2l[JointRows::ROW_SIZE + 2] = -t1.z;
+			SetCross(*(Vector3 *)&rows->m_J2a[JointRows::ROW_SIZE], c2, *(const Vector3 *)&rows->m_J2l[JointRows::ROW_SIZE]);
+			rows->m_J2l[2 * JointRows::ROW_SIZE + 0] = -t2.x;
+			rows->m_J2l[2 * JointRows::ROW_SIZE + 1] = -t2.y;
+			rows->m_J2l[2 * JointRows::ROW_SIZE + 2] = -t2.z;
+			SetCross(*(Vector3 *)&rows->m_J2a[2 * JointRows::ROW_SIZE], c2, *(const Vector3 *)&rows->m_J2l[2 * JointRows::ROW_SIZE]);
+		}
+		rows->m_lo[1] = -m_friction;
+		rows->m_lo[2] = -m_friction;
+		rows->m_hi[1] = m_friction;
+		rows->m_hi[2] = m_friction;
+		rows->m_findex[1] = 0;
+		rows->m_findex[2] = 0;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00503450
 // name: inferred - third function
 void BallJoint::Unk8()
@@ -485,7 +590,7 @@ void BallJoint::Unk8()
 // name: inferred - the point both bodies share, in the world
 void BallJoint::SetAnchor(const Vector3 &position)
 {
-	SetAnchors(this, position, m_anchors);
+	SetAnchors(position, m_anchors);
 }
 
 // FUNCTION: FLATOUT 0x005034a0
@@ -612,7 +717,7 @@ void UniversalJoint::GetSize(JointSize *size)
 void UniversalJoint::GetRows(JointRows *rows)
 {
 	rows->m_erp = 0.35f;
-	SetBallRows(this, rows, m_anchors);
+	SetBallRows(rows, m_anchors);
 
 	Vector3 first;
 	Vector3 second;

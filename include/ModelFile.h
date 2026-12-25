@@ -45,14 +45,6 @@ struct PartBuffer
 	int m_offset;	// +0x04, bytes
 };
 
-struct ModelBox
-{
-	Vector3 m_center;	// +0x00
-	Vector3 m_halfSize;	// +0x0C
-	int m_unk18;	// +0x18
-	int m_numParts;	// +0x1C
-};
-
 enum
 {
 	PART_RECORD_SIZE = 0x34	// name: inferred - the numbers behind PartHeader are not used here

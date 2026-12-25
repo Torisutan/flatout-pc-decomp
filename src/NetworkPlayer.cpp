@@ -111,9 +111,12 @@ void NetworkPlayer::Unk44(const CarMessage *message)
 {
 	if (m_messages.GetCount() == 3)
 		return;
-	CarMessage *place = m_messages.m_begin;
-	while (place != m_messages.m_end && place->m_state.m_time <= message->m_state.m_time)
-		place++;
+	CarMessage *place;
+	for (place = m_messages.m_begin; place != m_messages.m_end; place++)
+	{
+		if (place->m_state.m_time > message->m_state.m_time)
+			break;
+	}
 	m_messages.Insert(place, *message);
 }
 

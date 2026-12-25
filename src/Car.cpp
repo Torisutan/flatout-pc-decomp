@@ -162,18 +162,15 @@ void Car::Unk413750(float time)
 // name: inferred - the engine in the inventory of the player tells the file of its sounds. All sounds only for up to two players at this machine.
 void Car::LoadSounds()
 {
-	bool allSounds;
-	if (m_player && m_player->m_unk320 && m_flags & 1)
-		allSounds = true;
-	else
-		allSounds = false;
+	bool allSounds = m_player && m_player->m_unk320 && m_flags & 1;
 	int numPlayers = g_race->GetNumLocalPlayers();
 	if (g_game->IsTakingTurns())
 		numPlayers = g_game->m_unk2C;
 	if (numPlayers > 2)
 		allSounds = false;
-	LuaState &lua = *g_scriptHost->m_lua;
-	LuaStackGuard guard(lua.m_state);
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	LuaState lua(state);
+	LuaStackGuard guard(state);
 	Equipment *engine = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Engine");
 	char fileName[256];
 	sprintf(fileName, "data/sound/%s", lua[engine->GetRootTable()][engine->GetTypeTable()][engine->GetName()].GetString("Sound"));
@@ -286,7 +283,7 @@ void Car::Unk414460()
 // name: inferred - the driver leaves the car through the front window. While the car is played back the place, speed and random numbers are the recorded ones
 void Car::Unk414580(float strength)
 {
-	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	if (g_game->IsNetworkGame())
 	{
 		if (m_player->m_unk328 == 2 || m_unk37B1)
 			return;
@@ -1150,6 +1147,29 @@ int Unk41EE50(int a, int b)
 	return Unk41F5F0(a, b);
 }
 
+// FUNCTION: FLATOUT 0x0041eec0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk41EEC0(int a, int b)
+{
+	if (g_unk690458.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690458.m_function;
+		__int64 context = g_unk690458.m_context;
+		Arguments41EEC0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk41F770(a, b);
+}
+
+static const unsigned int g_unk695304[4] = { 0xC306FA3B, 0x0B28733B, 0xA9E0D7BB, 0x92EFA0BB };	// 0x00695304
+static const unsigned int g_unk695314[4] = { 0xDF8ABAFE, 0x13A433FE, 0xA148977E, 0xDEE3E07E };	// 0x00695314
+// FUNCTION: FLATOUT 0x0041f6e0
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments41EEC0::Arguments41EEC0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695304, g_unk695314, 0x18A04000, 0x18A04004, 0x18A04000, a, b);
+}
+
 // FUNCTION: FLATOUT 0x0042f100
 // name: inferred - smoke of the exhausts and the burning engine, stronger the more the car is damaged
 void Car::Unk42f100()
@@ -1307,6 +1327,164 @@ void Car::Unk418510(PhysicsWorld *world, bool a)
 	}
 	Unk4189d0();
 	m_performance.CalculateTorque();
+}
+
+// FUNCTION: FLATOUT 0x004189d0
+// name: inferred - forces of the ground on the whole car: against sliding, the help for the steering, resistance and brake, then those that hold the
+// rear, last the force of the engine. The values of the ground are the sums over the wheels that touch it.
+// The original has inline assembly for the turned vectors and the cross products, written in C++, stays OPEN
+void Car::Unk4189d0()
+{
+	int numWheels = 0;
+	float slideControl = 0.0f;
+	float underSteer = 0.0f;
+	float slowDown = 0.0f;
+	float grip = 1.0f;
+	if (m_unk12B4 > 0.0f)
+		grip = 1.0f - m_unk12B4 * 0.75f;
+	if (m_wheels[0].m_unk170)
+	{
+		const TireDynamics *surface = m_wheels[0].m_surface;
+		slideControl = surface->m_slideControl;
+		underSteer = surface->m_underSteer;
+		slowDown = surface->m_slowDown;
+		numWheels = 1;
+	}
+	if (m_wheels[1].m_unk170)
+	{
+		const TireDynamics *surface = m_wheels[1].m_surface;
+		slideControl += surface->m_slideControl;
+		underSteer += surface->m_underSteer;
+		slowDown += surface->m_slowDown;
+		numWheels++;
+	}
+	float front = numWheels * 0.5f;
+	float rear = 0.0f;
+	if (m_wheels[2].m_unk170)
+	{
+		const TireDynamics *surface = m_wheels[2].m_surface;
+		slideControl += surface->m_slideControl;
+		underSteer += surface->m_underSteer;
+		slowDown += surface->m_slowDown;
+		numWheels++;
+		rear = 0.5f;
+	}
+	if (m_wheels[3].m_unk170)
+	{
+		const TireDynamics *surface = m_wheels[3].m_surface;
+		slideControl += surface->m_slideControl;
+		underSteer += surface->m_underSteer;
+		slowDown += surface->m_slowDown;
+		numWheels++;
+		rear += 0.5f;
+	}
+	float count = (float)numWheels;
+	float onGround = count * 0.25f;
+	float speed = m_body.m_speed.Length();
+	if (numWheels != 0)
+	{
+		// against sliding to the side
+		float x = m_body.m_matrix.m[0][0];
+		float z = m_body.m_matrix.m[0][2];
+		float lengthSquared = x * x + z * z;
+		if (lengthSquared >= 0.001f)
+		{
+			Vector3 right = Vector3(x, 0.0f, z) * (1.0f / sqrtf(lengthSquared));
+			float force = -(right.Dot(m_body.m_speed) * (slideControl / count)) * m_mass * onGround;
+			m_body.m_force += right * force;
+		}
+
+		// above a certain speed the car turns as far as the steering wheel says
+		float forwardSpeed = m_body.GetForwardSpeed();
+		if (speed > m_steerBalanceFactor.x)
+		{
+			float turn = m_body.m_unk120.Dot(*(const Vector3 *)m_body.m_matrix.m[1]);
+			float angle = m_steering * m_unk78;
+			float part = 1.0f / ((underSteer / count * m_steerBalanceRate.y + speed * m_steerBalanceRate.z) * speed + m_steerBalanceRate.x);
+			if (part > 1.0f)
+				part = 1.0f;
+			Vector3 up = *(const Vector3 *)m_body.m_matrix.m[1];
+			float faster = speed - m_steerBalanceFactor.x;
+			float factor = (faster * m_steerBalanceFactor.z + m_steerBalanceFactor.y) * faster;
+			float torque = factor * (part * angle * forwardSpeed - turn) * front * grip * m_unk12C0 * m_body.m_inertia.y;
+			m_body.AddTorque(up * torque);
+		}
+		m_body.m_force += m_body.m_speed * -(slowDown * m_mass / count);
+		if (m_brake > 0.05f && m_body.m_speed.LengthSquared() > 1.0f)
+		{
+			Vector3 direction = m_body.m_speed;
+			Normalize(direction);
+			m_body.m_force += direction * (m_brakePower * m_brake * onGround * m_mass * -9.81f);
+		}
+	}
+
+	// speed to the side at the front and the rear axle
+	RigidBody &body = m_body;
+	Vector3 frontPlace(0.0f, 0.0f, m_wheels[0].m_unk130.z);
+	Vector3 rearPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
+	Vector3 frontAxis;
+	Rotate(frontAxis, body.m_matrix, *(const Vector3 *)m_wheels[0].m_matrix.m[0]);
+	Vector3 rearAxis;
+	Rotate(rearAxis, body.m_matrix, *(const Vector3 *)m_wheels[3].m_matrix.m[0]);
+	Vector3 arm;
+	Vector3 placeSpeed;
+	Rotate(arm, body.m_matrix, frontPlace);
+	SetCross(placeSpeed, body.m_unk120, arm);
+	placeSpeed += body.m_speed;
+	float frontSlide = placeSpeed.Dot(frontAxis);
+	Rotate(arm, body.m_matrix, rearPlace);
+	SetCross(placeSpeed, body.m_unk120, arm);
+	placeSpeed += body.m_speed;
+	float rearSlide = placeSpeed.Dot(rearAxis);
+	if (speed > m_steerBalanceFactor.x)
+	{
+		float faster = speed - m_steerBalanceFactor.x;
+		float factor = (faster * m_steerBalanceFactor.z + m_steerBalanceFactor.y) * faster;
+		if ((*(const int *)&rearSlide ^ *(const int *)&frontSlide) >= 0)
+		{
+			// both to the same side, the rear faster than the front
+			if (fabsf(frontSlide) < fabsf(rearSlide))
+			{
+				Vector3 localForce(-((rearSlide - frontSlide) * m_mass * factor * onGround * grip), 0.0f, 0.0f);
+				Vector3 localPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
+				Vector3 force;
+				Rotate(force, body.m_matrix, localForce);
+				Vector3 place;
+				Rotate(place, body.m_matrix, localPlace);
+				body.m_force += force;
+				Vector3 torque;
+				SetCross(torque, place, force);
+				body.AddTorque(torque);
+			}
+		}
+		else
+		{
+			Vector3 localForce(-(factor * m_mass * rearSlide * onGround * grip * 1.2f), 0.0f, 0.0f);
+			Vector3 localPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
+			Vector3 force;
+			Rotate(force, body.m_matrix, localForce);
+			Vector3 place;
+			Rotate(place, body.m_matrix, localPlace);
+			body.m_force += force;
+			Vector3 torque;
+			SetCross(torque, place, force);
+			body.AddTorque(torque);
+		}
+	}
+
+	// force of the engine
+	Engine &engine = m_performance.m_engine;
+	float boost = (1.0f - (1.0f - engine.m_health) * 0.4f) * engine.m_turbo + m_unk37A0 + m_unk12A0;
+	if (boost < 0.0f)
+		boost = 0.0f;
+	float power = engine.GetEngineSpeed(engine.m_rpm) * m_performance.m_unk25C * boost;
+	if (engine.m_nitro > 0.001f)
+		power += m_unk12B0 * engine.m_nitroAcceleration;
+	float force = m_throttle * m_body.m_mass * power * rear;
+	if (m_performance.m_gearbox.m_gear == -1)
+		force = -force;
+	force *= 9.81f;
+	body.m_force += *(const Vector3 *)m_body.m_matrix.m[2] * force;
 }
 
 // FUNCTION: FLATOUT 0x00419b80
@@ -1492,6 +1670,239 @@ void Car::Unk41a040()
 	}
 }
 
+// FUNCTION: FLATOUT 0x0041a7a0
+// name: inferred - finds the ground below each wheel with a small sphere where the tire touches it, for a car whose movement comes from another machine.
+// The original has inline assembly for the places of the wheels, written in C++, stays OPEN
+void Car::Unk41a7a0()
+{
+	RigidBody *body = &m_body;
+	m_world->Move(body);
+	Scene *scene = g_scene;
+	TrackCollision *track = scene->m_collision;
+	m_unk4FF8.Unk4adb40(body, track, 1.0f, 1);
+	float height = 0.05f - m_axleTires[0].m_radius;
+	Vector3 offset = *(const Vector3 *)body->m_matrix.m[1] * height;
+	CollisionQuery query;
+	const TrackTriangle *triangles[64];
+	TrackHit hit;
+	CenterBox box;
+	for (int i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		Vector3 place;
+		TransformPoint(place, body->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+		place += offset;
+		box.m_center = place;
+		box.m_halfSize = Vector3(0.065f, 0.065f, 0.065f);
+		int isOnGround = 0;
+		int count = query.FindTriangles(track, m_unk4FF8.m_nodes, box, triangles, scene->m_surfaces, 1, 64);
+		if (count && track->TestSphere(&hit, place, 0.065f, triangles, count, true))
+			isOnGround = 1;
+		wheel.m_unk170 = isOnGround;
+		if (isOnGround)
+		{
+			m_groundNormals[i] = hit.m_unk18;
+			m_groundPoints[i] = hit.m_position;
+			m_wheelSurfaces[i] = hit.m_surface;
+			wheel.m_unk188 = hit.m_normal;
+			wheel.m_surface = &m_tireDynamics[g_scene->m_groundKinds[hit.m_surface].m_dynamics];
+		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x0041ab90
+// name: inferred - puts the car on a start place, stops everything that moves, lowers it to the ground and lets the springs come to rest in 100 steps.
+// The original has inline assembly for the places of the wheels, written in C++, stays OPEN
+void Car::Unk41ab90(const Vector3 &position, const Matrix &matrix)
+{
+	if (m_recorderState == RECORDER_RECORD)
+		m_unk1E38 = 1;
+	m_ragdoll.SetSimulated(0);
+	Scene *scene = g_scene;
+	TrackCollision *track = scene->m_collision;
+	m_unk37AC = 0;
+	m_resetReason = RESETREASON_NONE;
+	m_resetTime = 0.0f;
+	m_unk3790 = 0;
+	m_unk3798 = 0;
+	m_unk12C4.Clear();
+	m_unk12A4 = false;
+	m_throttle = 0.0f;
+	m_brake = 0.0f;
+	m_unk12B0 = 0.0f;
+	m_unk12B4 = 0.0f;
+	m_steering = 0.0f;
+	m_performance.Reset();
+	DrivetrainPart *engine = &m_performance.m_engine;
+	engine->Reset();
+	m_unk12F4.Clear();
+	m_unk1300.Clear();
+	m_unk2764 = 0.0f;
+	m_unk2768.Clear();
+	m_unk2774.Clear();
+
+	if (m_unk1D34)
+		m_unk1D34->Reset();
+	if (m_unk1D38)
+		m_unk1D38->Reset();
+	if (m_debris)
+	{
+		m_debris->m_car = this;
+		m_debris->ParticleSystem::Reset();
+		m_debris->m_particles.m_count = 0;
+		m_debris->m_unk64.m_count = 0;
+		m_debris->m_position.Clear();
+	}
+	ParticleSystem *dirt = &m_dirt;
+	dirt->Reset();
+	m_exhaustSmoke.m_car = this;
+	m_exhaustSmoke.ParticleSystem::Reset();
+	m_exhaustSmoke.m_particles.m_count = 0;
+	m_exhaustSmoke.m_fires.m_count = 0;
+	m_exhaustSmoke.m_position.Clear();
+	m_exhaustSmoke.m_unk7C = 0;
+	int i;
+	for (i = 0; i < 4; i++)
+	{
+		DrivetrainPart *wheel = &m_wheels[i];
+		wheel->Reset();
+		m_wheelSuspension[i].m_bumperDepth = 0.0f;
+	}
+
+	RigidBody *body = &m_body;
+	Vector3 place = position + *(const Vector3 *)matrix.m[1];
+	body->SetMatrix(matrix);
+	body->SetPosition(place);
+
+	// the wheel that is nearest to the ground says how far the car goes down
+	CollisionQuery query;
+	const TrackTriangle *triangles[64];
+	TrackHit hit;
+	Segment line;
+	CenterBox box;
+	Vector3 low;
+	Vector3 high;
+	float shortest = 30.0f;
+	float height = 0.0f;
+	for (i = 0; i < 4; i++)
+	{
+		Vector3 wheelPlace = m_wheels[i].m_unk130;
+		wheelPlace.y += 0.05f;
+		TransformPoint(line.m_start, body->m_matrix, wheelPlace);
+		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -15.0f;
+		SetSphere(low, high, line.m_start, 0.06f);
+		AddSphere(low, high, line.m_direction + line.m_start, 0.06f);
+		SetLimits(box, low, high);
+		float fraction = 1.0f;
+		int count = query.FindTriangles(track, NULL, box, triangles, scene->m_surfaces, 1, 64);
+		if (count)
+			track->SweepSphere(&hit, line, 0.05f, triangles, count, &fraction, true);
+		if (fraction < shortest)
+		{
+			shortest = fraction;
+			if (i < 2)
+				height = fraction * 15.0f - m_axleSuspension[0].m_unk40;
+			else
+				height = fraction * 15.0f - m_axleSuspension[1].m_unk40;
+		}
+	}
+	height -= m_axleTires[0].m_radius;
+	Vector3 offset = *(const Vector3 *)body->m_matrix.m[1] * height;
+	body->SetPosition(*(const Vector3 *)body->m_matrix.m[3] - offset);
+
+	float radius = m_axleTires[0].m_radius;
+	for (i = 0; i < 4; i++)
+	{
+		CarWheel &wheel = m_wheels[i];
+		WheelSuspension &suspension = m_wheelSuspension[i];
+		float longest = suspension.m_maxLength + radius;
+		float distance = longest + 1.0f;
+		Vector3 wheelPlace = wheel.m_unk130;
+		wheelPlace.y += 0.05f;
+		TransformPoint(line.m_start, body->m_matrix, wheelPlace);
+		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -distance;
+		SetSphere(low, high, line.m_start, 0.06f);
+		AddSphere(low, high, line.m_direction + line.m_start, 0.06f);
+		SetLimits(box, low, high);
+		float fraction = 1.0f;
+		int count = query.FindTriangles(track, NULL, box, triangles, scene->m_surfaces, 1, 64);
+		if (count)
+			track->SweepSphere(&hit, line, 0.05f, triangles, count, &fraction, true);
+
+		float length = fraction * distance;
+		float depth = length + 0.05f - wheelPlace.y;
+		if (depth < 0.0f)
+			depth = 0.0f;
+		wheel.m_unk144 = depth;
+		if (length > longest)
+		{
+			wheel.m_unk170 = 0;
+			length = longest - radius;
+		}
+		else
+		{
+			length -= radius;
+			wheel.m_unk170 = 1;
+			if (length < 0.0f)
+				length = 0.0f;
+		}
+		float y = wheel.m_unk130.y - length;
+		float highest = wheel.m_unk130.y - suspension.m_minLength;
+		if (y > highest)
+			y = highest;
+		suspension.m_springSpeed = 0.0f;
+		suspension.m_length = wheel.m_unk130.y - y;
+		wheel.m_unk158 = 0.0f;
+		wheel.m_brakeTorque = 0.0f;
+		wheel.m_unk160 = 0.0f;
+		wheel.m_unk164 = 0.0f;
+		m_wheelSurfaces[i] = 0;
+		m_skidMarks[i].End();
+		wheel.m_matrix.m[3][1] = y;
+		if (wheel.m_unk170)
+		{
+			m_groundNormals[i] = hit.m_unk18;
+			m_groundPoints[i] = hit.m_position;
+			m_wheelSurfaces[i] = hit.m_surface;
+			wheel.m_unk188 = hit.m_normal;
+			wheel.m_surface = &m_tireDynamics[scene->m_groundKinds[hit.m_surface].m_dynamics];
+		}
+	}
+
+	// the springs and the parts come to rest
+	body->ClearMotion();
+	PhysicsWorld *world = scene->m_physics;
+	m_unk12BC = 0.01f;
+	m_unk12C0 = 100.0f;
+	world->SetTimeStep(10);
+	m_unk4FF8.Clear();
+	world->Move(body);
+	m_unk4FF8.Unk4adb40(body, track, 1.0f, 1);
+	int count = m_parts.GetCount();
+	for (i = 0; i < count; i++)
+		m_parts[i]->Reset();
+	for (int step = 0; step < 100; step++)
+	{
+		Unk418510(world, true);
+		body->Unk4aba80(0.01f);
+		world->Move(body);
+		Unk419920(world, true);
+	}
+	body->ClearMotion();
+	world->Move(body);
+	count = m_parts.GetCount();
+	for (i = 0; i < count; i++)
+		m_parts[i]->Reset();
+	for (i = 0; i < 4; i++)
+	{
+		DrivetrainPart *wheel = &m_wheels[i];
+		wheel->Reset();
+	}
+	engine->Reset();
+	world->SetTimeStep(10);
+	g_raceScreens->ResetCameras(&body->m_matrix);
+}
+
 // FUNCTION: FLATOUT 0x00419920
 // name: inferred - whole update of a car, 0x448f70 calls it; with the second argument only the movement
 void Car::Unk419920(PhysicsWorld *world, bool a)
@@ -1581,7 +1992,7 @@ void Car::Unk42f190()
 					strength = spinStrength;
 				if (strength > 1.0f)
 					strength = 1.0f;
-				m_skidMarks[i].Unk4c1f50(point, m_groundNormals[i], m_rootNode->m_matrix, strength, values[0], kind - 1);
+				m_skidMarks[i].Unk4c1f50(&point, m_groundNormals[i], m_rootNode->m_matrix, strength, values[0], kind - 1);
 				continue;
 			}
 		}
@@ -1700,10 +2111,10 @@ void Car::Unk41e540(RaceTrack *track)
 	SkidMarks *marks = m_skidMarks;
 	for (int i = 0; i < 4; i++, marks++)
 	{
-		marks->m_color[3] = alpha;
-		marks->m_color[2] = red;
-		marks->m_color[1] = green;
-		marks->m_color[0] = blue;
+		marks->m_color.m_alpha = alpha;
+		marks->m_color.m_red = red;
+		marks->m_color.m_green = green;
+		marks->m_color.m_blue = blue;
 		marks->m_unk30C = color.w;
 		DrawSkidMarksLater(marks);
 	}
@@ -2052,12 +2463,12 @@ void Car::Unk42c400(bool active)
 void Car::LoadBody()
 {
 	lua_State *state = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(state);
+	LuaStackGuard guard(state);
 	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Body");
-	LuaValue body = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()];
-	m_unk98 = body.GetString("DataPath");
-	m_name = body.GetString("Name");
-	LuaValue table = body[g_playerInventory->GetSettingsTable()];
+	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()];
+	m_unk98 = table.GetString("DataPath");
+	m_name = table.GetString("Name");
+	table = table[g_playerInventory->GetSettingsTable()];
 	if (m_flags & 0x10)
 	{
 		m_steerBalanceFactor = table.GetVector3("ProSteerBalanceFactor");
@@ -2086,8 +2497,7 @@ void Car::LoadBody()
 	m_unk1150 = m_centerOfMass;
 	m_aeroDrag = table.GetVector3("AeroDrag");
 	m_aeroDragPlace = table.GetVector3("AeroDragLoc");
-	const Vector2 &damping = table.GetVector2("Damping");
-	m_damping = Vector2(damping.x, damping.y);
+	SetDamping(table.GetVector2("Damping"));
 	m_centerOfDownForce = table.GetVector3("CenterOfDownForce");
 	m_downForceConst = table.GetFloat("DownForceConst");
 	Vector2 steeringSpeeds = table.GetVector2("SteeringSpeeds");
@@ -2106,7 +2516,6 @@ void Car::LoadBody()
 	m_unk70 = m_brakeBalance.y;
 	m_unk74 = m_tireTurnAngleIn;
 	m_unk78 = m_tireTurnAngleOut;
-	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x0041c1d0
@@ -2274,8 +2683,8 @@ void Car::Load(LoadingScreen *screen)
 	m_body.SetFlags(0x8080);
 	m_unk330 = m_startBox;
 	m_box = m_startBox;
-	for (i = 0; i < 2; i++)
-		m_boxes[i] = m_startBoxes[i];
+	m_boxes[0] = m_startBoxes[0];
+	m_boxes[1] = m_startBoxes[1];
 	m_body.m_object = this;
 	m_body.SetFlags(0x400);
 	m_body.m_collisionSound = 1;

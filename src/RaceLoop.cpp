@@ -32,6 +32,7 @@
 #include "SkidMarks.h"
 #include "Sound.h"
 #include "Texture.h"
+#include "TrackNodes.h"
 #include "TrackObject.h"
 
 int g_unk6C029C;
@@ -175,13 +176,16 @@ int RaceLoop::Run(Race *race)
 	g_controllerManager->Poll();
 	g_controllerManager->ClearPressed();
 	TrackObjects *objects = race->m_unk1E248->m_objects;
+	ActiveNodes &nodes = g_scene->m_nodes;
 	if (objects)
 	{
-		for (TrackObject **p = objects->m_objects.Begin(); p != objects->m_objects.End(); p++)
+		TrackObject **p = objects->m_objects.Begin();
+		while (p != objects->m_objects.End())
 		{
 			TrackObject *object = *p;
-			g_scene->m_nodes.Remove(object->m_node);
+			nodes.Remove(object->m_node);
 			race->m_world.Remove(&object->m_body);
+			p++;
 		}
 	}
 	g_driverList->Free();

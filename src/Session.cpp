@@ -125,8 +125,8 @@ void PushSessionInfo(const LuaState &lua, const SessionInfo &info)
 {
 	lua_newtable(lua.m_state);
 	LuaValue table(lua.m_state, lua_gettop(lua.m_state));
-	SetObject(table, "SessionId", info.m_sessionId);
-	SetObject(table, "NetId", info.m_netId);
+	SetObject(table.m_state, table.m_index, "SessionId", info.m_sessionId);
+	SetObject(table.m_state, table.m_index, "NetId", info.m_netId);
 	table.SetString("SessionName", info.m_sessionName);
 	SetInteger(table.m_state, table.m_index, "StageNr", info.m_stageNr);
 	SetInteger(table.m_state, table.m_index, "TrackType", info.m_trackType);

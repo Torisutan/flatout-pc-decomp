@@ -114,6 +114,63 @@ inline void SetLimits(CenterBox &box, const Vector3 &low, const Vector3 &high)
 	box.m_center = (low + high) * 0.5f;
 }
 
+// name: inferred - sides of a box around the origin that a point lies outside of, one bit each, expanded five times in 0x4a87d0
+inline unsigned int GetSides(const Vector4 &point, const float *high, const float *low)
+{
+	unsigned int sides = 0;
+	if (point.x > high[0])
+		sides = 1;
+	else if (point.x < low[0])
+		sides = 8;
+	if (point.y > high[1])
+		sides |= 2;
+	else if (point.y < low[1])
+		sides |= 0x10;
+	if (point.z > high[2])
+		sides |= 4;
+	else if (point.z < low[2])
+		sides |= 0x20;
+	return sides;
+}
+
+// name: inferred - cuts a polygon off at one side of the box, returns the new number of corners, expanded twice in 0x4a87d0
+inline int CutPolygon(const Vector4 *polygon, const unsigned int *polygonSides, int count, Vector4 *newPolygon, unsigned int *newSides, unsigned int *allSides,
+	int axis, float limit, unsigned int side, const float *high, const float *low)
+{
+	int newCount = 0;
+	unsigned int sides = 0;
+	for (int i = 0; i < count; i++)
+	{
+		int next = i + 1;
+		if (next == count)
+			next = 0;
+		const Vector4 &a = polygon[i];
+		const Vector4 &b = polygon[next];
+		unsigned int isOutside = polygonSides[i] & side;
+		if (isOutside != (polygonSides[next] & side))
+		{
+			float share = (limit - (&a.x)[axis]) / ((&b.x)[axis] - (&a.x)[axis]);
+			Vector4 &cut = newPolygon[newCount];
+			cut.x = (b.x - a.x) * share + a.x;
+			cut.y = (b.y - a.y) * share + a.y;
+			cut.z = (b.z - a.z) * share + a.z;
+			newSides[newCount] = GetSides(cut, high, low) | 0x40;
+			sides |= newSides[newCount];
+			newCount++;
+			if (!isOutside)
+				continue;
+		}
+		else if (isOutside)
+			continue;
+		newPolygon[newCount] = b;
+		newSides[newCount] = polygonSides[next];
+		sides |= newSides[newCount];
+		newCount++;
+	}
+	*allSides = sides;
+	return newCount;
+}
+
 // name: inferred - looks at the sign bits only, expanded in 0x4a7af0 and 0x4a80c0
 inline bool IsOneNegative(const float &a, const float &b)
 {

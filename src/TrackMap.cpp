@@ -1,4 +1,4 @@
-// Map of the places that belong to the track, one bit for each.
+// Map of the places that belong to the track, one bit for each, and the track itself: its model, checkpoints and particles.
 // File name: inferred (0x468360).
 #include <stdio.h>
 #include "Bfs.h"
@@ -21,46 +21,20 @@
 #include "VectorMath.h"
 #include "Water.h"
 
-Bounds g_debrisBounds;
-float g_debrisHitScale;
-int g_debrisMinCountPerHit;
-int g_debrisMaxCountPerHit;
-Vector2 g_debrisSize;
-int g_glassCount;
-Vector2 g_glassSize;
-Vector2 g_glassSpeed;
-float g_glassSpread;
-Vector3 g_glassAngleSpeed;
-Vector2 g_glassLife;
-int g_sparkMaxIterations;
-float g_sparkScaleIterations;
-float g_sparkScaleHitIterations;
-float g_sparkRandomPos;
-Vector3 g_sparkNormalVelocityMul;
-Vector2 g_sparkNormalVelocity;
-Vector2 g_sparkUpVelocity;
-Vector2 g_sparkBackwards;
-float g_sparkFollow;
-Vector2 g_sparkSize;
-Vector2 g_sparkLife;
-float g_sparkGravity;
-float g_sphereSparkRandomLoc;
-float g_sphereSparkVelocity;
-Vector2 g_sphereSparkSize;
-Vector2 g_sphereSparkLife;
-
 // FUNCTION: FLATOUT 0x00468360
 // name: inferred - looks up the bit for the place of the point
 int TrackMap::Contains(const Vector3 &point) const
 {
-	Vector2 size(m_bottomRight.x - m_topLeft.x, m_bottomRight.y - m_topLeft.y);
+	Vector2 size = m_bottomRight - m_topLeft;
 	Vector2 scale(1.0f / size.x, 1.0f / size.y);
-	Vector2 place(point.x - m_topLeft.x, point.z - m_topLeft.y);
+	Vector2 place = Vector2(point.x, point.z) - m_topLeft;
 	place.x *= scale.x;
 	place.y *= scale.y;
-	if (place.x < 0.0f || place.x >= 1.0f || place.y < 0.0f || place.y > 1.0f)
+	if (IsOutside(place))
 		return 0;
-	int index = (FloatToInt(place.y * m_depth) << 9) + FloatToInt(place.x * m_width);
+	int x = FloatToInt(place.x * m_width);
+	int y = FloatToInt(place.y * m_depth);
+	int index = (y << 9) + x;
 	if (index < 0 || index >= 512 * 512)
 		return 0;
 	return !(m_outside[index >> 3] & (1 << (index & 7)));
@@ -103,6 +77,34 @@ void TrackMap::Load(const char *path)
 	}
 }
 
+Bounds g_debrisBounds;
+float g_debrisHitScale;
+int g_debrisMinCountPerHit;
+int g_debrisMaxCountPerHit;
+Vector2 g_debrisSize;
+int g_glassCount;
+Vector2 g_glassSize;
+Vector2 g_glassSpeed;
+float g_glassSpread;
+Vector3 g_glassAngleSpeed;
+Vector2 g_glassLife;
+int g_sparkMaxIterations;
+float g_sparkScaleIterations;
+float g_sparkScaleHitIterations;
+float g_sparkRandomPos;
+Vector3 g_sparkNormalVelocityMul;
+Vector2 g_sparkNormalVelocity;
+Vector2 g_sparkUpVelocity;
+Vector2 g_sparkBackwards;
+float g_sparkFollow;
+Vector2 g_sparkSize;
+Vector2 g_sparkLife;
+float g_sparkGravity;
+float g_sphereSparkRandomLoc;
+float g_sphereSparkVelocity;
+Vector2 g_sphereSparkSize;
+Vector2 g_sphereSparkLife;
+
 // FUNCTION: FLATOUT 0x004686f0
 // name: inferred - callback for the materials of the track file, only the water gets one of its own
 Material *MakeWaterMaterial(const MaterialRecord *record, void *object)
@@ -115,22 +117,10 @@ Material *MakeWaterMaterial(const MaterialRecord *record, void *object)
 		material->m_unk8C = record->m_type;
 		material->m_unk88 = record->m_unk7C[2];
 		material->m_unk14 = 7;
-		material->m_unk50.x = record->m_unk90[0];
-		material->m_unk50.y = record->m_unk90[1];
-		material->m_unk50.z = record->m_unk90[2];
-		material->m_unk50.w = record->m_unk90[3];
-		material->m_unk20.x = record->m_unkA0[0];
-		material->m_unk20.y = record->m_unkA0[1];
-		material->m_unk20.z = record->m_unkA0[2];
-		material->m_unk20.w = record->m_unkA0[3];
-		material->m_unk40.x = record->m_unkB0[0];
-		material->m_unk40.y = record->m_unkB0[1];
-		material->m_unk40.z = record->m_unkB0[2];
-		material->m_unk40.w = record->m_unkB0[3];
-		material->m_unk30.x = record->m_unkC0[0];
-		material->m_unk30.y = record->m_unkC0[1];
-		material->m_unk30.z = record->m_unkC0[2];
-		material->m_unk30.w = record->m_unkC0[3];
+		material->m_unk50.Set(record->m_unk90);
+		material->m_unk20.Set(record->m_unkA0);
+		material->m_unk40.Set(record->m_unkB0);
+		material->m_unk30.Set(record->m_unkC0);
 		material->m_unk60 = record->m_unkD0;
 		material->m_flags |= 0xF0002;
 		material->m_shader = g_renderDevice->GetShader(25);
@@ -216,7 +206,7 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 		LuaValue places = lua["Startpoints"];
 		for (int i = 0; i < lua["Count"].ToInt(); i++)
 		{
-			int top = lua_gettop(lua.m_state);
+			LuaStackGuard guard(lua.m_state);
 			LuaValue place = places[i + 1]["Position"];
 			Vector3 position;
 			position.x = place[1].ToFloat();
@@ -236,7 +226,6 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 			matrix.m[2][2] = orientation["z"][3].ToFloat();
 			m_startPlaces[i].m_position = position;
 			m_startPlaces[i].m_matrix = matrix;
-			lua_settop(lua.m_state, top);
 		}
 	}
 	screen->AddProgress(0.02f);

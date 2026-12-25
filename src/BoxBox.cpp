@@ -1,7 +1,65 @@
 // File name: inferred (0x4ae4b0..0x4aea86 serve the contacts of two boxes).
 // Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
-// Not written: 0x4aea90 CollideBoxes, its products of vectors and matrices are inline assembly in the original.
 #include "DynamicObject.h"
+#include "BoxBox.h"
+#include "VectorTools.h"
+
+// FUNCTION: FLATOUT 0x004ae4b0
+// name: sdk - ODE 0.5 "intersectRectQuad", cuts a quadrilateral with a rectangle of half size h, returns the number of points in ret
+// origin: ODE 0.5 ode/src/collision_std.cpp intersectRectQuad, unchanged
+int IntersectRectQuad(float h[2], float p[8], float ret[16])
+{
+	int nq = 4, nr;
+	float buffer[16];
+	float *q = p;
+	float *r = ret;
+	for (int dir = 0; dir <= 1; dir++)
+	{
+		for (int sign = -1; sign <= 1; sign += 2)
+		{
+			float *pq = q;
+			float *pr = r;
+			nr = 0;
+			for (int i = nq; i > 0; i--)
+			{
+				if (sign * pq[dir] < h[dir])
+				{
+					pr[0] = pq[0];
+					pr[1] = pq[1];
+					pr += 2;
+					nr++;
+					if (nr & 8)
+					{
+						q = r;
+						goto done;	// evidence: ODE has this goto and the function is identical to the one in ODE
+					}
+				}
+				float *nextq = (i > 1) ? pq + 2 : q;
+				if ((sign * pq[dir] < h[dir]) ^ (sign * nextq[dir] < h[dir]))
+				{
+					pr[1 - dir] = pq[1 - dir] + (nextq[1 - dir] - pq[1 - dir]) /
+						(nextq[dir] - pq[dir]) * (sign * h[dir] - pq[dir]);
+					pr[dir] = sign * h[dir];
+					pr += 2;
+					nr++;
+					if (nr & 8)
+					{
+						q = r;
+						goto done;	// evidence: ODE has this goto and the function is identical to the one in ODE
+					}
+				}
+				pq += 2;
+			}
+			q = r;
+			r = (q == ret) ? buffer : ret;
+			nq = nr;
+		}
+	}
+done:
+	if (q != ret)
+		memcpy(ret, q, nr * 2 * sizeof(float));
+	return nr;
+}
 
 // FUNCTION: FLATOUT 0x004ae690
 // name: sdk - ODE 0.5 "cullPoints", chooses m of n points of a polygon that lie well around its centre
@@ -54,7 +112,7 @@ void CullPoints(int n, const float p[], int m, int i0, int iret[])
 		a = j * (2.0f * 3.14159265f / m) + A[i0];
 		if (a > 3.14159265f)
 			a -= 2.0f * 3.14159265f;
-		float maxdiff = g_infinity;
+		float maxdiff = g_infinity.m_value;
 		int nearest = 0;
 		for (i = 0; i < n; i++)
 		{
@@ -74,4 +132,325 @@ void CullPoints(int n, const float p[], int m, int i0, int iret[])
 		avail[nearest] = 0;
 		iret++;
 	}
+}
+
+// FUNCTION: FLATOUT 0x004aea90
+// name: inferred - contacts of two boxes, does the job of dBoxBox. It takes four arguments off the stack itself, so it is a member like Overlaps 0x4b4740
+// origin: ODE 0.5 ode/src/collision_std.cpp dBoxBox, changed: the boxes have a centre of their own in the body, half sizes, four floats for every vector and no
+// fudge factor in the tests, an axis along an edge must be 1% better than the best one along a face, codes of the edges leave room for a shift, the depth of a point is measured from
+// the face, contacts are the struct of the world. The original has inline assembly for the products of vectors and matrices, stays OPEN
+int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts) const
+{
+	Vector4 aCenter(m_center.x, m_center.y, m_center.z, 0.0f);
+	Vector4 aSize(m_halfSize.x, m_halfSize.y, m_halfSize.z, 0.0f);
+	Vector4 bCenter(box.m_center.x, box.m_center.y, box.m_center.z, 0.0f);
+	Vector4 bSize(box.m_halfSize.x, box.m_halfSize.y, box.m_halfSize.z, 0.0f);
+	Vector4 pa(0.0f, 0.0f, 0.0f, 0.0f);
+	Vector4 pb(0.0f, 0.0f, 0.0f, 0.0f);
+	TransformPoint(pa, a->m_matrix, aCenter);
+	TransformPoint(pb, b->m_matrix, bCenter);
+
+	Vector4 p;
+	Vector4 pInA;
+	Vector4 pInB;
+	p.x = pb.x - pa.x;
+	p.y = pb.y - pa.y;
+	p.z = pb.z - pa.z;
+	RotateInverse(pInA, a->m_matrix, p);
+
+	Matrix R;
+	Matrix Q;
+	R.SetProductTransposed(b->m_matrix, a->m_matrix);
+	for (int row = 0; row < 3; row++)
+	{
+		Q.m[row][0] = fabsf(R.m[row][0]);
+		Q.m[row][1] = fabsf(R.m[row][1]);
+		Q.m[row][2] = fabsf(R.m[row][2]);
+	}
+
+	float best = g_minusInfinity.m_value;
+	const float *faceNormal = NULL;
+	Vector4 edgeNormal;
+	float edgeLength;
+	bool isInverted = false;
+	int code = 0;
+	float distance;
+	float overlap;
+	Vector4 reach;
+
+	Rotate(reach, Q, bSize);
+	reach.x += aSize.x;
+	reach.y += aSize.y;
+	reach.z += aSize.z;
+	TEST_FACE(pInA.x, reach.x, a->m_matrix.m[0], 1);
+	TEST_FACE(pInA.y, reach.y, a->m_matrix.m[1], 2);
+	TEST_FACE(pInA.z, reach.z, a->m_matrix.m[2], 3);
+
+	RotateInverse(reach, Q, aSize);
+	reach.x += bSize.x;
+	reach.y += bSize.y;
+	reach.z += bSize.z;
+	RotateInverse(pInB, b->m_matrix, p);
+	TEST_FACE(pInB.x, reach.x, b->m_matrix.m[0], 4);
+	TEST_FACE(pInB.y, reach.y, b->m_matrix.m[1], 5);
+	TEST_FACE(pInB.z, reach.z, b->m_matrix.m[2], 6);
+
+	float bound = best * 0.99f;
+	TEST_EDGE(pInA.z * R.m[0][1] - pInA.y * R.m[0][2], aSize.y * Q.m[0][2] + aSize.z * Q.m[0][1] + bSize.y * Q.m[2][0] + bSize.z * Q.m[1][0], R.m[0][2] * R.m[0][2] + R.m[0][1] * R.m[0][1], 0.0f, -R.m[0][2], R.m[0][1], 8);
+	TEST_EDGE(pInA.z * R.m[1][1] - pInA.y * R.m[1][2], aSize.y * Q.m[1][2] + aSize.z * Q.m[1][1] + bSize.x * Q.m[2][0] + bSize.z * Q.m[0][0], R.m[1][2] * R.m[1][2] + R.m[1][1] * R.m[1][1], 0.0f, -R.m[1][2], R.m[1][1], 9);
+	TEST_EDGE(pInA.z * R.m[2][1] - pInA.y * R.m[2][2], aSize.y * Q.m[2][2] + aSize.z * Q.m[2][1] + bSize.x * Q.m[1][0] + bSize.y * Q.m[0][0], R.m[2][2] * R.m[2][2] + R.m[2][1] * R.m[2][1], 0.0f, -R.m[2][2], R.m[2][1], 10);
+	TEST_EDGE(pInA.x * R.m[0][2] - pInA.z * R.m[0][0], aSize.x * Q.m[0][2] + aSize.z * Q.m[0][0] + bSize.y * Q.m[2][1] + bSize.z * Q.m[1][1], R.m[0][2] * R.m[0][2] + R.m[0][0] * R.m[0][0], R.m[0][2], 0.0f, -R.m[0][0], 12);
+	TEST_EDGE(pInA.x * R.m[1][2] - pInA.z * R.m[1][0], aSize.x * Q.m[1][2] + aSize.z * Q.m[1][0] + bSize.x * Q.m[2][1] + bSize.z * Q.m[0][1], R.m[1][2] * R.m[1][2] + R.m[1][0] * R.m[1][0], R.m[1][2], 0.0f, -R.m[1][0], 13);
+	TEST_EDGE(pInA.x * R.m[2][2] - pInA.z * R.m[2][0], aSize.x * Q.m[2][2] + aSize.z * Q.m[2][0] + bSize.x * Q.m[1][1] + bSize.y * Q.m[0][1], R.m[2][2] * R.m[2][2] + R.m[2][0] * R.m[2][0], R.m[2][2], 0.0f, -R.m[2][0], 14);
+	TEST_EDGE(pInA.y * R.m[0][0] - pInA.x * R.m[0][1], aSize.x * Q.m[0][1] + aSize.y * Q.m[0][0] + bSize.y * Q.m[2][2] + bSize.z * Q.m[1][2], R.m[0][1] * R.m[0][1] + R.m[0][0] * R.m[0][0], -R.m[0][1], R.m[0][0], 0.0f, 16);
+	TEST_EDGE(pInA.y * R.m[1][0] - pInA.x * R.m[1][1], aSize.x * Q.m[1][1] + aSize.y * Q.m[1][0] + bSize.x * Q.m[2][2] + bSize.z * Q.m[0][2], R.m[1][1] * R.m[1][1] + R.m[1][0] * R.m[1][0], -R.m[1][1], R.m[1][0], 0.0f, 17);
+	TEST_EDGE(pInA.y * R.m[2][0] - pInA.x * R.m[2][1], aSize.x * Q.m[2][1] + aSize.y * Q.m[2][0] + bSize.x * Q.m[1][2] + bSize.y * Q.m[0][2], R.m[2][1] * R.m[2][1] + R.m[2][0] * R.m[2][0], -R.m[2][1], R.m[2][0], 0.0f, 18);
+
+	Vector4 normal;
+	if (faceNormal)
+	{
+		normal.x = faceNormal[0];
+		normal.y = faceNormal[1];
+		normal.z = faceNormal[2];
+	}
+	else
+	{
+		float scale = 1.0f / edgeLength;
+		Rotate(normal, a->m_matrix, edgeNormal);
+		normal.x *= scale;
+		normal.y *= scale;
+		normal.z *= scale;
+	}
+	normal.w = 0.0f;
+	if (isInverted)
+	{
+		FlipSign(normal.x);
+		FlipSign(normal.y);
+		FlipSign(normal.z);
+	}
+	float depth = -best;
+
+	if (code > 6)
+	{
+		Vector4 corner;
+		Vector4 aPoint;
+		Vector4 bPoint;
+		corner.x = Dot(normal, a->m_matrix.m[0]) > 0.0f ? aSize.x : -aSize.x;
+		corner.y = Dot(normal, a->m_matrix.m[1]) > 0.0f ? aSize.y : -aSize.y;
+		corner.z = Dot(normal, a->m_matrix.m[2]) > 0.0f ? aSize.z : -aSize.z;
+		Rotate(aPoint, a->m_matrix, corner);
+		aPoint.x += pa.x;
+		aPoint.y += pa.y;
+		aPoint.z += pa.z;
+		corner.x = Dot(normal, b->m_matrix.m[0]) < 0.0f ? bSize.x : -bSize.x;
+		corner.y = Dot(normal, b->m_matrix.m[1]) < 0.0f ? bSize.y : -bSize.y;
+		corner.z = Dot(normal, b->m_matrix.m[2]) < 0.0f ? bSize.z : -bSize.z;
+		Rotate(bPoint, b->m_matrix, corner);
+		bPoint.x += pb.x;
+		bPoint.y += pb.y;
+		bPoint.z += pb.z;
+
+		const float *aEdge = a->m_matrix.m[(code - 8) >> 2];
+		const float *bEdge = b->m_matrix.m[code & 3];
+		float alpha;
+		float beta;
+		GetClosestPoints(aPoint, aEdge, bPoint, bEdge, &alpha, &beta);
+		aPoint.x += alpha * aEdge[0];
+		aPoint.y += alpha * aEdge[1];
+		aPoint.z += alpha * aEdge[2];
+		bPoint.x += beta * bEdge[0];
+		bPoint.y += beta * bEdge[1];
+		bPoint.z += beta * bEdge[2];
+		contacts[0].m_depth = depth;
+		contacts[0].m_point = Vector3((aPoint.x + bPoint.x) * 0.5f, (aPoint.y + bPoint.y) * 0.5f, (aPoint.z + bPoint.z) * 0.5f);
+		contacts[0].m_normal = Vector3(-normal.x, -normal.y, -normal.z);
+		return 1;
+	}
+
+	const RigidBody *first;
+	const RigidBody *second;
+	Vector4 firstNormal;
+	if (code <= 3)
+	{
+		first = a;
+		second = b;
+		firstNormal = normal;
+	}
+	else
+	{
+		first = b;
+		second = a;
+		Vector4 swapped = pa;
+		pa = pb;
+		pb = swapped;
+		swapped = aSize;
+		aSize = bSize;
+		bSize = swapped;
+		firstNormal.x = -normal.x;
+		firstNormal.y = -normal.y;
+		firstNormal.z = -normal.z;
+	}
+
+	Vector4 turned;
+	Vector4 size;
+	RotateInverse(turned, second->m_matrix, firstNormal);
+	size.x = fabsf(turned.x);
+	size.y = fabsf(turned.y);
+	size.z = fabsf(turned.z);
+	int facing;
+	int a1;
+	int a2;
+	if (size.y > size.x)
+	{
+		if (size.y > size.z)
+		{
+			a1 = 0;
+			facing = 1;
+			a2 = 2;
+		}
+		else
+		{
+			a1 = 0;
+			a2 = 1;
+			facing = 2;
+		}
+	}
+	else
+	{
+		if (size.x > size.z)
+		{
+			facing = 0;
+			a1 = 1;
+			a2 = 2;
+		}
+		else
+		{
+			a1 = 0;
+			a2 = 1;
+			facing = 2;
+		}
+	}
+
+	const float *facingRow = second->m_matrix.m[facing];
+	float side = (&turned.x)[facing] < 0.0f ? (&bSize.x)[facing] : -(&bSize.x)[facing];
+	Vector4 center;
+	center.x = pb.x - pa.x + side * facingRow[0];
+	center.y = pb.y - pa.y + side * facingRow[1];
+	center.z = pb.z - pa.z + side * facingRow[2];
+
+	int codeN = code <= 3 ? code - 1 : code - 4;
+	int code1;
+	int code2;
+	if (codeN == 0)
+	{
+		code1 = 1;
+		code2 = 2;
+	}
+	else if (codeN == 1)
+	{
+		code1 = 0;
+		code2 = 2;
+	}
+	else
+	{
+		code1 = 0;
+		code2 = 1;
+	}
+
+	const float *row1 = first->m_matrix.m[code1];
+	const float *row2 = first->m_matrix.m[code2];
+	const float *axis1 = second->m_matrix.m[a1];
+	const float *axis2 = second->m_matrix.m[a2];
+	float quad[8];
+	float c1 = Dot(center, row1);
+	float c2 = Dot(center, row2);
+	float m11 = Dot(row1, axis1);
+	float m12 = Dot(row1, axis2);
+	float m21 = Dot(row2, axis1);
+	float m22 = Dot(row2, axis2);
+	{
+		float k1 = m11 * (&bSize.x)[a1];
+		float k2 = m21 * (&bSize.x)[a1];
+		float k3 = m12 * (&bSize.x)[a2];
+		float k4 = m22 * (&bSize.x)[a2];
+		quad[0] = c1 - k1 - k3;
+		quad[1] = c2 - k2 - k4;
+		quad[2] = c1 - k1 + k3;
+		quad[3] = c2 - k2 + k4;
+		quad[4] = c1 + k1 + k3;
+		quad[5] = c2 + k2 + k4;
+		quad[6] = c1 + k1 - k3;
+		quad[7] = c2 + k2 - k4;
+	}
+
+	float rect[2];
+	rect[0] = (&aSize.x)[code1];
+	rect[1] = (&aSize.x)[code2];
+	float ret[16];
+	int n = IntersectRectQuad(rect, quad, ret);
+	if (n < 1)
+		return 0;
+
+	PolygonPoint points[8];
+	float depths[8];
+	float det = 1.0f / (m11 * m22 - m12 * m21);
+	m11 *= det;
+	m12 *= det;
+	m21 *= det;
+	m22 *= det;
+	int count = 0;
+	int j;
+	for (j = 0; j < n; j++)
+	{
+		float k1 = m22 * (ret[j * 2] - c1) - m12 * (ret[j * 2 + 1] - c2);
+		float k2 = m11 * (ret[j * 2 + 1] - c2) - m21 * (ret[j * 2] - c1);
+		points[count].x = center.x + k1 * axis1[0];
+		points[count].y = center.y + k1 * axis1[1];
+		points[count].z = center.z + k1 * axis1[2];
+		points[count].x += k2 * axis2[0];
+		points[count].y += k2 * axis2[1];
+		points[count].z += k2 * axis2[2];
+		depths[count] = (&aSize.x)[codeN] - Dot(firstNormal, &points[count].x);
+		if (depths[count] >= 0.0f)
+		{
+			ret[count * 2] = ret[j * 2];
+			ret[count * 2 + 1] = ret[j * 2 + 1];
+			count++;
+		}
+	}
+	if (count < 1)
+		return 0;
+
+	if (count <= maxContacts)
+	{
+		for (j = 0; j < count; j++)
+		{
+			contacts[j].m_normal = Vector3(-normal.x, -normal.y, -normal.z);
+			contacts[j].m_point = Vector3(pa.x + points[j].x, pa.y + points[j].y, pa.z + points[j].z);
+			contacts[j].m_depth = depths[j];
+		}
+	}
+	else
+	{
+		int deepest = 0;
+		float maxDepth = depths[0];
+		for (int i = 1; i < count; i++)
+		{
+			if (depths[i] > maxDepth)
+			{
+				maxDepth = depths[i];
+				deepest = i;
+			}
+		}
+		int chosen[8];
+		CullPoints(count, ret, maxContacts, deepest, chosen);
+		for (j = 0; j < maxContacts; j++)
+		{
+			contacts[j].m_normal = Vector3(-normal.x, -normal.y, -normal.z);
+			contacts[j].m_point = Vector3(pa.x + points[chosen[j]].x, pa.y + points[chosen[j]].y, pa.z + points[chosen[j]].z);
+			contacts[j].m_depth = depths[chosen[j]];
+		}
+		count = maxContacts;
+	}
+	return count;
 }

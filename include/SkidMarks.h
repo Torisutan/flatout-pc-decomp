@@ -3,6 +3,7 @@
 #ifndef SKIDMARKS_H
 #define SKIDMARKS_H
 
+#include "Color.h"
 #include "DeviceBuffers.h"
 #include "LineBatch.h"
 #include "LinkedList.h"
@@ -14,13 +15,13 @@ enum
 	MAX_SKID_VERTICES = 256
 };
 
+// INSTANCE: FLATOUT 0x004c27d0 ??4SkidVertex@@QAEAAU0@ABU0@@Z
 // name: inferred - 24 bytes, the last two pairs of the strip are at its end
 struct SkidVertex
 {
-	~SkidVertex() {}	// evidence: 0x4c1c30 stores the size of the array in front of it, so there is a destructor
-
 	Vector3 m_position;			// +0x00
-	unsigned char m_color[4];	// +0x0C, 0x4c1e20 lowers the last one to three quarters
+	Color m_color;				// +0x0C, 0x4c1e20 lowers its alpha to three quarters, 0x4c27d0 copies it as one value. 0x4c1c30 stores the size of the array in front
+								// of it, because the color has a destructor
 	float m_u;					// +0x10
 	float m_v;					// +0x14
 };
@@ -56,7 +57,7 @@ public:
 	// name: inferred - expanded in 0x41cf90
 	~SkidMarks() { delete[] m_vertices; }
 	void End();
-	void Unk4c1f50(const Vector3 &point, const Vector3 &normal, const Matrix &matrix, float strength, float a, int kind);	// 0x004c1f50, name: unknown - makes the mark longer, contains inline assembly
+	void Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Matrix &matrix, float strength, float a, int kind);	// 0x004c1f50, name: unknown - makes the mark longer, NULL ends it
 	void RemoveFirst(int numVertices);	// 0x004c1d40
 	void Fade(int firstVertex);			// 0x004c1e20
 	// name: inferred - expanded in the constructor and in 0x42c400
@@ -73,7 +74,7 @@ public:
 	SkidSegment m_segments[MAX_SKID_SEGMENTS];	// +0x000
 	int m_firstSegment;			// +0x300
 	int m_lastSegment;			// +0x304
-	unsigned char m_color[4];	// +0x308
+	Color m_color;				// +0x308
 	float m_unk30C;				// +0x30C, 0x4c1f50 multiplies the last part of the color with it
 	int m_maxVertices;			// +0x310
 	SkidVertex *m_vertices;		// +0x314

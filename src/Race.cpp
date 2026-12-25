@@ -175,15 +175,19 @@ void Race::Load(LoadingScreen *screen, int a)
 			m_handicapLimitDistance = 1200.0f;
 		else
 			m_handicapLimitDistance = level.GetFloat("HandicapLimitDistance");
-		m_handicapRacing.Load(level["Racing"]);
-		m_handicapAirborne.Load(level["Airborne"]);
-		m_handicapOffTrack.Load(level["OffTrack"]);
+		LuaValue table = level["Racing"];
+		m_handicapRacing.Load(table);
+		table = level["Airborne"];
+		m_handicapAirborne.Load(table);
+		table = level["OffTrack"];
+		m_handicapOffTrack.Load(table);
 	}
 	screen->AddProgress(0.01f);
-	m_unk1E248 = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
-	m_unk1E248->m_physics = &m_world;
-	if (m_unk1E248->m_objects)
-		m_world.m_matrix = m_unk1E248->m_objects->m_unk60;
+	RaceTrack *track = new RaceTrack(m_unk1E23C, m_unk1E240, m_unk1E244, 0, screen);
+	m_unk1E248 = track;
+	track->m_physics = &m_world;
+	if (track->m_objects)
+		m_world.SetMatrix(track->m_objects->m_unk60);
 	g_driverList->Load(m_unk1E248);
 	screen->AddProgress(0.02f);
 	m_unk1E248->LoadCheckpoints();
@@ -192,7 +196,7 @@ void Race::Load(LoadingScreen *screen, int a)
 	LoadPlayers(m_unk1E248);
 	m_world.SetTrack(g_scene->m_collision);
 	m_world.m_surfaces = g_scene->m_surfaces;
-	RaceTrack *track = m_unk1E248;
+	track = m_unk1E248;
 	if (track->m_objects)
 		track->m_objects->Show(&g_scene->m_nodes, &m_world, track->m_shadowMap, track->m_collision);
 }
@@ -478,7 +482,6 @@ void Race::AddToQueue2(Player *player)
 // name: inferred - slot 1 of the vtable, one frame of the race. Eight seconds after the end the cars no longer move sideways
 void Race::Update(int timeStep)
 {
-	int i;
 	m_unk1E1D0++;
 	if (m_unk1E1D0 >= m_unk1E1D4 && m_unk1E258)
 		m_unk1E254 = 1;
@@ -487,14 +490,12 @@ void Race::Update(int timeStep)
 		if (!m_unk1E238)
 		{
 			m_unk1E238 = 1;
-			int count = GetNumPlayers();
-			for (i = 0; i < count; i++)
+			for (int i = 0, count = GetNumPlayers(); i < count; i++)
 				m_unk1E1D8[i] = *(const Vector3 *)GetPlayer(i)->m_car->m_body.m_matrix.m[3];
 		}
 		else
 		{
-			int count = GetNumPlayers();
-			for (i = 0; i < count; i++)
+			for (int i = 0, count = GetNumPlayers(); i < count; i++)
 			{
 				RigidBody &body = GetPlayer(i)->m_car->m_body;
 				Vector3 position(m_unk1E1D8[i].x, body.m_matrix.m[3][1], m_unk1E1D8[i].z);
@@ -509,7 +510,7 @@ void Race::Update(int timeStep)
 		m_unk1E260 = 0;
 	int isStarting = m_unk1E254 && time <= 0 && m_unk1E24C > 0;
 	m_world.SetTimeStep(10);
-	for (i = 0; i < GetNumPlayers(); i++)
+	for (int i = 0; i < GetNumPlayers(); i++)
 		GetPlayer(i)->Unk10(time, timeStep);
 	g_driverList->Unk4010b0();
 	if (g_game->m_eventType != EVENTTYPE_DERBY)
@@ -524,9 +525,7 @@ void Race::Update(int timeStep)
 			kind = 2;
 		}
 		m_airborneTime -= timeStep;
-		if (m_airborneTime > 0)
-			settings = &m_handicapAirborne;
-		else
+		if (m_airborneTime <= 0)
 		{
 			m_airborneTime = 0;
 			if (!GetLocalPlayer(0)->m_trackPosition.m_section
@@ -536,27 +535,29 @@ void Race::Update(int timeStep)
 				kind = 1;
 			}
 		}
-		for (i = 0; i < GetNumPlayers(); i++)
+		else
+			settings = &m_handicapAirborne;
+		for (int i = 0; i < GetNumPlayers(); i++)
 		{
-			if (GetPlayer(i)->m_unk328 != 4)
+			Player *player = GetPlayer(i);
+			if (player->m_unk328 != 4)
 				continue;
-			AIDriver *driver = (AIDriver *)GetPlayer(i);
-			const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+			AIDriver *driver = (AIDriver *)player;
 			float ahead;
 			float behind;
 			switch (kind)
 			{
 			case 1:
-				ahead = entry.m_unk24[1];
-				behind = entry.m_unk30[1];
+				ahead = driver->m_unk500[driver->m_unk66C].m_unk24[1];
+				behind = driver->m_unk500[driver->m_unk66C].m_unk30[1];
 				break;
 			case 2:
-				ahead = entry.m_unk24[2];
-				behind = entry.m_unk30[2];
+				ahead = driver->m_unk500[driver->m_unk66C].m_unk24[2];
+				behind = driver->m_unk500[driver->m_unk66C].m_unk30[2];
 				break;
 			default:
-				ahead = entry.m_unk24[0];
-				behind = entry.m_unk30[0];
+				ahead = driver->m_unk500[driver->m_unk66C].m_unk24[0];
+				behind = driver->m_unk500[driver->m_unk66C].m_unk30[0];
 				break;
 			}
 			float distance = driver->m_unk3E8 - playerDistance;
@@ -608,15 +609,16 @@ void Race::Update(int timeStep)
 					throttle = 1.0f - (distance - settings->m_throttleRange.x) / (settings->m_throttleRange.y - settings->m_throttleRange.x)
 						* settings->m_throttleReduction * ahead;
 			}
-			driver->m_unk67C = ((1.0f - entry.m_throttleLimit) * settings->m_throttleMax.x + entry.m_throttleLimit * settings->m_throttleMax.y) * throttle;
+			float limit = driver->m_unk500[driver->m_unk66C].m_throttleLimit;
+			driver->m_unk67C = ((1.0f - limit) * settings->m_throttleMax.x + limit * settings->m_throttleMax.y) * throttle;
 		}
 	}
 	Simulate(time, timeStep, isStarting);
 	UpdateQueues();
-	for (i = 0; i < GetNumPlayers(); i++)
+	for (int i = 0; i < GetNumPlayers(); i++)
 		GetPlayer(i)->Unk28();
 	UpdateParticleRandoms();
-	for (i = 0; i < GetNumPlayers(); i++)
+	for (int i = 0; i < GetNumPlayers(); i++)
 	{
 		Car *car = GetPlayer(i)->m_car;
 		if (car && !car->m_unk37CC)
@@ -638,8 +640,7 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 	float distances[8];
 	int count = 0;
 	float length = g_driverList->m_length;
-	int numPlayers = GetNumPlayers();
-	for (int i = 0; i < numPlayers; i++)
+	for (int i = 0, numPlayers = GetNumPlayers(); i < numPlayers; i++)
 	{
 		Player *other = GetPlayer(i);
 		if (other == player)
@@ -650,7 +651,7 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 		float depth = offset.x * matrix.m[2][0] + offset.y * matrix.m[2][1] + offset.z * matrix.m[2][2];
 		if (depth > view->m_nearClipping && depth < maxDistance)
 		{
-			float distance = other->m_unk3D0 - player->m_unk3D0;
+			float distance = other->m_trackPosition.m_unk28 - player->m_trackPosition.m_unk28;
 			if (distance > length * 0.5f)
 				distance -= length;
 			else if (distance < length * -0.5f)
@@ -714,9 +715,9 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 			float scale = 1.0f / point.w;
 			float textX = (point.x * scale + 1.0f) * halfWidth + x;
 			float textY = (1.0f - point.y * scale) * halfHeight + y;
-			const wchar_t *name = other->m_name.c_str();
 			float textWidth = 0.0f;
 			float textHeight = 0.0f;
+			const wchar_t *name = other->m_name.c_str();
 			font->GetTextSize(name, &textWidth, &textHeight, 0);
 			font->Draw(textX - textWidth * 0.5f, textY - textHeight * 1.25f, 0, 0, name);
 		}
@@ -725,6 +726,29 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 	font->m_scaleY = scaleY;
 	font->m_color = color;
 	device->Unk44();
+}
+
+// FUNCTION: FLATOUT 0x0044d260
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk44D260(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments44D260 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4D0190(a, b);
+}
+
+static const unsigned int g_unk695908[4] = { 0x234C517D, 0x73C6FCBD, 0xE697B0FD, 0x4532063D };	// 0x00695908
+static const unsigned int g_unk695918[4] = { 0x3FE819FD, 0x77CABE3D, 0xE237AA7D, 0x4DB204BD };	// 0x00695918
+// FUNCTION: FLATOUT 0x0044d2d0
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments44D260::Arguments44D260(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695908, g_unk695918, 0x5CAC1AC1, 0x5CAC1AC5, 0x1C80528E, a, b);
 }
 
 // FUNCTION: FLATOUT 0x0044d360
@@ -741,6 +765,20 @@ int Unk44D360(int a, int b)
 	return Unk4C4D70(a, b);
 }
 
+// FUNCTION: FLATOUT 0x0044d3d0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk44D3D0(int a, int b)
+{
+	if (g_unk690760.IsRegistered())
+	{
+		ProtectedFunction function = g_unk690760.m_function;
+		__int64 context = g_unk690760.m_context;
+		Arguments44D3D0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk44D5E0(a, b);
+}
+
 // FUNCTION: FLATOUT 0x0044d440
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44D440(int a, int b)
@@ -753,4 +791,13 @@ int Unk44D440(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk4D0790(a, b);
+}
+
+static const unsigned int g_unk6958C8[4] = { 0x13095BBD, 0x2F6C943D, 0xDC34D13D, 0x1514873D };	// 0x006958c8
+static const unsigned int g_unk6958D8[4] = { 0x4F2D133D, 0x3FE896BD, 0x88B899BD, 0x45B497BD };	// 0x006958d8
+// FUNCTION: FLATOUT 0x0044d550
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments44D3D0::Arguments44D3D0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk6958C8, g_unk6958D8, 0x5CAC1AC1, 0x5CAC1AC5, 0x48A04002, a, b);
 }

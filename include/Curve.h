@@ -3,6 +3,29 @@
 #ifndef CURVE_H
 #define CURVE_H
 
+// name: inferred - a place on a cubic curve with its powers. Four functions keep the square and the cube at the same place, in the last 16 bytes of the stack
+// frame, and never touch the last four: 0x409d00, 0x409e10, 0x404c30 and 0x484230 (Spline). The place of m_time is empty too, t is read from elsewhere; only
+// in 0x404c30 a later Vector3 lies over it. Not Vector4: that is aligned to 16 bytes, the frames here are not. What the fourth float is stays open.
+struct CurveTime
+{
+	float m_time;		// +0x0
+	float m_square;		// +0x4
+	float m_cube;		// +0x8
+	float m_unkC;		// +0xC, never read
+};
+
+// name: inferred - Catmull-Rom curve between b and c, a and d are the points beside them
+// evidence: 0x004047c0 and 0x00404f30 expand it, there is no copy of its own that is called
+__forceinline float CatmullRom(float a, float b, float c, float d, const CurveTime &time)
+{
+	float halfA = a * -0.5f;
+	float halfD = d * 0.5f;
+	return (halfA + b * 1.5f - c * 1.5f + halfD) * time.m_cube
+		+ (a - b * 2.5f + c * 2.0f - halfD) * time.m_square
+		+ (halfA + c * 0.5f) * time.m_time
+		+ b;
+}
+
 // name: inferred - limits a float by comparing the bits, correct for positive limits, expanded in 0x40b9f0
 inline void ClampBits(float &value, float low, float high)
 {

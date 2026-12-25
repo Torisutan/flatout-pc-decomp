@@ -1,8 +1,46 @@
 // Rigid bodies and the world that moves them.
 // File name: inferred (functions 0x4ab9d0..0x4b5570, between BodyRecord, Joint and CollisionSpace; the objects of the scene are in DynamicObject.cpp).
 #include "DynamicObject.h"
+#include "IslandStep.h"
+#include "VectorTools.h"
 
 int g_lastShapeGroup;
+
+// FUNCTION: FLATOUT 0x004ab860
+// name: inferred - constructor, the forces and the previous place are set once more behind ClearMotion
+RigidBody::RigidBody()
+{
+	m_reactivationVelocity = m_startWakeupVelocity = m_wakeupVelocity = 1.25f;
+	m_flags = 0x80000032;
+	m_matrix.SetIdentity();
+	m_matrix.GetRotation(m_rotation);
+	m_activeNode = NULL;
+	m_object = NULL;
+	m_applyForces = NULL;
+	m_moved = NULL;
+	m_unk1A0 = NULL;
+	m_unk1A4 = NULL;
+	m_bonusHit = NULL;
+	m_bonusType = 0;
+	m_cause = NULL;
+	m_contacts = NULL;
+	m_lastLink = NULL;
+	m_shape.Clear();
+	m_shape.m_body = this;
+	m_boxes = NULL;
+	m_group = NULL;
+	m_restitution = 0.3f;
+	m_collisionSound = 0;
+	ClearMotion();
+	m_force.Clear();
+	m_unk140.Clear();
+	m_unk15C = 0.0f;
+	m_previousPosition.Clear();
+	m_previousRotation.x = 0.0f;
+	m_previousRotation.y = 0.0f;
+	m_previousRotation.z = 0.0f;
+	m_previousRotation.w = 1.0f;
+}
 
 // FUNCTION: FLATOUT 0x004ab9d0
 // name: inferred - the list of the joints is the only member with a destructor
@@ -28,6 +66,50 @@ void RigidBody::ClearMotion()
 	m_previousRotation.y = rotation.y;
 	m_previousRotation.z = rotation.z;
 	m_previousRotation.w = rotation.w;
+}
+
+float g_lowestTurn[3] = { -20.0f, -20.0f, -20.0f };
+float g_highestTurn[3] = { 20.0f, 20.0f, 20.0f };
+
+// FUNCTION: FLATOUT 0x004abfd0
+// name: inferred - turns force and torque into speed, moves and turns the body and slows it down a little. The original has inline assembly for the
+// torque that goes through the matrix, written in C++, stays OPEN
+void RigidBody::Unk4abfd0(float time, const Matrix &inverseInertia)
+{
+	float factor = time * m_inverseMass;
+	Vector3 push = m_force * factor;
+	Vector3 torque = m_unk140 * time;
+	m_force.Clear();
+	m_unk140.Clear();
+	Vector3 turn;
+	RotateInverse(turn, inverseInertia, torque);
+	m_speed += push;
+	m_unk120 += turn;
+	LimitTurn();
+	Advance(time);
+	SlowDown(time);
+}
+
+// FUNCTION: FLATOUT 0x004aba80
+// name: inferred - the same step for a body outside the solver, which works out its moment of inertia in the world itself. The original has inline
+// assembly for the products of vector and matrix, written in C++, stays OPEN
+void RigidBody::Unk4aba80(float time)
+{
+	Matrix inertia;
+	Matrix inverseInertia;
+	GetWorldInertia(m_inertia, m_inverseInertia, m_matrix, inertia, inverseInertia);
+	AddGyroTorque(m_unk140, m_unk120, inertia);
+	m_force *= time * m_inverseMass;
+	m_unk140 *= time;
+	Vector3 turn;
+	RotateInverse(turn, inverseInertia, m_unk140);
+	m_speed += m_force;
+	m_unk120 += turn;
+	LimitTurn();
+	Advance(time);
+	m_force.Clear();
+	m_unk140.Clear();
+	SlowDown(time);
 }
 
 // FUNCTION: FLATOUT 0x004ac3b0
@@ -133,7 +215,7 @@ void PhysicsWorld::Add(RigidBody *body)
 	body->m_flags |= 0x230;
 	AddBody(body);
 	body->m_unk1AC.Unk4adb40(body, m_track, 0, 1);
-	if (body->m_moved && !(body->m_flags & 0x1000))
+	if (body->MustReportMovement())
 	{
 		body->m_flags |= 0x1000;
 		m_movedBodies.Add(body);
@@ -196,7 +278,7 @@ void PhysicsWorld::Move(RigidBody *body)
 	body->m_flags &= ~0x30;
 	MoveBody(body);
 	body->m_unk1AC.Unk4adb40(body, m_track, 0, 1);
-	if (body->m_moved && !(body->m_flags & 0x1000))
+	if (body->MustReportMovement())
 	{
 		body->m_flags |= 0x1000;
 		m_movedBodies.Add(body);

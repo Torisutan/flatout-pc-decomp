@@ -19,6 +19,8 @@
 #include "VectorTools.h"
 #include "Water.h"
 
+Scene *g_scene;
+
 // FUNCTION: FLATOUT 0x004b8a10
 // name: inferred - constructor. The loop runs through the copy protection of the exe, so this one cannot match
 Scene::Scene()
@@ -30,8 +32,8 @@ Scene::Scene()
 	m_collision = NULL;
 	m_ambientColor.Clear();
 	m_ambientBlack.Clear();
+	m_skidMarkColor.Clear();
 	m_unkD60.Clear();
-	m_fogColor.Clear();
 	m_sunColor.Clear();
 	m_sunIntensity = 1.0f;
 	m_lightMatrix.SetIdentity();
@@ -720,7 +722,8 @@ void Scene::LoadPlants()
 		colors.Read(&plants[i].m_color, sizeof(plants[i].m_color));
 	colors.Close();
 	m_plants.m_plants = plants;
-	for (i = 0; i < m_nodes.m_plantTree.m_numBoxes; i++)
+	int numBoxes = m_nodes.m_plantTree.m_numBoxes;
+	for (i = 0; i < numBoxes; i++)
 		m_nodes.m_plantTree.m_boxes[i].m_sector = &sectors[i];
 	m_plants.m_sectors = sectors;
 }
@@ -781,6 +784,20 @@ int Unk4BD710(int a, int b)
 	return Unk4BDF10(a, b);
 }
 
+// FUNCTION: FLATOUT 0x004bd780
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4BD780(int a, int b)
+{
+	if (g_unk68DE74.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68DE74.m_function;
+		__int64 context = g_unk68DE74.m_context;
+		Arguments4BD780 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk4BE090(a, b);
+}
+
 // FUNCTION: FLATOUT 0x004bd7f0
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD7F0(int a, int b)
@@ -793,6 +810,15 @@ int Unk4BD7F0(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk4BE390(a, b);
+}
+
+static const unsigned int g_unk6959A4[4] = { 0xBD1ABA18, 0x91D66198, 0x8FD61518, 0x35CEEE98 };	// 0x006959a4
+static const unsigned int g_unk6959B4[4] = { 0xE91AF89C, 0xC5F2711C, 0xCFF25D9C, 0x39CAB41C };	// 0x006959b4
+// FUNCTION: FLATOUT 0x004be000
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments4BD780::Arguments4BD780(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk6959A4, g_unk6959B4, 0x18241885, 0x18241881, 0x58885A89, a, b);
 }
 
 // FUNCTION: FLATOUT 0x004c6860

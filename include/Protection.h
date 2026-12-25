@@ -29,6 +29,30 @@ extern ProtectedObject g_unk68F9BC;	// 0x0068f9bc
 extern ProtectedObject g_unk690760;	// 0x00690760
 extern ProtectedObject g_unk68DB6C;	// 0x0068db6c
 
+// name: inferred - expanded in the constructors of the arguments: takes one of four pairs of keys and mixes both arguments with it. In the original inline assembly
+// puts a register (esp or ebp, in others the time counter of the processor) into the variable that chooses the pair; since the value is arbitrary any pair must do. Here in C++ with an
+// address on the stack, so the constructors stay OPEN
+inline void PackArguments(int *packed, const unsigned int *factors, const unsigned int *keys, unsigned int a1, unsigned int a2, unsigned int a3, int *a, int *b)
+{
+	unsigned int place = 0;
+	place = (unsigned int)&place;
+	place &= 3;
+	unsigned int factor = factors[place];
+	packed[0] = keys[place];
+	unsigned int value = factor * factor ^ a1;
+	packed[1] = value;
+	value = value * factor ^ a2;
+	packed[2] = value;
+	value = value * factor ^ a3;
+	packed[3] = value;
+	value = value * factor ^ *a;
+	packed[4] = value;
+	value = value * factor ^ *b;
+	packed[5] = value;
+	packed[6] ^= value * factor;
+	packed[7] ^= packed[6] * factor;
+}
+
 // name: inferred - the arguments of Unk431F80, packed for the protection
 class Arguments431F80
 {
@@ -511,7 +535,6 @@ public:
 };
 
 // name: inferred - the same, but the exe passes the object for the packed arguments in eax. That depends on a function of the protection, so they stay open
-int Unk41EEC0(int a, int b);	// 0x0041eec0
 int Unk431F10(int a, int b);	// 0x00431f10
 int Unk431FF0(int a, int b);	// 0x00431ff0
 int Unk4320D0(int a, int b);	// 0x004320d0
@@ -532,21 +555,23 @@ int Unk44A6D0(int a, int b);	// 0x0044a6d0
 int Unk44D260(int a, int b);	// 0x0044d260
 int Unk44D3D0(int a, int b);	// 0x0044d3d0
 int Unk4BD780(int a, int b);	// 0x004bd780
-int Unk4C5B50(int a, int b);	// 0x004c5b50
-int Unk4CD9E0(int a, int b);	// 0x004cd9e0
-int Unk4CDCC0(int a, int b);	// 0x004cdcc0
 int Unk50C700(int a, int b);	// 0x0050c700
 
-// name: inferred - two addresses that the constructor of Game gives to Unk4434E0
+// name: inferred - two addresses that the constructors of Game and Engine give to the protection (Unk4434E0, Unk432820)
 struct ProtectedRequest
 {
-	const int *m_unk0;	// +0x0, g_unk68BC58
+	const int *m_unk0;	// +0x0, g_unk68BC58 or g_unk68B6B8
 	int **m_unk4;		// +0x4, the variable is read again behind the call
 };
 
 // Tables that only the constructor of Game uses, their meaning is not known. The number of entries is the space until the next known variable
 extern int g_unk68BC58[23];	// 0x0068bc58
 extern int g_unk68BCB4[10];	// 0x0068bcb4
+
+// The same for the constructor of Engine. The protection adds 0x1400000 to the 1.0f in the first table, that gives the 6.0f which the original has as its highest
+// nitro (the constructor of the exe in an emulator, 2026-12-25). The table has the layout of g_unk68BC58, so it gets the same size
+extern int g_unk68B6B8[23];	// 0x0068b6b8
+extern float g_unk6954F0[6];	// 0x006954f0, the third one is the highest nitro
 
 // Three kinds of encoded numbers follow. They have the same layout and differ only in the functions that encode and decode them.
 // name: inferred - a number that the copy protection keeps encoded, 0x4ca150 uses it. See the comment above
@@ -592,6 +617,14 @@ extern ProtectedObject g_unk68E910;	// 0x0068e910
 extern ProtectedObject g_unk68D0D0;	// 0x0068d0d0
 extern ProtectedObject g_unk691990;	// 0x00691990
 extern ProtectedObject g_unk68C93C;	// 0x0068c93c
+extern ProtectedObject g_unk691688;	// 0x00691688
+extern ProtectedObject g_unk68C024;	// 0x0068c024
+extern ProtectedObject g_unk68E484;	// 0x0068e484
+extern ProtectedObject g_unk68D864;	// 0x0068d864
+extern ProtectedObject g_unk68DE74;	// 0x0068de74
+extern ProtectedObject g_unk690458;	// 0x00690458
+extern ProtectedObject g_unk68F228;	// 0x0068f228
+extern ProtectedObject g_unk690A68;	// 0x00690a68
 
 // name: inferred - the arguments of Unk41EE50, packed for the protection
 class Arguments41EE50
@@ -720,5 +753,375 @@ private:
 	int m_unk0[8];	// +0x00
 };
 int Unk4BD7F0(int a, int b);	// 0x004bd7f0
+
+// name: inferred - the arguments of Unk431F10, packed for the protection
+class Arguments431F10
+{
+public:
+	Arguments431F10(int *a, int *b);	// 0x00432220
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4201F0(int a, int b);	// 0x004201f0
+
+// name: inferred - the arguments of Unk431FF0, packed for the protection
+class Arguments431FF0
+{
+public:
+	Arguments431FF0(int *a, int *b);	// 0x00432440
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4324D0(int a, int b);	// 0x004324d0
+
+// name: inferred - the arguments of Unk4320D0, packed for the protection
+class Arguments4320D0
+{
+public:
+	Arguments4320D0(int *a, int *b);	// 0x00432890
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk432920(int a, int b);	// 0x00432920
+
+// name: inferred - the arguments of Unk435C80, packed for the protection
+class Arguments435C80
+{
+public:
+	Arguments435C80(int *a, int *b);	// 0x00435ec0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk435F50(int a, int b);	// 0x00435f50
+
+// name: inferred - the arguments of Unk435DD0, packed for the protection
+class Arguments435DD0
+{
+public:
+	Arguments435DD0(int *a, int *b);	// 0x00436510
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4365A0(int a, int b);	// 0x004365a0
+
+// name: inferred - the arguments of Unk435E40, packed for the protection
+class Arguments435E40
+{
+public:
+	Arguments435E40(int *a, int *b);	// 0x00436690
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk436720(int a, int b);	// 0x00436720
+
+// name: inferred - the arguments of Unk436350, packed for the protection
+class Arguments436350
+{
+public:
+	Arguments436350(int *a, int *b);	// 0x00436830
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4368C0(int a, int b);	// 0x004368c0
+
+// name: inferred - the arguments of Unk436430, packed for the protection
+class Arguments436430
+{
+public:
+	Arguments436430(int *a, int *b);	// 0x00436a40
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk436AD0(int a, int b);	// 0x00436ad0
+
+// name: inferred - the arguments of Unk4364A0, packed for the protection
+class Arguments4364A0
+{
+public:
+	Arguments4364A0(int *a, int *b);	// 0x00436bc0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk436C50(int a, int b);	// 0x00436c50
+
+// name: inferred - the arguments of Unk43B460, packed for the protection
+class Arguments43B460
+{
+public:
+	Arguments43B460(int *a, int *b);	// 0x0043b770
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk43B800(int a, int b);	// 0x0043b800
+
+// name: inferred - the arguments of Unk43B4D0, packed for the protection
+class Arguments43B4D0
+{
+public:
+	Arguments43B4D0(int *a, int *b);	// 0x0043b8f0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - the arguments of Unk442CC0, packed for the protection
+class Arguments442CC0
+{
+public:
+	Arguments442CC0(int *a, int *b);	// 0x00442f00
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk442F90(int a, int b);	// 0x00442f90
+
+// name: inferred - the arguments of Unk442E10, packed for the protection
+class Arguments442E10
+{
+public:
+	Arguments442E10(int *a, int *b);	// 0x00443550
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4435E0(int a, int b);	// 0x004435e0
+
+// name: inferred - the arguments of Unk4469A0, packed for the protection
+class Arguments4469A0
+{
+public:
+	Arguments4469A0(int *a, int *b);	// 0x00446c10
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk446CA0(int a, int b);	// 0x00446ca0
+
+// name: inferred - the arguments of Unk446A10, packed for the protection
+class Arguments446A10
+{
+public:
+	Arguments446A10(int *a, int *b);	// 0x00446e70
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk446F00(int a, int b);	// 0x00446f00
+
+// name: inferred - the arguments of Unk446D90, packed for the protection
+class Arguments446D90
+{
+public:
+	Arguments446D90(int *a, int *b);	// 0x00447380
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk447410(int a, int b);	// 0x00447410
+
+// name: inferred - the arguments of Unk44D260, packed for the protection
+class Arguments44D260
+{
+public:
+	Arguments44D260(int *a, int *b);	// 0x0044d2d0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - the arguments of Unk44D3D0, packed for the protection
+class Arguments44D3D0
+{
+public:
+	Arguments44D3D0(int *a, int *b);	// 0x0044d550
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - the arguments of Unk4BD780, packed for the protection
+class Arguments4BD780
+{
+public:
+	Arguments4BD780(int *a, int *b);	// 0x004be000
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4BE090(int a, int b);	// 0x004be090
+
+// name: inferred - the arguments of Unk50C700, packed for the protection
+class Arguments50C700
+{
+public:
+	Arguments50C700(int *a, int *b);	// 0x0050c910
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk50C9A0(int a, int b);	// 0x0050c9a0
+
+// name: inferred - the arguments of Unk44A6D0, packed for the protection
+class Arguments44A6D0
+{
+public:
+	Arguments44A6D0(int *a, int *b);	// 0x0044a750
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk447290(int a, int b);	// 0x00447290
+
+// name: inferred - the arguments of Unk4C5B50, packed for the protection
+class Arguments4C5B50
+{
+public:
+	Arguments4C5B50(int *a, int *b);	// 0x004c5f50
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C5FE0(int a, int b);	// 0x004c5fe0
+int Unk4C5B50(int a, int b);	// 0x004c5b50
+
+// name: inferred - the arguments of Unk4CD9E0, packed for the protection
+class Arguments4CD9E0
+{
+public:
+	Arguments4CD9E0(int *a, int *b);	// 0x004cdec0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4C4BF0(int a, int b);	// 0x004c4bf0
+int Unk4CD9E0(int a, int b);	// 0x004cd9e0
+
+// name: inferred - the arguments of Unk4CDCC0, packed for the protection
+class Arguments4CDCC0
+{
+public:
+	Arguments4CDCC0(int *a, int *b);	// 0x004ce160
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk4CE1F0(int a, int b);	// 0x004ce1f0
+int Unk4CDCC0(int a, int b);	// 0x004cdcc0
+
+// name: inferred - the arguments of Unk41EEC0, packed for the protection
+class Arguments41EEC0
+{
+public:
+	Arguments41EEC0(int *a, int *b);	// 0x0041f6e0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk41F770(int a, int b);	// 0x0041f770
+int Unk41EEC0(int a, int b);	// 0x0041eec0
+
+// name: inferred - the arguments of UnkPlain446B10, packed for the protection
+class ArgumentsPlain446B10
+{
+public:
+	ArgumentsPlain446B10(int *a, int *b);	// 0x00446a80
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk446B10(int a, int b);	// 0x00446b10
+
+// name: inferred - the arguments of UnkPlain447290, packed for the protection
+class ArgumentsPlain447290
+{
+public:
+	ArgumentsPlain447290(int *a, int *b);	// 0x00447200
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - the arguments of UnkPlain432DA0, packed for the protection
+class ArgumentsPlain432DA0
+{
+public:
+	ArgumentsPlain432DA0(int *a, int *b);	// 0x00446ff0
+
+private:
+	int m_unk0[8];	// +0x00
+};
+
+// name: inferred - the arguments of UnkPlain447110, packed for the protection
+class ArgumentsPlain447110
+{
+public:
+	ArgumentsPlain447110(int *a, int *b);	// 0x00447080
+
+private:
+	int m_unk0[8];	// +0x00
+};
+int Unk447110(int a, int b);	// 0x00447110
+
+// name: inferred - compares two encoded numbers; the exe only expands it, in 0x4462b0
+inline int Call446B10(int a, int b)
+{
+	if (g_unk68D864.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D864.m_function;
+		__int64 context = g_unk68D864.m_context;
+		ArgumentsPlain446B10 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk446B10(a, b);
+}
+
+// name: inferred - decodes a number; the exe only expands it, in 0x4462b0
+inline int Call447290(int a, int b)
+{
+	if (g_unk68D864.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D864.m_function;
+		__int64 context = g_unk68D864.m_context;
+		ArgumentsPlain447290 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk447290(a, b);
+}
+
+// name: inferred - decodes a number of another kind; the exe only expands it, in 0x4462b0
+inline int Call432DA0(int a, int b)
+{
+	if (g_unk68BEA0.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68BEA0.m_function;
+		__int64 context = g_unk68BEA0.m_context;
+		ArgumentsPlain432DA0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk432DA0(a, b);
+}
+
+// name: inferred - adds two encoded numbers; the exe only expands it, in 0x4462b0
+inline int Call447110(int a, int b)
+{
+	if (g_unk68D864.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D864.m_function;
+		__int64 context = g_unk68D864.m_context;
+		ArgumentsPlain447110 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk447110(a, b);
+}
 
 #endif

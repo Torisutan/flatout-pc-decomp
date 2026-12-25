@@ -187,8 +187,8 @@ int Game::AdvanceLoadPlayerProfile()
 			if (!m_unk2938)
 			{
 				unsigned char *data = m_saveFile->m_data;
-				int size = m_profile.Load(data);
-				memcpy(&m_highScores.m_career, data + size, sizeof(m_highScores.m_career));
+				data += m_profile.Load(data);
+				memcpy(&m_highScores.m_career, data, sizeof(m_highScores.m_career));
 				m_lastSaveSlot = m_saveFile->m_slot;
 				m_profile.m_data.m_autosaveSlot = m_lastSaveSlot;
 				m_profile.m_data.m_autosaveEnabled = 1;
@@ -276,12 +276,12 @@ int Game::AdvanceSavePlayerProfile()
 			m_unk2938 = g_saveDevice->m_lastError;
 			if (!m_unk2938)
 			{
-				unsigned char *data = m_saveFile->m_data;
 				m_lastSaveSlot = m_saveFile->m_slot;
 				m_profile.m_data.m_autosaveSlot = m_lastSaveSlot;
 				m_profile.m_data.m_autosaveEnabled = 1;
-				int size = m_profile.Save(data);
-				memcpy(data + size, &m_highScores.m_career, sizeof(m_highScores.m_career));
+				unsigned char *data = m_saveFile->m_data;
+				data += m_profile.Save(data);
+				memcpy(data, &m_highScores.m_career, sizeof(m_highScores.m_career));
 				m_saveFile->Write();
 				m_unk293C = g_application->m_timer.m_time;
 				m_saveFlowStep = 14;
@@ -590,7 +590,6 @@ int Game::AdvanceCheckSaveDevice()
 int Game::AdvanceLoadOptions()
 {
 	int busy = 1;
-	bool finished = false;
 	SaveInfo info;
 	g_settings.Load("SaveGame/options.cfg");
 	switch (m_saveFlowStep)
@@ -605,7 +604,7 @@ int Game::AdvanceLoadOptions()
 		else
 		{
 			m_saveFlowResult = SAVEFLOW_OK;
-			finished = true;
+			busy = 0;
 		}
 		break;
 	case 49:
@@ -667,7 +666,7 @@ int Game::AdvanceLoadOptions()
 				m_saveFile->Close();
 				m_saveFile = 0;
 				if (m_unk2930)
-					finished = true;
+					busy = 0;
 				else
 				{
 					m_unk293C = g_application->m_timer.m_time;
@@ -686,11 +685,11 @@ int Game::AdvanceLoadOptions()
 		break;
 	case 52:
 		m_saveFlowResult = SAVEFLOW_OK;
-		finished = true;
+		busy = 0;
 		break;
 	case 53:
 		m_saveGameInfoValid = 0;
-		finished = true;
+		busy = 0;
 		break;
 	case 54:
 		m_unk2C90 = 1;
@@ -702,9 +701,8 @@ int Game::AdvanceLoadOptions()
 		__debugbreak();	// evidence: int 3 at 0x445235
 		break;
 	}
-	if (finished)
+	if (!busy)
 	{
-		busy = 0;
 		m_saveFlowResult = SAVEFLOW_OK;
 		if (m_unk2930)
 		{
@@ -722,7 +720,6 @@ int Game::AdvanceLoadOptions()
 int Game::AdvanceSaveOptions()
 {
 	int busy = 1;
-	bool finished = false;
 	SaveInfo info;
 	g_settings.Save("SaveGame/options.cfg");
 	switch (m_saveFlowStep)
@@ -743,24 +740,27 @@ int Game::AdvanceSaveOptions()
 				else
 				{
 					m_saveFile = g_saveDevice->Save(0, 0, L"Options");
-					if (m_saveFile)
-						m_saveFlowStep = 41;
-					else if (m_unk2930)
+					if (!m_saveFile)
 					{
-						m_saveFlowState = SAVEFLOW_SAVEPLAYERPROFILE;
-						m_saveFlowStep = 16;
+						if (m_unk2930)
+						{
+							m_saveFlowState = SAVEFLOW_SAVEPLAYERPROFILE;
+							m_saveFlowStep = 16;
+						}
+						else
+							m_saveFlowStep = 45;
 					}
 					else
-						m_saveFlowStep = 45;
+						m_saveFlowStep = 41;
 				}
 			}
-			else if (m_unk2930)
+			else if (!m_unk2930)
+				m_saveFlowStep = 45;
+			else
 			{
 				m_saveFlowState = SAVEFLOW_SAVEPLAYERPROFILE;
 				m_saveFlowStep = 17;
 			}
-			else
-				m_saveFlowStep = 45;
 		}
 		break;
 	case 41:
@@ -776,7 +776,7 @@ int Game::AdvanceSaveOptions()
 			else
 			{
 				m_saveFlowResult = SAVEFLOW_ERROR;
-				finished = true;
+				busy = 0;
 			}
 		}
 		break;
@@ -793,7 +793,7 @@ int Game::AdvanceSaveOptions()
 				if (m_unk2930)
 				{
 					m_saveFlowResult = SAVEFLOW_OK;
-					finished = true;
+					busy = 0;
 				}
 				else
 				{
@@ -804,7 +804,7 @@ int Game::AdvanceSaveOptions()
 			else
 			{
 				m_saveFlowResult = SAVEFLOW_ERROR;
-				finished = true;
+				busy = 0;
 			}
 		}
 		break;
@@ -818,24 +818,25 @@ int Game::AdvanceSaveOptions()
 		else
 		{
 			m_saveFlowResult = SAVEFLOW_OK;
-			finished = true;
+			busy = 0;
 		}
 		break;
 	case 45:
 		m_saveFlowResult = SAVEFLOW_ERROR;
-		finished = true;
+		busy = 0;
 		break;
 	case 46:
 		m_unk2950 = 1;
 		m_saveFlowStep = 39;
 		break;
+	case 47:	// evidence: the jump table 0x445578 has nine entries, the last one only leaves the switch
+		break;
 	default:
 		__debugbreak();	// evidence: int 3 at 0x445558
 		break;
 	}
-	if (finished)
+	if (!busy)
 	{
-		busy = 0;
 		if (m_unk2930)
 		{
 			busy = 1;

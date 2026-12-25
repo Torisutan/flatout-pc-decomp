@@ -343,19 +343,15 @@ void EngineSound::Update(int time)
 {
 	float elapsed = (float)time;
 	Unk40ff60(elapsed);
-	m_bank.m_position[0] = m_position.x;
-	m_bank.m_position[1] = m_position.y;
-	m_bank.m_position[2] = m_position.z;
-	m_bank.m_velocity[0] = m_velocity.x;
-	m_bank.m_velocity[1] = m_velocity.y;
-	m_bank.m_velocity[2] = m_velocity.z;
+	m_bank.SetPosition(&m_position.x);
+	m_bank.SetVelocity(&m_velocity.x);
 	if (!m_unk54)
 		SetChannelPosition(m_unk9FC, &m_position.x, &m_velocity.x);
 	if (!m_unk54 && MovePlayingChannel(m_gearChannel, &m_position.x, &m_velocity.x))
 		m_timeSinceGear += time;
 	else
 		m_gearChannel = 0;
-	if (!m_unk54 && m_loopOn)
+	if (IsLoopPlaying())
 	{
 		SetChannelPosition(m_loopChannel, &m_position.x, &m_velocity.x);
 		if (!MovePlayingChannel(m_unkA18, &m_position.x, &m_velocity.x))
@@ -423,7 +419,7 @@ void EngineSound::Reset()
 	m_load = 0;
 	m_gearChannel = 0;
 	m_timeSinceGear = 1000;
-	if (!m_unk54 && m_loopOn)
+	if (IsLoopPlaying())
 	{
 		ReleaseChannel(m_loopChannel);
 		StopChannel(m_loopChannel);

@@ -3,14 +3,16 @@
 #include <math.h>
 #include "Camera.h"
 #include "Car.h"
+#include "Game.h"
 #include "Player.h"
 #include "Race.h"
 #include "RaceLoop.h"
 #include "Random.h"
 #include "SoundMath.h"
 #include "TrackCollision.h"
+#include "VectorTools.h"
 
-Heap g_cameraHeap;
+Heap g_cameraHeap(0x8000, 0x400);
 unsigned int g_cameraMemory;
 int g_unk6C0024;
 
@@ -532,6 +534,47 @@ Vector3 CameraPosition1::GetPosition()
 	return m_spline.GetPoint(position);
 }
 
+// FUNCTION: FLATOUT 0x00480dc0
+// name: inferred - way from the camera to the car, in the space of the car. The original has inline assembly for the product, so this stays OPEN
+Vector3 &CameraPosition1::GetOffset(Vector3 &offset)
+{
+	const Matrix *carMatrix = g_raceScreens->m_carMatrix;
+	Vector3 distance = Vector3(carMatrix->m[3]) - GetPosition();
+	Matrix matrix = *carMatrix;
+	matrix.Invert();
+	Rotate(distance, matrix, distance);
+	offset = distance;
+	return offset;
+}
+
+// FUNCTION: FLATOUT 0x00480eb0
+// name: inferred - point on the curve through the frames, which move with the car. The original has inline assembly for the products, stays OPEN
+Vector3 CameraPosition2::GetPosition()
+{
+	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
+	SplineSegment<Vector3> segment;
+	Vector3 position;
+	segment.Clear();
+	if (m_frame != 0)
+	{
+		TransformPoint(position, carMatrix, (*m_frames)[m_frame - 1].GetOffset());
+		segment.SetBefore(position);
+	}
+	TransformPoint(position, carMatrix, (*m_frames)[m_frame].GetOffset());
+	segment.SetStart(position);
+	if (m_frame + 1 < m_frames->GetCount())
+	{
+		TransformPoint(position, carMatrix, (*m_frames)[m_frame + 1].GetOffset());
+		segment.SetEnd(position);
+	}
+	if (m_frame + 2 < m_frames->GetCount())
+	{
+		TransformPoint(position, carMatrix, (*m_frames)[m_frame + 2].GetOffset());
+		segment.SetAfter(position);
+	}
+	return segment.Interpolate(m_fraction);
+}
+
 // FUNCTION: FLATOUT 0x00481430
 // name: inferred - offset on the curve through the frames
 Vector3 &CameraPosition2::GetOffset(Vector3 &offset)
@@ -540,23 +583,76 @@ Vector3 &CameraPosition2::GetOffset(Vector3 &offset)
 	segment.Clear();
 	if (m_frame != 0)
 	{
-		segment.m_before = (*m_frames)[m_frame - 1].GetOffset();
-		segment.m_hasBefore = true;
+		segment.SetBefore((*m_frames)[m_frame - 1].GetOffset());
 	}
-	segment.m_start = (*m_frames)[m_frame].GetOffset();
-	segment.m_hasStart = true;
+	PositionFrame2 *frames = &(*m_frames)[0];
+	segment.SetStart(frames[m_frame].GetOffset());
 	if (m_frame + 1 < m_frames->GetCount())
 	{
-		segment.m_end = (*m_frames)[m_frame + 1].GetOffset();
-		segment.m_hasEnd = true;
+		segment.SetEnd(frames[m_frame + 1].GetOffset());
 	}
 	if (m_frame + 2 < m_frames->GetCount())
 	{
-		segment.m_after = (*m_frames)[m_frame + 2].GetOffset();
-		segment.m_hasAfter = true;
+		segment.SetAfter(frames[m_frame + 2].GetOffset());
 	}
-	offset = segment.Interpolate(m_fraction);
+	segment.Interpolate(offset, m_fraction);
 	return offset;
+}
+
+// FUNCTION: FLATOUT 0x00481750
+// name: inferred - the frame counts from the place of the driver. The original has inline assembly for the product, so this stays OPEN
+Vector3 CameraPosition4::GetPosition()
+{
+	Vector3 point = g_raceScreens->m_player->m_car->m_driverPlace;
+	point += (*m_frames)[m_frame].GetOffset();
+	Vector3 position;
+	TransformPoint(position, *g_raceScreens->m_carMatrix, point);
+	return position;
+}
+
+// FUNCTION: FLATOUT 0x00481850
+// name: inferred - the view of the driver: m_unk2774 of the car moves and tilts it. The original has inline assembly for the products, stays OPEN
+void CameraPosition4::GetMatrix(Matrix &matrix)
+{
+	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
+	const Car *car = g_raceScreens->m_player->m_car;
+	Vector3 point = car->m_driverPlace;
+	point += (*m_frames)[m_frame].GetOffset();
+	point.x -= car->m_unk2774.x * 0.024f;
+	point.y -= car->m_unk2774.y * 0.027f;
+	point.z -= car->m_unk2774.z * 0.024f;
+
+	Vector3 front(0.0f, 0.0f, 1.0f);
+	Vector3 up(-car->m_unk2774.x * 0.1f, 1.0f, -car->m_unk2774.z * 0.05f + 0.02f);
+	Normalize(up);
+	Vector3 right;
+	SetCross(right, up, front);
+	Matrix rotation;
+	rotation.m[0][0] = right.x;
+	rotation.m[0][1] = right.y;
+	rotation.m[0][2] = right.z;
+	rotation.m[1][0] = up.x;
+	rotation.m[1][1] = up.y;
+	rotation.m[1][2] = up.z;
+	SetCross(front, right, up);
+	rotation.m[2][0] = front.x;
+	rotation.m[2][1] = front.y;
+	rotation.m[2][2] = front.z;
+	matrix = carMatrix;
+	matrix.Multiply(rotation);
+
+	Vector3 position;
+	TransformPoint(position, carMatrix, point);
+	matrix.SetPosition(position);
+}
+
+// FUNCTION: FLATOUT 0x00481b40
+// name: inferred - the frame moves with the car. The original has inline assembly for the product, so this stays OPEN
+Vector3 CameraPosition3::GetPosition()
+{
+	Vector3 position = (*m_frames)[m_frame].GetOffset();
+	TransformPoint(position, *g_raceScreens->m_carMatrix, position);
+	return position;
 }
 
 // FUNCTION: FLATOUT 0x00481c10
@@ -586,20 +682,45 @@ Vector3 CameraTarget1::GetTarget()
 	segment.Clear();
 	if (m_frame != 0)
 	{
-		segment.m_before = (*m_frames)[m_frame - 1].GetPosition();
-		segment.m_hasBefore = true;
+		segment.SetBefore((*m_frames)[m_frame - 1].GetPosition());
 	}
-	segment.m_start = (*m_frames)[m_frame].GetPosition();
-	segment.m_hasStart = true;
+	TargetFrame1 *frames = &(*m_frames)[0];
+	segment.SetStart(frames[m_frame].GetPosition());
 	if (m_frame + 1 < m_frames->GetCount())
 	{
-		segment.m_end = (*m_frames)[m_frame + 1].GetPosition();
-		segment.m_hasEnd = true;
+		segment.SetEnd(frames[m_frame + 1].GetPosition());
 	}
 	if (m_frame + 2 < m_frames->GetCount())
 	{
-		segment.m_after = (*m_frames)[m_frame + 2].GetPosition();
-		segment.m_hasAfter = true;
+		segment.SetAfter(frames[m_frame + 2].GetPosition());
+	}
+	return segment.Interpolate(m_fraction);
+}
+
+// FUNCTION: FLATOUT 0x00481fe0
+// name: inferred - point on the curve through the frames, which move with the target. The original has inline assembly for the products, stays OPEN
+Vector3 CameraTarget2::GetTarget()
+{
+	const Matrix &targetMatrix = *g_raceScreens->m_targetMatrix;
+	SplineSegment<Vector3> segment;
+	Vector3 position;
+	segment.Clear();
+	if (m_frame != 0)
+	{
+		TransformPoint(position, targetMatrix, (*m_frames)[m_frame - 1].GetOffset());
+		segment.SetBefore(position);
+	}
+	TransformPoint(position, targetMatrix, (*m_frames)[m_frame].GetOffset());
+	segment.SetStart(position);
+	if (m_frame + 1 < m_frames->GetCount())
+	{
+		TransformPoint(position, targetMatrix, (*m_frames)[m_frame + 1].GetOffset());
+		segment.SetEnd(position);
+	}
+	if (m_frame + 2 < m_frames->GetCount())
+	{
+		TransformPoint(position, targetMatrix, (*m_frames)[m_frame + 2].GetOffset());
+		segment.SetAfter(position);
 	}
 	return segment.Interpolate(m_fraction);
 }
@@ -612,20 +733,17 @@ float CameraZoom1::GetFov(float value)
 	segment.Clear();
 	if (m_frame != 0)
 	{
-		segment.m_before = DegreesToRadians((*m_frames)[m_frame - 1].m_fov);
-		segment.m_hasBefore = true;
+		segment.SetBefore(DegreesToRadians((*m_frames)[m_frame - 1].m_fov));
 	}
-	segment.m_start = DegreesToRadians((*m_frames)[m_frame].m_fov);
-	segment.m_hasStart = true;
+	ZoomFrame1 *frames = &(*m_frames)[0];
+	segment.SetStart(DegreesToRadians(frames[m_frame].m_fov));
 	if (m_frame + 1 < m_frames->GetCount())
 	{
-		segment.m_end = DegreesToRadians((*m_frames)[m_frame + 1].m_fov);
-		segment.m_hasEnd = true;
+		segment.SetEnd(DegreesToRadians(frames[m_frame + 1].m_fov));
 	}
 	if (m_frame + 2 < m_frames->GetCount())
 	{
-		segment.m_after = DegreesToRadians((*m_frames)[m_frame + 2].m_fov);
-		segment.m_hasAfter = true;
+		segment.SetAfter(DegreesToRadians(frames[m_frame + 2].m_fov));
 	}
 	return segment.Interpolate(m_fraction);
 }
@@ -635,45 +753,39 @@ float CameraZoom1::GetFov(float value)
 float CameraZoom2::GetFov(float value)
 {
 	SplineSegment<float> segment;
-	segment.Clear();
 	if (value > 0.0f)
 	{
+		segment.Clear();
 		if (m_frame != 0)
 		{
-			segment.m_before = GetViewAngle((*m_frames)[m_frame - 1], value);
-			segment.m_hasBefore = true;
+			segment.SetBefore(GetViewAngle((*m_frames)[m_frame - 1].m_fov, (*m_frames)[m_frame - 1].m_virtualDistance, value));
 		}
-		segment.m_start = GetViewAngle((*m_frames)[m_frame], value);
-		segment.m_hasStart = true;
+		segment.SetStart(GetViewAngle((*m_frames)[m_frame].m_fov, (*m_frames)[m_frame].m_virtualDistance, value));
 		if (m_frame + 1 < m_frames->GetCount())
 		{
-			segment.m_end = GetViewAngle((*m_frames)[m_frame + 1], value);
-			segment.m_hasEnd = true;
+			segment.SetEnd(GetViewAngle((*m_frames)[m_frame + 1].m_fov, (*m_frames)[m_frame + 1].m_virtualDistance, value));
 		}
 		if (m_frame + 2 < m_frames->GetCount())
 		{
-			segment.m_after = GetViewAngle((*m_frames)[m_frame + 2], value);
-			segment.m_hasAfter = true;
+			segment.SetAfter(GetViewAngle((*m_frames)[m_frame + 2].m_fov, (*m_frames)[m_frame + 2].m_virtualDistance, value));
 		}
 	}
 	else
 	{
+		segment.Clear();
 		if (m_frame != 0)
 		{
-			segment.m_before = DegreesToRadians((*m_frames)[m_frame - 1].m_fov);
-			segment.m_hasBefore = true;
+			segment.SetBefore(DegreesToRadians((*m_frames)[m_frame - 1].m_fov));
 		}
-		segment.m_start = DegreesToRadians((*m_frames)[m_frame].m_fov);
-		segment.m_hasStart = true;
+		ZoomFrame2 *frames = &(*m_frames)[0];
+		segment.SetStart(DegreesToRadians(frames[m_frame].m_fov));
 		if (m_frame + 1 < m_frames->GetCount())
 		{
-			segment.m_end = DegreesToRadians((*m_frames)[m_frame + 1].m_fov);
-			segment.m_hasEnd = true;
+			segment.SetEnd(DegreesToRadians(frames[m_frame + 1].m_fov));
 		}
 		if (m_frame + 2 < m_frames->GetCount())
 		{
-			segment.m_after = DegreesToRadians((*m_frames)[m_frame + 2].m_fov);
-			segment.m_hasAfter = true;
+			segment.SetAfter(DegreesToRadians(frames[m_frame + 2].m_fov));
 		}
 	}
 	return segment.Interpolate(m_fraction);
@@ -743,6 +855,42 @@ CameraTracker *CameraTracker2::Clone()
 	return new CameraTracker2(*this);
 }
 
+// FUNCTION: FLATOUT 0x004875e0
+// name: inferred - puts the view at a position and turns it to the target. The original has inline assembly for the cross products, stays OPEN
+void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, CameraView *view)
+{
+	if (g_raceScreens->m_player->m_unk378)
+		g_raceScreens->m_view->ResetMatrices();
+	Vector3 direction = target - position;
+	view->m_matrix.SetPosition(position);
+	Vector3 &right = *(Vector3 *)view->m_matrix.m[0];
+	Vector3 &up = *(Vector3 *)view->m_matrix.m[1];
+	Vector3 &front = *(Vector3 *)view->m_matrix.m[2];
+	Vector3 above(0.0f, 1.0f, 0.0f);
+	if (GetType() == 1 && g_raceScreens->m_player->m_unk374)
+		front = Vector3(-direction.x, -direction.y, -direction.z);
+	else
+		front = direction;
+	if (front.LengthSquared() == 0.0f)
+		front.z = 0.1f;
+	Normalize(front);
+	SetCross(right, above, front);
+	if (right.LengthSquared() == 0.0f)
+		right.z = 0.1f;
+	Normalize(right);
+	SetCross(up, front, right);
+
+	CameraZoom *zoom = m_camera->m_zoom;
+	float distance = 0.1f;
+	if (zoom->Unk0C())
+	{
+		distance = direction.Length();
+		if (distance == 0.0f)
+			distance = 0.1f;
+	}
+	view->m_fov = zoom->GetFov(distance);
+}
+
 // FUNCTION: FLATOUT 0x00487b20
 // name: inferred - copy constructor, leaves out +0x20
 CameraTracker2::CameraTracker2(const CameraTracker2 &tracker) : CameraTracker(tracker)
@@ -750,6 +898,169 @@ CameraTracker2::CameraTracker2(const CameraTracker2 &tracker) : CameraTracker(tr
 	m_unk8 = tracker.m_unk8;
 	m_unk14 = tracker.m_unk14;
 	m_data = tracker.m_data;
+}
+
+// FUNCTION: FLATOUT 0x00487b80
+// name: inferred - follows the target from behind, in front of walls and above the ground, see "TrackerData". The original has inline assembly for the
+// product and calls 0x4b3700, which has some too, so this stays OPEN
+bool CameraTracker2::Update(float time, CameraView *view)
+{
+	const Matrix *targetMatrix = g_raceScreens->m_targetMatrix;
+	Player *player = g_raceScreens->m_player;
+	int isDriver = &player->m_car->m_ragdoll.m_bodies->m_matrix == targetMatrix;
+	int isReversed = player->m_unk374;
+	float minGround = m_data.m_minGround;
+	float clampGround = m_data.m_clampGround;
+	float stiffness = m_data.m_stiffness[1];
+	Matrix matrix;
+	if (isDriver)
+	{
+		stiffness = 0.6f;
+		minGround = 1.7f;
+		clampGround = 1.3f;
+		Matrix rotation;
+		rotation.SetIdentity();
+		rotation.m[1][0] = 0.0f;
+		rotation.m[1][1] = 0.0f;
+		rotation.m[1][2] = -1.0f;
+		rotation.m[2][0] = 0.0f;
+		rotation.m[2][1] = 1.0f;
+		rotation.m[2][2] = 0.0f;
+		matrix.SetFullProduct(rotation, *targetMatrix);
+	}
+	else
+	{
+		matrix = *targetMatrix;
+		if (g_game->m_eventType == EVENTTYPE_STUNT)
+		{
+			minGround = 1.2f;
+			clampGround = 0.9f;
+		}
+	}
+
+	float x = matrix.m[2][0];
+	float z = matrix.m[2][2];
+	if (matrix.m[2][2] * matrix.m[2][2] + matrix.m[2][0] * matrix.m[2][0] <= 0.001f)
+	{
+		if (matrix.m[2][1] < 0.0f)
+		{
+			x = matrix.m[1][0];
+			z = matrix.m[1][2];
+		}
+		else
+		{
+			x = -matrix.m[1][0];
+			z = -matrix.m[1][2];
+		}
+	}
+	float scale = 1.0f / sqrtf(z * z + x * x);
+	x *= scale;
+	z *= scale;
+	float angle = atan2f(x, z) + PI;
+	Vector3 factor;
+	factor.x = 1.0f - powf(m_data.m_stiffness[0], time);
+	factor.y = 1.0f - powf(stiffness, time);
+	factor.z = 1.0f - powf(m_data.m_stiffness[2], time);
+	Vector3 turn(-m_unk14.x, angle - m_unk14.y, -m_unk14.z);
+	if (fabsf(turn.y) > PI)
+	{
+		if (turn.y > 0.0f)
+			turn.y -= 2.0f * PI;
+		else
+			turn.y += 2.0f * PI;
+	}
+	m_unk14 += Vector3(turn.x * factor.x, turn.y * factor.y, turn.z * factor.z);
+	if (m_unk14.y > 0.0f)
+		m_unk14.y = fmodf(m_unk14.y, 2.0f * PI);
+	else
+		m_unk14.y = 2.0f * PI - fmodf(m_unk14.y, 2.0f * PI);
+
+	Vector3 buffer;
+	Vector3 offset;
+	if (isReversed)
+		offset = m_camera->m_position->GetOffset(buffer);
+	else
+	{
+		const Vector3 &reversed = m_camera->m_position->GetOffset(buffer);
+		offset = Vector3(-reversed.x, -reversed.y, -reversed.z);
+		offset.y = -offset.y;
+	}
+	Vector3 target = m_camera->m_target->GetTarget();
+	Matrix rotation;
+	rotation.SetRotationY(m_unk14.y);
+	Rotate(offset, rotation, offset);
+
+	// the distance grows back slowly after a wall was in the way
+	m_unk20 *= 1.02f;
+	if (m_unk20 > 1.0f)
+		m_unk20 = 1.0f;
+	offset *= m_unk20;
+
+	Ray ray;
+	Vector3 position(matrix.m[3][0] + offset.x, matrix.m[3][1] + m_unk8.y, matrix.m[3][2] + offset.z);
+	Vector3 start = target;
+	Vector3 direction = position - target;
+	ray.m_unk75 = true;
+	ray.m_length = direction.Length();
+	direction *= 1.0f / ray.m_length;
+	ray.m_unk40 = 1.0f / ray.m_length;
+	RayHit wall;
+	if (g_race->m_world.m_track->CastRay(ray, start, direction, &wall, 2, NULL))
+	{
+		m_unk20 = wall.m_distance * 0.99f;
+		position = start + direction * m_unk20;
+		offset.x = position.x - matrix.m[3][0];
+		offset.y = position.y - matrix.m[3][1];
+		offset.z = position.z - matrix.m[3][2];
+	}
+
+	position.y = matrix.m[3][1] + offset.y;
+	start = Vector3(matrix.m[3][0] + offset.x, matrix.m[3][1] + m_unk8.y, matrix.m[3][2] + offset.z);
+	direction = Vector3(0.0f, -1.0f, 0.0f);
+	ray.m_length = 15.0f;
+	ray.m_unk40 = 1.0f / 15.0f;
+	RayHit floor;
+	if (g_race->m_world.m_track->CastRay(ray, start, NULL, direction, &floor, 2, NULL))
+	{
+		float ground = start.y - floor.m_distance;
+		float height = position.y - ground;
+		float wanted;
+		if (height < minGround)
+		{
+			if (height < clampGround)
+				wanted = ground + clampGround - matrix.m[3][1];
+			else
+			{
+				float share = (height - clampGround) / (minGround - clampGround);
+				wanted = (ground + clampGround - matrix.m[3][1]) * (1.0f - share) + share * offset.y;
+			}
+		}
+		else
+			wanted = offset.y;
+		float speed = factor.x;
+		float step = (wanted - m_unk8.y) * speed;
+		if (step >= 0.0f)
+		{
+			height = matrix.m[3][1] + m_unk8.y + step - ground;
+			if (height < minGround)
+			{
+				if (height < clampGround)
+					speed = 1.0f;
+				else
+				{
+					float share = (height - clampGround) / (minGround - clampGround);
+					speed = share * speed + (1.0f - share);
+				}
+			}
+		}
+		m_unk8.y += (wanted - m_unk8.y) * speed;
+	}
+	offset.y = m_unk8.y;
+	position.x = matrix.m[3][0] + offset.x;
+	position.y = matrix.m[3][1] + offset.y;
+	position.z = matrix.m[3][2] + offset.z;
+	SetView(position, target, view);
+	return true;
 }
 
 // FUNCTION: FLATOUT 0x00488340
@@ -767,6 +1078,179 @@ void CameraTracker2::Reset(CameraView *view, const Matrix *carMatrix, const Matr
 	m_unk8.y = -m_unk8.y;
 	m_unk14 = Vector3(0.0f, 0.0f, 0.0f);
 	m_unk14.y = atan2f(targetMatrix->m[2][0], targetMatrix->m[2][2]) + PI;
+}
+
+// FUNCTION: FLATOUT 0x004883e0
+// name: inferred - looks from the car to the driver who flies away or turns around the driver, see Reset. The original has inline assembly for the
+// product, so this stays OPEN
+bool CameraTracker3::Update(float time, CameraView *view)
+{
+	m_time += time;
+	float elapsed = m_time;
+	Player *player = g_raceScreens->m_player;
+	for (int i = 0; i < g_race->GetNumLocalPlayers(); i++)
+	{
+		if (g_race->GetLocalPlayer(i) == player)
+			break;
+	}
+	Matrix carMatrix = player->m_car->m_body.m_matrix;
+	Matrix driverMatrix = player->m_car->m_ragdoll.m_bodies->m_matrix;
+	float startAngle = 0.0f;
+	Vector3 center;
+	Vector3 target;
+	float x;
+	float z;
+	if (g_unk6C0024 == 0)
+	{
+		Vector3 carPosition(carMatrix.m[3]);
+		Vector3 driverPosition(driverMatrix.m[3]);
+		if (elapsed < 0.7f)
+			target = carPosition;
+		else
+		{
+			float share = (elapsed - 0.7f) * (1.0f / 0.3f);
+			if (share > 1.0f)
+				share = 1.0f;
+			target = carPosition + (driverPosition - carPosition) * cosf(share * HALF_PI - HALF_PI);
+		}
+		startAngle = m_startAngle;
+		if (elapsed > 0.0f)
+		{
+			float share = elapsed * (1.0f / 0.7f);
+			if (share > 1.0f)
+				share = 1.0f;
+			startAngle += powf(share, 2.0f) * (m_endAngle - m_startAngle);
+		}
+		if (elapsed < 0.7f)
+			center = carPosition;
+		else
+		{
+			float share = (elapsed - 0.7f) * 2.0f;
+			if (share > 1.0f)
+				share = 1.0f;
+			center = carPosition + (driverPosition - carPosition) * cosf(share * HALF_PI - HALF_PI);
+		}
+		x = driverPosition.x - carPosition.x;
+		z = driverPosition.z - carPosition.z;
+		if (z * z + x * x <= 1.0f)
+		{
+			x = carMatrix.m[2][0];
+			z = carMatrix.m[2][2];
+			if (carMatrix.m[2][2] * carMatrix.m[2][2] + carMatrix.m[2][0] * carMatrix.m[2][0] <= 0.001f)
+			{
+				if (carMatrix.m[2][1] < 0.0f)
+				{
+					x = carMatrix.m[1][0];
+					z = carMatrix.m[1][2];
+				}
+				else
+				{
+					x = -carMatrix.m[1][0];
+					z = -carMatrix.m[1][2];
+				}
+			}
+		}
+	}
+	else
+	{
+		Matrix rotation;
+		rotation.SetIdentity();
+		rotation.m[1][0] = 0.0f;
+		rotation.m[1][1] = 0.0f;
+		rotation.m[1][2] = -1.0f;
+		rotation.m[2][0] = 0.0f;
+		rotation.m[2][1] = 1.0f;
+		rotation.m[2][2] = 0.0f;
+		driverMatrix.SetFullProduct(rotation, *g_raceScreens->m_targetMatrix);
+		center = Vector3(driverMatrix.m[3]);
+		target = m_camera->m_target->GetTarget();
+		x = driverMatrix.m[2][0];
+		z = driverMatrix.m[2][2];
+		if (driverMatrix.m[2][2] * driverMatrix.m[2][2] + driverMatrix.m[2][0] * driverMatrix.m[2][0] <= 0.001f)
+		{
+			if (driverMatrix.m[2][1] < 0.0f)
+			{
+				x = driverMatrix.m[1][0];
+				z = driverMatrix.m[1][2];
+			}
+			else
+			{
+				x = -driverMatrix.m[1][0];
+				z = -driverMatrix.m[1][2];
+			}
+		}
+	}
+
+	float scale = 1.0f / sqrtf(z * z + x * x);
+	x *= scale;
+	z *= scale;
+	float angle = atan2f(x, z) + PI;
+	Vector3 factor;
+	factor.x = 1.0f - powf(m_unk34.x, time);
+	factor.y = 1.0f - powf(m_unk34.y, time);
+	factor.z = 1.0f - powf(m_unk34.z, time);
+	Vector3 turn(-m_unk14.x, angle - m_unk14.y, -m_unk14.z);
+	if (fabsf(turn.y) > PI)
+	{
+		if (turn.y > 0.0f)
+			turn.y -= 2.0f * PI;
+		else
+			turn.y += 2.0f * PI;
+	}
+	m_unk14 += Vector3(turn.x * factor.x, turn.y * factor.y, turn.z * factor.z);
+	if (m_unk14.y > 0.0f)
+		m_unk14.y = fmodf(m_unk14.y, 2.0f * PI);
+	else
+		m_unk14.y = 2.0f * PI - fmodf(m_unk14.y, 2.0f * PI);
+
+	Vector3 offset;
+	m_camera->m_position->GetOffset(offset);
+	offset.x = -offset.x;
+	offset.z = -offset.z;
+	Matrix rotation;
+	rotation.SetRotationY(startAngle + m_unk14.y);
+	Rotate(offset, rotation, offset);
+
+	Vector3 position = center + offset;
+	float ground;
+	if (FindGround(position, &ground))
+	{
+		float height = position.y - ground;
+		float wanted;
+		if (height < m_unk28)
+		{
+			if (height < m_unk2C)
+				wanted = ground + m_unk2C - center.y;
+			else
+			{
+				float share = (height - m_unk2C) / (m_unk28 - m_unk2C);
+				wanted = (ground + m_unk2C - center.y) * (1.0f - share) + share * offset.y;
+			}
+		}
+		else
+			wanted = offset.y;
+		float speed = factor.x;
+		float step = (wanted - m_unk8.y) * speed;
+		if (step > 0.0f)
+		{
+			height = step + m_unk8.y + center.y - ground;
+			if (height < m_unk28)
+			{
+				if (height < m_unk2C)
+					speed = 1.0f;
+				else
+				{
+					float share = (height - m_unk2C) / (m_unk28 - m_unk2C);
+					speed = share * speed + (1.0f - share);
+				}
+			}
+		}
+		m_unk8.y += (wanted - m_unk8.y) * speed;
+	}
+	offset.y = m_unk8.y;
+	position = center + offset;
+	SetView(position, target, view);
+	return true;
 }
 
 // FUNCTION: FLATOUT 0x00488c60

@@ -2,7 +2,7 @@
 // File name: inferred (0x4a3dc0..0x4a52f0 are neighbours and share the classes with the vtables 0x663f24 to 0x663f2c).
 #include "Network.h"
 
-Heap g_raceMessageHeap;
+Heap g_raceMessageHeap(0x400, 0x400);
 
 // INSTANCE: FLATOUT 0x004a3e40 ??_GRaceMessages@@UAEPAXI@Z
 // INSTANCE: FLATOUT 0x004a48e0 ??_GRaceMessageNode@@UAEPAXI@Z

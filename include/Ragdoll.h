@@ -132,6 +132,8 @@ public:
 // name: string - see SkinModel
 class SkinModelCache : public PooledList<SkinModel *>
 {
+public:
+	SkinModelCache() : PooledList<SkinModel *>(16, 0) {}	// the start-up function 0x62f550
 };
 
 extern SkinModelCache g_skinModelCache;	// 0x00694ec0

@@ -6,6 +6,7 @@
 #include "Memory.h"
 #include "RenderDevice.h"
 
+TextureManager *g_textureManager;
 char g_sharedTextureDirectory[MAX_PATH];
 char g_textureDirectory[MAX_PATH];
 

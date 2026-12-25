@@ -1,6 +1,5 @@
 // File name: inferred (0x4b5590..0x4b6b62 step the bodies and joints of the world).
 // Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
-// Not written: 0x4b6250, the step of one joint, its products of matrices and vectors are inline assembly in the original.
 #include "VectorMath.h"
 #include "WorldStep.h"
 

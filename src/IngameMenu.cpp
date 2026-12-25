@@ -122,27 +122,28 @@ IngameMenu::IngameMenu(void *unk50)
 	m_commonMaterial.m_flags = 0x42;
 	m_commonMaterial.m_unk18 = 1;
 	script.RunFile("data/menu/common.bed", 0);
+	LuaValue table = script["common_size"];	// one variable for all tables: from the second one on the exe stores the state behind the index
 	{
-		LuaValue common = script["common_size"];
-		Vector2 size = common.ToVector2();
-		common = script["common"];
-		m_symbols[0] = common.GetVector4("ps2_nelio");
-		m_symbols[1] = common.GetVector4("ps2_risti");
-		m_symbols[2] = common.GetVector4("ps2_ympyra");
-		m_symbols[3] = common.GetVector4("ps2_kolmio");
-		m_symbols[4] = common.GetVector4("xbox_a");
-		m_symbols[5] = common.GetVector4("xbox_b");
-		m_symbols[6] = common.GetVector4("xbox_x");
-		m_symbols[7] = common.GetVector4("xbox_y");
-		m_symbols[8] = common.GetVector4("xbox_black");
-		m_symbols[9] = common.GetVector4("xbox_white");
-		m_symbols[10] = common.GetVector4("nuoliylos");
-		m_symbols[11] = common.GetVector4("nuolialas");
-		m_symbols[12] = common.GetVector4("mininuolivasen");
-		m_symbols[13] = common.GetVector4("mininuolioikea");
+		Vector2 size = table.ToVector2();
+		table = script["common"];
+		m_symbols[0] = table.GetVector4("ps2_nelio");
+		m_symbols[1] = table.GetVector4("ps2_risti");
+		m_symbols[2] = table.GetVector4("ps2_ympyra");
+		m_symbols[3] = table.GetVector4("ps2_kolmio");
+		m_symbols[4] = table.GetVector4("xbox_a");
+		m_symbols[5] = table.GetVector4("xbox_b");
+		m_symbols[6] = table.GetVector4("xbox_x");
+		m_symbols[7] = table.GetVector4("xbox_y");
+		m_symbols[8] = table.GetVector4("xbox_black");
+		m_symbols[9] = table.GetVector4("xbox_white");
+		m_symbols[10] = table.GetVector4("nuoliylos");
+		m_symbols[11] = table.GetVector4("nuolialas");
+		m_symbols[12] = table.GetVector4("mininuolivasen");
+		m_symbols[13] = table.GetVector4("mininuolioikea");
 		float texelWidth = 1.0f / size.x;
 		float texelHeight = 1.0f / size.y;
-		for (i = 0; i < NUM_SYMBOLS; i++)
+		i = 0;
+		while (i < NUM_SYMBOLS)
 		{
 			m_symbolSizes[i].x = m_symbols[i].z;
 			m_symbolSizes[i].y = m_symbols[i].w;
@@ -150,18 +151,19 @@ IngameMenu::IngameMenu(void *unk50)
 			m_symbols[i].y *= texelHeight;
 			m_symbols[i].z = texelWidth * m_symbols[i].z + m_symbols[i].x;
 			m_symbols[i].w = texelHeight * m_symbols[i].w + m_symbols[i].y;
+			i++;
 		}
 	}
 
 	script.RunFile("data/Menu/race_start_items.bed", 0);
 	{
-		LuaValue startItems = script["race_start_items_size"];
-		Vector2 size = startItems.ToVector2();
-		startItems = script["race_start_items"];
-		m_startItems[0] = startItems.GetVector4("start_three");
-		m_startItems[1] = startItems.GetVector4("start_two");
-		m_startItems[2] = startItems.GetVector4("start_one");
-		m_startItems[3] = startItems.GetVector4("go");
+		table = script["race_start_items_size"];
+		Vector2 size = table.ToVector2();
+		table = script["race_start_items"];
+		m_startItems[0] = table.GetVector4("start_three");
+		m_startItems[1] = table.GetVector4("start_two");
+		m_startItems[2] = table.GetVector4("start_one");
+		m_startItems[3] = table.GetVector4("go");
 		float texelWidth = 1.0f / size.x;
 		float texelHeight = 1.0f / size.y;
 		for (i = 0; i < 4; i++)
@@ -173,8 +175,8 @@ IngameMenu::IngameMenu(void *unk50)
 			m_startItems[i].z = texelWidth * m_startItems[i].z + m_startItems[i].x;
 			m_startItems[i].w = texelHeight * m_startItems[i].w + m_startItems[i].y;
 		}
-		m_finishItems[0] = startItems.GetVector4("finish");
-		m_finishItems[1] = startItems.GetVector4("finish_blur");
+		m_finishItems[0] = table.GetVector4("finish");
+		m_finishItems[1] = table.GetVector4("finish_blur");
 		for (i = 0; i < 2; i++)
 		{
 			m_finishItemSizes[i].x = m_finishItems[i].z;
@@ -187,94 +189,94 @@ IngameMenu::IngameMenu(void *unk50)
 	}
 
 	script.RunFile("data/Menu/ingame_menuitems.bed", 0);
-	LuaValue itemsSize = script["ingame_menuitems_size"];
-	m_itemsSize.x = itemsSize[1].ToFloat();
-	m_itemsSize.y = itemsSize[2].ToFloat();
-	LuaValue items = script["ingame_menuitems"];
-	LuaValue window = items["ingame_window"];
+	table = script["ingame_menuitems_size"];
+	m_itemsSize.x = table[1].ToFloat();
+	m_itemsSize.y = table[2].ToFloat();
+	table = script["ingame_menuitems"];
+	LuaValue window = table["ingame_window"];
 	m_windowArea.x = window[1].ToFloat();
 	m_windowArea.y = window[2].ToFloat();
 	m_windowArea.z = window[3].ToFloat();
 	m_windowArea.w = window[4].ToFloat();
-	m_soundFrameArea = items.GetVector4("sound_frame");
-	m_soundBarArea = items.GetVector4("sound_bar");
+	m_soundFrameArea = table.GetVector4("sound_frame");
+	m_soundBarArea = table.GetVector4("sound_bar");
 	if (!g_windowBorder && !g_numWindowBorderUsers)
 		g_windowBorder = new WindowBorder;
 	g_numWindowBorderUsers++;
 
 	{
-		LuaValue item = items["rewind_off"];
+		LuaValue item = table["rewind_off"];
 		m_buttonSize.x = item[3].ToFloat();
 		m_buttonSize.y = item[4].ToFloat();
 		m_rewindOff.x = item[1].ToFloat();
 		m_rewindOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["rewind_on"];
+		LuaValue item = table["rewind_on"];
 		m_rewindOn.x = item[1].ToFloat();
 		m_rewindOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["stop_off"];
+		LuaValue item = table["stop_off"];
 		m_stopOff.x = item[1].ToFloat();
 		m_stopOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["stop_on"];
+		LuaValue item = table["stop_on"];
 		m_stopOn.x = item[1].ToFloat();
 		m_stopOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["play_off"];
+		LuaValue item = table["play_off"];
 		m_playOff.x = item[1].ToFloat();
 		m_playOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["play_on"];
+		LuaValue item = table["play_on"];
 		m_playOn.x = item[1].ToFloat();
 		m_playOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["ffwd_off"];
+		LuaValue item = table["ffwd_off"];
 		m_fastForwardOff.x = item[1].ToFloat();
 		m_fastForwardOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["ffwd_on"];
+		LuaValue item = table["ffwd_on"];
 		m_fastForwardOn.x = item[1].ToFloat();
 		m_fastForwardOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["slowmo_off"];
+		LuaValue item = table["slowmo_off"];
 		m_slowMotionOff.x = item[1].ToFloat();
 		m_slowMotionOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["slowmo_on"];
+		LuaValue item = table["slowmo_on"];
 		m_slowMotionOn.x = item[1].ToFloat();
 		m_slowMotionOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["pause_off"];
+		LuaValue item = table["pause_off"];
 		m_pauseOff.x = item[1].ToFloat();
 		m_pauseOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["pause_on"];
+		LuaValue item = table["pause_on"];
 		m_pauseOn.x = item[1].ToFloat();
 		m_pauseOn.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["eject_off"];
+		LuaValue item = table["eject_off"];
 		m_ejectOff.x = item[1].ToFloat();
 		m_ejectOff.y = item[2].ToFloat();
 	}
 	{
-		LuaValue item = items["eject_on"];
+		LuaValue item = table["eject_on"];
 		m_ejectOn.x = item[1].ToFloat();
 		m_ejectOn.y = item[2].ToFloat();
 	}
-	LuaValue bar = items["balk"];
+	LuaValue bar = table["balk"];
 	m_barArea.x = bar[1].ToFloat();
 	m_barArea.y = bar[2].ToFloat();
 	m_barArea.z = bar[3].ToFloat();
@@ -304,27 +306,33 @@ IngameMenu::IngameMenu(void *unk50)
 		{
 		case SUBEVENTTYPE_STUNT_LONGJUMP:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/longjump.tga", 1, 0x26);
-			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
+			m_stuntImagePosition = Vector2(228.0f, 281.0f);
+			m_stuntImageSize = Vector2(128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_HIGHJUMP:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/highjump.tga", 1, 0x26);
-			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
+			m_stuntImagePosition = Vector2(228.0f, 281.0f);
+			m_stuntImageSize = Vector2(128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_DARTS:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/darts.tga", 1, 0x26);
-			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
+			m_stuntImagePosition = Vector2(228.0f, 281.0f);
+			m_stuntImageSize = Vector2(128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_CLOWN:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/clown.tga", 1, 0x26);
-			m_stuntImageArea.Set(56.0f, 281.0f, 256.0f, 128.0f);
+			m_stuntImagePosition = Vector2(56.0f, 281.0f);
+			m_stuntImageSize = Vector2(256.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_BOWLING:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bowling.tga", 1, 0x26);
-			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 128.0f);
+			m_stuntImagePosition = Vector2(228.0f, 281.0f);
+			m_stuntImageSize = Vector2(128.0f, 128.0f);
 			break;
 		case SUBEVENTTYPE_STUNT_CURLING:
 			m_stuntImageMaterial->m_texture = g_textureManager->Load("data/Menu/bullseye.tga", 1, 0x26);
-			m_stuntImageArea.Set(228.0f, 281.0f, 128.0f, 64.0f);
+			m_stuntImagePosition = Vector2(228.0f, 281.0f);
+			m_stuntImageSize = Vector2(128.0f, 64.0f);
 			break;
 		}
 		m_stuntImageMaterial->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
@@ -837,9 +845,9 @@ int IngameMenu::UpdateStuntFinish()
 int IngameMenu::UpdateStart()
 {
 	Font *font = g_fontManager->GetFont("Ingame10");
+	m_stateChanged = 0;
 	const wchar_t *text = NULL;
 	int state = INGAMEMENU_START;
-	m_stateChanged = 0;
 	g_displayAdapter->Unk40();
 	font->m_color.m_value = 0xFFFFFFFF;
 	DrawWindow();
@@ -919,7 +927,8 @@ int IngameMenu::UpdateStart()
 		m_unk58 = 0;
 		if (g_race->Unk2C())
 		{
-			swprintf(title, L"%s - %s %d", g_game->m_stuntModePlayerNames[g_scoringManager->m_scoring->GetCurrentPlayer()], GetPhrase(0x32F),
+			int player = g_scoringManager->m_scoring->GetCurrentPlayer();
+			swprintf(title, L"%s - %s %d", g_game->m_stuntModePlayerNames[player], GetPhrase(0x32F),
 				g_scoringManager->m_scoring->GetCurrentRound() + 1);
 			DrawTitle(title);
 			text = GetPhrase(0x332);
@@ -932,8 +941,8 @@ int IngameMenu::UpdateStart()
 		}
 	}
 
-	float width = GetSymbolTextWidth(font, text, -1, NULL);
-	DrawSymbolText(scaleX * 312.0f - width * 0.5f, scaleY * 272.0f - font->m_lineHeight * font->m_scaleY * 0.5f, font, text, -1, NULL);
+	float halfWidth = GetSymbolTextWidth(font, text, -1, NULL) * 0.5f;
+	DrawSymbolText(scaleX * 312.0f - halfWidth, scaleY * 272.0f - font->m_lineHeight * font->m_scaleY * 0.5f, font, text, -1, NULL);
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 	g_displayAdapter->Unk44();
@@ -1068,7 +1077,7 @@ int IngameMenu::UpdateFinish()
 		m_stateChanged = 0;
 		g_scoringManager->m_scoring->EnterHighScore();
 	}
-	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	if (g_game->IsNetworkGame())
 	{
 		Session *session = g_session;
 		if (session->m_raceStarted && g_scoringManager->IsEveryoneFinished() && !session->Unk451ab0())
@@ -1078,9 +1087,9 @@ int IngameMenu::UpdateFinish()
 		return INGAMEMENU_RESULTS;
 
 	Font *font = g_ingameFont14;
+	font->SetAlignment(1);
 	float oldScaleX = font->m_scaleX;
 	float oldScaleY = font->m_scaleY;
-	font->SetAlignment(1);
 	font->m_scaleX = 2.0f * g_screenScaleX;
 	font->m_scaleY = 2.0f * g_screenScaleY;
 	font->m_color.m_value = 0xFFFFFFFF;
@@ -1089,13 +1098,8 @@ int IngameMenu::UpdateFinish()
 		Player *player = g_race->GetLocalPlayer(0);
 		if (g_scoringManager->GetResult(player->m_index)->IsOut())
 			font->DrawFormatted(512.0f * g_screenScaleX, 384.0f * g_screenScaleY, GetPhrase(0x36B));
-		else if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
-		{
-			player = g_race->GetLocalPlayer(0);
-			if (g_scoringManager->GetResult(player->m_index)->m_position == 1)
-				font->DrawFormatted(512.0f * g_screenScaleX, 384.0f * g_screenScaleY, GetPhrase(0x36C));
-		}
-		else
+		else if (!g_game->IsNetworkGame()
+			|| g_scoringManager->GetResult(g_race->GetLocalPlayer(0)->m_index)->m_position == 1)
 			font->DrawFormatted(512.0f * g_screenScaleX, 384.0f * g_screenScaleY, GetPhrase(0x36C));
 	}
 	font->m_scaleX = oldScaleX;
@@ -1173,7 +1177,8 @@ int IngameMenu::UpdateResults()
 		device->SetMaterial(m_resultBarMaterial);
 		device->DrawQuad(quad);
 
-		unsigned int color = g_race->GetPlayer(result->m_index)->m_unk328 == 1 ? g_palette[4] : g_palette[5];
+		int player = result->m_index;
+		unsigned int color = g_race->GetPlayer(player)->m_unk328 == 1 ? g_palette[4] : g_palette[5];
 		font = g_fontManager->GetFont("Ingame18");
 		float x = scaleX * 48.0f;
 		unsigned int oldColor = font->m_color.m_value;
@@ -1192,7 +1197,7 @@ int IngameMenu::UpdateResults()
 		font->DrawFormatted(scaleX * 276.0f + x, y, L"%S", g_race->GetPlayer(result->m_index)->m_car->m_name.c_str());
 		if (g_game->m_eventType == EVENTTYPE_RACE && g_game->m_subEventType == SUBEVENTTYPE_RACE_NORMAL && result->IsOut())
 			font->DrawFormatted(scaleX * 396.0f + x, y, GetPhrase(0x311));
-		else if ((g_game->m_gameMode != GAMEMODE_HOST && g_game->m_gameMode != GAMEMODE_JOIN)
+		else if (!g_game->IsNetworkGame()
 			|| (g_game->m_eventType == EVENTTYPE_DERBY && result->IsOut()) || g_game->m_eventType == EVENTTYPE_RACE)
 		{
 			int time = result->GetEndTime() / 10;
@@ -1211,9 +1216,8 @@ int IngameMenu::UpdateResults()
 	font->m_scaleX = 2.0f * g_screenScaleX;
 	font->m_scaleY = 2.0f * g_screenScaleY;
 	font->m_color.m_value = g_palette[11];
-	float lineY = scaleY * 11.0f + top;
 	quad.m_left = 0.0f;
-	quad.m_top = lineY;
+	quad.m_top = scaleY * 11.0f + top;
 	quad.m_right = scaleX * 640.0f;
 	quad.m_bottom = scaleY * 32.0f + quad.m_top;
 	quad.m_sourceLeft = 0.55f;
@@ -1223,8 +1227,9 @@ int IngameMenu::UpdateResults()
 	quad.m_color.m_value = 0xFFFFFFFF;
 	device->SetMaterial(m_resultBarMaterial);
 	device->DrawQuad(quad);
+	const wchar_t *title = GetPhrase(0x312);
 	float x = scaleX * 48.0f;
-	font->DrawFormatted(scaleX * 41.0f + x, lineY, GetPhrase(0x312));
+	font->DrawFormatted(scaleX * 41.0f + x, scaleY * 11.0f + top, title);
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 
@@ -1234,14 +1239,13 @@ int IngameMenu::UpdateResults()
 	font->m_scaleX = scaleX;
 	font->m_scaleY = scaleY;
 	font->m_color.m_value = g_palette[11];
-	lineY = scaleY * 72.0f + top;
-	font->DrawFormatted(scaleX * 45.0f + x, lineY, GetPhrase(0x313));
-	font->DrawFormatted(scaleX * 276.0f + x, lineY, GetPhrase(0x314));
-	font->DrawFormatted(scaleX * 396.0f + x, lineY, g_game->m_eventType == EVENTTYPE_DERBY ? GetPhrase(0x315) : GetPhrase(0x316));
+	font->DrawFormatted(scaleX * 45.0f + x, scaleY * 72.0f + top, GetPhrase(0x313));
+	font->DrawFormatted(scaleX * 276.0f + x, scaleY * 72.0f + top, GetPhrase(0x314));
+	font->DrawFormatted(scaleX * 396.0f + x, scaleY * 72.0f + top, g_game->m_eventType == EVENTTYPE_DERBY ? GetPhrase(0x315) : GetPhrase(0x316));
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 
-	if (g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
+	if (g_game->IsNetworkGame())
 	{
 		Session *session = g_session;
 		const wchar_t *text = L"";
@@ -1294,6 +1298,7 @@ int IngameMenu::UpdateResults()
 // name: inferred - time of every lap and the best one
 int IngameMenu::UpdateTimeTrialResults()
 {
+	int state = INGAMEMENU_RESULTS;
 	RenderDevice *device = g_renderDevice;
 	float scaleX = device->m_width * (1.0f / 640.0f);
 	float scaleY = device->m_height * (1.0f / 480.0f);
@@ -1317,7 +1322,10 @@ int IngameMenu::UpdateTimeTrialResults()
 	font->m_color.m_value = 0xFFFFFFFF;
 	font->m_scaleX = 2.0f * g_screenScaleX;
 	font->m_scaleY = 2.0f * g_screenScaleY;
-	font->DrawFormatted(scaleX * 48.0f + scaleX * 50.0f, scaleY * 36.0f + scaleY * 17.0f, GetPhrase(0x317));
+	const wchar_t *title = GetPhrase(0x317);
+	float x = scaleX * 48.0f;
+	float top = scaleY * 36.0f;
+	font->DrawFormatted(scaleX * 50.0f + x, scaleY * 17.0f + top, title);
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 
@@ -1354,10 +1362,8 @@ int IngameMenu::UpdateTimeTrialResults()
 	device->DrawQuad(quad);
 
 	font->SetAlignment(0);
-	float titleX = scaleX * 72.0f;
-	font->Draw(titleX, scaleY * 158.0f, 0, 0, GetPhrase(0x316));
-	float bestY = scaleY * 216.0f;
-	font->Draw(titleX, bestY, 0, 0, GetPhrase(0x318));
+	font->Draw(scaleX * 72.0f, scaleY * 158.0f, 0, 0, GetPhrase(0x316));
+	font->Draw(scaleX * 72.0f, scaleY * 216.0f, 0, 0, GetPhrase(0x318));
 	font->Draw(scaleX * 337.0f, scaleY * 161.0f, 0, 0, GetPhrase(0x319));
 	font->m_color.m_value = oldColor;
 
@@ -1368,8 +1374,7 @@ int IngameMenu::UpdateTimeTrialResults()
 	font->m_color.m_value = 0xFFFFFFFF;
 	LocalDriverResult *result = (LocalDriverResult *)g_scoringManager->m_scoring->GetResult(g_race->GetLocalPlayer(0)->m_index);
 	int time = result->GetEndTime() / 10;
-	float timeX = scaleX * 191.0f;
-	font->DrawFormatted(timeX, scaleY * 159.0f, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
+	font->DrawFormatted(scaleX * 191.0f, scaleY * 159.0f, L"%02d'%02d''%02d", time / 6000, time / 100 % 60, time % 100);
 
 	int numLaps = g_scoringManager->m_scoring->m_numRounds;
 	float y = scaleY * 192.0f;
@@ -1379,7 +1384,7 @@ int IngameMenu::UpdateTimeTrialResults()
 	{
 		int lapEnd = result->m_lapTimes[i] / 10;
 		int lap = lapEnd - previous;
-		if (lap < best)
+		if (best > lap)
 			best = lap;
 		font->m_color.m_value = g_palette[11];
 		wchar_t text[16];
@@ -1392,7 +1397,7 @@ int IngameMenu::UpdateTimeTrialResults()
 		previous = lapEnd;
 	}
 	font->m_color.m_value = 0xFFFFFFFF;
-	font->DrawFormatted(timeX, bestY, L"%02d'%02d''%02d", best / 6000, best / 100 % 60, best % 100);
+	font->DrawFormatted(scaleX * 191.0f, scaleY * 216.0f, L"%02d'%02d''%02d", best / 6000, best / 100 % 60, best % 100);
 
 	font = g_fontManager->GetFont("Ingame10");
 	font->m_scaleX = scaleX;
@@ -1400,12 +1405,9 @@ int IngameMenu::UpdateTimeTrialResults()
 	font->m_color.m_value = g_palette[5];
 	DrawSymbolText(scaleX * 441.0f, scaleY * 412.0f, font, NULL, SYMBOL_XBOX_A, GetPhrase(0x36A));
 	if (g_controllerManager->IsMenuActionPressed(MENUACTION_OK) || g_controllerManager->IsMenuActionPressed(MENUACTION_START))
-	{
-		font->m_color.m_value = oldColor;
-		return INGAMEMENU_START_REPLAY;
-	}
+		state = INGAMEMENU_START_REPLAY;
 	font->m_color.m_value = oldColor;
-	return INGAMEMENU_RESULTS;
+	return state;
 }
 
 // FUNCTION: FLATOUT 0x0045c710
@@ -2149,10 +2151,10 @@ void IngameMenu::DrawScoreTable()
 	{
 		Quad quad;
 		quad.m_color.m_value = 0xFFFFFFFF;
-		quad.m_left = scaleX * m_stuntImageArea.x;
-		quad.m_top = scaleY * m_stuntImageArea.y;
-		quad.m_right = scaleX * m_stuntImageArea.z + quad.m_left;
-		quad.m_bottom = scaleY * m_stuntImageArea.w + quad.m_top;
+		quad.m_left = scaleX * m_stuntImagePosition.x;
+		quad.m_top = scaleY * m_stuntImagePosition.y;
+		quad.m_right = scaleX * m_stuntImageSize.x + quad.m_left;
+		quad.m_bottom = scaleY * m_stuntImageSize.y + quad.m_top;
 		quad.m_sourceLeft = 0.0f;
 		quad.m_sourceTop = 0.0f;
 		quad.m_sourceRight = 1.0f;

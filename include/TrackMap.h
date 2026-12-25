@@ -6,6 +6,13 @@
 #include <string.h>
 #include "VectorMath.h"
 
+// name: inferred - a place in parts of the size of the map, expanded in 0x468360. The two conversions behind it are expanded there too, so its four
+// limits are one condition for the compiler
+inline bool IsOutside(const Vector2 &place)
+{
+	return place.x < 0.0f || place.x >= 1.0f || place.y < 0.0f || place.y > 1.0f;
+}
+
 // name: inferred - 512 times 512 bits, 0x448c90 tells a driver outside of it the way back
 struct TrackMap
 {

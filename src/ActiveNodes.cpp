@@ -6,6 +6,8 @@
 #include "TrackNodes.h"
 #include "VectorTools.h"
 
+VisibleSector **g_visibleSectors;
+
 // FUNCTION: FLATOUT 0x004c0d70
 // name: inferred - constructor
 ActiveNodes::ActiveNodes()
@@ -67,9 +69,9 @@ void ActiveNodes::LoadVisibility(const char *name)
 
 // FUNCTION: FLATOUT 0x004c0fe0
 // name: inferred - 0x4ca150 calls it for each sector it has read
-void ActiveNodes::SetSector(int index, Sector *sector)
+void ActiveNodes::SetSector(int index, DrawnObject *drawn)
 {
-	m_sectors.m_sectors[index].m_sector = sector;
+	m_sectors.m_sectors[index].m_drawn = drawn;
 }
 
 // FUNCTION: FLATOUT 0x004c1000
@@ -123,17 +125,17 @@ void ActiveNodes::FindVisibleSectors()
 	};
 	Entry stack[1024];
 	Leaf leaves[2048];
-	Entry *top = stack;
 	Leaf *leaf = leaves;
+	Entry *top = stack;
 	Leaf *end = leaves;
 	top->m_group = m_sectors.m_groups;
 	top->m_planes = ALL_PLANES;
 	top++;
 	do
 	{
-		top--;
-		SectorGroup *group = top->m_group;
-		unsigned int planes = top->m_planes;
+		Entry *entry = top - 1;
+		SectorGroup *group = entry->m_group;
+		unsigned int planes = entry->m_planes;
 		unsigned int crossed;
 		if (m_frustum.TestBox(group->m_center, group->m_halfSize, planes, crossed))
 		{
@@ -146,16 +148,16 @@ void ActiveNodes::FindVisibleSectors()
 			}
 			else
 			{
-				top[0].m_group = &group->m_groups[1];
-				top[0].m_planes = crossed;
-				top[1].m_group = &group->m_groups[0];
-				top[1].m_planes = crossed;
-				top += 2;
+				entry[0].m_group = &group->m_groups[1];
+				entry[0].m_planes = crossed;
+				entry[1].m_group = &group->m_groups[0];
+				entry[1].m_planes = crossed;
+				entry += 2;
 			}
 		}
+		top = entry;
 	} while (top != stack);
 
-	VisibleSector *&visible = *g_visibleSectors;
 	while (leaf != end)
 	{
 		SectorBox *box = leaf->m_sectors;
@@ -169,6 +171,7 @@ void ActiveNodes::FindVisibleSectors()
 				unsigned int crossed;
 				if (m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
 				{
+					VisibleSector *&visible = *g_visibleSectors;
 					visible->m_sector = box->m_sector;
 					visible->m_planes = crossed;
 					visible++;
@@ -217,28 +220,16 @@ void ActiveNodes::FindVisible(const Vector3 &boxMin, const Vector3 &boxMax, int 
 		SectorBox *box = (SectorBox *)((char *)m_plantTree.m_boxes + (bits & ~3));
 		if (!IsSectorOn(box->m_index))
 			return;
-		crossed = 0;
-		int i = 0;
-		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
-		{
-			if (planes & plane)
-			{
-				float radius = m_frustum.m_absolutePlanes[i].m_normal.Dot(box->m_halfSize);
-				float distance = m_frustum.m_planes[i].GetDistance(box->m_center);
-				if (distance < -radius)
-					return;
-				if (distance <= radius)
-					crossed |= plane;
-			}
-		}
+		if (!m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
+			return;
 		Sector *sector = box->m_sector;
 		float distance = m_frustum.m_planes[0].GetDistance(box->m_center);
 		float radius = m_frustum.m_absolutePlanes[0].m_normal.Dot(box->m_halfSize);
+		sector->m_distance = distance + radius;
 		VisibleSector *&visible = *g_visibleSectors;
 		visible->m_sector = sector;
 		visible->m_planes = crossed;
 		visible++;
-		sector->m_distance = distance + radius;
 		return;
 	}
 
@@ -246,20 +237,8 @@ void ActiveNodes::FindVisible(const Vector3 &boxMin, const Vector3 &boxMax, int 
 		Vector3 halfSize = boxMax - boxMin;
 		halfSize *= 0.5f;
 		Vector3 center = boxMin + halfSize;
-		crossed = 0;
-		int i = 0;
-		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
-		{
-			if (planes & plane)
-			{
-				float radius = m_frustum.m_absolutePlanes[i].m_normal.Dot(halfSize);
-				float distance = m_frustum.m_planes[i].GetDistance(center);
-				if (distance < -radius)
-					return;
-				if (distance <= radius)
-					crossed |= plane;
-			}
-		}
+		if (!m_frustum.TestBox(center, halfSize, planes, crossed))
+			return;
 	}
 
 	// the two halves overlap a little
@@ -334,16 +313,16 @@ void ActiveNodes::FindVisibleNodes(float distanceScale)
 
 	m_list.UpdateBoxes();
 	const VisibleLeaf *leaf = leaves;
-	VisibleLeaf *leavesEnd = leaves;
 	VisibleBox *top = boxes;
 	top->m_box = m_list.m_boxes;
 	top->m_planes = ALL_PLANES;
 	top++;
+	VisibleLeaf *leavesEnd = leaves;
 	do
 	{
-		top--;
-		const NodeBox *box = top->m_box;
-		unsigned int planes = top->m_planes;
+		VisibleBox *entry = top - 1;
+		const NodeBox *box = entry->m_box;
+		unsigned int planes = entry->m_planes;
 		unsigned int nodes = box->m_nodes;
 		if (nodes & 2)
 		{
@@ -365,17 +344,18 @@ void ActiveNodes::FindVisibleNodes(float distanceScale)
 			if (m_frustum.TestBox(box->m_center, box->m_halfSize, planes, crossed))
 			{
 				const NodeBox *children = (const NodeBox *)(nodes & ~3);
-				top[0].m_box = &children[3];
-				top[0].m_planes = crossed;
-				top[1].m_box = &children[2];
-				top[1].m_planes = crossed;
-				top[2].m_box = &children[1];
-				top[2].m_planes = crossed;
-				top[3].m_box = &children[0];
-				top[3].m_planes = crossed;
-				top += 4;
+				entry[0].m_box = &children[3];
+				entry[0].m_planes = crossed;
+				entry[1].m_box = &children[2];
+				entry[1].m_planes = crossed;
+				entry[2].m_box = &children[1];
+				entry[2].m_planes = crossed;
+				entry[3].m_box = &children[0];
+				entry[3].m_planes = crossed;
+				entry += 4;
 			}
 		}
+		top = entry;
 	} while (top != boxes);
 
 	while (leaf != leavesEnd)

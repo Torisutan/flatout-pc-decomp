@@ -70,16 +70,19 @@ enum MenuCarState
 	MENUCAR_LOADED = 3
 };
 
-// name: inferred - parts of a model file, see 0x460be0
-struct MaterialHeader
+// name: inferred - two of these stand in each material of a model file, 0x460be0 copies them whole and uses the first number of each
+struct MaterialNumbers
 {
-	int m_unk0[2];	// +0x00
-	int m_type;	// +0x08
-	int m_unkC[2];	// +0x0C
-	int m_unk14[3];	// +0x14, only the first number is used
-	int m_unk20[3];	// +0x20
-	int m_unk2C[17];	// +0x2C
+	float m_unk0[3];	// +0x00
 };
+
+// name: inferred - copies a part of the file byte by byte, expanded twice in 0x460be0 (0x460d85, 0x460da1)
+inline void CopyBytes(void *destination, const char *data, int size)
+{
+	char *bytes = (char *)destination;
+	for (int i = 0; i < size; i++)
+		*bytes++ = *data++;
+}
 
 // name: inferred - goes behind a string in a file, expanded eight times in 0x460be0
 inline const char *SkipString(const char *text)

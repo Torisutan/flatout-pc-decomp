@@ -124,7 +124,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	loadingScreen->AddProgress(0.1f);
 	scene->m_physics = m_world;
 	if (scene->m_objects)
-		m_world->m_matrix = scene->m_objects->m_unk60;
+		m_world->SetMatrix(scene->m_objects->m_unk60);
 
 	TextureManager *textures = g_textureManager;
 	TextureManager::SetDirectory("data/cars/shared");

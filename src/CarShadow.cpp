@@ -2,11 +2,13 @@
 // File name: inferred (0x473670..0x475d00 work on the object that 0x4737d0 constructs).
 #include "CarShadow.h"
 #include "Camera.h"
+#include "CollisionQuery.h"
 #include "DynamicObject.h"
 #include "FloatToInt.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
 #include "Setup.h"
+#include "VectorTools.h"
 
 Vector3 g_shadowScaleU;
 Vector3 g_shadowScaleV;
@@ -165,6 +167,93 @@ void CarShadow::Update()
 			UpdateTexture();
 	}
 	UpdateBounds();
+}
+
+// FUNCTION: FLATOUT 0x00474ea0
+// name: inferred - the ground below the car without a picture of it: finds the size of its box seen from above and the triangles in it.
+// The original has inline assembly for the cross products and the center, written in C++, stays OPEN
+void CarShadow::UpdateSimple()
+{
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	Vector3 side;
+	Vector3 forward;
+	float x = m_node->m_worldMatrix.m[0][0];
+	float z = m_node->m_worldMatrix.m[0][2];
+	Vector3 back(m_node->m_worldMatrix.m[2][0], 0.0f, m_node->m_worldMatrix.m[2][2]);
+	float square = x * x + z * z;
+	if (square > back.x * back.x + back.z * back.z)
+	{
+		side = Vector3(x, 0.0f, z) * (1.0f / sqrtf(square));
+		SetCross(forward, up, side);
+	}
+	else
+	{
+		forward = Vector3(-back.x, -back.y, -back.z);
+		Normalize(forward);
+		SetCross(side, forward, up);
+	}
+
+	const Matrix &matrix = m_node->m_worldMatrix;
+	Vector3 halfSize = (m_node->m_boxMax - m_node->m_boxMin) * 0.5f;
+	Vector3 axisX(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]);
+	Vector3 axisY(matrix.m[1][0], matrix.m[1][1], matrix.m[1][2]);
+	Vector3 axisZ(matrix.m[2][0], matrix.m[2][1], matrix.m[2][2]);
+	m_halfWidth = fabsf(side.Dot(axisX) * halfSize.x);
+	m_halfHeight = fabsf(forward.Dot(axisX) * halfSize.x);
+	float width = fabsf(side.Dot(axisY) * halfSize.y);
+	if (width > m_halfWidth)
+		m_halfWidth = width;
+	float height = fabsf(forward.Dot(axisY) * halfSize.y);
+	if (height > m_halfHeight)
+		m_halfHeight = height;
+	width = fabsf(side.Dot(axisZ) * halfSize.z);
+	if (width > m_halfWidth)
+		m_halfWidth = width;
+	height = fabsf(forward.Dot(axisZ) * halfSize.z);
+	if (height > m_halfHeight)
+		m_halfHeight = height;
+
+	g_shadowScaleU = side * (1.0f / (m_halfWidth * 2.0f));
+	g_shadowScaleV = forward * (1.0f / (m_halfHeight * 2.0f));
+	Vector3 center = (m_node->m_boxMin + m_node->m_boxMax) * 0.5f;
+	TransformPoint(g_shadowCenter, matrix, center);
+	g_shadowFadeScale = 1.0f / 3.0f;
+	g_shadowFadeHeight = g_shadowCenter.y - (fabsf(matrix.m[2][1]) * halfSize.z + fabsf(matrix.m[1][1]) * halfSize.y + fabsf(matrix.m[0][1]) * halfSize.x) - 3.0f;
+
+	const Scene *scene = g_scene;
+	const TrackCollision *track = scene->m_collision;
+	CenterBox box;
+	box.m_center.x = g_shadowCenter.x;
+	box.m_center.y = g_shadowCenter.y - 5.0f;
+	box.m_center.z = g_shadowCenter.z;
+	box.m_halfSize.x = (fabsf(side.x) + fabsf(forward.x)) * m_halfWidth + 2.5f;
+	box.m_halfSize.y = 5.0f;
+	box.m_halfSize.z = (fabsf(side.z) + fabsf(forward.z)) * m_halfHeight + 2.5f;
+	CollisionQuery query;
+	const TrackTriangle *triangles[MAX_SHADOW_VERTICES / 3];
+	int count = query.FindTriangles(track, NULL, box, triangles, scene->m_surfaces, m_unk38, MAX_SHADOW_VERTICES / 3);
+	if (count)
+	{
+		ShadowVertex *vertex = (ShadowVertex *)m_simpleCall.m_memory;
+		int numTriangles = 0;
+		for (int i = 0; i < count; i++)
+		{
+			const TrackVertex *points[3];
+			triangles[i]->GetPoints(track->m_vertices, points);
+			MakeFadedShadowVertex(*vertex++, points[0]->m_position);
+			MakeFadedShadowVertex(*vertex++, points[1]->m_position);
+			MakeFadedShadowVertex(*vertex++, points[2]->m_position);
+			numTriangles++;
+			if (numTriangles >= MAX_SHADOW_VERTICES / 3)
+				break;
+		}
+		if (numTriangles)
+		{
+			m_simpleCall.m_numPrimitives = numTriangles;
+			m_simpleCall.m_numVertices = numTriangles * 3;
+			m_simpleCall.m_numIndices = numTriangles * 3;
+		}
+	}
 }
 
 // FUNCTION: FLATOUT 0x00475500

@@ -569,6 +569,7 @@ public:
 	virtual void FreeResource(Resource *resource);
 	virtual void Draw(unsigned int layer);
 	virtual void OnAction();
+	virtual int SetField(const char *key, const LuaValue &value);
 	virtual int CreateClone(lua_State *L);
 
 	Resource *m_font;		// +0x128
@@ -967,6 +968,7 @@ public:
 	virtual void FreeResource(Resource *resource);
 	virtual void Draw(unsigned int layer);
 	virtual bool OnKeyPressed(int character, int key, int flags);
+	virtual bool OnKeyReleased(int character, int key, int flags) { return true; }	// table 0x6669f8
 
 	void InsertCharacter(int character, int unk);	// 0x004ed350
 	void HandleKey(int key, int unk);				// 0x004ed0c0
@@ -1022,6 +1024,9 @@ public:
 	virtual bool OnKeyPressed(int character, int key, int flags);
 	virtual void Show();
 	virtual void Hide();
+	virtual void OnSelected() {}	// this one and the next two: the table 0x666d60 has an empty function there, the items have no object in the scripts
+	virtual void OnDeselected() {}
+	virtual void OnInit() {}
 
 	Resource *m_font;		// +0x128
 	Resource *m_bitmap;		// +0x12C

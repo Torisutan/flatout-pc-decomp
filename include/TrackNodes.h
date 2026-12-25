@@ -22,7 +22,7 @@ public:
 	Vector3 m_center;		// +0x14, copied from the first model
 	float m_radius;			// +0x20
 	const Matrix *m_matrix;	// +0x24
-	int m_unk28;			// +0x28
+	ObjectState *m_state;	// +0x28, 0x4c52e0 sets it
 	LodSet m_lods;			// +0x2C
 };
 

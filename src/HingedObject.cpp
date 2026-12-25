@@ -1,5 +1,6 @@
 // File name: inferred, see HingedObject.h.
 #include "HingedObject.h"
+#include "VectorTools.h"
 #include <math.h>
 
 // FUNCTION: FLATOUT 0x00417200
@@ -131,6 +132,59 @@ void HingedObject::Unk20(PhysicsWorld *world, float time)
 			m_unk10 = 2;
 			m_node->m_state = &m_state;
 		}
+	}
+}
+
+// FUNCTION: FLATOUT 0x004176e0
+// name: inferred - tenth virtual function, enough damage hangs the object on its hinge, more of it breaks the hinge.
+// The original has inline assembly for the cross product and the moved point, written in C++, stays OPEN
+void HingedObject::Unk24(const Array<Contact> &contacts)
+{
+	if (m_unk10 <= 1 && contacts.m_end != contacts.m_begin)
+	{
+		PhysicsWorld *world = g_scene->m_physics;
+		CollectContacts(g_contacts, contacts);
+		if (m_parts && g_contacts.GetCount())
+			m_parts->Damage(g_contacts, 0);
+		for (Contact *contact = g_contacts.m_begin; contact != g_contacts.m_end; contact++)
+		{
+			m_damage += contact->m_strength;
+			if (m_unk10 == 1 && m_damage > m_releaseMomentum)
+			{
+				m_body.RemoveLink(&m_joint.m_links[1]);
+				m_car->m_body.RemoveLink(&m_joint.m_links[0]);
+				m_unk10 = 2;
+				m_node->m_state = &m_state;
+				break;
+			}
+			if (m_unk10 == 0 && m_damage > m_unlockMomentum.x)
+			{
+				m_restTime = 0.0f;
+				m_unk10 = 1;
+				m_node->Detach();
+				m_node->m_flags &= ~2;
+				m_body.SetMatrix(m_node->m_worldMatrix);
+				const RigidBody &carBody = m_car->m_body;
+				Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
+				Vector3 speed;
+				SetCross(speed, carBody.m_unk120, distance);
+				speed += carBody.m_speed;
+				m_body.m_speed = speed;
+				m_body.ClearFlags(4);
+				m_body.m_links.Add(&m_joint.m_links[1]);
+				m_car->m_body.m_links.Add(&m_joint.m_links[0]);
+				Vector3 place;
+				TransformPoint(place, m_car->m_body.m_matrix, m_unk34C);
+				m_joint.SetAnchor(place);
+				m_joint.SetAxis(*(const Vector3 *)m_car->m_body.m_matrix.m[1]);
+				m_joint.SetStartRotation();
+				world->SetStartShape(&m_car->m_body.m_shape);
+				world->Add(&m_body);
+				world->Activate(&m_body);
+				m_body.m_speed = speed;
+			}
+		}
+		g_contacts.Clear();
 	}
 }
 

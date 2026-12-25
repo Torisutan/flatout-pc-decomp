@@ -204,27 +204,10 @@ public:
 	unsigned int m_raceController;	// +0x254
 };
 
+int SetMenuController(lua_State *L);	// 0x00618e80, returns 0
 // name: inferred - passed to luaL_openlib in 0x461690
 extern const luaL_reg g_guiFunctions[];	// 0x00659a80
 extern int g_unk695948;	// 0x00695948, only GUI::LoadResources writes it, always 0
-
-// name: inferred - number of line ends in a text, expanded in 0x463250
-inline int CountLines(const wchar_t *text)
-{
-	int lines = 0;
-	while (*text)
-	{
-		int length = 0;
-		while (text[length] != L'\n' && text[length])
-			length++;
-		if (text[length] == L'\n')
-			lines++;
-		if (!text[length])
-			break;
-		text += length + 1;
-	}
-	return lines;
-}
 
 // name: inferred - functions of the Lua table "Input" that 0x461740 fills one by one
 int GetControllerType(lua_State *L);

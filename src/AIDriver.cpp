@@ -85,7 +85,7 @@ void AIDriver::Unk10(int a, int timeStep)
 
 // FUNCTION: FLATOUT 0x00406c20
 // name: inferred - slot 5 of the vtable, the same two calls as in Player::Unk14
-void AIDriver::Unk14(int a, int b)
+void AIDriver::Unk14(PhysicsWorld *world, int b)
 {
 	if (m_car)
 	{
@@ -96,7 +96,7 @@ void AIDriver::Unk14(int a, int b)
 
 // FUNCTION: FLATOUT 0x00406c40
 // name: inferred - slot 6 of the vtable, updates the steering of a driver with a car
-void AIDriver::Unk18(int a, int b)
+void AIDriver::Unk18(PhysicsWorld *world, int b)
 {
 	if (m_car)
 	{
@@ -219,7 +219,7 @@ void AIDriver::Unk38(RaceLoop *loop)
 // The original has inline assembly for the products, written in C++, stays OPEN
 int AIDriver::Unk34(int a)
 {
-	float lead = m_unk3D0 - g_race->GetLocalPlayer(0)->m_unk3D0;
+	float lead = m_trackPosition.m_unk28 - g_race->GetLocalPlayer(0)->m_trackPosition.m_unk28;
 	float length = g_driverList->m_length;
 	float half = length * 0.5f;
 	if (lead > half)
@@ -233,7 +233,7 @@ int AIDriver::Unk34(int a)
 	m_unk350 = 0;
 	m_unk340 = 0;
 	m_unk33C = 0;
-	m_unk3D4 = 0;
+	m_trackPosition.m_unk2C = 0;
 	m_motion.m_unk48.Clear();
 	m_motion.m_unk3C.Clear();
 	TrackSection *section = m_trackPosition.m_unk8;
@@ -249,7 +249,7 @@ int AIDriver::Unk34(int a)
 			if (player != this && player->m_trackPosition.m_section)
 			{
 				players[count] = player;
-				distances[count] = player->m_unk3D0;
+				distances[count] = player->m_trackPosition.m_unk28;
 				count++;
 			}
 		}
@@ -410,7 +410,7 @@ void AIDriver::UpdateMode0()
 	}
 	if (m_behaviour.m_unk8 < 0.2f)
 		m_behaviour.m_unk8 = 0.2f;
-	m_unk3D4 = 0;
+	m_trackPosition.m_unk2C = 0;
 	m_unk350 = 0;
 	if (g_race->m_unk1E254 && g_race->m_unk1E24C > m_unk330)
 	{
@@ -449,7 +449,7 @@ void AIDriver::UpdateMode2()
 		Unk4099a0();
 		Unk409750();
 	}
-	if (m_unk3D4 >= 8000 && Unk34(0))
+	if (m_trackPosition.m_unk2C >= 8000 && Unk34(0))
 		return;
 	int found = 0;
 	for (int i = 0; i < 4; i++)
@@ -592,7 +592,7 @@ void AIDriver::UpdateMode5()
 		}
 	}
 	int stuck = IsStuck(3000);
-	if ((m_unk3D4 >= 8000 || stuck) && Unk34(0))
+	if ((m_trackPosition.m_unk2C >= 8000 || stuck) && Unk34(0))
 	{
 		SetMode(2);
 		return;
@@ -701,9 +701,9 @@ void AIDriver::Unk408b80()
 		{
 			direction = m_steering.m_unk3B0;
 			count = 1;
+			m_unk670 = 1;
 		}
 	}
-	m_unk670 = count;
 	if (m_steering.m_unk3A4)
 	{
 		Vector3 side;
@@ -976,12 +976,12 @@ void AIDriver::Unk4099a0()
 			float side = section->m_unk8.Dot(m_motion.m_unkC);
 			if (side > 0.0f)
 			{
-				distance = m_unk3C4;
+				distance = m_trackPosition.m_unk1C;
 				normal = section->m_unk8;
 			}
 			else
 			{
-				distance = m_unk3C8;
+				distance = m_trackPosition.m_unk20;
 				normal = section->m_unk14;
 			}
 			const Matrix &matrix = m_car->m_body.m_matrix;

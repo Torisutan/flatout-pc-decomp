@@ -7,8 +7,9 @@
 #include <math.h>
 #include <string.h>
 
+const luaL_reg g_virtualKeyboardFunctions[] = { { NULL, NULL } };
 const char *VirtualKeyboard::s_className;
-int VirtualKeyboard::s_ownedByScripts;
+int VirtualKeyboard::s_ownedByScripts = 1;
 CheatCode g_cheatCodes[3] =
 {
 	{ L"GIVEALL", 0 },

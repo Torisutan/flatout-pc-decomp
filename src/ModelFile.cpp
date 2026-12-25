@@ -55,15 +55,15 @@ void ModelFile::Load(const char *name)
 		int unk7C[3];
 		file.Read(&record.m_unk74, sizeof(record.m_unk74));
 		file.Read(&record.m_flags, sizeof(record.m_flags));
-		file.Read(&type, sizeof(type));
 		file.Read(&unk7C[0], sizeof(unk7C[0]));
+		file.Read(&type, sizeof(type));
 		file.Read(&unk7C[1], sizeof(unk7C[1]));
 		file.Read(&unk7C[2], sizeof(unk7C[2]));
 		record.m_type = type;
 		record.m_unk7C[0] = unk7C[0];
 		record.m_unk7C[1] = unk7C[1];
 		record.m_unk7C[2] = unk7C[2];
-		file.Skip(5 * sizeof(int));
+		file.Skip(6 * sizeof(int));
 		file.Read(record.m_unk90, sizeof(record.m_unk90));
 		file.Read(record.m_unkA0, sizeof(record.m_unkA0));
 		file.Read(record.m_unkB0, sizeof(record.m_unkB0));
@@ -206,8 +206,8 @@ void ModelFile::Load(const char *name)
 		Vector3 box[2];		// center and half of the size
 		file.Read(box, sizeof(box));
 		file.Skip(sizeof(int));
-		model.m_bounds.m_min = box[0] - box[1];
-		model.m_bounds.m_max = box[0] + box[1];
+		model.m_bounds.m_min.SetDifference(box[0], box[1]);
+		model.m_bounds.m_max.SetSum(box[0], box[1]);
 		model.m_bounds.m_center = box[0];
 		model.m_bounds.m_radius = box[1].Length();
 		int numUsed;

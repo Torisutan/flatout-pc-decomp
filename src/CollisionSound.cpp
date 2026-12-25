@@ -54,17 +54,18 @@ void LoadCollisionSounds(const char *fileName)
 	String sampleName;
 	String tableName;
 
-	int top = lua_gettop(lua.m_state);
-	LuaValue types = lua["CollisionSoundTypes"];
-	g_numCollisionTypes = types.GetCount();
-	g_collisionTypeNames = new String[g_numCollisionTypes];
-	g_collisionTypes[0] = new CollisionSoundType[g_numCollisionTypes];
-	g_collisionTypes[1] = new CollisionSoundType[g_numCollisionTypes];
-	g_collisionStates[0] = new CollisionSoundState[g_numCollisionTypes];
-	g_collisionStates[1] = new CollisionSoundState[g_numCollisionTypes];
-	for (i = 0; i < g_numCollisionTypes; i++)
-		g_collisionTypeNames[i] = types[i + 1].ToString();
-	lua_settop(lua.m_state, top);
+	{
+		LuaStackGuard guard(lua.m_state);
+		LuaValue types = lua["CollisionSoundTypes"];
+		g_numCollisionTypes = types.GetCount();
+		g_collisionTypeNames = new String[g_numCollisionTypes];
+		g_collisionTypes[0] = new CollisionSoundType[g_numCollisionTypes];
+		g_collisionTypes[1] = new CollisionSoundType[g_numCollisionTypes];
+		g_collisionStates[0] = new CollisionSoundState[g_numCollisionTypes];
+		g_collisionStates[1] = new CollisionSoundState[g_numCollisionTypes];
+		for (i = 0; i < g_numCollisionTypes; i++)
+			g_collisionTypeNames[i] = types[i + 1].ToString();
+	}
 
 	int partner;
 	for (partner = 0; partner < NUM_COLLISION_PARTNERS; partner++)
@@ -81,7 +82,7 @@ void LoadCollisionSounds(const char *fileName)
 
 	for (unsigned int other = 0; other < g_numCollisionTypes; other++)
 	{
-		int tableTop = lua_gettop(lua.m_state);
+		LuaStackGuard guard(lua.m_state);
 		tableName = "HitTo";
 		tableName += g_collisionTypeNames[other];
 		LuaValue table = lua[tableName.c_str()];
@@ -139,7 +140,6 @@ void LoadCollisionSounds(const char *fileName)
 				}
 			}
 		}
-		lua_settop(lua.m_state, tableTop);
 	}
 
 	LoadSpecialSound(lua, "Headlights", 1);

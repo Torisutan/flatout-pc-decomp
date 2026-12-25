@@ -27,4 +27,15 @@ public:
 	Vector4 m_unk150[2];	// +0x150
 };
 
+// name: inferred - vector at right angles to both, the first three of four floats
+inline void SetCross(Vector4 &result, const Vector4 &a, const Vector4 &b)
+{
+	result.x = a.y * b.z - a.z * b.y;
+	result.y = a.z * b.x - a.x * b.z;
+	result.z = a.x * b.y - a.y * b.x;
+}
+
+// name: inferred - the first three of four floats
+inline float Dot(const Vector4 &a, const Vector4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 #endif

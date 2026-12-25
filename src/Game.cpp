@@ -26,6 +26,7 @@
 #include "TrackObject.h"
 #include "Window.h"
 
+unsigned int g_palette[256];
 Game *g_game;
 int g_unk68BC58[23] = { 0x69241641, 0, 1, 5, 16, 6, 1, 7, 24, 0, 4, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0x73872468 };
 int g_unk68BCB4[10] = { 5, 7, 16, 16, 8, 6, 7, 0, 1, 2 };
@@ -116,8 +117,8 @@ Game::~Game()
 		m_race = NULL;
 	}
 }
-Heap g_stringHeap = { 0, 0, 0x10000, 0x4000 };
-Heap g_wideStringHeap = { 0, 0, 0x8000, 0x1000 };
+Heap g_stringHeap(0x10000, 0x4000);
+Heap g_wideStringHeap(0x8000, 0x1000);
 const char *g_compileDate = "Version 0.28  build 2004.09.20";	// 0x0068bdf0
 
 // FUNCTION: FLATOUT 0x0043d550

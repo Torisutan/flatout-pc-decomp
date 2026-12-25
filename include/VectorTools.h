@@ -46,36 +46,49 @@ inline void TransformPoint(Vector4 &result, const Matrix &matrix, const Vector4 
 
 Vector3 Refract(Vector3 normal, Vector3 direction, float index);	// 0x004bafa0
 
-// name: inferred - turns a vector without moving it, expanded twice in 0x4ad150. The original has inline assembly here
+// name: inferred - turns a vector without moving it, expanded twice in 0x4ad150. The original has inline assembly here, which stores
+// behind the last load: 0x480dc0 turns a vector in place
 inline void Rotate(Vector4 &result, const Matrix &matrix, const Vector4 &v)
 {
-	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
-	result.y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
-	result.z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+	float x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
+	float y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
+	float z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+	result.x = x;
+	result.y = y;
+	result.z = z;
 }
 
 // name: inferred - the same for three floats, expanded twice in 0x5042e0
 inline void Rotate(Vector3 &result, const Matrix &matrix, const Vector3 &v)
 {
-	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
-	result.y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
-	result.z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+	float x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
+	float y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];
+	float z = v.x * matrix.m[0][2] + v.y * matrix.m[1][2] + v.z * matrix.m[2][2];
+	result.x = x;
+	result.y = y;
+	result.z = z;
 }
 
 // name: inferred - the other way round, from the world into the body
 inline void RotateInverse(Vector4 &result, const Matrix &matrix, const Vector4 &v)
 {
-	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
-	result.y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
-	result.z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+	float x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
+	float y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
+	float z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+	result.x = x;
+	result.y = y;
+	result.z = z;
 }
 
 // name: inferred - expanded twice in 0x4aca50
 inline void RotateInverse(Vector3 &result, const Matrix &matrix, const Vector3 &v)
 {
-	result.x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
-	result.y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
-	result.z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+	float x = v.x * matrix.m[0][0] + v.y * matrix.m[0][1] + v.z * matrix.m[0][2];
+	float y = v.x * matrix.m[1][0] + v.y * matrix.m[1][1] + v.z * matrix.m[1][2];
+	float z = v.x * matrix.m[2][0] + v.y * matrix.m[2][1] + v.z * matrix.m[2][2];
+	result.x = x;
+	result.y = y;
+	result.z = z;
 }
 
 // name: inferred - expanded five times in 0x4b9250, the last part is set afterwards

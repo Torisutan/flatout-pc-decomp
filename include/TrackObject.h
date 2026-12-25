@@ -6,6 +6,8 @@
 #include "DynamicObject.h"
 #include "LuaTable.h"
 
+class TrackModel;
+
 // VTABLE: FLATOUT 0x0066466c
 // INSTANCE: FLATOUT 0x004c52b0 ??_GTrackObject@@UAEPAXI@Z
 // name: inferred - class of objects with "Type" 1
@@ -14,14 +16,14 @@ class TrackObject
 public:
 	TrackObject();
 	virtual ~TrackObject() {}
-	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName,
+	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName,
 		const Matrix &matrix, const Dummy *dummies, int dummyCount);	// 0x004c52e0
 	virtual void Reset();
 	virtual void ApplyForces(float time);
 
 	Quaternion m_startRotation;	// +0x010
 	Vector3 m_startPosition;	// +0x020
-	ObjectNode *m_node;			// +0x02C
+	TrackModel *m_node;			// +0x02C
 	RigidBody m_body;			// +0x030
 	ObjectState m_state;		// +0x210
 	float m_radius;				// +0x224
@@ -35,7 +37,7 @@ class HingeTrackObject : public TrackObject
 public:
 	HingeTrackObject();
 	virtual ~HingeTrackObject() {}
-	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName,
+	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName,
 		const Matrix &matrix, const Dummy *dummies, int dummyCount);	// 0x004d4eb0
 	virtual void Reset();
 
@@ -82,7 +84,7 @@ class JointTrackObject : public TrackObject
 public:
 	JointTrackObject();
 	virtual ~JointTrackObject();	// 0x004d5390
-	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, ObjectNode *node, const char *dummyName,
+	virtual void Init(const char *name, LuaState *lua, const LuaValue &script, TrackModel *node, const char *dummyName,
 		const Matrix &matrix, const Dummy *dummies, int dummyCount);	// 0x004d5480
 	virtual void Reset();
 
@@ -106,7 +108,6 @@ inline unsigned int GetHighPart(unsigned int value)
 	return (value & 0xF0) | (value >> 4);
 }
 
-void FindShadow(const TrackCollision *collision, ObjectState *state, const Image *shadowMap);	// 0x004c0900
 void DetachPartners(float time, void *object);
 void ResetSmashObjects();	// 0x004c50f0
 void ClearSmashValues();		// 0x004c4f80
@@ -116,65 +117,9 @@ struct MaterialRecord;
 class Image;
 class File;
 class LoadingScreen;
-
-// VTABLE: FLATOUT 0x006671b0
-// name: inferred - something of the track that is drawn, number 11, 0x24 bytes
-class TrackDrawnB : public DrawnObject
-{
-public:
-	TrackDrawnB();
-	virtual ~TrackDrawnB() {}
-
-	int m_type;				// +0x04, as in Dummy::m_unk4
-	int m_unk8[7];			// +0x08
-};
-
-// VTABLE: FLATOUT 0x006671a8
-// name: inferred - the same with number 6, 0x4C bytes
-class TrackDrawn6 : public DrawnObject
-{
-public:
-	TrackDrawn6();
-	virtual ~TrackDrawn6() {}
-
-	int m_type;				// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
-	int m_unk10;			// +0x10
-	int m_unk14[4];			// +0x14
-	int m_unk24;			// +0x24
-	ObjectState *m_state;	// +0x28, see 0x47e080
-	int m_unk2C[6];			// +0x2C
-	int m_unk44;			// +0x44
-	int m_unk48;			// +0x48
-};
-
-// VTABLE: FLATOUT 0x00667198
-// name: inferred - the same with number 12 and a matrix, 0x70 bytes
-class TrackDrawnC : public DrawnObject
-{
-public:
-	TrackDrawnC();
-	virtual ~TrackDrawnC() {}
-
-	int m_type;				// +0x04
-	int m_unk8;				// +0x08
-	int m_unkC;				// +0x0C
-	Matrix m_unk10;			// +0x10
-	int m_unk50[3];			// +0x50
-	int m_unk5C;			// +0x5C
-	int m_unk60;			// +0x60
-	int m_unk64;			// +0x64
-	int m_unk68;			// +0x68
-};
-
-// name: inferred - 0x1C bytes, only the size is known
-struct TrackUnkF4
-{
-	~TrackUnkF4() {}	// evidence: 0x4c9100 frees the array 4 bytes in front of it, so there is a destructor
-
-	int m_unk0[7];			// +0x00
-};
+struct TreePicture;
+class Tree;
+class TrackPart;
 
 // name: inferred - the objects of a level, created by 0x4ca150 while it reads the level; only these members are known
 class TrackObjects
@@ -185,7 +130,7 @@ public:
 	// name: inferred - reads the models and the objects of the level, copy protected
 	void Load(ActiveNodes *nodes, const char *stage, const char *objects, int weather, int a, int b, int detail, LoadingScreen *screen, float progress);	// 0x004ca150
 	void SetFolders(const char *a, const char *b, const char *c);
-	TrackObject *Create(const char *name, LuaState *lua, ObjectNode *node, const char *dummyName, const Matrix &matrix,
+	TrackObject *Create(const char *name, LuaState *lua, TrackModel *node, const char *dummyName, const Matrix &matrix,
 		int group, const Dummy *dummies, int dummyCount);
 	void Show(ActiveNodes *nodes, PhysicsWorld *physics, const Image *shadowMap, const TrackCollision *collision);
 	void Hide(ActiveNodes *nodes, PhysicsWorld *physics);
@@ -211,21 +156,34 @@ public:
 	void *m_makeMaterialObject;		// +0x0D4
 	ModelBuffer *m_buffers;			// +0x0D8
 	DrawCall *m_parts;				// +0x0DC
-	TrackDrawnB *m_unkE0;			// +0x0E0
-	TrackDrawn6 *m_unkE4;			// +0x0E4
+	TrackPart *m_trackParts;		// +0x0E0
+	TrackModel *m_trackModels;		// +0x0E4, the nodes of the objects
 	Model *m_models;				// +0x0E8
-	int m_numUnkF0;					// +0x0EC
-	TrackDrawnC *m_unkF0;			// +0x0F0
-	TrackUnkF4 *m_unkF4;			// +0x0F4
+	int m_numTrees;					// +0x0EC
+	Tree *m_trees;					// +0x0F0
+	TreePicture *m_treePictures;	// +0x0F4, the far trees
 	Material *m_unkF8[8];			// +0x0F8, 0x47e080 draws the layers 10 and 11 to 16 with them
-	DrawCall *m_unk118;			// +0x118
+	Color *m_leafColors;			// +0x118
 	BodyGroup *m_groups;			// +0x11C
 	int m_numParts;					// +0x120
-	int m_unk124;					// +0x124
+	int m_numTrackParts;			// +0x124
 	int m_numGroups;				// +0x128
 	int m_unk12C;					// +0x12C
 };
 
+extern DrawCall g_wireDrawCall;	// 0x00695020
+// name: inferred - lower and upper point of the strip at one place of a wire, four times in 0x4d2e90
+inline void SetWireVertices(SpriteVertex *vertices, const Vector4 &point, float u)
+{
+	vertices[0].m_position = Vector3(point.x, point.y - 0.05f, point.z);
+	vertices[0].m_color = 0xFFFFFFFF;
+	vertices[0].m_u = u;
+	vertices[0].m_v = 1.0f;
+	vertices[1].m_position = Vector3(point.x, point.y + 0.05f, point.z);
+	vertices[1].m_color = 0xFFFFFFFF;
+	vertices[1].m_u = u;
+	vertices[1].m_v = 0.0f;
+}
 void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Material *material);	// 0x004d2e90
 const char *ReadLevelString(File *file);	// 0x004ca110
 int CompareNodeNames(const void *a, const void *b);	// 0x004c9760

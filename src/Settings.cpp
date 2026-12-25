@@ -86,7 +86,8 @@ void Settings::Save(const char *fileName)
 	file.Open(fileName, STREAM_WRITE | FILE_UNK8);
 	sprintf(text, "\n\n");
 	file.Write(text, strlen(text));
-	for (int i = 0; g_settingEntries[i].m_category && g_settingEntries[i].m_name && g_settingEntries[i].m_value; i++)
+	int i = 0;
+	while (g_settingEntries[i].m_category && g_settingEntries[i].m_name && g_settingEntries[i].m_value)
 	{
 		switch (g_settingEntries[i].m_type)
 		{
@@ -106,6 +107,7 @@ void Settings::Save(const char *fileName)
 			break;
 		}
 		file.Write(text, strlen(text));
+		i++;
 	}
 	file.Close();
 	m_changed = 0;

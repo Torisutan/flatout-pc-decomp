@@ -20,6 +20,8 @@ enum
 // name: inferred - upright picture that turns to the camera, 0x1C bytes. A far tree is one of them, the leaves of a near tree are many
 struct TreePicture
 {
+	~TreePicture() {}	// evidence: 0x4c9100 frees the array 4 bytes in front of it, so there is a destructor
+
 	Vector3 m_position;			// +0x00, the middle
 	float m_halfWidth;			// +0x0C
 	float m_halfHeight;			// +0x10
@@ -58,7 +60,7 @@ public:
 	DrawCall *m_trunk;		// +0x5C
 	DrawCall *m_branches;	// +0x60
 	DrawCall *m_leaves;		// +0x64
-	const DWORD *m_leafColors;	// +0x68, name: inferred - one for each picture of the leaves, 0x4f44c0
+	const Color *m_leafColors;	// +0x68, name: inferred - one for each picture of the leaves, 0x4f44c0
 
 	// name: inferred - for the two kinds. The alpha of the near parts goes from 255 to 0 between start and end, the scale is
 	// 255 / (end - start)

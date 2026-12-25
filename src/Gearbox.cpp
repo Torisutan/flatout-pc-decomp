@@ -8,7 +8,7 @@
 void Gearbox::Load()
 {
 	lua_State *state = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(state);
+	LuaStackGuard guard(state);
 	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Gearbox");
 	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
 	m_numGears = table.GetInt("NumGears");
@@ -31,7 +31,6 @@ void Gearbox::Load()
 	m_clutchEngageTime = table.GetFloat("ClutchEngageTime");
 	m_clutchReleaseTime = table.GetFloat("ClutchReleaseTime");
 	m_performance->m_unk264 = table.GetFloat("ClutchTorque");
-	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x00433700

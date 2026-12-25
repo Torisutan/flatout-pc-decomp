@@ -25,10 +25,10 @@ const float g_treeCoordinates[32] =
 DrawCall g_treeDrawCall;
 Vector3 g_treeSide;
 
-float Tree::s_maxDistance[2];
-float Tree::s_fadeEnd[2];
-float Tree::s_fadeStart[2];
-float Tree::s_fadeScale[2];
+float Tree::s_maxDistance[2] = { 1024.0f, 256.0f };
+float Tree::s_fadeEnd[2] = { 180.0f, 100.0f };
+float Tree::s_fadeStart[2] = { 120.0f, 60.0f };
+float Tree::s_fadeScale[2] = { 255.0f / (180.0f - 120.0f), 255.0f / (100.0f - 60.0f) };
 const float Tree::s_farDistance[2] = {1024.0f, 256.0f};
 
 // FUNCTION: FLATOUT 0x004f3320
@@ -538,7 +538,7 @@ void DrawLists::DrawLeaves(int layer, Material *material)
 					float top = g_treeCoordinates[(places >> 8) & 31];
 					float right = g_treeCoordinates[(places >> 16) & 31];
 					float bottom = g_treeCoordinates[(places >> 24) & 31];
-					DWORD color = (tree->m_leafColors[k] & 0xFFFFFF) | entry->m_unkC;
+					DWORD color = (tree->m_leafColors[k].m_value & 0xFFFFFF) | entry->m_unkC;
 					SpriteVertex quad[4];
 					quad[0].m_position.x = start.x;
 					quad[0].m_position.y = start.y;

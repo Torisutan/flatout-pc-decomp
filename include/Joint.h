@@ -9,8 +9,16 @@
 class Joint;
 class RigidBody;
 
-extern float g_infinity;		// 0x006948f4
-extern float g_minusInfinity;	// 0x006948f8
+// name: inferred - a float given by its bits. The exe holds both infinities as finished data; VC 7.1 makes no infinity from a calculation of constants,
+// see docs/FACTS.md
+union FloatBits
+{
+	unsigned int m_bits;
+	float m_value;
+};
+
+extern FloatBits g_infinity;		// 0x006948f4
+extern FloatBits g_minusInfinity;	// 0x006948f8
 
 // name: inferred - a joint is in the lists of both bodies, each link holds the body on the other side
 struct JointLink
@@ -62,6 +70,7 @@ struct JointRows
 	float *m_cfm;	// +0x1C
 	float *m_lo;	// +0x20
 	float *m_hi;	// +0x24
+	int *m_findex;	// +0x28, 0x4b6250 passes it on to the solver, -1 for a row whose limits do not depend on another one
 };
 
 // VTABLE: FLATOUT 0x0065dc70
@@ -76,6 +85,8 @@ public:
 
 	// name: inferred - inlined in 0x417200, 0x4d4d30 and 0x4d5290, which call the third function through the vtable
 	void Init() { Unk8(); }
+	void SetBallRows(JointRows *rows, const Vector4 *anchors) const;	// 0x004ac650
+	void SetAnchors(const Vector3 &position, Vector4 *anchors) const;	// 0x004ac8d0
 	void SetAxes(const Vector3 &axis, Vector3 *first, Vector3 *second) const;	// 0x004aca50
 
 	int m_type;				// +0x04, 0x4acbe0 stores 2, 0x503d20 stores 3
@@ -108,8 +119,6 @@ struct JointMotor
 
 float GetHingeAngle(const Quaternion &q, const Vector3 &axis);	// 0x004ac860
 void GetPlaneSpace(const Vector4 &normal, Vector4 &p, Vector4 &q);	// 0x004ac4d0
-void SetAnchors(Joint *joint, const Vector3 &position, Vector4 *anchors);	// 0x004ac8d0
-void SetBallRows(Joint *joint, JointRows *rows, const Vector4 *anchors);	// 0x004ac650
 
 // VTABLE: FLATOUT 0x0065dc7c
 // name: inferred - joint with an angle between two limits
@@ -143,7 +152,7 @@ public:
 	virtual void GetRows(JointRows *rows);	// 0x005040e0
 	virtual void Unk8();	// 0x00503d20
 	// name: inferred - the point both bodies share, 0x4d5480 calls the copy of HingeJoint 0x4acc00, the linker folded the two
-	void SetAnchor(const Vector3 &position) { SetAnchors(this, position, m_anchors); }
+	void SetAnchor(const Vector3 &position) { SetAnchors(position, m_anchors); }
 	void SetFirstAxis(const Vector3 &axis);		// 0x00503d50
 	void SetSecondAxis(const Vector3 &axis);	// 0x00503d60
 	void SetStartRotations();	// 0x00503d70

@@ -1,7 +1,7 @@
 // File name: inferred, see LuaMemory.h.
 #include "LuaMemory.h"
 
-Heap g_luaHeap;
+Heap g_luaHeap(0x300000, 0);
 
 // FUNCTION: FLATOUT 0x004d6fa0
 // name: inferred - luaM_realloc 0x4d7060 calls it for a new block

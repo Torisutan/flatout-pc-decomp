@@ -248,7 +248,7 @@ public:
 	virtual void UpdateBounds();
 	virtual void Update(float time);
 	virtual void Draw(int a);
-	virtual void Unk18(int a, int b, int c);	// 0x00473490
+	virtual void Unk18(int a, const Vector3 &viewX, const Vector3 &viewY);	// 0x00473490
 	void AddSmoke(Car *car, float load);	// 0x004717b0, name: inferred - at the exhausts of the car
 	void AddFire(Car *car, const Vector3 &smokePosition, const Vector3 &firePosition, float strength, float b);	// 0x00472490, name: inferred - at the engine of the car
 
@@ -435,6 +435,7 @@ extern int g_surfacesLoaded;		// 0x006c0014
 extern char g_surfaceFileName[256];	// 0x006b1100, length not proven
 extern ParticleType g_surfaceTypes[NUM_SURFACE_TYPES];	// 0x006c2b18
 extern SurfaceRow g_surfaceRows[NUM_SURFACE_TYPES][NUM_SURFACE_ROWS];	// 0x006c30b8
+extern float g_dirtDamping;	// 0x0068bd4c, name: inferred - what is left of the speed of the dirt after a step, see 0x46e0c0
 extern Bounds g_dirtBounds;	// 0x006c0920
 extern int g_unk6C09D4;	// 0x006c09d4
 extern float g_unk6C09D8;	// 0x006c09d8

@@ -7,8 +7,10 @@
 #include "LuaTable.h"
 #include "Setup.h"
 #include "Shader.h"
+#include "VectorTools.h"
 #include <string.h>
 
+RenderDevice *g_renderDevice;
 IDirect3D9 *g_direct3D;
 IDirect3DDevice9 *g_direct3DDevice;
 HWND g_renderWindow;
@@ -1321,6 +1323,26 @@ void RenderDevice::SetWorldMatrix(const Matrix &matrix)
 {
 	g_worldMatrix = matrix;
 	g_worldIsIdentity = 0;
+	g_transformChanged = 1;
+}
+
+// FUNCTION: FLATOUT 0x00507820
+// name: inferred - keeps the place of the camera, its inverse for the drawing and a level direction to its side.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void RenderDevice::SetCameraMatrix(const Matrix &camera)
+{
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	SetCross(g_unk6C4968, up, *(const Vector3 *)camera.m[2]);
+	float square = g_unk6C4968.LengthSquared();
+	if (square > 0.000001f)
+		g_unk6C4968 *= 1.0f / sqrtf(square);
+	else
+		g_unk6C4968 = Vector3(1.0f, 0.0f, 0.0f);
+	g_unk6C5130 = camera;
+	g_unk6C5170.SetInverseColumn(0, camera);
+	g_unk6C5170.SetInverseColumn(1, camera);
+	g_unk6C5170.SetInverseColumn(2, camera);
+	g_unk6C5170.SetLastColumn();
 	g_transformChanged = 1;
 }
 

@@ -1,6 +1,7 @@
 // Geometry of the pieces of the track.
 // File name: inferred, the functions 0x409c20..0x409e10 lie behind those of AIDriver.
 #include "Track.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00409bd0
 // name: inferred - 0 at the start of the section, 1 at the start of the next one
@@ -40,9 +41,9 @@ Vector3 TrackSection::GetLinePoint(float t) const
 	time.m_square = t * t;
 	time.m_cube = time.m_square * t;
 	Vector3 point;
-	point.x = Interpolate(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, time.m_time, time.m_square, time.m_cube);
+	point.x = CatmullRom(previous->m_unk44.x, m_unk44.x, next->m_unk44.x, last->m_unk44.x, time);
 	point.y = 0.0f;
-	point.z = Interpolate(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, time.m_time, time.m_square, time.m_cube);
+	point.z = CatmullRom(previous->m_unk44.z, m_unk44.z, next->m_unk44.z, last->m_unk44.z, time);
 	return point;
 }
 
@@ -67,10 +68,54 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 	float x3 = last->m_left.x * left + last->m_right.x * side;
 	float z3 = last->m_left.z * left + last->m_right.z * side;
 	Vector3 point;
-	point.x = Interpolate(x0, x1, x2, x3, time.m_time, time.m_square, time.m_cube);
+	point.x = CatmullRom(x0, x1, x2, x3, time);
 	point.y = 0.0f;
-	point.z = Interpolate(z0, z1, z2, z3, time.m_time, time.m_square, time.m_cube);
+	point.z = CatmullRom(z0, z1, z2, z3, time);
 	return point;
+}
+
+// FUNCTION: FLATOUT 0x00409fa0
+// name: inferred - radius of the circle through the start of the next section and the points of the line at this distance ahead of it and behind it.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+float TrackSection::GetCurveRadius(int *direction, float distance) const
+{
+	const TrackSection *section = m_next;
+	Vector3 middle = section->m_unk44;
+	float rest = distance;
+	while (rest > section->m_length)
+	{
+		rest -= section->m_length;
+		section = section->m_next;
+	}
+	Vector3 ahead = section->GetLinePoint(rest / section->m_length);
+	section = this;
+	rest = distance;
+	while (rest > section->m_length)
+	{
+		rest -= section->m_length;
+		section = section->m_previous;
+	}
+	Vector3 behind = section->GetLinePoint(1.0f - rest / section->m_length);
+
+	float a = (behind - middle).Length();
+	float b = (middle - ahead).Length();
+	float c = (ahead - behind).Length();
+	if (direction)
+	{
+		Vector3 toAhead = ahead - middle;
+		Vector3 toBehind = behind - middle;
+		Vector3 cross;
+		SetCross(cross, toAhead, toBehind);
+		if (cross.y > 0.0f)
+			*direction = 1;
+		else
+			*direction = -1;
+	}
+	float half = (c + b + a) * 0.5f;
+	float area = sqrtf((half - c) * (half - b) * (half - a) * half);
+	if (area < 0.001f)
+		return 1000000.0f;
+	return c * b * a / (area * 4.0f);
 }
 
 // FUNCTION: FLATOUT 0x0040a220

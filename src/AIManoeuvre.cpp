@@ -74,14 +74,15 @@ void AIManoeuvre::Update(int time)
 	case 2:
 		UpdateState2();
 		break;
+	// evidence: in the exe the block of state 5 lies between those of 2 and 3, the jump table 0x40391c shows it
+	case 5:
+		UpdateState5();
+		break;
 	case 3:
 		UpdateState3();
 		break;
 	case 4:
 		UpdateState4();
-		break;
-	case 5:
-		UpdateState5();
 		break;
 	case 6:
 		UpdateState6();
@@ -137,7 +138,7 @@ void AIManoeuvre::UpdateState1()
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
 		float distance = speed * entry.m_lookAheadModifier + entry.m_lookAheadMin;
 		if (m_unk40)
-			distance += fabsf(driver->m_unk3DC);
+			distance += fabsf(driver->m_trackPosition.m_unk34);
 		if (distance > entry.m_lookAheadMax)
 			distance = entry.m_lookAheadMax;
 		float width;
@@ -166,7 +167,7 @@ TrackSection *AIManoeuvre::Unk403b60(float distance, float *width, float *t)
 	Vector3 left = driver->m_trackPosition.m_section->m_next->m_left - position;
 	TrackSection *section = driver->m_trackPosition.m_section;
 	float smallest = section->m_unk78;
-	distance += driver->m_unk3CC;
+	distance += driver->m_trackPosition.m_unk24;
 	Vector3 speed = driver->m_motion.m_unk3C;
 	speed.y = 0.0f;
 	while (distance > section->m_length)
@@ -251,7 +252,7 @@ void AIManoeuvre::UpdateState2()
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
-			distance += fabsf(driver->m_unk3DC);
+			distance += fabsf(driver->m_trackPosition.m_unk34);
 		if (distance > entry.m_lookAheadMax)
 			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
@@ -263,9 +264,14 @@ void AIManoeuvre::UpdateState2()
 		const TrackSection *section = Unk403b60(distance, &width, &t);
 		const TrackSection *next = section->m_next;
 		const TrackSection *previous = section->m_previous;
-		float t2 = t * t;
-		float t3 = t2 * t;
-		m_unk44 = steering.Unk40aaf0(m_driver, Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3), Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3), driver->m_trackPosition.m_side, Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3), width);
+		CurveTime time;
+		time.m_time = t;
+		time.m_square = t * t;
+		time.m_cube = time.m_square * t;
+		float best = CatmullRom(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, time);
+		float low = CatmullRom(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, time);
+		float high = CatmullRom(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, time);
+		m_unk44 = steering.Unk40aaf0(m_driver, low, high, driver->m_trackPosition.m_side, best, width);
 		m_unk54 = section->GetPoint(t, m_unk48);
 	}
 	if (steering.m_unk3D0 > 0.5f)
@@ -274,14 +280,16 @@ void AIManoeuvre::UpdateState2()
 	{
 		if (steering.m_unk3D8 > 0.5f)
 		{
+			float chance = GetRandomFloat();
 			m_unk28 = 5000;
-			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_blockAggression)
+			if (chance < m_driver->m_unk500[m_driver->m_unk66C].m_blockAggression)
 				state = 4;
 		}
 		if (m_unk28 == 0 && steering.m_unk3E0 && steering.m_unk3E0 != driver->m_trackPosition.m_section->m_unk88)
 		{
+			float chance = GetRandomFloat();
 			m_unk28 = 5000;
-			if (GetRandomFloat() < m_driver->m_unk500[m_driver->m_unk66C].m_bumpAggression)
+			if (chance < m_driver->m_unk500[m_driver->m_unk66C].m_bumpAggression)
 				state = 5;
 		}
 	}
@@ -294,26 +302,28 @@ void AIManoeuvre::UpdateState2()
 // name: inferred - like state 2, but closer to the border the section prefers, ends when nothing is in the way
 void AIManoeuvre::UpdateState3()
 {
-	AIDriver *driver = m_driver;
-	const TrackPosition &position = driver->m_trackPosition;
-	Steering &steering = driver->m_steering;
+	const TrackPosition &position = m_driver->m_trackPosition;
 	int state = m_state;
-	float value;
 	if (position.m_section->m_unk90 < 40.0f)
-		value = 0.6f;
+	{
+		m_unk38 = 0.6f;
+		m_unk3C = 0.6f;
+	}
 	else
-		value = 1.0f;
-	m_unk38 = value;
-	m_unk3C = value;
+	{
+		m_unk38 = 1.0f;
+		m_unk3C = 1.0f;
+	}
+	Steering &steering = m_driver->m_steering;
 	if (position.m_section)
 	{
-		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
-		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float speed = Maximum(m_driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = m_driver->m_unk500[m_driver->m_unk66C];
 		float distance = speed * entry.m_lookAheadModifier * 0.66f + entry.m_lookAheadMin;
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
-			distance += fabsf(driver->m_unk3DC);
+			distance += fabsf(position.m_unk34);
 		if (distance > entry.m_lookAheadMax)
 			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
@@ -325,11 +335,13 @@ void AIManoeuvre::UpdateState3()
 		const TrackSection *section = Unk403b60(distance, &width, &t);
 		const TrackSection *next = section->m_next;
 		const TrackSection *previous = section->m_previous;
-		float t2 = t * t;
-		float t3 = t2 * t;
-		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
-		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
-		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		CurveTime time;
+		time.m_time = t;
+		time.m_square = t * t;
+		time.m_cube = time.m_square * t;
+		float best = CatmullRom(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, time);
+		float low = CatmullRom(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, time);
+		float high = CatmullRom(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, time);
 		float offset = m_driver->m_car->m_body.m_box.m_halfSize.x / section->m_unk78 * 3.0f;
 		if (position.m_section->m_unk8C < 0)
 		{
@@ -382,39 +394,55 @@ void AIManoeuvre::SteerToSide()
 void AIManoeuvre::UpdateState5()
 {
 	AIDriver *driver = m_driver;
-	const TrackSection *section = driver->m_trackPosition.m_section;
-	int state = m_state;
 	m_unk28 = 5000;
-	float value;
-	if (section->m_unk90 < 40.0f)
-		value = 0.6f;
+	int state = m_state;
+	if (driver->m_trackPosition.m_section->m_unk90 < 40.0f)
+	{
+		m_unk38 = 0.6f;
+		m_unk3C = 0.6f;
+	}
 	else
-		value = 1.0f;
-	m_unk38 = value;
-	m_unk3C = value;
-	if (section)
+	{
+		m_unk38 = 1.0f;
+		m_unk3C = 1.0f;
+	}
+	if (driver->m_trackPosition.m_section)
 	{
 		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
 		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
 		float distance = (speed * entry.m_lookAheadModifier * 0.3f + entry.m_lookAheadMin) * 0.7f;
 		if (m_unk40)
-			distance += fabsf(driver->m_unk3DC);
+			distance += fabsf(driver->m_trackPosition.m_unk34);
 		if (distance > entry.m_lookAheadMax)
 			distance = entry.m_lookAheadMax;
-		float width;
-		float t;
-		section = section->GetSectionAhead(distance + driver->m_unk3CC, &width, &t);
+		const TrackSection *section = driver->m_trackPosition.m_section;
+		distance += driver->m_trackPosition.m_unk24;
+		float width = section->m_unk78;	// worked out as in 0x403b60, but not used here
+		for (; distance > section->m_length; section = section->m_next)
+		{
+			distance -= section->m_length;
+			if (width > section->m_unk78)
+				width = section->m_unk78;
+		}
+		float t = distance / section->m_length;
+		CurveTime time;
+		time.m_time = t;
+		time.m_square = t * t;
+		time.m_cube = time.m_square * t;
 		const TrackSection *next = section->m_next;
 		const TrackSection *previous = section->m_previous;
-		float t2 = t * t;
-		float t3 = t2 * t;
+		const TrackSection *afterNext = next->m_next;
 		float side = driver->m_trackPosition.m_side;
-		if (driver->m_steering.m_unk3E0 < 0)
-			side = driver->m_steering.m_unk3E4 - 0.25f;
-		else if (driver->m_steering.m_unk3E0 > 0)
-			side = driver->m_steering.m_unk3E4 + 0.25f;
-		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
-		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		if (driver->m_steering.m_unk3E0)
+		{
+			side = driver->m_steering.m_unk3E4;
+			if (driver->m_steering.m_unk3E0 < 0)
+				side -= 0.25f;
+			else if (driver->m_steering.m_unk3E0 > 0)
+				side += 0.25f;
+		}
+		float low = CatmullRom(previous->m_unk68, section->m_unk68, next->m_unk68, afterNext->m_unk68, time);
+		float high = CatmullRom(previous->m_unk70, section->m_unk70, next->m_unk70, afterNext->m_unk70, time);
 		if (side < low)
 			side = low;
 		else if (side > high)
@@ -432,9 +460,7 @@ void AIManoeuvre::UpdateState5()
 // name: inferred - like state 3 with other speeds, may begin state 2, 3 or 5
 void AIManoeuvre::UpdateState4()
 {
-	AIDriver *driver = m_driver;
-	const TrackPosition &position = driver->m_trackPosition;
-	Steering &steering = driver->m_steering;
+	const TrackPosition &position = m_driver->m_trackPosition;
 	int state = m_state;
 	m_unk28 = 5000;
 	if (position.m_section->m_unk90 < 40.0f)
@@ -447,15 +473,16 @@ void AIManoeuvre::UpdateState4()
 		m_unk38 = 0.75f;
 		m_unk3C = 0.8f;
 	}
+	Steering &steering = m_driver->m_steering;
 	if (position.m_section)
 	{
-		float speed = Maximum(driver->m_car->m_body.GetForwardSpeed(), 0.0f);
-		const AIDriverEntry &entry = driver->m_unk500[driver->m_unk66C];
+		float speed = Maximum(m_driver->m_car->m_body.GetForwardSpeed(), 0.0f);
+		const AIDriverEntry &entry = m_driver->m_unk500[m_driver->m_unk66C];
 		float distance = speed * entry.m_lookAheadModifier + entry.m_lookAheadMin;
 		if (steering.m_unk3DC > 0.0f)
 			distance *= 1.0f - steering.m_unk3DC * 0.2f;
 		if (m_unk40)
-			distance += fabsf(driver->m_unk3DC);
+			distance += fabsf(position.m_unk34);
 		if (distance > entry.m_lookAheadMax)
 			distance = entry.m_lookAheadMax;
 		if (distance > steering.m_unk3C8)
@@ -467,11 +494,13 @@ void AIManoeuvre::UpdateState4()
 		const TrackSection *section = Unk403b60(distance, &width, &t);
 		const TrackSection *next = section->m_next;
 		const TrackSection *previous = section->m_previous;
-		float t2 = t * t;
-		float t3 = t2 * t;
-		float best = Interpolate(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, t, t2, t3);
-		float low = Interpolate(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, t, t2, t3);
-		float high = Interpolate(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, t, t2, t3);
+		CurveTime time;
+		time.m_time = t;
+		time.m_square = t * t;
+		time.m_cube = time.m_square * t;
+		float best = CatmullRom(previous->m_unk6C, section->m_unk6C, next->m_unk6C, next->m_next->m_unk6C, time);
+		float low = CatmullRom(previous->m_unk68, section->m_unk68, next->m_unk68, next->m_next->m_unk68, time);
+		float high = CatmullRom(previous->m_unk70, section->m_unk70, next->m_unk70, next->m_next->m_unk70, time);
 		float offset = m_driver->m_car->m_body.m_box.m_halfSize.x / section->m_unk78 * 2.0f;
 		if (position.m_section->m_unk8C < 0)
 		{

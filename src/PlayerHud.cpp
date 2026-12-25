@@ -387,7 +387,7 @@ void Player::Unk450260()
 	}
 	else
 	{
-		float offset = (g_messageY + g_messageHeight) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
+		float offset = (g_messageHeight + g_messageY) * cosf(time * (1.5707964f / 1000.0f) - 1.5707964f) - g_messageHeight;
 		float bottom = g_messageHeight + offset;
 		Quad quad;
 		device->SetMaterial(&m_unkD0);

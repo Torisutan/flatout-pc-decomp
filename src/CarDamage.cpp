@@ -22,18 +22,18 @@ void Car::UpdateDamage()
 		int changed = 0;
 		if (max.y < high.y)
 		{
-			high.y = max.y;
 			changed = 1;
+			high.y = max.y;
 		}
 		if (max.z < high.z)
 		{
-			high.z = max.z;
 			changed = 1;
+			high.z = max.z;
 		}
 		if (min.z > low.z)
 		{
-			low.z = min.z;
 			changed = 1;
+			low.z = min.z;
 		}
 		if (changed)
 		{
@@ -44,39 +44,23 @@ void Car::UpdateDamage()
 			m_box.m_center.x = (high.x + low.x) * 0.5f;
 			m_box.m_center.y = (high.y + low.y) * 0.5f;
 			m_box.m_center.z = (high.z + low.z) * 0.5f;
+			for (int i = 0; i < 2; i++)
 			{
-				Vector3 low = m_boxes[0].m_center - m_boxes[0].m_halfSize;
-				Vector3 high = m_boxes[0].m_center + m_boxes[0].m_halfSize;
+				Vector3 low = m_boxes[i].m_center - m_boxes[i].m_halfSize;
+				Vector3 high = m_boxes[i].m_center + m_boxes[i].m_halfSize;
 				if (max.y < high.y)
 					high.y = max.y;
 				if (max.z < high.z)
 					high.z = max.z;
 				if (min.z > low.z)
 					low.z = min.z;
-				m_boxes[0].m_halfSize.x = high.x - low.x;
-				m_boxes[0].m_halfSize.y = high.y - low.y;
-				m_boxes[0].m_halfSize.z = high.z - low.z;
-				m_boxes[0].m_halfSize *= 0.5f;
-				m_boxes[0].m_center.x = (high.x + low.x) * 0.5f;
-				m_boxes[0].m_center.y = (high.y + low.y) * 0.5f;
-				m_boxes[0].m_center.z = (high.z + low.z) * 0.5f;
-			}
-			{
-				Vector3 low = m_boxes[1].m_center - m_boxes[1].m_halfSize;
-				Vector3 high = m_boxes[1].m_center + m_boxes[1].m_halfSize;
-				if (max.y < high.y)
-					high.y = max.y;
-				if (max.z < high.z)
-					high.z = max.z;
-				if (min.z > low.z)
-					low.z = min.z;
-				m_boxes[1].m_halfSize.x = high.x - low.x;
-				m_boxes[1].m_halfSize.y = high.y - low.y;
-				m_boxes[1].m_halfSize.z = high.z - low.z;
-				m_boxes[1].m_halfSize *= 0.5f;
-				m_boxes[1].m_center.x = (high.x + low.x) * 0.5f;
-				m_boxes[1].m_center.y = (high.y + low.y) * 0.5f;
-				m_boxes[1].m_center.z = (high.z + low.z) * 0.5f;
+				m_boxes[i].m_halfSize.x = high.x - low.x;
+				m_boxes[i].m_halfSize.y = high.y - low.y;
+				m_boxes[i].m_halfSize.z = high.z - low.z;
+				m_boxes[i].m_halfSize *= 0.5f;
+				m_boxes[i].m_center.x = (high.x + low.x) * 0.5f;
+				m_boxes[i].m_center.y = (high.y + low.y) * 0.5f;
+				m_boxes[i].m_center.z = (high.z + low.z) * 0.5f;
 			}
 		}
 	}

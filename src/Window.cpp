@@ -12,6 +12,22 @@
 #include <math.h>
 #include <stdio.h>
 
+float g_textScaleX = 1.0f;
+float g_textScaleY = 1.0f;
+WindowManager *g_windowManager;
+MemoryPool g_eventPool(sizeof(Event), 128, POOL_SAME);
+int StaticText::s_ownedByScripts = 1;
+int Button::s_ownedByScripts = 1;
+int ButtonGroup::s_ownedByScripts = 1;
+int Frame::s_ownedByScripts = 1;
+int ListBox::s_ownedByScripts = 1;
+int ColorButton::s_ownedByScripts = 1;
+int List::s_ownedByScripts = 1;
+int Slider::s_ownedByScripts = 1;
+int CheckBox::s_ownedByScripts = 1;
+int EditText::s_ownedByScripts = 1;
+int StatusBar::s_ownedByScripts = 1;
+int ProgressBar::s_ownedByScripts = 1;
 unsigned int Window::s_nextHandle;
 const Color *g_cornerColors;
 int g_useCornerColors;
@@ -1111,18 +1127,12 @@ int Resource::Load(int unused)
 			Material *image = new Material;
 			image->m_name = m_name;
 			image->m_texture = g_textureManager->Load(m_fileName.c_str(), 0, 0x26);
-			image->m_unk40.x = 0.0f;
-			image->m_unk40.y = 0.0f;
-			image->m_unk40.z = 0.0f;
-			image->m_unk40.w = 0.0f;
-			image->m_unk50.x = 0.0f;
-			image->m_unk50.y = 0.0f;
-			image->m_unk50.z = 0.0f;
-			image->m_unk50.w = 0.0f;
+			image->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+			image->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 			image->m_unk14 = 1;
 			image->m_flags |= 0x4E;
-			m_image = image;
 			g_windowManager->m_unk30 = 1;
+			m_image = image;
 			break;
 		}
 		case RESOURCE_BITMAP_LARGE:
@@ -1133,14 +1143,8 @@ int Resource::Load(int unused)
 			Material *image = new Material;
 			image->m_name = m_name;
 			image->m_texture = m_texture;
-			image->m_unk40.x = 0.0f;
-			image->m_unk40.y = 0.0f;
-			image->m_unk40.z = 0.0f;
-			image->m_unk40.w = 0.0f;
-			image->m_unk50.x = 0.0f;
-			image->m_unk50.y = 0.0f;
-			image->m_unk50.z = 0.0f;
-			image->m_unk50.w = 0.0f;
+			image->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+			image->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 			image->m_unk14 = 1;
 			image->m_flags |= 0x4E;
 			m_image = image;
@@ -1152,14 +1156,8 @@ int Resource::Load(int unused)
 			image->m_name = m_name;
 			image->m_texture = g_textureManager->Load(m_fileName.c_str(), 0, 0x26);
 			image->m_texture->m_references++;
-			image->m_unk40.x = 0.0f;
-			image->m_unk40.y = 0.0f;
-			image->m_unk40.z = 0.0f;
-			image->m_unk40.w = 0.0f;
-			image->m_unk50.x = 0.0f;
-			image->m_unk50.y = 0.0f;
-			image->m_unk50.z = 0.0f;
-			image->m_unk50.w = 0.0f;
+			image->m_unk40.Set(0.0f, 0.0f, 0.0f, 0.0f);
+			image->m_unk50.Set(0.0f, 0.0f, 0.0f, 0.0f);
 			image->m_unk14 = 1;
 			image->m_flags |= 0x4E;
 			m_image = image;
@@ -1197,7 +1195,7 @@ int Resource::Unload()
 			delete image;
 			break;
 		case RESOURCE_BITMAP_LARGE:
-			delete m_fullScreen;
+			delete (FullScreenImage *)image;
 			break;
 		}
 	}
@@ -3165,6 +3163,44 @@ void Button::OnAction()
 		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
 }
 
+// FOLDED: FLATOUT 0x004e7610 ?OnAction@ButtonGroup@@UAEXXZ
+// name: inferred - the vtable of ButtonGroup has this address too
+void ButtonGroup::OnAction()
+{
+	if (m_flags.m_callParentOnAction && m_parent)
+		WindowManager::Get()->PostEvent(m_parent, MakeEvent(EVENT_CHILD_ACTION, this, 0));
+	else
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
+}
+
+// FOLDED: FLATOUT 0x004e7610 ?OnAction@ListBox@@UAEXXZ
+// name: inferred - the vtable of ListBox has this address too
+void ListBox::OnAction()
+{
+	if (m_flags.m_callParentOnAction && m_parent)
+		WindowManager::Get()->PostEvent(m_parent, MakeEvent(EVENT_CHILD_ACTION, this, 0));
+	else
+		WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onAction", 0));
+}
+
+// FOLDED: FLATOUT 0x004e65a0 ?SetField@Button@@UAEHPBDABVLuaValue@@@Z
+// name: inferred - the vtable of Button has this address too
+int Button::SetField(const char *key, const LuaValue &value)
+{
+	LuaStackGuard guard(value.m_state);
+	if (strcmp(key, "Font") == 0)
+	{
+		Resource *font = NULL;
+		if (value.IsString())
+			font = WindowManager::Get()->FindResourceByName(value.ToString());
+		else if (value.IsUserData())
+			font = (Resource *)value.ToUserData();
+		AttachResource(font);
+		return 1;
+	}
+	return Window::SetField(key, value);
+}
+
 // FUNCTION: FLATOUT 0x004e76d0
 // name: inferred - see Window::CreateClone, the copy gets the resources and the size
 int Button::CreateClone(lua_State *L)
@@ -3393,6 +3429,19 @@ void ButtonGroup::SetSelected(Window *child)
 	Window::SetSelected(child);
 }
 
+// FOLDED: FLATOUT 0x004e80e0 ?SetSelected@ListBox@@UAEXPAVWindow@@@Z
+// name: inferred - the vtable of ListBox has this address too
+void ListBox::SetSelected(Window *child)
+{
+	if (child)
+	{
+		Window **position = FindInList(m_children, child);
+		if (position != m_children.End())
+			m_current = position;
+	}
+	Window::SetSelected(child);
+}
+
 // FUNCTION: FLATOUT 0x004e8130
 // name: inferred - selects the next visible child, after the last one comes the first
 void ButtonGroup::SelectNext()
@@ -3437,6 +3486,13 @@ void ButtonGroup::SelectPrevious()
 // FUNCTION: FLATOUT 0x004e81f0
 // name: inferred - sends "onChildAction" to the script
 void ButtonGroup::OnChildAction(const void *child)
+{
+	WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onChildAction", 0));
+}
+
+// FOLDED: FLATOUT 0x004e81f0 ?OnChildAction@ListBox@@UAEXPBX@Z
+// name: inferred - the vtable of ListBox has this address too
+void ListBox::OnChildAction(const void *child)
 {
 	WindowManager::Get()->PostEvent(this, MakeEvent(EVENT_CALL_SCRIPT, "onChildAction", 0));
 }
@@ -3639,6 +3695,46 @@ void ListBox::Hide()
 // FUNCTION: FLATOUT 0x004e8d10
 // name: inferred - moves the window for half a second when it is shown or hidden
 void ListBox::Draw(unsigned int layer)
+{
+	if (m_unk134)
+		return;
+	if (!DrawBackground(layer))
+	{
+		Window::Draw(layer);
+		return;
+	}
+	if (m_moveIn)
+	{
+		float fraction = 1.0f - pow(1.0f - (g_windowManager->GetTime() - m_startTime) * 2.0f, 4.0f);
+		Vector2 position = m_startPosition;
+		position.x = (m_targetPosition.x - m_startPosition.x) * (1.0f - fraction) + m_startPosition.x;
+		SetPosition(position);
+		if (fraction >= 1.0f)
+		{
+			SetPosition(m_startPosition);
+			m_moveIn = 0;
+		}
+	}
+	if (m_moveOut)
+	{
+		float fraction = 1.0f - pow(1.0f - (g_windowManager->GetTime() - m_startTime) * 2.0f, 4.0f);
+		Vector2 position = m_startPosition;
+		position.x = (m_targetPosition.x - m_startPosition.x) * fraction + m_startPosition.x;
+		SetPosition(position);
+		if (fraction >= 1.0f)
+		{
+			m_moveOut = 0;
+			Hide();
+			SetPosition(m_startPosition);
+			return;
+		}
+	}
+	Window::Draw(layer);
+}
+
+// FOLDED: FLATOUT 0x004e8d10 ?Draw@ButtonGroup@@UAEXI@Z
+// name: inferred - the vtable of ButtonGroup has this address too
+void ButtonGroup::Draw(unsigned int layer)
 {
 	if (m_unk134)
 		return;
@@ -4234,6 +4330,13 @@ List::~List()
 // FUNCTION: FLATOUT 0x004eaf00
 // name: inferred - stores what GetPosition returns, Window has the same function
 void List::SetPosition(float x, float y)
+{
+	m_area.SetPosition(x, y);
+}
+
+// FOLDED: FLATOUT 0x004eaf00 ?SetPosition@Window@@UAEXMM@Z
+// name: inferred - the vtable of Window has this address too
+void Window::SetPosition(float x, float y)
 {
 	m_area.SetPosition(x, y);
 }

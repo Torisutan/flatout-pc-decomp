@@ -35,20 +35,6 @@ void PlayVideoFile(const char *fileName);	// 0x004a6cf0
 void PlayIntroVideos();				// 0x004a6d60
 int RunProgram();					// 0x004a6d90
 void SetProgramDirectory();			// 0x004a6ec0
-// name: inferred - opens the archives that a script lists, expanded twice in 0x4a6f30
-inline void OpenArchives(const char *fileName)
-{
-	if (FileExists(fileName, FILE_NOT_IN_ARCHIVE))
-	{
-		LuaState lua("unnamed");
-		lua.RunFile(fileName, FILE_NOT_IN_ARCHIVE);
-		LuaValue archives = lua["Archives"];
-		int count = archives.GetCount();
-		for (int i = 0; i < count; i++)
-			OpenBfsArchive(archives[i + 1].ToString());
-	}
-}
-
 bool InitGame();					// 0x004a72b0
 void ShutdownGame();				// 0x004a7340
 void RunMenu(int level, int playerCar);	// 0x004a74c0

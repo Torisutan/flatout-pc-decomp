@@ -85,7 +85,8 @@ class NetworkManager;
 struct HandicapSettings
 {
 	// name: inferred - expanded three times in 0x44ad00
-	void Load(const LuaValue &table)
+	// evidence: 0x0044ad00 expands it three times, far above the size the compiler expands
+	__forceinline void Load(const LuaValue &table)
 	{
 		m_throttleMax = table.GetVector2("ThrottleMax");
 		m_throttleRange = table.GetVector2("ThrottleRange");
@@ -156,7 +157,7 @@ public:
 	}
 	void SetNumViewports(int count);		// 0x0044aa30
 	void LoadPlayers(RaceTrack *track);		// 0x0044abd0
-	void Load(LoadingScreen *screen, int a);	// 0x0044ad00, the second argument is not read
+	void Load(LoadingScreen *screen, int a);	// 0x0044ad00, the exe never reads the second argument, the only caller gives 0
 	void PlacePlayer(Player *player, int a);
 	void DrawNames(CameraView *view, Player *player, int maxCount, float maxDistance, float fadeDistance);	// 0x0044cc60
 

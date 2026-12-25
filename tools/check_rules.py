@@ -39,10 +39,13 @@ MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
 FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'), ('include/Random.h', 'GetRandomFloat'), ('include/Array.h', 'Resize'), ('include/Array.h', 'operator='),
           ('include/LinkedList.h', 'AddBlock'), ('include/LinkedList.h', 'TakeNode'), ('include/LinkedList.h', 'Add'),
-          ('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'Add'), ('include/RingBuffer.h', 'AddFirst'), ('include/Array.h', 'Array'), ('include/StringStream.h', 'FromString')}
+          ('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'Add'), ('include/RingBuffer.h', 'AddFirst'), ('include/Array.h', 'Array'), ('include/StringStream.h', 'FromString'),
+          ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
+          ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate')}
 # 2026-12-24: the exe uses these only once, so the comment names one function
-ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst')}
+ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load')}
 EXPANDED = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8}){2,})\s*$')      # a helper that the exe only expands; match.py wants one of the functions MATCHED
+FOLDED = re.compile(r'^\s*//\s*FOLDED:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+\?\S+\s*$')      # a second function that the original's linker joined with the one at that address; match.py compares it
 NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
 DEFN = re.compile(r'^(?!\s|#|//|/\*|typedef|struct|class|enum|union|namespace|extern|using|template|static\s+const|return|else)[\w:<>,&*~\s]*?([\w~]+(?:::[\w~=+\-*/<>!\[\]]+)*)\s*\([^;{}]*\)\s*(?:const)?\s*(?::[^;{}]*)?\{?\s*$')
 DECL = re.compile(r'(?!(?:return|else|delete|case)\b)\w[^=()+.]*$')      # text before a member name when the line declares it, not uses it
@@ -61,11 +64,17 @@ def expanded(raw, n, facts):
     m = EXPANDED.match(raw[n - 2]) if n > 1 else None; t = NAME.match(raw[n - 1]) if m else None
     A = {int(a, 16) for a in m.group(1).split()} if m else (); return bool(t and t.group(1) == 'inferred' and t.group(2) and len(A) > 1 and (not facts['functions'] or A <= facts['functions']))
 
+def folded(raw, n, facts):
+    """Line n defines a function with a FOLDED line at a function of the exe, and an inferred name line directly above that gives the reason."""
+    m = FOLDED.match(raw[n - 2]) if n > 1 else None; t = NAME.match(raw[n - 1]) if m else None
+    return bool(t and t.group(1) == 'inferred' and t.group(2) and (not facts['functions'] or int(m.group(1), 16) in facts['functions']))
+
 def forced(rel, raw, code, n, facts):
     """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe (one for ONE_PLACE)."""
     m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
     e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
     if m and m.group(1) == 'Array' and 'Array(const Array &' not in code[n]: return False       # of the constructors only the one that copies
+    if m and rel == 'include/Race.h' and 'Load(const LuaValue &' not in code[n]: return False       # HandicapSettings::Load only, not the members of Race
     return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) >= (1 if (rel, m.group(1)) in ONE_PLACE else 2))
 
 def check(rel, text, facts, seen, unknowns=None):
@@ -103,7 +112,7 @@ def check(rel, text, facts, seen, unknowns=None):
         elif rel.endswith('.cpp') and re.match(r'^\w', c):
             c = re.sub(r'\{.*$', '{', c); d = DEFN.match(c)      # one-line bodies count as definitions too
             if d and d.group(1) not in KW and (c.rstrip().endswith('{') or (n + 1 < len(code) and code[n + 1].startswith('{'))) \
-               and not any(MARK.match(l) for l in raw[max(0, n - 5):n]) and not expanded(raw, n, facts): add(n, 'UNMARKED', 'function without a FUNCTION marker: ' + r.strip())
+               and not any(MARK.match(l) for l in raw[max(0, n - 5):n]) and not expanded(raw, n, facts) and not folded(raw, n, facts): add(n, 'UNMARKED', 'function without a FUNCTION marker: ' + r.strip())
     return out
 
 def excused(x, rulings, line):
@@ -124,17 +133,18 @@ def selftest(facts):
            'STEER': '#pragma optimize("s", on)', 'DECOMPILER': '\tFUN_00411a80();', 'MODERN': '\tp = nullptr;', 'BLOB': '\tstatic char b[] = {' + '0x90, ' * 16 + '};',
            'VPTR': '\tthis->vptr = x;', 'EVIDENCE': '\tvolatile int x;', 'EXCUSE': '\tint dummy; // to match retail', 'BANNER': '// Copyright (c) 2004 Bugbear Entertainment ltd.',
            'EXTERN': 'extern int g_x;', 'UNKNOWN': '\tint m_unk1C;'}
+    FOLD = '// FOLDED: FLATOUT 0x00411a80 ?Foo@@YAXXZ\n// name: inferred - x\nvoid Foo()\n{\n}\n'
     EXP = '// EXPANDED: FLATOUT 0x00411900 0x00490be0\n// name: inferred - x\nvoid Foo()\n{\n}\n'
     cases = [(k, ok % v) for k, v in bad.items()]
     cases += [('NAMETAG', '// FUNCTION: FLATOUT 0x00411a80\nvoid StopMusic()\n{\n}\n'), ('FALSETAG', (ok % '').replace('StopMusic', 'HaltMusic')),
               ('FALSETAG', (ok % '').replace('name: script', 'name: string - seen').replace('StopMusic', 'ZzInvented')), ('NOFUNC', (ok % '').replace('411a80', '411a83')),
-              ('DUP', (ok % '') * 2), ('UNMARKED', 'void Foo()\n{\n}\n'), ('UNMARKED', EXP.replace(' 0x00490be0', '')), ('UNMARKED', EXP.replace('490be0', '490be1')), ('UNMARKED', EXP.replace('// name: inferred - x\n', '')),
+              ('DUP', (ok % '') * 2), ('UNMARKED', 'void Foo()\n{\n}\n'), ('UNMARKED', FOLD.replace('411a80', '411a81')), ('UNMARKED', FOLD.replace('inferred', 'sdk')), ('UNMARKED', FOLD.replace('// name: inferred - x\n', '')), ('UNMARKED', FOLD.replace(' ?Foo@@YAXXZ', '')), ('UNMARKED', EXP.replace(' 0x00490be0', '')), ('UNMARKED', EXP.replace('490be0', '490be1')), ('UNMARKED', EXP.replace('// name: inferred - x\n', '')),
               ('EVIDENCE', ok % '\t__debugbreak();'), ('EVIDENCE', ok % '\t__assume(0);'),
               ('UNMARKED', 'void Foo::Bar(int a){ m_x = a; }\n'), ('UNMARKED', '__declspec(dllexport) void Foo(){ g_x = 1; }\n'),
               ('PADDING', 'struct A { char p0[0x3c]; int m_a; };\n'), ('PADDING', 'struct A {\n\tchar q[0x2c88-0x2934];\n};\n'), ('PADDING', '\tchar pad[12];\n'), ('NODEF', '// FUNCTION: FLATOUT 0x00411a80\n// name: script\nint x;\n')]
     good = ok % ('\tint m_unk1C; // +0x1C\n\tflags |= 0x400000;\n\tchar m_name[32];\n\tx = m_wheels[2].m_radius * 0.5f; /* 0x6C5230 */\n\tprintf("goto 0x431d10");\n\t// evidence: shared with the update thread\n\tvolatile int run;\n\tfor (int i = 0; i < 4; i++) y = a ? b : c;')
     cases += [('UNKNOWN', 'struct A { float m_unk1C; };\n'), ('UNKNOWN', '\tfloat m_a, m_unk1C;\n'), ('UNKNOWN', '\tCar *m_unk1C[2];\n')]
-    goods = [good, EXP, ok % '\tm_unk268 = m_unk264 * m_unk260;\n\tm_unk38 += m_children[i]->m_unk38;\n\treturn m_unk38;',
+    goods = [good, EXP, FOLD, ok % '\tm_unk268 = m_unk264 * m_unk260;\n\tm_unk38 += m_children[i]->m_unk38;\n\treturn m_unk38;',
              '// FUNCTION: FLATOUT 0x00431e80\n// name: inferred - a start listed only in split_starts.txt\nvoid Foo()\n{\n}\n']
     fail = 0
     for k, t in cases:
@@ -155,6 +165,13 @@ def selftest(facts):
                          ('include/CommandLine.h', F.replace(' and 0x00405e80', ''), 1),
                          ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void Add(const T &value)'), 0), ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void Add(const T &value)').replace(' and 0x00405e80', ''), 1),
                          ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void AddFirst(const T &value)').replace(' and 0x00405e80', ''), 0), ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void Push(const T &value)'), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'bool TestBox(const Vector3 &center) const'), 0), ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'bool TestBox(const Vector3 &center) const').replace(' and 0x00405e80', ''), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'bool TestSphere(const Vector3 &center) const').replace(' and 0x00405e80', ''), 0), ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'bool IsVisible(const Vector3 &center) const'), 1),
+                         ('include/Race.h', F.replace('unsigned long GetRandom()', 'void Load(const LuaValue &table)').replace(' and 0x00405e80', ''), 0), ('include/Race.h', F.replace('unsigned long GetRandom()', 'void Load(LoadingScreen *screen, int a)'), 1),
+                         ('include/Curve.h', F.replace('unsigned long GetRandom()', 'float CatmullRom(float a, float b)'), 0), ('include/Curve.h', F.replace('unsigned long GetRandom()', 'float CatmullRom(float a, float b)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Spline.h', F.replace('unsigned long GetRandom()', 'float CatmullRom(float a, float b)'), 0), ('include/Spline.h', F.replace('unsigned long GetRandom()', 'float CatmullRom(float a, float b)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Spline.h', F.replace('unsigned long GetRandom()', 'T Interpolate(float t)'), 0), ('include/Spline.h', F.replace('unsigned long GetRandom()', 'T Interpolate(float t)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Spline.h', F.replace('unsigned long GetRandom()', 'float GetLength()'), 1),
                          ('include/StringStream.h', F.replace('unsigned long GetRandom()', 'T FromString(const String &text)'), 0), ('include/StringStream.h', F.replace('unsigned long GetRandom()', 'String ToString(const T &value)'), 1),
                          ('include/StringStream.h', F.replace('unsigned long GetRandom()', 'T FromString(const String &text)').replace(' and 0x00405e80', ''), 1),
                          ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(const Array &array) : m_begin(NULL)'), 0), ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(const Array &array) : m_begin(NULL)').replace(' and 0x00405e80', ''), 1),

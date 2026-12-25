@@ -108,7 +108,8 @@ public:
 	Vector2 m_unkE8;					// +0x0E8
 	Vector2 m_scoreTitlePosition;		// +0x0F0
 	Vector2 m_unkF8[3];					// +0x0F8
-	Vector4 m_stuntImageArea;			// +0x110
+	Vector2 m_stuntImagePosition;		// +0x110
+	Vector2 m_stuntImageSize;			// +0x118
 	Material *m_stuntImageMaterial;		// +0x120, "StuntImage"
 	Material *m_boxMaterial;			// +0x124, "stuntbox"
 	Material *m_resultBarMaterial;		// +0x128, "resultbalk"

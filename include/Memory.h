@@ -51,13 +51,13 @@ public:
 	// name: inferred - moves the later elements up, expanded in 0x475e60
 	void Insert(void **item, void *newItem)
 	{
-		unsigned int index = item - m_begin;
-		unsigned int count = m_end - m_begin;
+		unsigned int offset = (char *)item - (char *)m_begin;
+		unsigned int used = (char *)m_end - (char *)m_begin;
 		if (m_capacity == m_end)
 			Grow();
-		item = m_begin + index;
-		if (index < count)
-			memmove(item + 1, item, (count - index) * sizeof(void *));
+		item = (void **)((char *)m_begin + offset);
+		if (offset < used)
+			memmove(item + 1, item, used - offset);
 		*item = newItem;
 		m_end++;
 	}
@@ -116,6 +116,21 @@ struct HeapChunk
 class Heap
 {
 public:
+	Heap() {}
+	// name: inferred - gets a first chunk of the largest size at once, later ones have chunkSize. The start-up functions 0x62f280, 0x62f410, 0x62f830,
+	// 0x62f8b0 and 0x62f900 do this for the five global heaps
+	Heap(unsigned int maxSize, unsigned int chunkSize) : m_chunks(NULL), m_free(NULL), m_maxSize(maxSize), m_chunkSize(chunkSize)
+	{
+		HeapChunk *chunk = (HeapChunk *)malloc(maxSize);
+		chunk->m_size = maxSize;
+		chunk->m_next = m_chunks;
+		m_chunks = chunk;
+		void *memory = chunk + 1;
+		((unsigned char *)memory)[maxSize - sizeof(HeapChunk) - 1] = 1;
+		Free(memory, maxSize - sizeof(HeapChunk) - 1);
+	}
+	~Heap() {}	// evidence: the start-up functions register an empty function for the end of the program, 0x630540 for one
+
 	void *Alloc(unsigned int size, unsigned int *blockSize);	// 0x004d8750
 	void *Alloc(unsigned int size);	// 0x004d8860
 	void Free(void *memory, unsigned int size);	// 0x004d8890
@@ -220,6 +235,14 @@ public:
 	MemoryPool(unsigned int itemSize, unsigned int itemsPerBlock, int growMode) : m_free(NULL), m_itemSize(itemSize), m_itemsPerBlock(itemsPerBlock)
 	{
 		m_growMode = growMode;
+	}
+
+	// name: inferred - the same with a first block, in the start-up functions 0x62f340, 0x62f360 and 0x62f3d0
+	MemoryPool(unsigned int itemSize, unsigned int itemsPerBlock, int growMode, bool addBlock) : m_free(NULL), m_itemSize(itemSize), m_itemsPerBlock(itemsPerBlock)
+	{
+		m_growMode = growMode;
+		if (addBlock)
+			AddBlock();
 	}
 
 	void AddBlock();	// 0x004d8b50

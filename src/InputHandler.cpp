@@ -5,7 +5,7 @@
 #include "Controller.h"
 
 const char *InputHandler::s_className;
-int InputHandler::s_ownedByScripts;
+int InputHandler::s_ownedByScripts = 1;
 
 // FUNCTION: FLATOUT 0x004ea010
 // name: inferred - registers the class "InputHandler" 0x666568 and the table "KeyCodes"

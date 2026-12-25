@@ -101,7 +101,7 @@ public:
 
 extern Array<BzfArchive *> g_bzfArchives;	// 0x006c48f4
 // name: inferred - decrypts the directory of an archive
-extern const unsigned int g_bzfDirectoryKey[4];	// 0x00694680
+extern unsigned int g_bzfDirectoryKey[4];	// 0x00694680
 
 void CloseBzfArchives();	// 0x004fa1c0
 BzfArchive *GetBzfArchive(const char *name);	// 0x004fa240

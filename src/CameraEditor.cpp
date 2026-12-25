@@ -1,6 +1,7 @@
 // Changes the parts of a camera, used while the camera scripts are read.
 // File name: inferred (functions 0x484d60..0x4866b0 are the virtual functions of the vtable 0x662d28).
 #include "Camera.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00484d60
 // name: inferred - only stores the matrices
@@ -485,6 +486,28 @@ void CameraEditor::GetPositionFrame1(int index, PositionFrame1 &frame)
 	}
 }
 
+// FUNCTION: FLATOUT 0x00485b10
+// name: inferred - place of the camera at the frame, seen from the car. The original has inline assembly for the product, so this stays OPEN
+void CameraEditor::GetPositionFrame2(int index, PositionFrame2 &frame)
+{
+	CameraPosition *position = m_camera->m_position;
+	if (position)
+	{
+		position->m_frame = index;
+		position->m_fraction = 0.0f;
+		Vector3 offset = position->GetPosition();
+		Matrix matrix = *m_carMatrix;
+		matrix.Invert();
+		TransformPoint(offset, matrix, offset);
+		frame = PositionFrame2(offset);
+	}
+	else
+	{
+		frame.m_offset[0] = 0.0f;
+		frame.m_offset[1] = 0.0f;
+	}
+}
+
 // FUNCTION: FLATOUT 0x00485c40
 // name: inferred - offset of the camera at the frame, whatever its type
 void CameraEditor::GetPositionFrame4(int index, PositionFrame4 &frame)
@@ -497,6 +520,66 @@ void CameraEditor::GetPositionFrame4(int index, PositionFrame4 &frame)
 		Vector3 offset;
 		position->GetOffset(offset);
 		frame = PositionFrame4(offset);
+	}
+	else
+	{
+		frame.m_offset[0] = 0.0f;
+		frame.m_offset[1] = 0.0f;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00485cb0
+// name: inferred - place of the target at the frame. Without a target it is 10 units in front of a camera with a matrix. The original has inline assembly
+// for the product, so this stays OPEN
+void CameraEditor::GetTargetFrame1(int index, TargetFrame1 &frame)
+{
+	CameraTarget *target = m_camera->m_target;
+	if (target)
+	{
+		target->m_frame = index;
+		target->m_fraction = 0.0f;
+		frame = TargetFrame1(target->GetTarget());
+	}
+	else if (m_camera->m_position->HasMatrix())
+	{
+		Matrix matrix;
+		m_camera->m_position->GetMatrix(matrix);
+		Vector3 place(0.0f, 0.0f, 10.0f);
+		TransformPoint(place, matrix, place);
+		frame = TargetFrame1(place);
+	}
+	else
+	{
+		frame.m_position[0] = 0.0f;
+		frame.m_position[1] = 0.0f;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00485e10
+// name: inferred - the same, seen from the matrix that the target moves with. The original has inline assembly for the products, so this stays OPEN
+void CameraEditor::GetTargetFrame2(int index, TargetFrame2 &frame)
+{
+	CameraTarget *target = m_camera->m_target;
+	if (target)
+	{
+		target->m_frame = index;
+		target->m_fraction = 0.0f;
+		Vector3 place = target->GetTarget();
+		Matrix inverse = *m_targetMatrix;
+		inverse.Invert();
+		TransformPoint(place, inverse, place);
+		frame = TargetFrame2(place);
+	}
+	else if (m_camera->m_position->HasMatrix())
+	{
+		Matrix matrix;
+		m_camera->m_position->GetMatrix(matrix);
+		Vector3 place(0.0f, 0.0f, 10.0f);
+		TransformPoint(place, matrix, place);
+		Matrix inverse = *m_targetMatrix;
+		inverse.Invert();
+		TransformPoint(place, inverse, place);
+		frame = TargetFrame2(place);
 	}
 	else
 	{

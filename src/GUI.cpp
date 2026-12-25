@@ -29,7 +29,7 @@
 #include <string.h>
 #include <wchar.h>
 
-int g_unk695948;
+int g_unk695948 = 1;
 
 unsigned int GUI::s_restTime;
 RenderDevice *GUI::s_lostDevice;
@@ -695,10 +695,10 @@ int GUI::MenuLoopIngame()
 // name: inferred - only called by the script function of this name, waits for an answer and returns 1 for yes
 int GUI::ConfirmationDialog(const wchar_t *text)
 {
-	RenderDevice *device = g_renderDevice;
-	Controller *controller = g_controllerManager->m_controllers[m_menuController];
 	int result = 0;
 	int answered = 0;
+	RenderDevice *device = g_renderDevice;
+	Controller *controller = g_controllerManager->m_controllers[m_menuController];
 	Font *font = g_fontManager->GetFont("Ingame12");
 	int width = device->m_width;
 	int height = device->m_height;
@@ -770,10 +770,21 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 			device->SetMaterial(m_emptyMaterial);
 			device->DrawQuad(quad);
 
-			int lines = CountLines(text);
-			float y = (scaleY * 200.0f - lines * font->m_scaleY * font->m_lineHeight) * 0.5f + scaleY * 120.0f;
-			float x = scaleX * 320.0f;
+			int lines = 0;
 			const wchar_t *rest = text;
+			while (*rest)
+			{
+				int length = 0;
+				while (rest[length] != L'\n' && rest[length])
+					length++;
+				if (rest[length] == L'\n')
+					lines++;
+				if (!rest[length])
+					break;
+				rest += length + 1;
+			}
+			float y = (scaleY * 200.0f - lines * font->m_scaleY * font->m_lineHeight) * 0.5f + scaleY * 120.0f;
+			rest = text;
 			while (*rest)
 			{
 				wchar_t line[128];
@@ -785,7 +796,7 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 				}
 				line[length] = 0;
 				float halfWidth = font->GetTextWidth(line) * 0.5f;
-				font->Draw(x - halfWidth, y, 0, 0.0f, line);
+				font->Draw(scaleX * 320.0f - halfWidth, y, 0, 0.0f, line);
 				y += font->m_scaleY * font->m_lineHeight;
 				if (!rest[length])
 					break;
@@ -1398,6 +1409,7 @@ const luaL_reg g_guiFunctions[] =
 	{ "GetTime", GetTime },
 	{ "SetRenderScene", SetRenderScene },
 	{ "LoadBackground", LoadBackground },
+	{ "SetMenuController", SetMenuController },
 	{ "GetMenuController", GetMenuController },
 	{ "UploadTextures", UploadTextures },
 	{ "BackgroundVisible", BackgroundVisible },

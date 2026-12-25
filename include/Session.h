@@ -466,12 +466,12 @@ template <class T> inline void SetMetaTable(lua_State *host, const LuaValue &val
 }
 
 // name: inferred - stores a value in a table as userdata, inlined twice in 0x496b60
-template <class T> inline void SetObject(const LuaValue &table, const String &key, const T &value)
+template <class T> inline void SetObject(lua_State *L, int table, const String &key, const T &value)
 {
-	lua_pushstring(table.m_state, key.c_str());
-	*(T *)lua_newuserdata(table.m_state, sizeof(T)) = value;
-	lua_settable(table.m_state, table.m_index);
-	SetMetaTable<T>(g_scriptHost->m_lua->m_state, table[key.c_str()]);
+	lua_pushstring(L, key.c_str());
+	*(T *)lua_newuserdata(L, sizeof(T)) = value;
+	lua_settable(L, table);
+	SetMetaTable<T>(g_scriptHost->m_lua->m_state, LuaValue(L, table)[key.c_str()]);
 }
 
 // name: inferred - the pointer in the userdata that CheckObject or ToObject accepted

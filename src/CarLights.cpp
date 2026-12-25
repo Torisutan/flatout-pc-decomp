@@ -116,10 +116,10 @@ void Car::LoadLights(const char *directory)
 			lamp->m_corners[1].x = -x;
 			lamp->m_corners[1].y = y;
 			lamp->m_corners[1].z = 0.0f;
-			lamp->m_corners[2].x = x;
+			lamp->m_corners[2].x = -x;
 			lamp->m_corners[2].y = -y;
 			lamp->m_corners[2].z = 0.0f;
-			lamp->m_corners[3].x = -x;
+			lamp->m_corners[3].x = x;
 			lamp->m_corners[3].y = -y;
 			lamp->m_corners[3].z = 0.0f;
 			light->m_types[j] = flares[j + 1].GetInt("Toggle");

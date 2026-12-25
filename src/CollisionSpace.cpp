@@ -21,6 +21,13 @@ CollisionSpace::~CollisionSpace()
 	m_pool.FreeBlocks();
 }
 
+// FOLDED: FLATOUT 0x00413f80 ?SetMatrix@CollisionSpace@@QAEXABUMatrix@@@Z
+// name: inferred - the place of the track in the world, 0x44ad00 and 0x465320 call the copy of Matrix::operator= for it
+void CollisionSpace::SetMatrix(const Matrix &matrix)
+{
+	m_matrix = matrix;
+}
+
 // FUNCTION: FLATOUT 0x004aa870
 // name: inferred - tells whether a body of the categories is where the box is
 int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int categories, int group)
@@ -36,9 +43,11 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 	fixed.m_x.m_halfSize = ToFixed(bounds.m_halfSize.x);
 	fixed.m_y.m_halfSize = ToFixed(bounds.m_halfSize.y);
 	fixed.m_z.m_halfSize = ToFixed(bounds.m_halfSize.z);
+	int lowX = fixed.m_x.m_center - fixed.m_x.m_halfSize;
+	int lowZ = fixed.m_z.m_center - fixed.m_z.m_halfSize;
+	ShapeEnd *end = FindEnd(m_startEnds[0], lowX, 0);
 	int last = fixed.m_x.m_center + fixed.m_x.m_halfSize + 8192;
-	ShapeEnd *end;
-	for (end = FindEnd(m_startEnds[0], fixed.m_x.m_center - fixed.m_x.m_halfSize, 0); end && end->m_value <= last; end = end->m_next)
+	for (; end && end->m_value <= last; end = end->m_next)
 	{
 		const CollisionShape *shape = end->GetShape();
 		if ((fixed.Test(shape->m_box) & 0x80000000) && (shape->m_category & categories) && (!group || group != shape->m_group))
@@ -48,8 +57,9 @@ int CollisionSpace::IsOccupied(const CenterBox &box, const Matrix &matrix, int c
 				return 1;
 		}
 	}
+	end = FindEnd(m_startEnds[1], lowZ, 1);
 	last = fixed.m_z.m_center + fixed.m_z.m_halfSize + 8192;
-	for (end = FindEnd(m_startEnds[1], fixed.m_z.m_center - fixed.m_z.m_halfSize, 1); end && end->m_value <= last; end = end->m_next)
+	for (; end && end->m_value <= last; end = end->m_next)
 	{
 		const CollisionShape *shape = end->GetShape();
 		if ((fixed.Test(shape->m_box) & 0x80000000) && (shape->m_category & categories) && (!group || group != shape->m_group))
@@ -286,13 +296,8 @@ void CollisionSpace::MoveLowEnd(ShapeEnd *end, int value, int axis)
 			{
 				if (place->IsHigh())
 				{
-					CollisionShape *other = place->GetShape();
-					const int *box = &shape->m_box.m_x.m_center;
-					const int *otherBox = &other->m_box.m_x.m_center;
-					int i = (axis ^ 1) * 4;	// center and half size of the other axis
-					if (abs(box[i] - otherBox[i]) <= box[i + 1] + otherBox[i + 1]
-						&& shape->CanCollide(other))
-						AddPair(shape, other);
+					if (shape->IsNear(place->GetShape(), axis ^ 1) && shape->CanCollide(place->GetShape()))
+						AddPair(shape, place->GetShape());
 				}
 				place = place->m_previous;
 			}
@@ -323,9 +328,8 @@ void CollisionSpace::MoveLowEnd(ShapeEnd *end, int value, int axis)
 		{
 			if (place->IsHigh())
 			{
-				CollisionShape *other = place->GetShape();
-				if (shape->CanCollide(other))
-					RemovePair(shape, other);
+				if (shape->CanCollide(place->GetShape()))
+					RemovePair(shape, place->GetShape());
 			}
 			place = place->m_next;
 		}
@@ -357,9 +361,8 @@ void CollisionSpace::MoveHighEnd(ShapeEnd *end, int value, int axis)
 		{
 			if (!place->IsHigh())
 			{
-				CollisionShape *other = place->GetShape();
-				if (shape->CanCollide(other))
-					RemovePair(shape, other);
+				if (shape->CanCollide(place->GetShape()))
+					RemovePair(shape, place->GetShape());
 			}
 			place = place->m_previous;
 		}
@@ -382,13 +385,8 @@ void CollisionSpace::MoveHighEnd(ShapeEnd *end, int value, int axis)
 			{
 				if (!place->IsHigh())
 				{
-					CollisionShape *other = place->GetShape();
-					const int *box = &shape->m_box.m_x.m_center;
-					const int *otherBox = &other->m_box.m_x.m_center;
-					int i = (axis ^ 1) * 4;	// center and half size of the other axis
-					if (abs(box[i] - otherBox[i]) <= box[i + 1] + otherBox[i + 1]
-						&& shape->CanCollide(other))
-						AddPair(shape, other);
+					if (shape->IsNear(place->GetShape(), axis ^ 1) && shape->CanCollide(place->GetShape()))
+						AddPair(shape, place->GetShape());
 				}
 				place = place->m_next;
 			}

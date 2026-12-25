@@ -64,6 +64,8 @@ struct Vector3
 	void Clear() { x = y = z = 0.0f; }
 	// name: inferred - expanded in 0x4b26d0, which subtracts again right behind it
 	void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
+	// name: inferred - expanded in 0x460be0 and 0x4c3290, where the corners of a box are stored without a temporary
+	void SetSum(const Vector3 &a, const Vector3 &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; }
 	// name: inferred - a times f plus b, expanded in the Draw functions of the particle systems (0x46aa30, 0x46e680, 0x46f0c0, 0x4715b0, 0x479df0)
 	void SetScaledSum(const Vector3 &a, float f, const Vector3 &b) { x = a.x * f + b.x; y = a.y * f + b.y; z = a.z * f + b.z; }
 	// name: inferred - adds v times f in place, expanded twice each in 0x476e20 and 0x4767a0; += with a product leaves a temporary there
@@ -92,6 +94,7 @@ struct Vector4
 
 	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
 	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+	void Set(const float *v) { x = v[0]; y = v[1]; z = v[2]; w = v[3]; }	// name: inferred - expanded four times in 0x4686f0
 	void Clear() { x = y = z = w = 0.0f; }	// name: inferred - expanded five times in 0x4b8a10
 
 	float x;	// +0x0
@@ -145,6 +148,13 @@ struct Matrix
 	void operator=(const Matrix &source) { memcpy(this, &source, sizeof(Matrix)); }
 	void SetFromQuaternion(const Quaternion &q);
 	void SetInverse(const Matrix &source);
+	// name: inferred - expanded in 0x480dc0, 0x485b10 and twice in 0x485e10
+	void Invert()
+	{
+		Matrix inverse;
+		inverse.SetInverse(*this);
+		*this = inverse;
+	}
 	void SetProduct(const Matrix &a, const Matrix &b);	// 0x00502470
 	void SetRelative(const Matrix &a, const Matrix &b);	// 0x00502250, name: inferred - a times the inverse of b
 	void SetFullProduct(const Matrix &a, const Matrix &b);	// 0x00502320, name: inferred - with the last column too
@@ -174,6 +184,8 @@ struct Matrix
 	void SetRotationY(float angle);
 	void SetFromAxisAngle(const Vector3 &axis, float angle);
 	void SetFromAngles(float x, float y, float z);
+	void SetProductTransposed(const Matrix &a, const Matrix &b);	// 0x00502600, name: inferred - rotations only, the second matrix is turned round
+	void SetTransposedProduct(const Matrix &a, const Matrix &b);	// 0x00502680, name: inferred - the same with the first one turned round
 	void SetRotationProduct(const Matrix &a, const Matrix &b);	// 0x00502580
 	void GetRotation(Quaternion &q) const;
 

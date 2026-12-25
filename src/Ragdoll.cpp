@@ -8,13 +8,14 @@
 #include "Protection.h"
 #include "Random.h"
 #include "NodeTree.h"
+#include "VectorTools.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
 #include "Texture.h"
 
 SkinModelCache g_skinModelCache;
-PooledList<RagdollTemplate *> g_ragdollTemplates;
-PooledList<Ragdoll *> g_ragdolls;
+PooledList<RagdollTemplate *> g_ragdollTemplates(16, 0);
+PooledList<Ragdoll *> g_ragdolls(16, 0);
 RagdollBodyName g_ragdollBodyNames[MAX_RAGDOLL_BODIES] =
 {
 	{ 0, "head" },
@@ -102,8 +103,8 @@ Skeleton::~Skeleton()
 // name: inferred - places all bones as one frame of the animation has them; the mode says what the position means
 void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matrices)
 {
-	unsigned int count = m_endFrame - m_firstFrame;
 	unsigned int frame = 0;
+	unsigned int count = m_endFrame - m_firstFrame;
 	switch (mode)
 	{
 	case 0:
@@ -129,15 +130,16 @@ void Skeleton::Animate(int mode, const Dummy *node, float position, Matrix *matr
 	for (i = 0; i < m_numBones; i++)
 	{
 		Bone &bone = m_bones[i];
-		const BoneKey &key = bone.m_keys[keys[i]];
+		unsigned char key = keys[i];
 		Matrix matrix;
-		matrix.SetFromQuaternion(key.m_rotation);
-		matrix.m[3][0] = 0.0f;
-		matrix.m[3][1] = 0.0f;
-		matrix.m[3][2] = 0.0f;
-		matrix.m[3][3] = 1.0f;
+		matrix.SetFromQuaternion(bone.m_keys[key].m_rotation);
+		matrix.bits[3][0] = 0;
+		matrix.bits[3][1] = 0;
+		matrix.bits[3][2] = 0;
+		matrix.bits[3][3] = 0x3F800000;
+		Vector3 place = bone.m_keys[key].m_position;
 		bone.m_matrix = matrix;
-		SetTranslation(bone.m_matrix, key.m_position);
+		SetTranslation(bone.m_matrix, place);
 	}
 	for (i = 0; i < m_numBones; i++)
 	{
@@ -550,6 +552,42 @@ void ApplyRagdollForces(float time, void *object)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004c0010
+// name: inferred - gives the places of the bodies to the skin and to the node that is drawn, and stops all bodies when they are slow.
+// The original has inline assembly for the center in the world, written in C++, stays OPEN
+void Unk4c0010(float time, void *object)
+{
+	RigidBody *body = (RigidBody *)object;
+	Ragdoll *ragdoll = body->m_ragdoll;
+	ragdoll->m_state.m_unk0 = true;
+	TransformPoint(ragdoll->m_state.m_unk8, body->m_matrix, body->m_box.m_center);
+	const RagdollTemplate *source = ragdoll->m_template;
+	int i;
+	for (i = 0; i < ragdoll->m_numBodies; i++)
+	{
+		int bone = source->m_segments[i].m_boneIndex;
+		ragdoll->m_boneMatrices[bone].SetProduct(source->m_matrices[1][bone], ragdoll->m_bodies[i].m_matrix);
+	}
+	ObjectNode *node = ragdoll->m_node;
+	node->m_matrix = ragdoll->m_bodies[0].m_matrix;
+	node->m_worldMatrix = ragdoll->m_bodies[0].m_matrix;
+	node->m_bones.m_count = ragdoll->m_numBodies;
+	node->m_bones.m_matrices = ragdoll->m_boneMatrices;
+	AddFlaggedNode(node);
+	node->m_flags |= 0x200;
+	if (ragdoll->m_unk24)
+	{
+		for (i = 0; i < ragdoll->m_numBodies; i++)
+		{
+			if (ragdoll->m_bodies[i].m_unk15C < 0.2f)
+				return;
+		}
+		PhysicsWorld *physics = g_scene->m_physics;
+		for (i = 0; i < ragdoll->m_numBodies; i++)
+			physics->Deactivate(&ragdoll->m_bodies[i]);
+	}
+}
+
 // FUNCTION: FLATOUT 0x004c01c0
 // name: inferred - callback of a body: when it touched something, all bodies of the driver stop until they are moved again
 void StopRagdoll(float time, void *object)
@@ -753,10 +791,11 @@ void RagdollTemplate::Load(const char *name)
 		}
 	}
 	// the poses that the script leaves out are copies of the first one
+	int firstPose = numPoses > 0 ? FIRST_RAGDOLL_POSE : 0;
 	for (int i = numPoses; i < NUM_RAGDOLL_POSES; i++)
 	{
 		for (int j = 0; j < MAX_RAGDOLL_BODIES; j++)
-			m_matrices[FIRST_RAGDOLL_POSE + i][j] = m_matrices[numPoses > 0 ? FIRST_RAGDOLL_POSE : 0][j];
+			m_matrices[FIRST_RAGDOLL_POSE + i][j] = m_matrices[firstPose][j];
 	}
 
 	LuaValue constraints = lua["Constraints"];

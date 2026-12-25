@@ -28,6 +28,16 @@ struct TrackPosition
 	TrackSection *m_unk4;	// +0x04, the section before that
 	TrackSection *m_unk8;	// +0x08
 	float m_side;			// +0x0C, 0.5 is the middle, see 0x408360
+	float m_unk10;			// +0x10, 0 at the start of the section, 1 at its end
+	float m_unk14;			// +0x14, left and right end of the car across the track, see 0x40a940
+	float m_unk18;			// +0x18
+	float m_unk1C;			// +0x1C
+	float m_unk20;			// +0x20
+	float m_unk24;			// +0x24, distance from the start of the section
+	float m_unk28;			// +0x28, distance from the start of the track, the same as m_unk1C
+	int m_unk2C;			// +0x2C
+	int m_unk30;			// +0x30
+	float m_unk34;			// +0x34
 };
 
 // name: inferred - position and movement of a driver, used through one pointer in 0x405fd0 and 0x406390
@@ -170,16 +180,6 @@ public:
 	int m_unk388;			// +0x388, set when it was let go
 	WideString m_name;		// +0x38C
 	TrackPosition m_trackPosition;	// +0x3A8
-	float m_unk3B8;			// +0x3B8, 0 at the start of the section, 1 at its end
-	float m_unk3BC;			// +0x3BC, left and right end of the car across the track, see 0x40a940
-	float m_unk3C0;			// +0x3C0
-	float m_unk3C4;			// +0x3C4
-	float m_unk3C8;			// +0x3C8
-	float m_unk3CC;			// +0x3CC, distance from the start of the section
-	float m_unk3D0;			// +0x3D0, distance from the start of the track, the same as m_unk1C
-	int m_unk3D4;			// +0x3D4
-	int m_unk3D8;			// +0x3D8
-	float m_unk3DC;			// +0x3DC
 	float m_unk3E0;			// +0x3E0, 0x40a360 divides a distance by the difference to the one of another driver: a speed along the track
 	float m_unk3E4;			// +0x3E4, speed across the track
 	float m_unk3E8;			// +0x3E8, distance from the last checkpoint

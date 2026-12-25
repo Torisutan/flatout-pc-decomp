@@ -1,8 +1,9 @@
 // File name: inferred (functions 0x5010d0..0x5028e8).
-// Not written: 0x501cd0. The matrix products 0x502320, 0x5023e0, 0x502470, 0x502510, 0x502580, 0x502600 and 0x502680 are inline assembly in the
-// original (each stores this to its frame and reads it back, the FPU code is ordered by hand), so they stay open.
+// Not written: the matrix products 0x501cd0, 0x502470, 0x502580 and 0x502680. All products are inline assembly in the original (each stores this to
+// its frame and reads it back, the FPU code is ordered by hand). Matched functions call these four with the arguments on the stack.
 #include <math.h>
 #include "VectorMath.h"
+#include "VectorTools.h"
 
 int g_nextAxis[3] = { 1, 2, 0 };
 
@@ -85,28 +86,42 @@ void Matrix::SetInverse(const Matrix &source)
 	m[3][3] = s[3][3];
 }
 
+// FUNCTION: FLATOUT 0x00501f00
+// name: inferred - the first axis keeps its direction, the second one is turned until it stands at right angles, the third one is made from both.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void Matrix::Orthonormalize()
+{
+	Vector3 &first = *(Vector3 *)m[0];
+	Vector3 &second = *(Vector3 *)m[1];
+	Normalize(first);
+	second -= first * first.Dot(second);
+	Normalize(second);
+	SetCross(*(Vector3 *)m[2], first, second);
+}
+
 // FUNCTION: FLATOUT 0x00502030
 // name: inferred - rotation about the first axis
+// evidence: zeros and ones as integers like in Matrix::SetIdentity, 0x4150f0 stores those of both expanded copies from registers
 void Matrix::SetRotationX(float angle)
 {
 	float s = sinf(angle);
 	float c = cosf(angle);
-	m[0][0] = 1.0f;
-	m[0][1] = 0.0f;
-	m[0][2] = 0.0f;
-	m[0][3] = 0.0f;
-	m[1][0] = 0.0f;
+	bits[0][0] = 0x3F800000;
+	bits[0][1] = 0;
+	bits[0][2] = 0;
+	bits[0][3] = 0;
+	bits[1][0] = 0;
 	m[1][1] = c;
 	m[1][2] = s;
-	m[1][3] = 0.0f;
-	m[2][0] = 0.0f;
+	bits[1][3] = 0;
+	bits[2][0] = 0;
 	m[2][1] = -s;
 	m[2][2] = c;
-	m[2][3] = 0.0f;
-	m[3][0] = 0.0f;
-	m[3][1] = 0.0f;
-	m[3][2] = 0.0f;
-	m[3][3] = 1.0f;
+	bits[2][3] = 0;
+	bits[3][0] = 0;
+	bits[3][1] = 0;
+	bits[3][2] = 0;
+	bits[3][3] = 0x3F800000;
 }
 
 // FUNCTION: FLATOUT 0x00502080
@@ -116,21 +131,21 @@ void Matrix::SetRotationY(float angle)
 	float s = sinf(angle);
 	float c = cosf(angle);
 	m[0][0] = c;
-	m[0][1] = 0.0f;
+	bits[0][1] = 0;
 	m[0][2] = -s;
-	m[0][3] = 0.0f;
-	m[1][0] = 0.0f;
-	m[1][1] = 1.0f;
-	m[1][2] = 0.0f;
-	m[1][3] = 0.0f;
+	bits[0][3] = 0;
+	bits[1][0] = 0;
+	bits[1][1] = 0x3F800000;
+	bits[1][2] = 0;
+	bits[1][3] = 0;
 	m[2][0] = s;
-	m[2][1] = 0.0f;
+	bits[2][1] = 0;
 	m[2][2] = c;
-	m[2][3] = 0.0f;
-	m[3][0] = 0.0f;
-	m[3][1] = 0.0f;
-	m[3][2] = 0.0f;
-	m[3][3] = 1.0f;
+	bits[2][3] = 0;
+	bits[3][0] = 0;
+	bits[3][1] = 0;
+	bits[3][2] = 0;
+	bits[3][3] = 0x3F800000;
 }
 
 // FUNCTION: FLATOUT 0x005020d0
@@ -203,6 +218,80 @@ void Matrix::SetRelative(const Matrix &a, const Matrix &b)
 	inverse.SetInverseColumn(2, b);
 	inverse.SetLastColumn();
 	SetProduct(a, inverse);
+}
+
+// FUNCTION: FLATOUT 0x00502320
+// name: inferred - a times b with the last column too
+// The original is inline assembly from end to end, written in C++, stays OPEN
+void Matrix::SetFullProduct(const Matrix &a, const Matrix &b)
+{
+	for (int i = 0; i < 4; i++)
+	{
+		const float *row = a.m[i];
+		float x = row[0] * b.m[0][0] + row[1] * b.m[1][0] + row[2] * b.m[2][0] + row[3] * b.m[3][0];
+		float y = row[0] * b.m[0][1] + row[1] * b.m[1][1] + row[2] * b.m[2][1] + row[3] * b.m[3][1];
+		float z = row[0] * b.m[0][2] + row[1] * b.m[1][2] + row[2] * b.m[2][2] + row[3] * b.m[3][2];
+		float w = row[0] * b.m[0][3] + row[1] * b.m[1][3] + row[2] * b.m[2][3] + row[3] * b.m[3][3];
+		m[i][0] = x;
+		m[i][1] = y;
+		m[i][2] = z;
+		m[i][3] = w;
+	}
+}
+
+// FUNCTION: FLATOUT 0x005023e0
+// name: inferred - this times the other matrix, the last column stays
+// The original is inline assembly from end to end, written in C++, stays OPEN
+void Matrix::Multiply(const Matrix &other)
+{
+	for (int i = 0; i < 4; i++)
+	{
+		const float *row = m[i];
+		float x = row[0] * other.m[0][0] + row[1] * other.m[1][0] + row[2] * other.m[2][0];
+		float y = row[0] * other.m[0][1] + row[1] * other.m[1][1] + row[2] * other.m[2][1];
+		float z = row[0] * other.m[0][2] + row[1] * other.m[1][2] + row[2] * other.m[2][2];
+		m[i][0] = x;
+		m[i][1] = y;
+		m[i][2] = z;
+	}
+	m[3][0] += other.m[3][0];
+	m[3][1] += other.m[3][1];
+	m[3][2] += other.m[3][2];
+}
+
+// FUNCTION: FLATOUT 0x00502510
+// name: inferred - the same for the part that turns
+// The original is inline assembly from end to end, written in C++, stays OPEN
+void Matrix::MultiplyRotation(const Matrix &other)
+{
+	for (int i = 0; i < 3; i++)
+	{
+		const float *row = m[i];
+		float x = row[0] * other.m[0][0] + row[1] * other.m[1][0] + row[2] * other.m[2][0];
+		float y = row[0] * other.m[0][1] + row[1] * other.m[1][1] + row[2] * other.m[2][1];
+		float z = row[0] * other.m[0][2] + row[1] * other.m[1][2] + row[2] * other.m[2][2];
+		m[i][0] = x;
+		m[i][1] = y;
+		m[i][2] = z;
+	}
+}
+
+// FUNCTION: FLATOUT 0x00502600
+// name: inferred - a times b turned round, only the part that turns
+// The original is inline assembly from end to end, written in C++, stays OPEN
+void Matrix::SetProductTransposed(const Matrix &a, const Matrix &b)
+{
+	for (int i = 0; i < 3; i++)
+	{
+		const float *row = a.m[i];
+		float x = row[0] * b.m[0][0] + row[1] * b.m[0][1] + row[2] * b.m[0][2];
+		float y = row[0] * b.m[1][0] + row[1] * b.m[1][1] + row[2] * b.m[1][2];
+		float z = row[0] * b.m[2][0] + row[1] * b.m[2][1] + row[2] * b.m[2][2];
+		m[i][0] = x;
+		m[i][1] = y;
+		m[i][2] = z;
+		m[i][3] = 0.0f;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00502700

@@ -162,8 +162,24 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previousInstance, LPSTR command
 	g_settings.m_controller = &g_selectedController;
 	g_settings.Reset();
 	g_settings.RegisterScript(g_scriptHost->m_lua->m_state);
-	OpenArchives("filesystem.ini");
-	OpenArchives("patch.ini");
+	if (FileExists("filesystem.ini", FILE_NOT_IN_ARCHIVE))
+	{
+		LuaState lua("unnamed");
+		lua.RunFile("filesystem.ini", FILE_NOT_IN_ARCHIVE);
+		LuaValue archives = lua["Archives"];
+		int count = archives.GetCount();
+		for (int i = 0; i < count; i++)
+			OpenBfsArchive(archives[i + 1].ToString());
+	}
+	if (FileExists("patch.ini", FILE_NOT_IN_ARCHIVE))
+	{
+		LuaState lua("unnamed");
+		lua.RunFile("patch.ini", FILE_NOT_IN_ARCHIVE);
+		LuaValue archives = lua["Archives"];
+		int count = archives.GetCount();
+		for (int i = 0; i < count; i++)
+			OpenBfsArchive(archives[i + 1].ToString());
+	}
 	LoadLanguageNames();
 	g_saveDevice = new DiskSaveDevice;
 	g_commandLine = new CommandLine(commandLine);

@@ -4,6 +4,8 @@
 #include "FloatToInt.h"
 #include "ObjectParts.h"
 
+Array<Contact> g_contacts(64);
+
 // FUNCTION: FLATOUT 0x0042f3c0
 // name: inferred - deletes all parts
 ObjectParts::~ObjectParts()

@@ -18,6 +18,7 @@ BUILD = os.environ.get('FO_BUILD', C.P('build')); MADE = C.P('docs', 'instances.
 FMARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})'); VMARK = re.compile(r'^\s*//\s*VTABLE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})')
 XMARK = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8})+)\s*$')              # helper without a copy of its own: retail functions that contain it
 IMARK = re.compile(r'^\s*//\s*INSTANCE:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # template instance: retail address and decorated name
+GMARK = re.compile(r'^\s*//\s*FOLDED:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+(\S+)\s*$')      # a second function of ours whose code the original's linker joined with the one at that address
 LIBS = 'user32 gdi32 advapi32 shell32 ole32 winmm ws2_32 msacm32 d3d9 dinput8 d3dx9'.split()      # DLLs the game imports from, besides kernel32, and the static D3DX: its native objects call ??_H and ??_I, so these keep __stdcall as in retail
 ADDRC = re.compile(r'//\s*0x([0-9A-Fa-f]{8})\b')
 OPS = {'operator new': '??2', 'operator delete': '??3', 'operator new[]': '??_U', 'operator delete[]': '??_V', 'operator=': '??4', 'operator==': '??8', 'operator!=': '??9', 'operator[]': '??A', 'operator*': '??D',
@@ -46,7 +47,7 @@ def declared(files):
     for f in files:
         L = open(f, encoding='latin1').read().split('\n'); scope = []; depth = 0; rel = os.path.relpath(f, C.ROOT).replace('\\', '/'); pend = None; inside = 0
         for i, l in enumerate(L):
-            c = strip(l); m = FMARK.match(l); v = VMARK.match(l); t = IMARK.match(l)
+            c = strip(l); m = FMARK.match(l); v = VMARK.match(l); t = IMARK.match(l) or GMARK.match(l)
             if t: out.append((t.group(2), int(t.group(1), 16), 'inst', '%s:%d' % (rel, i + 1)))
             z = LOCAL.match(l); inside = int(m.group(1), 16) if m else 0 if l.startswith('}') else inside
             if z and inside: out.append((str(inside), int(z.group(1), 16), 'local', '%s:%d' % (rel, i + 1)))
@@ -104,7 +105,7 @@ def build(src, inc, out=None, extra=()):
     objs = [o for o, _ in R]; exe, mp = os.path.join(out, 'fo.exe'), os.path.join(out, 'fo.map'); stub = os.path.join(out, 'stubs.obj'); names = set()
     for _ in range(4):
         C.write_stubs(stub, sorted(names) or ['__fo_unused'])
-        rc, t = C.tool('link.exe', '/nologo', '/LTCG', '/OPT:NOREF', '/OPT:NOICF', '/FIXED:NO', '/SUBSYSTEM:CONSOLE', '/ENTRY:mainCRTStartup', '/OUT:' + exe, '/MAP:' + mp, *objs, stub, *[l + '.lib' for l in LIBS], *extra)
+        rc, t = C.tool('link.exe', '/nologo', '/LTCG', '/OPT:NOREF', '/OPT:NOICF', '/FIXED:NO', '/SUBSYSTEM:WINDOWS', '/ENTRY:WinMainCRTStartup', '/OUT:' + exe, '/MAP:' + mp, *objs, stub, *[l + '.lib' for l in LIBS], *extra)
         new = set(re.findall(r'unresolved external symbol (?:"[^"]*" \((\S+?)\)|(\S+))', t)); new = {a or b for a, b in new} - names
         if rc == 0: return C.Image(exe, mp), names
         if not new: break
@@ -448,7 +449,15 @@ def instances(chk, files):
         o['0x%08x' % va] = {'name': n, 'kind': origin(n, text), 'size': chk.F[va], 'status': v, 'why': '; '.join(why[:1])[:200]}
     return o
 
-MAY_BREAK = {'0x0045c710'}          # IngameMenu::UpdateStuntResults, 4 bytes swing with unrelated code elsewhere. It counts only while it matches
+def folded(chk, texts):
+    """What is wrong with the FOLDED lines: each names a function of ours that must be byte-identical with the one at its address, which has a function of its own in our source."""
+    at = {n: x for x, ns in chk.i.syms.items() for n in ns}; own = set(chk.marked) | {int(m.group(1), 16) for t in texts for m in map(IMARK.match, t.split('\n')) if m}; bad = []
+    for m in (m for t in texts for m in map(GMARK.match, t.split('\n')) if m):
+        va, n = int(m.group(1), 16), m.group(2); v = chk.compare(at[n], va)[0] if n in at and va in chk.F else 'missing'
+        if v != 'MATCHED' or va not in own: bad.append('%s at 0x%08x: %s' % (n, va, v if v != 'MATCHED' else 'no function of its own there'))
+    return bad
+
+MAY_BREAK = {'0x0045c710', '0x0040c560'}          # IngameMenu::UpdateStuntResults (2026-12-24) and LoadCollisionSounds (2026-12-25), where loads swing with unrelated code elsewhere. They count only while they match
 def dropped(led, new, made, att={}):
     """Earlier matches that do not match now. A function that is made from our own template since then is compared behind its INSTANCE line instead.
     One that was withdrawn on purpose is not among them; the mark goes when the function matches again."""
@@ -501,6 +510,8 @@ def main():
         for l in open(f, encoding='latin1').read().split('\n'):
             m = XMARK.match(l)
             if m and not any(new.get(a.lower(), {}).get('status') == 'MATCHED' for a in m.group(1).split()): print('NOT RECORDED: none of the functions is MATCHED: %s: %s' % (os.path.relpath(f, C.ROOT), l.strip())); sys.exit(1)
+    bad = folded(chk, [open(f, encoding='latin1').read() for f in inc + src])
+    if bad: [print('NOT RECORDED: folded function', z) for z in bad]; sys.exit(1)
     print('total: ' + ', '.join('%s %d (%d bytes)' % (s, len(z), sum(z)) for s, z in sorted(T.items())))
     made = instances(chk, inc + src); lost = dropped(led, new, made, load(ATT)); old = load(MADE); gone = [k for k, r in old.items() if r['status'] == 'MATCHED' and (made.get(k) or new.get(k) or {}).get('status') not in ('MATCHED', 'DONE')]
     for d in ('own', 'compiler', 'library'): z = [r['status'] for r in made.values() if r['kind'] == d]; print('made by the compiler, %-8s ' % d + ', '.join('%s %d' % (s, z.count(s)) for s in sorted(set(z))))
@@ -536,8 +547,8 @@ def selftest():
     k = [struct.unpack('<f', C.retail(struct.unpack('<I', C.retail(0x462F70 + o, 4))[0], 4))[0] for o in FADE_OPS]
     expect('float operands', fade('%rf' % k[0], '%rf' % k[1]), 0x462F70, 'MATCHED'); expect('wrong float value', fade('%rf' % k[0], '%rf' % (k[1] * 2)), 0x462F70, 'DIFF')
     expect('undeclared global', fade('g_x', '%rf' % k[1], 'float g_x = 1;\n'), 0x462F70, 'DIFF' if k[0] == 0 else 'CANDIDATE')
-    if broken(['0x0045c710', '0x00401000']) != ['0x00401000'] or len(MAY_BREAK) != 1: fail += 1; print('FAIL only one function may break')
-    else: print('ok   only one function may break')
+    if broken(['0x0045c710', '0x0040c560', '0x00401000']) != ['0x00401000'] or len(MAY_BREAK) != 2: fail += 1; print('FAIL only two functions may break')
+    else: print('ok   only two functions may break')
     with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda x: run(x[1]).get(x[2]), jobs))
     for (tag, _, _, v), g in zip(jobs, got):
         if g != v: fail += 1; print('FAIL', tag, 'got', g, 'expected', v)
@@ -569,6 +580,12 @@ int main(int c, char **v) { g_arr[c] = c; g_next = c; Sleep(c); MessageBoxA(0, v
                            ('constant at another address', say(at('?g_minus@@3JB'), 0x632E78), 'wrong')):
         if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
         else: print('ok  ', tag, want)
+    line = '// FOLDED: FLATOUT 0x%08x %s'; a, b = '?Same@?$Cmp@H@@SA_NABH0@Z', '?Other@?$Cmp@H@@SA_NABH0@Z'; mine = '// INSTANCE: FLATOUT 0x00420650 ' + a
+    for tag, t, want in (('folded function', [mine, line % (0x420650, a)], 0), ('folded with other code', [mine, line % (0x420650, b)], 1), ('folded at another address', [mine, line % (0x4B26B0, a)], 1),
+                         ('folded but not in the image', [mine, line % (0x420650, '?None@@YAXXZ')], 1), ('folded without a function of its own', [line % (0x420650, a)], 1)):
+        got = len(folded(c, ['\n'.join(t)]))
+        if got != want: fail += 1; print('FAIL', tag, 'got', got, 'expected', want)
+        else: print('ok  ', tag)
     # one past the end of an array, switch tables, library names
     H = C.retail(0x62ECF0, 10); F, = struct.unpack_from('<I', H, 1); old = c.i.read; fake = {}          # tables of the compiler: retail against itself, then with one field changed
     one = lambda kind, a: c.table(kind, a, a); c.i.read = lambda a, n: fake.get(a, C.retail(a, n))[:n]; keep = c.target; c.target = lambda v, w, *z, **y: None if v == w else 'other'

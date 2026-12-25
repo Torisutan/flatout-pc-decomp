@@ -45,8 +45,9 @@ void Car::SetDamage(const CarDamageData *data)
 // name: inferred - shows the engine and the tires that the player has bought
 void Car::UpdateMeshes()
 {
-	LuaState &lua = *g_scriptHost->m_lua;
-	LuaStackGuard guard(lua.m_state);
+	lua_State *state = g_scriptHost->m_lua->m_state;
+	LuaState lua(state);
+	LuaStackGuard guard(state);
 	Equipment *engine = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Engine");
 	SetEngineMesh(lua[engine->GetRootTable()][engine->GetTypeTable()][engine->GetName()].GetInt("Mesh") - 1);
 	Equipment *tires = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Tires");
@@ -61,7 +62,7 @@ void Car::LoadTires()
 	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Tires");
 	lua_State *state = g_scriptHost->m_lua->m_state;
 	LuaState lua(state);
-	int top = lua_gettop(state);
+	LuaStackGuard guard(state);
 	lua.RunFile("data/global/dynamics/tiredynamics.bed", 0);
 	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
 	LuaValue local = table["LocalDynamics"];
@@ -76,34 +77,32 @@ void Car::LoadTires()
 	Vector2 xFriction = local.GetVector2("XFriction");
 	Vector2 zFriction = local.GetVector2("ZFriction");
 	float weight = m_mass * 0.25f * 9.81f;
-	float xStiffness = optimalSlipLoad * weight * 2.68f / tanf(optimalSlipAngle * (3.14159265f / 180.0f));
-	float loadStiffness = optimalLoadFactor * weight * 0.001f;
-	float zStiffness = optimalSlipLoad / optimalSlipRatio * weight * 2.68f / (weight * 0.001f);
+	Vector3 xStiffness(optimalSlipLoad * weight * 2.68f / tanf(optimalSlipAngle * (3.14159265f / 180.0f)), optimalLoadFactor * weight * 0.001f, 0.0f);
+	Vector3 zStiffness(0.0f, optimalSlipLoad / optimalSlipRatio * weight * 2.68f / (weight * 0.001f), 0.0f);
 
 	LuaValue global = LuaValue(state, LUA_GLOBALSINDEX)["GlobalDynamics"];
 	for (int i = 0; i < global.GetCount(); i++)
 	{
 		LuaValue entry = global[i + 1];
-		TireDynamics &dynamics = m_tireDynamics[i];
-		dynamics.m_rollingResistance = entry["RollingResistance"].ToFloat() * rollingResistance;
-		dynamics.m_inducedDragCoeff = entry["InducedDragCoeff"].ToFloat() * inducedDragCoeff;
-		dynamics.m_pneumaticTrail = entry["PneumaticTrail"].ToFloat() * pneumaticTrail;
-		dynamics.m_pneumaticOffset = entry["PneumaticOffset"].ToFloat() * pneumaticOffset;
-		dynamics.m_zStiffness[0] = entry["ZStiffness"][1].ToFloat() * 0.0f;
-		dynamics.m_zStiffness[1] = entry["ZStiffness"][2].ToFloat() * zStiffness;
-		dynamics.m_zStiffness[2] = entry["ZStiffness"][3].ToFloat() * 0.0f;
-		dynamics.m_xStiffness[0] = entry["XStiffness"][1].ToFloat() * xStiffness;
-		dynamics.m_xStiffness[1] = entry["XStiffness"][2].ToFloat() * loadStiffness;
-		dynamics.m_xStiffness[2] = entry["XStiffness"][3].ToFloat() * 0.0f;
-		dynamics.m_cStiffness[0] = entry["CStiffness"][1].ToFloat() * 0.0f;
-		dynamics.m_cStiffness[1] = entry["CStiffness"][2].ToFloat() * 0.0f;
-		dynamics.m_zFriction.x = entry["ZFriction"][1].ToFloat() * zFriction.x;
-		dynamics.m_zFriction.y = entry["ZFriction"][2].ToFloat() * zFriction.y;
-		dynamics.m_xFriction.x = entry["XFriction"][1].ToFloat() * xFriction.x;
-		dynamics.m_xFriction.y = entry["XFriction"][2].ToFloat() * xFriction.y;
-		dynamics.m_slideControl = entry.GetFloat("SlideControl");
-		dynamics.m_underSteer = entry.GetFloat("UnderSteer");
-		dynamics.m_slowDown = entry.GetFloat("SlowDown");
+		m_tireDynamics[i].m_rollingResistance = entry["RollingResistance"].ToFloat() * rollingResistance;
+		m_tireDynamics[i].m_inducedDragCoeff = entry["InducedDragCoeff"].ToFloat() * inducedDragCoeff;
+		m_tireDynamics[i].m_pneumaticTrail = entry["PneumaticTrail"].ToFloat() * pneumaticTrail;
+		m_tireDynamics[i].m_pneumaticOffset = entry["PneumaticOffset"].ToFloat() * pneumaticOffset;
+		m_tireDynamics[i].m_zStiffness[0] = entry["ZStiffness"][1].ToFloat() * zStiffness.x;
+		m_tireDynamics[i].m_zStiffness[1] = entry["ZStiffness"][2].ToFloat() * zStiffness.y;
+		m_tireDynamics[i].m_zStiffness[2] = entry["ZStiffness"][3].ToFloat() * zStiffness.z;
+		m_tireDynamics[i].m_xStiffness[0] = entry["XStiffness"][1].ToFloat() * xStiffness.x;
+		m_tireDynamics[i].m_xStiffness[1] = entry["XStiffness"][2].ToFloat() * xStiffness.y;
+		m_tireDynamics[i].m_xStiffness[2] = entry["XStiffness"][3].ToFloat() * xStiffness.z;
+		m_tireDynamics[i].m_cStiffness[0] = entry["CStiffness"][1].ToFloat() * 0.0f;
+		m_tireDynamics[i].m_cStiffness[1] = entry["CStiffness"][2].ToFloat() * 0.0f;
+		m_tireDynamics[i].m_zFriction.x = entry["ZFriction"][1].ToFloat() * zFriction.x;
+		m_tireDynamics[i].m_zFriction.y = entry["ZFriction"][2].ToFloat() * zFriction.y;
+		m_tireDynamics[i].m_xFriction.x = entry["XFriction"][1].ToFloat() * xFriction.x;
+		m_tireDynamics[i].m_xFriction.y = entry["XFriction"][2].ToFloat() * xFriction.y;
+		m_tireDynamics[i].m_slideControl = entry.GetFloat("SlideControl");
+		m_tireDynamics[i].m_underSteer = entry.GetFloat("UnderSteer");
+		m_tireDynamics[i].m_slowDown = entry.GetFloat("SlowDown");
 	}
 
 	m_axleTires[0].m_mass = table.GetFloat("Mass");
@@ -112,7 +111,6 @@ void Car::LoadTires()
 	m_axleTires[0].m_width = table.GetFloat("Width");
 	m_axleTires[0].m_suspensionLift = table.GetFloat("SuspensionLift");
 	m_axleTires[1] = m_axleTires[0];
-	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x0042b920
@@ -120,17 +118,18 @@ void Car::LoadTires()
 void Car::LoadSuspension()
 {
 	lua_State *state = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(state);
+	LuaState lua(state);
+	LuaStackGuard guard(state);
 	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_player->m_index), "Car", "Suspension");
 	float wheelMass = m_mass * 0.25f;
 	float weight = wheelMass * 9.81f;
 	float inverseMass = 1.0f / wheelMass;
 	for (int i = 0; i < 2; i++)
 	{
-		int tableTop = lua_gettop(state);
+		LuaStackGuard tableGuard(state);
 		LuaValue table = i == 0 ?
-			LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Front"] :
-			LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Rear"];
+			lua[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Front"] :
+			lua[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()]["Rear"];
 		m_axleSuspension[i].m_minLength = table.GetFloat("MinLength");
 		m_axleSuspension[i].m_maxLength = table.GetFloat("MaxLength");
 		m_axleSuspension[i].m_restLength = table.GetFloat("RestLength");
@@ -147,9 +146,7 @@ void Car::LoadSuspension()
 		m_axleSuspension[i].m_camberChangeDown = table.GetFloat("CamberChangeDown") * (3.14159265f / 180.0f);
 		m_axleSuspension[i].m_camberChangeIn = table.GetFloat("CamberChangeIn");
 		m_axleSuspension[i].m_camberChangeOut = table.GetFloat("CamberChangeOut");
-		lua_settop(state, tableTop);
 	}
-	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x0042c120

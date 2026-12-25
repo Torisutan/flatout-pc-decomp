@@ -1,15 +1,16 @@
 // File name: inferred, see SkidMarks.h.
-// Not written: 0x4c1f50, which adds a pair of vertices, contains inline assembly in the original.
 #include "BoxCuller.h"
 #include "Camera.h"
 #include "RenderDevice.h"
 #include "SkidMarks.h"
+#include "VectorTools.h"
 
 DrawCall g_skidDrawCall;
 IndexBuffer *g_skidIndices;
 VertexBuffer *g_skidVertices;
 int g_skidMaterialIsSet;
 Material *g_skidMaterial;
+PooledList<SkidMarks *> g_skidMarks(32, 0);
 
 // FUNCTION: FLATOUT 0x004c1c30
 // name: inferred - constructor
@@ -77,9 +78,10 @@ void SkidMarks::Fade(int firstVertex)
 		SkidVertex *vertex = &m_vertices[firstVertex];
 		for (i = 0; i < 8; i++)
 		{
-			int alpha = (vertex[0].m_color[3] * 3) >> 2;
-			vertex[0].m_color[3] = alpha;
-			vertex[1].m_color[3] = alpha;
+			int alpha = vertex[0].m_color.m_alpha;
+			alpha = (alpha * 3) >> 2;
+			vertex[0].m_color.m_alpha = alpha;
+			vertex[1].m_color.m_alpha = alpha;
 			vertex += 2;
 		}
 	}
@@ -89,20 +91,168 @@ void SkidMarks::Fade(int firstVertex)
 		SkidVertex *vertex = &m_vertices[firstVertex];
 		for (i = 0; i < numPairs; i++)
 		{
-			int alpha = (vertex[0].m_color[3] * 3) >> 2;
-			vertex[0].m_color[3] = alpha;
-			vertex[1].m_color[3] = alpha;
+			int alpha = vertex[0].m_color.m_alpha;
+			alpha = (alpha * 3) >> 2;
+			vertex[0].m_color.m_alpha = alpha;
+			vertex[1].m_color.m_alpha = alpha;
 			vertex += 2;
 		}
 		vertex = m_vertices;
 		for (i = 0; i < 8 - numPairs; i++)
 		{
-			int alpha = (vertex[0].m_color[3] * 3) >> 2;
-			vertex[0].m_color[3] = alpha;
-			vertex[1].m_color[3] = alpha;
+			int alpha = vertex[0].m_color.m_alpha;
+			alpha = (alpha * 3) >> 2;
+			vertex[0].m_color.m_alpha = alpha;
+			vertex[1].m_color.m_alpha = alpha;
 			vertex += 2;
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004c1f50
+// name: inferred - makes the mark longer up to the place of the wheel, a new pair of vertices starts after half a metre. No place ends the mark.
+// The original has inline assembly for the cross product, written in C++, stays OPEN
+void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Matrix &matrix, float strength, float a, int kind)
+{
+	const float places[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };	// name: inferred - the texture has four marks side by side
+	if (!point)
+	{
+		End();
+		return;
+	}
+	int last = m_lastSegment;
+	int numFree;
+	if (m_firstSegment == last)
+		numFree = m_maxVertices - m_segments[last].m_numVertices;
+	else
+	{
+		int first = m_segments[m_firstSegment].m_firstVertex;
+		int end = m_segments[last].m_firstVertex + m_segments[last].m_numVertices;
+		if (end > first)
+			numFree = m_maxVertices - end + first;
+		else
+			numFree = first - end;
+	}
+	DWORD color = (DWORD)(strength * m_unk30C * 255.0f) << 24 | (m_color.m_value & 0xFFFFFF);
+	int isNew = 0;
+	int isStart = 0;
+	if (m_isActive && m_unk31C == kind && m_segments[last].m_firstVertex + m_segments[last].m_numVertices < m_maxVertices)
+	{
+		if (m_length > 0.5f)
+		{
+			if (numFree < 2)
+				RemoveFirst(2);
+			SkidSegment &segment = m_segments[m_lastSegment];
+			SkidVertex *vertex = &m_vertices[segment.m_firstVertex + segment.m_numVertices - 2];
+			vertex[2] = vertex[0];
+			vertex[3] = vertex[1];
+			segment.m_numVertices += 2;
+			m_length = 0.0f;
+			Fade(segment.m_firstVertex + segment.m_numVertices);
+		}
+	}
+	else
+	{
+		if (m_segments[last].m_numVertices != 0)
+		{
+			m_lastSegment = (last + 1) & (MAX_SKID_SEGMENTS - 1);
+			if (m_lastSegment == m_firstSegment)
+				m_firstSegment = (m_firstSegment + 1) & (MAX_SKID_SEGMENTS - 1);
+			int firstVertex = m_segments[last].m_firstVertex + m_segments[last].m_numVertices;
+			int numNeeded = 4;
+			if (firstVertex >= m_maxVertices - 2)
+			{
+				numNeeded = m_maxVertices - firstVertex + 4;
+				firstVertex = 0;
+			}
+			m_segments[m_lastSegment].m_firstVertex = firstVertex;
+			m_segments[m_lastSegment].m_numVertices = 0;
+			if (numFree < numNeeded)
+				RemoveFirst(numNeeded - numFree);
+		}
+		SkidSegment &segment = m_segments[m_lastSegment];
+		SkidVertex *vertex = &m_vertices[segment.m_firstVertex];
+		if (m_isActive)
+		{
+			const SkidVertex *previous = &m_vertices[m_segments[last].m_numVertices + m_segments[last].m_firstVertex - 2];
+			vertex[0] = previous[0];
+			vertex[0].m_u = places[kind + 1];
+			vertex[1] = previous[1];
+			vertex[1].m_u = places[kind];
+		}
+		else
+		{
+			vertex[0].m_position = *point;
+			vertex[0].m_u = places[kind + 1];
+			vertex[0].m_color.m_value = color;
+			vertex[0].m_v = 0.0f;
+			vertex[1].m_position = *point;
+			vertex[1].m_u = places[kind];
+			vertex[1].m_color.m_value = color;
+			vertex[1].m_v = 0.0f;
+			isStart = 1;
+		}
+		segment.m_numVertices += 4;
+		m_length = 0.0f;
+		Fade(m_segments[m_lastSegment].m_numVertices + m_segments[m_lastSegment].m_firstVertex);
+		isNew = 1;
+	}
+
+	SkidVertex *vertex = &m_vertices[m_segments[m_lastSegment].m_numVertices + m_segments[m_lastSegment].m_firstVertex - 4];
+	Vector3 position = *point;
+	Vector3 center = (vertex[1].m_position + vertex[0].m_position) * 0.5f;
+	Vector3 direction = position - center;
+	Vector3 side;
+	m_length = direction.Length();
+	if (m_length <= 0.001f)
+		side = Vector3(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]);
+	else
+	{
+		direction *= 1.0f / m_length;
+		SetCross(side, normal, direction);
+	}
+	side *= a * m_width;
+	vertex[2].m_position = side + position;
+	vertex[3].m_position = position - side;
+	vertex[2].m_u = places[kind + 1];
+	vertex[3].m_u = places[kind];
+	vertex[2].m_color.m_value = color;
+	vertex[3].m_color.m_value = color;
+	vertex[2].m_v = vertex[3].m_v = m_length * 2.0f + vertex[0].m_v;
+
+	SkidSegment &segment = m_segments[m_lastSegment];
+	int i = 2;
+	int numVertices = 4;
+	if (isNew)
+	{
+		i = 1;
+		if (isStart)
+		{
+			vertex[0].m_position = vertex[2].m_position;
+			vertex[1].m_position = vertex[3].m_position;
+			numVertices = 2;
+		}
+		segment.m_min = vertex[0].m_position;
+		segment.m_max = vertex[0].m_position;
+	}
+	for (; i < numVertices; i++)
+	{
+		const Vector3 &place = vertex[i].m_position;
+		if (place.x < segment.m_min.x)
+			segment.m_min.x = place.x;
+		else if (place.x > segment.m_max.x)
+			segment.m_max.x = place.x;
+		if (place.y < segment.m_min.y)
+			segment.m_min.y = place.y;
+		else if (place.y > segment.m_max.y)
+			segment.m_max.y = place.y;
+		if (place.z < segment.m_min.z)
+			segment.m_min.z = place.z;
+		else if (place.z > segment.m_max.z)
+			segment.m_max.z = place.z;
+	}
+	m_isActive = 1;
+	m_unk31C = kind;
 }
 
 // FUNCTION: FLATOUT 0x004c2800

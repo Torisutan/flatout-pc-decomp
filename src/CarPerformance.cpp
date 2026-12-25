@@ -18,16 +18,17 @@ void Differential::Reset()
 void Differential::Load()
 {
 	lua_State *state = g_scriptHost->m_lua->m_state;
-	int top = lua_gettop(state);
-	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Engine");
+	LuaStackGuard guard(state);
+	Car *car = m_performance->m_car;
+	Equipment *equipment = FindEquipment(g_playerInventory->GetEquipmentList(car->m_player->m_index), "Car", "Engine");
 	LuaValue table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
-	SetInertia(table.GetFloat("InertiaDriveShaft"));
+	float inertia = table.GetFloat("InertiaDriveShaft");
 	table.GetFloat("DifferentialLock");
-	equipment = FindEquipment(g_playerInventory->GetEquipmentList(m_performance->m_car->m_player->m_index), "Car", "Gearbox");
-	table = LuaValue(state, LUA_GLOBALSINDEX)[equipment->GetRootTable()][equipment->GetTypeTable()][equipment->GetName()][g_playerInventory->GetSettingsTable()];
-	SetRatio(table.GetFloat("EndRatio"));
+	Equipment *gearbox = FindEquipment(g_playerInventory->GetEquipmentList(car->m_player->m_index), "Car", "Gearbox");
+	LuaValue gearboxTable = LuaValue(state, LUA_GLOBALSINDEX)[gearbox->GetRootTable()][gearbox->GetTypeTable()][gearbox->GetName()][g_playerInventory->GetSettingsTable()];
+	SetRatio(gearboxTable.GetFloat("EndRatio"));
+	SetInertia(inertia);
 	m_unk40 = 100.0f;
-	lua_settop(state, top);
 }
 
 // FUNCTION: FLATOUT 0x004309f0

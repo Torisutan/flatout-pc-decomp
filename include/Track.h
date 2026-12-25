@@ -4,6 +4,7 @@
 #define TRACK_H
 
 #include <stddef.h>
+#include "Curve.h"
 #include "VectorMath.h"
 
 // name: inferred - results of 0x409c20
@@ -13,25 +14,6 @@ enum
 	SECTION_INSIDE = 1,
 	SECTION_AHEAD = 2,
 	SECTION_BEHIND = 3
-};
-
-// name: inferred - cubic curve through b (t = 0) and c (t = 1), expanded in 0x4042c0, 0x4047c0, 0x404c30 and 0x404f30
-inline float Interpolate(float a, float b, float c, float d, const float &t, const float &t2, const float &t3)
-{
-	float before = -0.5f * a;
-	float after = 0.5f * d;
-	return (1.5f * b + before - 1.5f * c + after) * t3 + (a - 2.5f * b + 2.0f * c - after) * t2 + (0.5f * c + before) * t + b;
-}
-
-// name: inferred - a place on such a curve with its powers. Four functions keep the square and the cube at the same place, in the last 16 bytes of the stack
-// frame, and never touch the last four: 0x409d00, 0x409e10, 0x404c30 and 0x484230 (Spline). The place of m_time is empty too, t is read from elsewhere; only
-// in 0x404c30 a later Vector3 lies over it. Not Vector4: that is aligned to 16 bytes, the frames here are not. What the fourth float is stays open.
-struct CurveTime
-{
-	float m_time;		// +0x0
-	float m_square;		// +0x4
-	float m_cube;		// +0x8
-	float m_unkC;		// +0xC, never read
 };
 
 // name: inferred - piece of the track in a list that is linked both ways, 0x4092d0 looks ahead through the pointer at +0x00
@@ -54,23 +36,6 @@ struct TrackSection
 	Vector3 GetLinePoint(float t) const;			// 0x00409d00
 	float GetCurveRadius(int *direction, float distance) const;	// 0x00409fa0
 	void UpdateRadius();							// 0x0040a220
-
-	// name: inferred - the section that lies the distance ahead and how far into it, inlined in 0x404c30
-	const TrackSection *GetSectionAhead(float distance, float *width, float *t) const
-	{
-		const TrackSection *section = this;
-		float smallest = section->m_unk78;
-		while (distance > section->m_length)
-		{
-			distance -= section->m_length;
-			if (smallest > section->m_unk78)
-				smallest = section->m_unk78;
-			section = section->m_next;
-		}
-		*width = smallest;
-		*t = distance / section->m_length;
-		return section;
-	}
 
 	TrackSection *m_next;		// +0x00
 	TrackSection *m_previous;	// +0x04

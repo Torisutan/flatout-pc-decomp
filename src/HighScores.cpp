@@ -10,21 +10,24 @@
 // name: inferred - empties both tables. The loop runs through the copy protection of the exe, so this one cannot match
 void HighScores::Reset()
 {
-	for (int i = 0; i < 80; i++)
+	// 0 to 80 in steps of 1, the size is that of an entry
+	for (int i = Unk446A10(0, 0); Call446B10(i, 0x3EE87AD1) != 0xA9C8C681; i = Call447110(i, 0x2B8BC39A))
 	{
-		HighScore *score = &m_arcade[i];
-		memset(score, 0, sizeof(HighScore));
+		HighScore *score = &m_arcade[Call447290(i, i)];
+		int size = Call432DA0(0x84B90800, 0x84B90800);
+		memset(&m_arcade[Call447290(i, i)], 0, size);
 		wcscpy(score->m_name, L"");
 		score->m_car = 0;
 		score->m_score = 0;
 		score->m_time = INT_MAX;
 		score->m_unk2C = 0;
-		memset(&m_career[i], 0, sizeof(HighScore));
-		wcscpy(m_career[i].m_name, L"");
-		m_career[i].m_car = -1;
-		m_career[i].m_score = 0;
-		m_career[i].m_time = INT_MAX;
-		m_career[i].m_unk2C = 0;
+		size = Call432DA0(0x84B90800, 0x84B90800);
+		memset(&m_career[Call447290(i, i)], 0, size);
+		wcscpy(m_career[Call447290(i, i)].m_name, L"");
+		m_career[Call447290(i, i)].m_car = -1;
+		m_career[Call447290(i, i)].m_score = 0;
+		m_career[Call447290(i, i)].m_time = INT_MAX;
+		m_career[Call447290(i, i)].m_unk2C = 0;
 	}
 }
 
@@ -76,6 +79,57 @@ int HighScores::Add(HighScore *score, int level, unsigned char car)
 	return added;
 }
 
+// FUNCTION: FLATOUT 0x004469a0
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk4469A0(int a, int b)
+{
+	if (g_unk68E484.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68E484.m_function;
+		__int64 context = g_unk68E484.m_context;
+		Arguments4469A0 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk446CA0(a, b);
+}
+
+// FUNCTION: FLATOUT 0x00446a10
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk446A10(int a, int b)
+{
+	if (g_unk68D864.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68D864.m_function;
+		__int64 context = g_unk68D864.m_context;
+		Arguments446A10 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk446F00(a, b);
+}
+
+static const unsigned int g_unk695848[4] = { 0xD6D07184, 0x69EB40C4, 0x93AF4284, 0xB2ECE684 };	// 0x00695848
+static const unsigned int g_unk695858[4] = { 0xDE7C2905, 0x216F4245, 0xD3AB4005, 0xFE60AC05 };	// 0x00695858
+// FUNCTION: FLATOUT 0x00446c10
+// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+Arguments4469A0::Arguments4469A0(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695848, g_unk695858, 0x1C840280, 0x1C840284, 0x04A85083, a, b);
+}
+
+// FUNCTION: FLATOUT 0x00446d90
+// name: inferred - calls the function that the copy protection registered, otherwise the plain one
+int Unk446D90(int a, int b)
+{
+	if (g_unk68E484.IsRegistered())
+	{
+		ProtectedFunction function = g_unk68E484.m_function;
+		__int64 context = g_unk68E484.m_context;
+		Arguments446D90 arguments(&a, &b);
+		return function(context, (__int64)&arguments);
+	}
+	return Unk447410(a, b);
+}
+
 // FUNCTION: FLATOUT 0x00446e00
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk446E00(int a, int b)
@@ -88,4 +142,22 @@ int Unk446E00(int a, int b)
 		return function(context, (__int64)&arguments);
 	}
 	return Unk447590(a, b);
+}
+
+static const unsigned int g_unk695828[4] = { 0xAF3BDACC, 0x574FBA0C, 0x155233CC, 0xCAA0708C };	// 0x00695828
+static const unsigned int g_unk695838[4] = { 0xF3979A0C, 0x576BFACC, 0x1D563B0C, 0xCE2C304C };	// 0x00695838
+// FUNCTION: FLATOUT 0x00446e70
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments446A10::Arguments446A10(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk695828, g_unk695838, 0x442852C1, 0x442852C5, 0x442852C1, a, b);
+}
+
+static const unsigned int g_unk6957A8[4] = { 0xE5579E84, 0xC6E07C84, 0xA5E31E04, 0x198E1E84 };	// 0x006957a8
+static const unsigned int g_unk6957B8[4] = { 0xA15B9405, 0xD2603605, 0xA1CF1485, 0x41AA1405 };	// 0x006957b8
+// FUNCTION: FLATOUT 0x00447380
+// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+Arguments446D90::Arguments446D90(int *a, int *b)
+{
+	PackArguments(m_unk0, g_unk6957A8, g_unk6957B8, 0x1C840280, 0x1C840284, 0x540C528C, a, b);
 }

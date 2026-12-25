@@ -1,12 +1,17 @@
 // The track as the computer drivers see it, and the search for the piece of it at a point.
 // File name: inferred, 0x401000..0x402ce0 lie before the functions of AIManoeuvre.
 #include "CollisionQuery.h"
+#include "DriverList.h"
 #include "File.h"
 #include "Game.h"
 #include "GameString.h"
 #include "LuaTable.h"
 #include "Player.h"
 #include "Race.h"
+#include "Segment.h"
+#include "VectorTools.h"
+
+DriverList *g_driverList;	// 0x006c5220
 
 // FUNCTION: FLATOUT 0x00401000
 // name: inferred - constructor of the object at 0x6c5220, room for 8 drivers
@@ -78,6 +83,208 @@ void DriverList::Free()
 	m_raceLine = NULL;
 	m_numSections = 0;
 	m_track = NULL;
+}
+
+// FUNCTION: FLATOUT 0x004012f0
+// name: inferred - adds the section at the end of a piece of the three lines. When one of the lines leaves the straight way by more than a metre, the piece
+// is cut in halves first, at most as often as the depth says. The original has inline assembly for the cross products, written in C++, stays OPEN
+void DriverList::AddSections(int depth, float middle1, float middle2, float left1, float left2, float right1, float right2)
+{
+	if (depth == 0)
+	{
+		Vector3 middle = m_raceLine->GetPointAt(middle2);
+		Vector3 left = m_leftBorder->GetPointAt(left2);
+		Vector3 right = m_rightBorder->GetPointAt(right2);
+		Segment segment;
+		segment.m_start = left;
+		segment.m_direction = right - left;
+		Vector3 closest;
+		segment.GetClosestPoint(middle, closest);
+		float range = middle2 - middle1;
+		if (range <= 0.001f)
+			range = 0.001f;
+		m_raceLine->GetClosestPoint(closest, middle, middle2 - range, middle2 + range);
+		segment.GetClosestPoint(middle, closest);
+		TrackSection *section = &m_sections[m_numSections++];
+		section->m_unk44 = closest;
+		section->m_left = left;
+		section->m_right = right;
+		return;
+	}
+
+	Vector3 leftStart = m_leftBorder->GetPointAt(left1);
+	Vector3 leftEnd = m_leftBorder->GetPointAt(left2);
+	Vector3 rightStart = m_rightBorder->GetPointAt(right1);
+	Vector3 rightEnd = m_rightBorder->GetPointAt(right2);
+	Vector3 middleStart = m_raceLine->GetPointAt(middle1);
+	Vector3 middleEnd = m_raceLine->GetPointAt(middle2);
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	Vector3 leftDirection = leftEnd - leftStart;
+	Vector3 rightDirection = rightEnd - rightStart;
+	Vector3 leftNormal;
+	SetCross(leftNormal, up, leftDirection);
+	Vector3 rightNormal;
+	SetCross(rightNormal, rightDirection, up);
+	Normalize(leftNormal);
+	Normalize(rightNormal);
+	Vector3 middleDirection = middleEnd - middleStart;
+	Vector3 middleNormal;
+	SetCross(middleNormal, up, middleDirection);
+	Normalize(middleNormal);
+
+	float leftHalf = (left1 + left2) * 0.5f;
+	Vector3 leftPoint = m_leftBorder->GetPointAt(leftHalf);
+	float rightHalf = (right1 + right2) * 0.5f;
+	Vector3 rightPoint = m_rightBorder->GetPointAt(rightHalf);
+	float middleHalf = (middle1 + middle2) * 0.5f;
+	Vector3 middlePoint = m_raceLine->GetPointAt(middleHalf);
+	Vector3 leftOffset = leftPoint - leftStart;
+	Vector3 rightOffset = rightPoint - rightStart;
+	Vector3 middleOffset = middlePoint - middleStart;
+	if (fabsf(leftOffset.Dot(leftNormal)) < 1.0f && fabsf(rightOffset.Dot(rightNormal)) < 1.0f && fabsf(middleOffset.Dot(middleNormal)) < 1.5f)
+	{
+		Vector3 middle = m_raceLine->GetPointAt(middle2);
+		Segment segment;
+		segment.m_start = leftEnd;
+		segment.m_direction = rightEnd - leftEnd;
+		Vector3 closest;
+		segment.GetClosestPoint(middle, closest);
+		float range = middle2 - middle1;
+		if (range <= 0.001f)
+			range = 0.001f;
+		m_raceLine->GetClosestPoint(closest, middle, middle2 - range, middle2 + range);
+		segment.GetClosestPoint(middle, closest);
+		TrackSection *section = &m_sections[m_numSections++];
+		section->m_unk44 = closest;
+		section->m_left = leftEnd;
+		section->m_right = rightEnd;
+	}
+	else
+	{
+		AddSections(depth - 1, middle1, middleHalf, left1, leftHalf, right1, rightHalf);
+		AddSections(depth - 1, middleHalf, middle2, leftHalf, left2, rightHalf, right2);
+	}
+}
+
+// FUNCTION: FLATOUT 0x00401b80
+// name: inferred - makes the sections from the three lines, one for every 20 metres and more in curves, then links them and works out what the drivers need.
+// The original has inline assembly for the cross products, written in C++, stays OPEN
+void DriverList::BuildSections()
+{
+	float inverseLength = 1.0f / m_raceLine->m_length;
+	int count = (int)(m_raceLine->m_length * 0.05f);
+	float smallest = inverseLength * 0.001f;
+	float step = inverseLength * 20.0f;
+	float lastPosition = 0.0f;
+	float lastLeft = 0.0f;
+	float lastRight = 0.0f;
+	int i;
+	for (i = 0; i < count; i++)
+	{
+		float position = i * (1.0f / count);
+		if (i == 0)
+			AddSections(0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+		else
+		{
+			Vector3 point = m_raceLine->GetPointAt(position);
+			Vector3 closest;
+			float left = m_leftBorder->GetClosestPoint(point, closest, lastLeft, lastLeft + step * 2.0f);
+			float right = m_rightBorder->GetClosestPoint(point, closest, lastRight, lastRight + step * 2.0f);
+			if (left < lastLeft + smallest)
+				left = lastLeft + smallest;
+			if (right < lastRight + smallest)
+				right = lastRight + smallest;
+			AddSections(3, lastPosition, position, lastLeft, left, lastRight, right);
+			lastLeft = left;
+			lastRight = right;
+		}
+		lastPosition = position;
+	}
+
+	Vector3 up(0.0f, 1.0f, 0.0f);
+	float distance = 0.0f;
+	for (i = 0; i < m_numSections; i++)
+	{
+		TrackSection *section = &m_sections[i];
+		if (i == 0)
+			section->m_previous = &m_sections[m_numSections - 1];
+		else
+			section->m_previous = &m_sections[i - 1];
+		if (i == m_numSections - 1)
+			section->m_next = &m_sections[0];
+		else
+			section->m_next = &m_sections[i + 1];
+		const TrackSection *next = section->m_next;
+		section->m_unk80 = -1.0f;
+		section->m_distance = distance;
+		Vector3 middle = (section->m_left + section->m_right) * 0.5f;
+		Vector3 nextMiddle = (next->m_left + next->m_right) * 0.5f;
+		section->m_length = (middle - nextMiddle).Length();
+		section->m_unk78 = (section->m_left - section->m_right).Length();
+		section->m_unk98 = i;
+
+		Vector3 leftDirection = next->m_left - section->m_left;
+		Vector3 rightDirection = next->m_right - section->m_right;
+		Vector3 across = section->m_left - section->m_right;
+		SetCross(section->m_unk8, up, leftDirection);
+		Normalize(section->m_unk8);
+		SetCross(section->m_unk14, rightDirection, up);
+		Normalize(section->m_unk14);
+		SetCross(section->m_unk20, up, across);
+		Normalize(section->m_unk20);
+		section->m_unk50 = section->m_next->m_unk44 - section->m_unk44;
+		Normalize(section->m_unk50);
+		SetCross(section->m_unk5C, up, section->m_unk50);
+		distance += section->m_length;
+	}
+	m_length = distance;
+
+	// a driver should stay 1.8 metres away from the borders, but not farther than the line itself
+	for (i = 0; i < m_numSections; i++)
+	{
+		TrackSection *section = &m_sections[i];
+		float width = (section->m_left - section->m_right).Length();
+		float side = (section->m_left - section->m_unk44).Length();
+		float inverseWidth = 1.0f / width;
+		float part = inverseWidth * side;
+		section->m_unk6C = part;
+		if (side < 1.8f)
+			section->m_unk68 = part;
+		else
+			section->m_unk68 = inverseWidth * 1.8f;
+		if (side > width - 1.8f)
+			section->m_unk70 = part;
+		else
+			section->m_unk70 = (width - 1.8f) * inverseWidth;
+	}
+
+	for (i = 0; i < m_numSections; i++)
+		GetSection(i)->UpdateRadius();
+
+	// smallest radius from here to the end of the curve, and the direction of this curve or of the next one
+	for (i = 0; i < m_numSections; i++)
+	{
+		TrackSection *section = GetSection(i);
+		float radius = section->m_unk84;
+		int direction = section->m_unk88;
+		if (direction)
+		{
+			for (const TrackSection *next = section->m_next; next->m_unk88 == direction && next != section; next = next->m_next)
+			{
+				if (radius > next->m_unk84)
+					radius = next->m_unk84;
+			}
+		}
+		section->m_unk90 = radius;
+		if (!direction)
+		{
+			const TrackSection *next = section->m_next;
+			while (!next->m_unk88)
+				next = next->m_next;
+			direction = next->m_unk88;
+		}
+		section->m_unk8C = direction;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00402320

@@ -298,7 +298,7 @@ inline bool HasBfsRequests()
 // name: inferred - set on Windows NT 5 and later, the archives are then read with overlapped calls
 extern BOOL g_useOverlapped;	// 0x006c00a4
 // name: inferred - decrypts the directory of an archive
-extern const unsigned int g_directoryKey[4];	// 0x006948e0
+extern unsigned int g_directoryKey[4];	// 0x006948e0
 
 Stream *OpenStream(const char *name, int flags);	// 0x004fa6a0
 void OpenBfsArchive(const char *name);	// 0x004eee50
