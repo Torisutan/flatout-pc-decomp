@@ -41,9 +41,12 @@ FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'
           ('include/LinkedList.h', 'AddBlock'), ('include/LinkedList.h', 'TakeNode'), ('include/LinkedList.h', 'Add'),
           ('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'Add'), ('include/RingBuffer.h', 'AddFirst'), ('include/Array.h', 'Array'), ('include/StringStream.h', 'FromString'),
           ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
-          ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate')}
+          ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate'),
+          ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/CollisionQuery.h', 'AddSphere'),
+          ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')}
 # 2026-12-24: the exe uses these only once, so the comment names one function
-ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load')}
+ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
+             ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')}
 EXPANDED = re.compile(r'^\s*//\s*EXPANDED:\s*FLATOUT((?:\s+0x[0-9A-Fa-f]{8}){2,})\s*$')      # a helper that the exe only expands; match.py wants one of the functions MATCHED
 FOLDED = re.compile(r'^\s*//\s*FOLDED:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s+\?\S+\s*$')      # a second function that the original's linker joined with the one at that address; match.py compares it
 NAME = re.compile(r'^\s*//\s*name:\s*(\w+)\s*(?:-\s*(.+))?$')
@@ -71,10 +74,10 @@ def folded(raw, n, facts):
 
 def forced(rel, raw, code, n, facts):
     """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe (one for ONE_PLACE)."""
-    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
+    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(?:Race::)?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
     e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
     if m and m.group(1) == 'Array' and 'Array(const Array &' not in code[n]: return False       # of the constructors only the one that copies
-    if m and rel == 'include/Race.h' and 'Load(const LuaValue &' not in code[n]: return False       # HandicapSettings::Load only, not the members of Race
+    if m and rel == 'include/Race.h' and m.group(1) == 'Load' and 'Load(const LuaValue &' not in code[n]: return False       # HandicapSettings::Load only, not the members of Race
     return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) >= (1 if (rel, m.group(1)) in ONE_PLACE else 2))
 
 def check(rel, text, facts, seen, unknowns=None):
@@ -176,7 +179,28 @@ def selftest(facts):
                          ('include/StringStream.h', F.replace('unsigned long GetRandom()', 'T FromString(const String &text)').replace(' and 0x00405e80', ''), 1),
                          ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(const Array &array) : m_begin(NULL)'), 0), ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(const Array &array) : m_begin(NULL)').replace(' and 0x00405e80', ''), 1),
                          ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(const Array &array) : m_begin(NULL)').replace('evidence:', ''), 1),
-                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(unsigned int capacity) : m_begin(NULL)'), 1)):
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array(unsigned int capacity) : m_begin(NULL)'), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void LimitTurn()'), 0),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void LimitTurn()').replace(' and 0x00405e80', ''), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void Advance(float time)'), 0),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void Advance(float time)').replace(' and 0x00405e80', ''), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void SlowDown(float time)'), 0),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void SlowDown(float time)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void AddForceAt(RigidBody &body)'), 0),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void AddForceAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
+                         ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)'), 0),
+                         ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Sound.h', F.replace('unsigned long GetRandom()', 'int PlaySample(unsigned int sample, int volume)'), 0),
+                         ('include/Sound.h', F.replace('unsigned long GetRandom()', 'int PlaySample(unsigned int sample, int volume)').replace(' and 0x00405e80', ''), 1),
+                         ('include/FloatToInt.h', F.replace('unsigned long GetRandom()', 'int FloatToInt(const float &value)').replace(' and 0x00405e80', ''), 0),
+                         ('include/Game.h', F.replace('unsigned long GetRandom()', 'int GetPrize(int result) const').replace(' and 0x00405e80', ''), 0),
+                         ('include/Race.h', F.replace('unsigned long GetRandom()', 'void Race::PlacePlayer(Player *player, int a)').replace(' and 0x00405e80', ''), 0),
+                         ('include/FloatToInt.h', F.replace('unsigned long GetRandom()', 'float FastPower(float base)'), 1),
+                         ('include/Game.h', F.replace('unsigned long GetRandom()', 'int GetTimePrize(int time) const'), 1),
+                         ('include/Race.h', F.replace('unsigned long GetRandom()', 'void Race::LoadPlayers(RaceTrack *track)'), 1),
+                         ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void SetLimits(CenterBox &box)'), 1),
+                         ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void SetMass(float mass)'), 1),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &element)'), 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others

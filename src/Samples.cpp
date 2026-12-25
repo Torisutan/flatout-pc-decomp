@@ -4,6 +4,7 @@
 #include "LuaTable.h"
 #include "Music.h"
 #include "Sound.h"
+#include "VectorMath.h"
 
 const char *g_lowRateSoundPath = "data/sound/";
 const char *g_soundPath = "data/sound/";

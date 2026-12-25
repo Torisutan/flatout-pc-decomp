@@ -127,4 +127,14 @@ public:
 void AllocateReplayBuffers(int numControlBuffers, int controlSeconds, int numMotionBuffers, int motionSeconds);	// 0x00433b00
 void FreeReplayBuffers();	// 0x00433c90
 
+// name: inferred - releases the buffers from the given one on and empties the list, expanded twice in 0x433c90: once for each of the two lists,
+// with the same instructions and the index in the register of a parameter
+template <class T> inline void FreeBuffers(PointerList<T> &buffers, int first)
+{
+	int count = buffers.GetCount();
+	for (; first < count; first++)
+		free(buffers[first]);
+	buffers.Clear();
+}
+
 #endif

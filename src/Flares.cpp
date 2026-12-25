@@ -27,7 +27,7 @@ Flares::Flares(const char *name)
 	m_direction.Clear();
 	LuaState lua("unnamed");
 	lua.RunFile(name, 0);
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory("data/global/flares/");
 	g_sharedTextureDirectory[0] = '\0';
 

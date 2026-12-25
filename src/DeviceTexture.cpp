@@ -1517,10 +1517,10 @@ int FindFileFormat(const DDPIXELFORMAT &format)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk50C690(int a, int b)
 {
-	if (g_unk68D6E0.IsRegistered())
+	if (g_unk68D6A8.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68D6E0.m_function;
-		__int64 context = g_unk68D6E0.m_context;
+		ProtectedFunction function = g_unk68D6A8.m_object.m_function;
+		__int64 context = g_unk68D6A8.m_object.m_context;
 		Arguments50C690 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -1531,10 +1531,10 @@ int Unk50C690(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk50C700(int a, int b)
 {
-	if (g_unk691688.IsRegistered())
+	if (g_unk691650.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691688.m_function;
-		__int64 context = g_unk691688.m_context;
+		ProtectedFunction function = g_unk691650.m_object.m_function;
+		__int64 context = g_unk691650.m_object.m_context;
 		Arguments50C700 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

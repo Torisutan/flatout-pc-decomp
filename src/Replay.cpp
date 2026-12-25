@@ -36,15 +36,8 @@ void AllocateReplayBuffers(int numControlBuffers, int controlSeconds, int numMot
 // name: inferred - releases all buffers and empties both lists
 void FreeReplayBuffers()
 {
-	int count = ControlTrack::s_buffers.GetCount();
-	int i;
-	for (i = ControlTrack::s_firstBuffer; i < count; i++)
-		free(ControlTrack::s_buffers[i]);
-	ControlTrack::s_buffers.Clear();
-	count = MotionTrack::s_buffers.GetCount();
-	for (i = MotionTrack::s_firstBuffer; i < count; i++)
-		free(MotionTrack::s_buffers[i]);
-	MotionTrack::s_buffers.Clear();
+	FreeBuffers(ControlTrack::s_buffers, ControlTrack::s_firstBuffer);
+	FreeBuffers(MotionTrack::s_buffers, MotionTrack::s_firstBuffer);
 }
 
 // FUNCTION: FLATOUT 0x00433d20

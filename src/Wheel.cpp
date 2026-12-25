@@ -298,10 +298,10 @@ void CarWheel::Process(float time)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435C80(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments435C80 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -312,10 +312,10 @@ int Unk435C80(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435CF0(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments435CF0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -326,10 +326,10 @@ int Unk435CF0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435D60(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments435D60 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -340,10 +340,10 @@ int Unk435D60(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435DD0(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments435DD0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -354,10 +354,10 @@ int Unk435DD0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk435E40(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments435E40 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -377,10 +377,10 @@ Arguments435C80::Arguments435C80(int *a, int *b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk436350(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments436350 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -391,10 +391,10 @@ int Unk436350(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4363C0(int a, int b)
 {
-	if (g_unk690150.IsRegistered())
+	if (g_unk690118.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690150.m_function;
-		__int64 context = g_unk690150.m_context;
+		ProtectedFunction function = g_unk690118.m_object.m_function;
+		__int64 context = g_unk690118.m_object.m_context;
 		Arguments4363C0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -405,10 +405,10 @@ int Unk4363C0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk436430(int a, int b)
 {
-	if (g_unk691688.IsRegistered())
+	if (g_unk691650.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691688.m_function;
-		__int64 context = g_unk691688.m_context;
+		ProtectedFunction function = g_unk691650.m_object.m_function;
+		__int64 context = g_unk691650.m_object.m_context;
 		Arguments436430 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -419,10 +419,10 @@ int Unk436430(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4364A0(int a, int b)
 {
-	if (g_unk68CC44.IsRegistered())
+	if (g_unk68CC0C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68CC44.m_function;
-		__int64 context = g_unk68CC44.m_context;
+		ProtectedFunction function = g_unk68CC0C.m_object.m_function;
+		__int64 context = g_unk68CC0C.m_object.m_context;
 		Arguments4364A0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

@@ -226,7 +226,8 @@ enum RaceSpeed
 };
 
 // name: inferred - expanded two times in 0x44b5b0, puts the car of the player on its place at the start
-inline void Race::PlacePlayer(Player *player, int a)
+// evidence: 0x0044b5b0 expands it twice, far above the limit of the compiler. Only likely: a plain form that matches replaces it
+__forceinline void Race::PlacePlayer(Player *player, int a)
 {
 	Car *car = player->m_car;
 	car->m_world = &m_world;

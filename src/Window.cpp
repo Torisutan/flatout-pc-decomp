@@ -3317,10 +3317,10 @@ void ButtonGroup::Show()
 		m_startPosition = GetPosition();
 		m_startTime = g_windowManager->GetTime();
 		WindowArea area = GetArea();
-		area.m_position.x = GetScreenPosition().x;
-		float center = area.GetCenterX();
-		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
-		if (center < screenCenter)
+		area.m_position = GetScreenPosition();
+		Vector2 center = area.GetCenter();
+		Vector2 screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenter();
+		if (center.x < screenCenter.x)
 		{
 			m_targetPosition.x = m_parent->GetPosition().x - GetSize().x + 1.0f;
 			m_targetPosition.y = m_startPosition.y;
@@ -3643,10 +3643,10 @@ void ListBox::Show()
 		m_startPosition = GetPosition();
 		m_startTime = g_windowManager->GetTime();
 		WindowArea area = GetArea();
-		area.m_position.x = GetScreenPosition().x;
-		float center = area.GetCenterX();
-		float screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenterX();
-		if (center < screenCenter)
+		area.m_position = GetScreenPosition();
+		Vector2 center = area.GetCenter();
+		Vector2 screenCenter = g_windowManager->m_rootWindow->GetArea().GetCenter();
+		if (center.x < screenCenter.x)
 		{
 			m_targetPosition.x = m_parent->GetPosition().x - GetSize().x + 1.0f;
 			m_targetPosition.y = m_startPosition.y;

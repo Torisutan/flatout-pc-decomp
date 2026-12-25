@@ -10,6 +10,7 @@
 #include "GameString.h"
 
 // name: inferred - a value on the Lua stack: state and absolute stack index (0x4d6280, 0x4d62d0 read both, index is the result of lua_gettop)
+// INSTANCE: FLATOUT 0x00403570 ??4LuaValue@@QAEAAV0@ABV0@@Z
 class LuaValue
 {
 public:

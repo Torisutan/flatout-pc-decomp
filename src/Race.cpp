@@ -323,8 +323,8 @@ void Race::Simulate(int time, int duration, int isStarting)
 	int mask = -1;
 	if (m_unk1E1D0 == 1)
 		mask = 0;
-	int numPlayers = GetNumPlayers();
 	int done = 0;
+	int numPlayers = GetNumPlayers();
 	while (done < duration)
 	{
 		int i;
@@ -732,10 +732,10 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44D260(int a, int b)
 {
-	if (g_unk690760.IsRegistered())
+	if (g_unk690728.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690760.m_function;
-		__int64 context = g_unk690760.m_context;
+		ProtectedFunction function = g_unk690728.m_object.m_function;
+		__int64 context = g_unk690728.m_object.m_context;
 		Arguments44D260 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -755,10 +755,10 @@ Arguments44D260::Arguments44D260(int *a, int *b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44D360(int a, int b)
 {
-	if (g_unk68D0D0.IsRegistered())
+	if (g_unk68D098.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68D0D0.m_function;
-		__int64 context = g_unk68D0D0.m_context;
+		ProtectedFunction function = g_unk68D098.m_object.m_function;
+		__int64 context = g_unk68D098.m_object.m_context;
 		Arguments44D360 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -769,10 +769,10 @@ int Unk44D360(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44D3D0(int a, int b)
 {
-	if (g_unk690760.IsRegistered())
+	if (g_unk690728.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690760.m_function;
-		__int64 context = g_unk690760.m_context;
+		ProtectedFunction function = g_unk690728.m_object.m_function;
+		__int64 context = g_unk690728.m_object.m_context;
 		Arguments44D3D0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -783,10 +783,10 @@ int Unk44D3D0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44D440(int a, int b)
 {
-	if (g_unk690760.IsRegistered())
+	if (g_unk690728.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690760.m_function;
-		__int64 context = g_unk690760.m_context;
+		ProtectedFunction function = g_unk690728.m_object.m_function;
+		__int64 context = g_unk690728.m_object.m_context;
 		Arguments44D440 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

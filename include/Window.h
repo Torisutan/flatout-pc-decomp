@@ -168,7 +168,8 @@ public:
 
 	int IsOutside(const WindowArea &other) const;
 
-	float GetCenterX() const { return m_size.x * 0.5f + m_position.x; }
+	// name: inferred - the middle of the area. 0x4e7d30 and 0x4e8a30 compare only x, but drop the unused y of both points from the FPU
+	Vector2 GetCenter() const { return Vector2(m_size.x * 0.5f + m_position.x, m_size.y * 0.5f + m_position.y); }
 	// name: inferred - both expanded in 0x4e5ca0, like the functions of the window with these names
 	void SetPosition(float x, float y)
 	{

@@ -734,10 +734,10 @@ const luaL_reg g_playerProfileFunctions[] =
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44F330(int a, int b)
 {
-	if (g_unk691380.IsRegistered())
+	if (g_unk691348.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691380.m_function;
-		__int64 context = g_unk691380.m_context;
+		ProtectedFunction function = g_unk691348.m_object.m_function;
+		__int64 context = g_unk691348.m_object.m_context;
 		Arguments44F330 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

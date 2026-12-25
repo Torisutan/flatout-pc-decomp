@@ -42,6 +42,11 @@ public:
 };
 
 extern TextureManager *g_textureManager;	// 0x006c5234
+
+// name: inferred - called only by 0x4ca150, which is compiled without optimization. The copy lies in Car.cpp, the first file that uses it
+// INSTANCE: FLATOUT 0x0041ee40 ?GetTextureManager@@YAPAVTextureManager@@XZ
+inline TextureManager *GetTextureManager() { return g_textureManager; }
+
 extern char g_textureDirectory[MAX_PATH];		// 0x006bdbb8, searched first
 extern char g_sharedTextureDirectory[MAX_PATH];	// 0x006bdcc0, searched second
 

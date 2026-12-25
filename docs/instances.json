@@ -53,6 +53,12 @@
   "size": 82,
   "status": "MATCHED"
  },
+ "0x00403570": {
+  "kind": "own",
+  "name": "??4LuaValue@@QAEAAV0@ABV0@@Z",
+  "size": 11,
+  "status": "MATCHED"
+ },
  "0x00403690": {
   "kind": "own",
   "name": "_sqrtf",
@@ -189,6 +195,12 @@
   "kind": "compiler",
   "name": "??_GMaterial@@QAEPAXI@Z",
   "size": 67,
+  "status": "MATCHED"
+ },
+ "0x0041ee40": {
+  "kind": "own",
+  "name": "?GetTextureManager@@YAPAVTextureManager@@XZ",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x00420af0": {
@@ -2555,11 +2567,23 @@
   "size": 39,
   "status": "MATCHED"
  },
+ "0x004c93a0": {
+  "kind": "compiler",
+  "name": "??_EColor@@QAEPAXI@Z",
+  "size": 33,
+  "status": "MATCHED"
+ },
  "0x004cd650": {
   "kind": "compiler",
   "name": "??_ETrackPart@@UAEPAXI@Z",
   "size": 102,
   "status": "CANDIDATE"
+ },
+ "0x004cd6c0": {
+  "kind": "compiler",
+  "name": "??0TreePicture@@QAE@XZ",
+  "size": 14,
+  "status": "DIFF"
  },
  "0x004cd6d0": {
   "kind": "compiler",
@@ -2572,6 +2596,12 @@
   "name": "??_ETrackModel@@UAEPAXI@Z",
   "size": 102,
   "status": "MATCHED"
+ },
+ "0x004cd7b0": {
+  "kind": "library",
+  "name": "?at@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAADI@Z",
+  "size": 35,
+  "status": "DIFF"
  },
  "0x004ce6c0": {
   "kind": "compiler",

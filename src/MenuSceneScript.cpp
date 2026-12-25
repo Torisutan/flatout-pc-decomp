@@ -378,7 +378,6 @@ static int ResetFadeOff(lua_State *L)
 	return 0;
 }
 
-// Incomplete: the retail table has 25 entries, the others are not written yet.
 const luaL_reg g_menuSceneFunctions[] =
 {
 	{ "FadeOn", FadeOn },

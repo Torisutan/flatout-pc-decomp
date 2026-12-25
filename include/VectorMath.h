@@ -138,6 +138,12 @@ struct Matrix
 		m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f;
 		m[0][0] = 1.0f; m[1][1] = 1.0f; m[2][2] = 1.0f; m[3][3] = 1.0f;
 	}
+	// name: inferred - determinant of the 3x3 part, expanded in 0x501d80: the exe shares no product between it and the elements of the inverse
+	float GetDeterminant() const
+	{
+		return m[0][0] * m[1][1] * m[2][2] + m[0][1] * m[1][2] * m[2][0] + m[0][2] * m[1][0] * m[2][1]
+			- m[0][2] * m[1][1] * m[2][0] - m[0][1] * m[1][0] * m[2][2] - m[0][0] * m[1][2] * m[2][1];
+	}
 	void SetPosition(const Vector3 &v)	// expanded in 0x466d30 and 0x467260
 	{
 		m[3][0] = v.x;
@@ -202,5 +208,10 @@ extern int g_nextAxis[3];	// 0x00695ec0, name: inferred - the axis behind each o
 
 bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &point);	// 0x005010d0
 void GetPlaneSpace(const Vector3 &normal, Vector3 &p, Vector3 &q);	// 0x00502830
+
+// name: inferred - see 0x501b90
+extern unsigned int g_oldFloatingPointMode;	// 0x006bfd34, the original keeps the 16 bits of the FPU itself, _controlfp needs more
+extern int g_hasOldFloatingPointMode;			// 0x006c00c8
+void SetFloatingPointMode();	// 0x00501b90
 
 #endif

@@ -322,43 +322,44 @@ static int SetSetting(lua_State *L)
 			break;
 		}
 	}
-	if (!entry || !entry->m_value)
-		return 0;
-	switch (entry->m_type)
+	if (entry && entry->m_value)
 	{
-	case SETTING_BOOL:
-		*(int *)entry->m_value = lua_tonumber(L, 3) != 0.0f ? 1 : 0;
-		break;
-	case SETTING_INT:
+		switch (entry->m_type)
 		{
-			float value = lua_tonumber(L, 3);
-			if (value < entry->m_min)
-				value = entry->m_min;
-			else if (value > entry->m_max)
-				value = entry->m_max;
-			*(int *)entry->m_value = FloatToInt(value);
+		case SETTING_BOOL:
+			*(int *)entry->m_value = lua_tonumber(L, 3) != 0.0f ? 1 : 0;
+			break;
+		case SETTING_INT:
+			{
+				float value = lua_tonumber(L, 3);
+				if (value < entry->m_min)
+					value = entry->m_min;
+				else if (value > entry->m_max)
+					value = entry->m_max;
+				*(int *)entry->m_value = FloatToInt(value);
+			}
+			break;
+		case SETTING_FLOAT:
+			{
+				float value = lua_tonumber(L, 3);
+				if (value < entry->m_min)
+					value = entry->m_min;
+				else if (value > entry->m_max)
+					value = entry->m_max;
+				*(float *)entry->m_value = value;
+			}
+			break;
+		case SETTING_STRING:
+			{
+				char *text = (char *)entry->m_value;
+				strcpy(text, lua_tostring(L, 3));
+				if (!strcmp(entry->m_name, "ControllerGuid"))
+					memcpy(&g_settings.m_controller->m_guid, StringToGuid(text), sizeof(GUID));
+			}
+			break;
 		}
-		break;
-	case SETTING_FLOAT:
-		{
-			float value = lua_tonumber(L, 3);
-			if (value < entry->m_min)
-				value = entry->m_min;
-			else if (value > entry->m_max)
-				value = entry->m_max;
-			*(float *)entry->m_value = value;
-		}
-		break;
-	case SETTING_STRING:
-		{
-			char *text = (char *)entry->m_value;
-			strcpy(text, lua_tostring(L, 3));
-			if (!strcmp(entry->m_name, "ControllerGuid"))
-				memcpy(&g_settings.m_controller->m_guid, StringToGuid(text), sizeof(GUID));
-		}
-		break;
+		g_settings.m_changed = 1;
 	}
-	g_settings.m_changed = 1;
 	return 0;
 }
 

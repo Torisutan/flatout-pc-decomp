@@ -156,8 +156,8 @@ void SessionPlayer::SetRandomUserId()
 int SessionPlayer::GetUserId(lua_State *L)
 {
 	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
-	*(NetworkId *)lua_newuserdata(L, sizeof(NetworkId)) = player->m_userId;
-	SetMetaTable<NetworkId>(L, LuaValue(L));
+	PushValue(L, player->m_userId);
+	SetMetaTable(L, L, lua_gettop(L), MetaTable<NetworkId>::s_name);
 	return 1;
 }
 

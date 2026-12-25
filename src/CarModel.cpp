@@ -30,7 +30,7 @@ String ReadString(File *file)
 // name: inferred - loads "body.bgm" and sorts its nodes by their names, then "crash.dat", the tires and the wipers
 void Car::LoadModel(const char *directory, LoadingScreen *screen)
 {
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	textures->SetDirectory("data/cars/shared/");
 	textures->SetSharedDirectory(directory);
 

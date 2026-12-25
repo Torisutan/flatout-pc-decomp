@@ -81,7 +81,7 @@ void Player::LoadPictures()
 	g_unk6C037C = scaleY;
 	LoadArrow();
 
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory("data/global/overlay");
 	g_sharedTextureDirectory[0] = '\0';
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN && g_game->m_eventType != EVENTTYPE_STUNT)
@@ -258,6 +258,8 @@ void Player::Unk30()
 
 // FUNCTION: FLATOUT 0x0044fef0
 // name: inferred - draws phrase 0x304, it pulses
+// evidence: the exe keeps manyPlayers as a value (setg at 0x450014) although it is tested only once. 0x450260 and 0x4505b0 have the same block and use left,
+// so the block was most likely copied
 void Player::Unk44fef0()
 {
 	if (m_unk34C || m_unk340 >= 2000)
@@ -282,6 +284,7 @@ void Player::Unk44fef0()
 		int alpha = (int)(((cosf((g_race->m_unk1E24C & 0x3FF) * (6.2831853f / 1024.0f) - 1.5707964f) + 1.0f) * 0.25f + 0.5f) * 255.0f);
 		font->m_color.m_value = (alpha << 24) | (g_palette[6] & 0xFFFFFF);
 		int manyPlayers = g_game->m_numSplitScreenPlayers > 2;
+		int left = area.m_x < 0 && manyPlayers;	// not used here
 		float y;
 		if (area.m_y >= 0 && !manyPlayers)
 			y = scaleY * 22.0f + area.m_y;

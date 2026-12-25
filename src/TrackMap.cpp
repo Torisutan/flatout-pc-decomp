@@ -242,7 +242,7 @@ RaceTrack::RaceTrack(int a, int b, int c, int d, LoadingScreen *screen)
 		lua.RunFile(name.c_str(), 0);
 		LuaValue globals(lua.m_state, LUA_GLOBALSINDEX);
 		m_ingameMap = new IngameMap;
-		TextureManager *textures = g_textureManager;
+		TextureManager *textures = GetTextureManager();
 		textures->SetDirectory((m_path + "textures/").c_str());
 		g_sharedTextureDirectory[0] = '\0';
 		m_ingameMap->m_map.m_texture = textures->Load(lua.GetString("MapTexture"), 1, 2);

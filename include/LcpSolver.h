@@ -31,7 +31,7 @@ public:
 	void TransferFromCToN(int i);		// 0x004b7060
 	void RemoveRow(int r);				// 0x004b85f0
 	void SolveRow(int i);				// 0x004b7100
-	void Unk4b71e0(float *deltaX, int i, int direction);	// 0x004b71e0, name: inferred - the rest of dLCP::solve1, not written: inline assembly
+	void Unk4b71e0(float *deltaX, int i, int direction);	// 0x004b71e0, name: inferred - the rest of dLCP::solve1
 	bool Solve(int n, int nub, float *A, float *x, float *b, float *w, float *lo, float *hi, int *findex, float *buffer);	// 0x004b7c00
 
 	int m_nub;			// +0x00, rows without limits, they come first

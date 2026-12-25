@@ -91,7 +91,8 @@ inline void SetSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float 
 }
 
 // name: inferred
-inline void AddSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float radius)
+// evidence: 0x0041a040 and 0x0041ab90 expand it, above the limit of the compiler, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
+__forceinline void AddSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float radius)
 {
 	if (center.x + radius > high.x)
 		high.x = center.x + radius;
@@ -110,8 +111,14 @@ inline void AddSphere(Vector3 &low, Vector3 &high, const Vector3 &center, float 
 // name: inferred - box between two corners
 inline void SetLimits(CenterBox &box, const Vector3 &low, const Vector3 &high)
 {
-	box.m_halfSize = (high - low) * 0.5f;
-	box.m_center = (low + high) * 0.5f;
+	box.m_halfSize.x = high.x - low.x;
+	box.m_halfSize.y = high.y - low.y;
+	box.m_halfSize.z = high.z - low.z;
+	box.m_halfSize *= 0.5f;
+	box.m_center.x = low.x + high.x;
+	box.m_center.y = low.y + high.y;
+	box.m_center.z = low.z + high.z;
+	box.m_center *= 0.5f;
 }
 
 // name: inferred - sides of a box around the origin that a point lies outside of, one bit each, expanded five times in 0x4a87d0

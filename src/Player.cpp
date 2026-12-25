@@ -1197,10 +1197,10 @@ void Player::UpdateNoise()
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk44A6D0(int a, int b)
 {
-	if (g_unk68D864.IsRegistered())
+	if (g_unk68D82C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68D864.m_function;
-		__int64 context = g_unk68D864.m_context;
+		ProtectedFunction function = g_unk68D82C.m_object.m_function;
+		__int64 context = g_unk68D82C.m_object.m_context;
 		Arguments44A6D0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

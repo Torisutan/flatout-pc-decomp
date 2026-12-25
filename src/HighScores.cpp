@@ -83,10 +83,10 @@ int HighScores::Add(HighScore *score, int level, unsigned char car)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4469A0(int a, int b)
 {
-	if (g_unk68E484.IsRegistered())
+	if (g_unk68E44C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68E484.m_function;
-		__int64 context = g_unk68E484.m_context;
+		ProtectedFunction function = g_unk68E44C.m_object.m_function;
+		__int64 context = g_unk68E44C.m_object.m_context;
 		Arguments4469A0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -97,10 +97,10 @@ int Unk4469A0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk446A10(int a, int b)
 {
-	if (g_unk68D864.IsRegistered())
+	if (g_unk68D82C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68D864.m_function;
-		__int64 context = g_unk68D864.m_context;
+		ProtectedFunction function = g_unk68D82C.m_object.m_function;
+		__int64 context = g_unk68D82C.m_object.m_context;
 		Arguments446A10 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -120,10 +120,10 @@ Arguments4469A0::Arguments4469A0(int *a, int *b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk446D90(int a, int b)
 {
-	if (g_unk68E484.IsRegistered())
+	if (g_unk68E44C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68E484.m_function;
-		__int64 context = g_unk68E484.m_context;
+		ProtectedFunction function = g_unk68E44C.m_object.m_function;
+		__int64 context = g_unk68E44C.m_object.m_context;
 		Arguments446D90 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -134,10 +134,10 @@ int Unk446D90(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk446E00(int a, int b)
 {
-	if (g_unk68E300.IsRegistered())
+	if (g_unk68E2C8.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68E300.m_function;
-		__int64 context = g_unk68E300.m_context;
+		ProtectedFunction function = g_unk68E2C8.m_object.m_function;
+		__int64 context = g_unk68E2C8.m_object.m_context;
 		Arguments446E00 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

@@ -1,6 +1,5 @@
 // File name: inferred, see LcpSolver.h.
 // Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
-// Not written: 0x4b71e0 (the rest of solve1), with inline assembly in the original.
 #include <string.h>
 #include <math.h>
 #include "LcpSolver.h"
@@ -178,6 +177,51 @@ void LcpSolver::SolveRow(int i)
 		for (j = 0; j < m_nC; j++)
 			m_ell[j] = m_Dell[j] * m_d[j];
 	}
+}
+
+// FUNCTION: FLATOUT 0x004b71e0
+// name: inferred - the rest of dLCP::solve1 together with the changes of w in N and in row i.
+// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: also computes the changes of w, own code for two rows. The original has inline assembly for the products, stays OPEN
+void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
+{
+	int j, k;
+	const float *row = m_A + i * SOLVER_ROW;
+	if (m_nC > 0)
+	{
+		SolveRow(i);
+		for (j = 0; j < m_nC; j++)
+			m_tmp[j] = m_ell[j];
+		// The exe has its own code for two rows (0x4b71e0 +0x4f1..+0x504). It takes the product from the second value, not from the first one as
+		// the solution would need. Kept, because the physics of the exe runs with it
+		if (m_nC == 2)
+			m_tmp[1] -= m_L[SOLVER_ROW] * m_tmp[1];
+		else
+			SolveLTransposed(m_L, m_tmp, m_nC);
+		for (j = 0; j < m_nC; j++)
+			deltaX[m_C[j]] = direction > 0 ? -m_tmp[j] : m_tmp[j];
+	}
+	for (k = m_nC; k < m_nC + m_nN; k++)
+	{
+		float sum = direction > 0 ? row[k] : -row[k];
+		if (m_nC == 2)
+		{
+			// also its own code (+0x54a..+0x615 and +0x65d..+0x740): it reads the row before the right one, and only the first product for a positive direction
+			const float *previous = m_A + (k - 1) * SOLVER_ROW;
+			sum += previous[0] * deltaX[0];
+			if (direction <= 0)
+				sum += previous[1] * deltaX[1];
+		}
+		else
+		{
+			for (j = 0; j < m_nC; j++)
+				sum += m_A[k * SOLVER_ROW + j] * deltaX[j];
+		}
+		m_deltaW[k] = sum;
+	}
+	float sum = direction > 0 ? row[i] : -row[i];
+	for (j = 0; j < m_nC; j++)
+		sum += row[j] * deltaX[j];
+	m_deltaW[i] = sum;
 }
 
 // FUNCTION: FLATOUT 0x004b7c00

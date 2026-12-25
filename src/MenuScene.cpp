@@ -126,7 +126,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	if (scene->m_objects)
 		m_world->SetMatrix(scene->m_objects->m_unk60);
 
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory("data/cars/shared");
 	TextureManager::SetSharedDirectory("data/cars/shared");
 	textures->Load("common.tga", 2, 0x20);

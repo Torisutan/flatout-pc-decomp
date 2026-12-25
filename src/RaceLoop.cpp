@@ -85,7 +85,7 @@ int RaceLoop::Run(Race *race)
 	race->Load(screen, 0);
 	m_track = race->m_unk1E248;
 	g_raceScreens->LoadTrackCameras();
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	g_flareTexture = textures->Load("data/cars/shared/flares.tga", 2, 0);
 	int numTextures = textures->m_groups[1].m_textures.m_count + textures->m_groups[2].m_textures.m_count + textures->m_groups[3].m_textures.m_count;
 	for (int group = 1; group < 4; group++)

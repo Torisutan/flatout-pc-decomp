@@ -305,7 +305,7 @@ void GUI::LoadResources()
 	m_musicBar.m_unk18 = 0;
 	m_musicBar.m_flags = 14;
 	g_windowManager->LoadResources(0);
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	m_menuScene->Load(this, loadingScreen);
 
 	int numTextures = textures->m_groups[0].m_textures.m_count + textures->m_groups[1].m_textures.m_count + textures->m_groups[2].m_textures.m_count;
@@ -997,7 +997,7 @@ static int UploadTextures(lua_State *L)
 	CheckObject<GUI>(L, 1);
 	if (g_windowManager->m_unk30)
 	{
-		TextureManager *textures = g_textureManager;
+		TextureManager *textures = GetTextureManager();
 		int count = textures->m_groups[0].m_textures.m_count;
 		for (int i = 0; i < count; i++)
 			textures->UploadNext(0);
@@ -1396,7 +1396,6 @@ static int ShowMusicInfo(lua_State *L)
 	return 0;
 }
 
-// Incomplete: the retail table has 29 entries, the others are not written yet.
 const luaL_reg g_guiFunctions[] =
 {
 	{ "InitMenuLoop", InitMenuLoop },

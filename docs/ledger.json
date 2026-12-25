@@ -639,7 +639,7 @@
   "file": "src/EngineSound.cpp",
   "name": "EngineSound::SetLoop",
   "size": 439,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00410660": {
   "file": "src/SoundBank.cpp",
@@ -1047,7 +1047,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk419700",
   "size": 116,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00419780": {
   "file": "src/Car.cpp",
@@ -1191,6 +1191,24 @@
   "file": "src/Car.cpp",
   "name": "Unk41EEC0",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0041ef30": {
+  "file": "src/Protection.cpp",
+  "name": "Get68FF94",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x0041f0c0": {
+  "file": "src/Protection.cpp",
+  "name": "Get691040",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x0041f250": {
+  "file": "src/Protection.cpp",
+  "name": "Get690420",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x0041f6e0": {
@@ -1823,6 +1841,12 @@
   "size": 134,
   "status": "DIFF"
  },
+ "0x00432430": {
+  "file": "src/Protection.cpp",
+  "name": "Get68E2C8",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x00432440": {
   "file": "src/Engine.cpp",
   "name": "Arguments431FF0::Arguments431FF0",
@@ -1905,7 +1929,7 @@
   "file": "src/Replay.cpp",
   "name": "FreeReplayBuffers",
   "size": 144,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00433d20": {
   "file": "src/Replay.cpp",
@@ -2003,11 +2027,23 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x00435eb0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68CC0C",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x00435ec0": {
   "file": "src/Wheel.cpp",
   "name": "Arguments435C80::Arguments435C80",
   "size": 134,
   "status": "DIFF"
+ },
+ "0x00436340": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedDifference",
+  "size": 3,
+  "status": "MATCHED"
  },
  "0x00436350": {
   "file": "src/Wheel.cpp",
@@ -2044,6 +2080,18 @@
   "name": "Arguments435E40::Arguments435E40",
   "size": 134,
   "status": "DIFF"
+ },
+ "0x00436810": {
+  "file": "src/Protection.cpp",
+  "name": "Get690118",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x00436820": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedExclusiveOr",
+  "size": 3,
+  "status": "MATCHED"
  },
  "0x00436830": {
   "file": "src/Wheel.cpp",
@@ -2241,7 +2289,7 @@
   "file": "src/Settings.cpp",
   "name": "SetSetting",
   "size": 788,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043a560": {
   "file": "src/Settings.cpp",
@@ -2325,6 +2373,18 @@
   "file": "src/Phrases.cpp",
   "name": "Unk43B4D0",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0043b540": {
+  "file": "src/Protection.cpp",
+  "name": "Get68E8D8",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x0043b550": {
+  "file": "src/Protection.cpp",
+  "name": "Get68BFEC",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x0043b770": {
@@ -2855,10 +2915,22 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x00442ef0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68C478",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x00442f00": {
   "file": "src/GameScript.cpp",
   "name": "Arguments442CC0::Arguments442CC0",
   "size": 134,
+  "status": "DIFF"
+ },
+ "0x00443380": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedProduct",
+  "size": 8,
   "status": "DIFF"
  },
  "0x00443390": {
@@ -3233,6 +3305,12 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x00446c00": {
+  "file": "src/Protection.cpp",
+  "name": "Get68E44C",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x00446c10": {
   "file": "src/HighScores.cpp",
   "name": "Arguments4469A0::Arguments4469A0",
@@ -3327,7 +3405,7 @@
   "file": "src/Player.cpp",
   "name": "Player::Unk24",
   "size": 24,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00448f90": {
   "file": "src/Player.cpp",
@@ -3393,6 +3471,12 @@
   "file": "src/Player.cpp",
   "name": "Unk44A6D0",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0044a740": {
+  "file": "src/Protection.cpp",
+  "name": "Get68D82C",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x0044a750": {
@@ -3555,6 +3639,12 @@
   "file": "src/Race.cpp",
   "name": "Unk44D440",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0044d4b0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68D098",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x0044d550": {
@@ -3953,6 +4043,12 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x0044f3a0": {
+  "file": "src/Protection.cpp",
+  "name": "Get691348",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x0044f6b0": {
   "file": "src/LuaObject.cpp",
   "name": "UnregisterLuaClass",
@@ -4005,7 +4101,7 @@
   "file": "src/PlayerHud.cpp",
   "name": "Player::Unk44fef0",
   "size": 866,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00450260": {
   "file": "src/PlayerHud.cpp",
@@ -5937,7 +6033,7 @@
   "file": "src/VideoPlayer.cpp",
   "name": "VideoPlayer::FillSound",
   "size": 232,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047b2e0": {
   "file": "src/VideoPlayer.cpp",
@@ -8463,7 +8559,7 @@
   "file": "src/SessionPlayer.cpp",
   "name": "SessionPlayer::GetUserId",
   "size": 161,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0049d140": {
   "file": "src/SessionPlayer.cpp",
@@ -10043,6 +10139,12 @@
   "size": 214,
   "status": "DIFF"
  },
+ "0x004b71e0": {
+  "file": "src/LcpSolver.cpp",
+  "name": "LcpSolver::Unk4b71e0",
+  "size": 2588,
+  "status": "DIFF"
+ },
  "0x004b7c00": {
   "file": "src/LcpSolver.cpp",
   "name": "LcpSolver::Solve",
@@ -10145,6 +10247,12 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x004bd390": {
+  "file": "src/Protection.cpp",
+  "name": "Get691958",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x004bd6a0": {
   "file": "src/Scene.cpp",
   "name": "Unk4BD6A0",
@@ -10167,6 +10275,18 @@
   "file": "src/Scene.cpp",
   "name": "Unk4BD7F0",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004bd9e0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68C904",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004bd9f0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68DE3C",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x004be000": {
@@ -10517,6 +10637,12 @@
   "size": 136,
   "status": "MATCHED"
  },
+ "0x004c4b50": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedIsEqual",
+  "size": 8,
+  "status": "MATCHED"
+ },
  "0x004c4e60": {
   "file": "src/TrackObject.cpp",
   "name": "GetBoxInertia",
@@ -10589,6 +10715,18 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x004c5bc0": {
+  "file": "src/Protection.cpp",
+  "name": "Get691C60",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004c5d50": {
+  "file": "src/Protection.cpp",
+  "name": "Get690A30",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x004c5ee0": {
   "file": "src/TrackObject.cpp",
   "name": "Unk4C5EE0",
@@ -10600,6 +10738,12 @@
   "name": "Arguments4C5B50::Arguments4C5B50",
   "size": 134,
   "status": "DIFF"
+ },
+ "0x004c6850": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedSum",
+  "size": 3,
+  "status": "MATCHED"
  },
  "0x004c6860": {
   "file": "src/Scene.cpp",
@@ -10721,6 +10865,18 @@
   "size": 805,
   "status": "DIFF"
  },
+ "0x004c9af0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68FE10",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004c9c80": {
+  "file": "src/Protection.cpp",
+  "name": "Get68DCB8",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x004ca110": {
   "file": "src/TrackObject.cpp",
   "name": "ReadLevelString",
@@ -10811,6 +10967,12 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x004cdac0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68F984",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x004cdc50": {
   "file": "src/TrackObject.cpp",
   "name": "Unk4CDC50",
@@ -10835,6 +10997,18 @@
   "size": 100,
   "status": "MATCHED"
  },
+ "0x004cde10": {
+  "file": "src/Protection.cpp",
+  "name": "Get68BE68",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004cdeb0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68F1F0",
+  "size": 6,
+  "status": "MATCHED"
+ },
  "0x004cdec0": {
   "file": "src/TrackObject.cpp",
   "name": "Arguments4CD9E0::Arguments4CD9E0",
@@ -10846,6 +11020,12 @@
   "name": "Arguments4CDCC0::Arguments4CDCC0",
   "size": 134,
   "status": "DIFF"
+ },
+ "0x004ce5e0": {
+  "file": "src/TrackObject.cpp",
+  "name": "TrackModel::GetLods",
+  "size": 4,
+  "status": "MATCHED"
  },
  "0x004ce5f0": {
   "file": "src/Ragdoll.cpp",
@@ -10875,6 +11055,24 @@
   "file": "src/Ragdoll.cpp",
   "name": "Unk4CFD70",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x004cfde0": {
+  "file": "src/Protection.cpp",
+  "name": "Get68DB34",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004d00f0": {
+  "file": "src/Protection.cpp",
+  "name": "Get690728",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x004d0280": {
+  "file": "src/Protection.cpp",
+  "name": "ProtectedIsLess",
+  "size": 8,
   "status": "MATCHED"
  },
  "0x004d0290": {
@@ -11680,6 +11878,12 @@
   "name": "RadixSort",
   "size": 732,
   "status": "DIFF"
+ },
+ "0x004d98a0": {
+  "file": "src/CopyMemory.cpp",
+  "name": "CopyMemoryFirst",
+  "size": 23,
+  "status": "MATCHED"
  },
  "0x004d98c0": {
   "file": "src/CommandLine.cpp",
@@ -13101,7 +13305,7 @@
   "file": "src/Window.cpp",
   "name": "ButtonGroup::Show",
   "size": 426,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e7ee0": {
   "file": "src/Window.cpp",
@@ -13197,7 +13401,7 @@
   "file": "src/Window.cpp",
   "name": "ListBox::Show",
   "size": 493,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e8c20": {
   "file": "src/Window.cpp",
@@ -15749,6 +15953,12 @@
   "size": 194,
   "status": "MATCHED"
  },
+ "0x00501b90": {
+  "file": "src/VectorMath.cpp",
+  "name": "SetFloatingPointMode",
+  "size": 90,
+  "status": "DIFF"
+ },
  "0x00501bf0": {
   "file": "src/VectorMath.cpp",
   "name": "Matrix::SetFromQuaternion",
@@ -15850,6 +16060,12 @@
   "name": "SolveLTransposed",
   "size": 198,
   "status": "MATCHED"
+ },
+ "0x00502f00": {
+  "file": "src/LinearSolver.cpp",
+  "name": "SolveLDLT",
+  "size": 105,
+  "status": "DIFF"
  },
  "0x00502f70": {
   "file": "src/LinearSolver.cpp",
@@ -16701,6 +16917,18 @@
   "file": "src/DeviceTexture.cpp",
   "name": "Unk50C700",
   "size": 100,
+  "status": "MATCHED"
+ },
+ "0x0050c770": {
+  "file": "src/Protection.cpp",
+  "name": "Get68D6A8",
+  "size": 6,
+  "status": "MATCHED"
+ },
+ "0x0050c780": {
+  "file": "src/Protection.cpp",
+  "name": "Get691650",
+  "size": 6,
   "status": "MATCHED"
  },
  "0x0050c910": {

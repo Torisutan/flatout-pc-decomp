@@ -79,7 +79,8 @@ struct SaveGameInfo
 struct EventInfo
 {
 	// name: inferred - both expanded in 0x456da0, the first one when more is better, the second one for times
-	int GetPrize(int result) const
+	// evidence: 0x00456da0 expands it, where the place of the call is above the limit of the compiler. Only likely: a plain form that matches replaces it
+	__forceinline int GetPrize(int result) const
 	{
 		int place = 0;
 		while (result < m_unk464[place] && place < 6)

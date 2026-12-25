@@ -104,6 +104,5 @@ inline void ReleaseFontManager()
 	}
 }
 
-void Unk501B90();					// 0x00501b90, sets the control word of the FPU with inline assembly
 
 #endif

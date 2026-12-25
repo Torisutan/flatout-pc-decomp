@@ -4,7 +4,8 @@
 #define FLOATTOINT_H
 
 // name: inferred - truncates a float to int without the FPU, the same sequence is expanded in every function that turns Lua numbers into int
-inline int FloatToInt(const float &value)
+// evidence: 0x0043a240 expands it behind a switch, where the place of the call is above the limit of the compiler. Only likely: a plain form that matches replaces it
+__forceinline int FloatToInt(const float &value)
 {
 	int bits = *(const int *)&value;
 	int sign = bits >> 31;

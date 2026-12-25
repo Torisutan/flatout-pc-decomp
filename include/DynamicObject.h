@@ -90,7 +90,8 @@ public:
 	void Unk4aba80(float time);	// 0x004aba80, name: inferred - moves and turns the body by its speed
 
 	// name: inferred - the next three are expanded in 0x4aba80 and 0x4abfd0: the turning speed stays within the limits
-	void LimitTurn()
+	// evidence: 0x004aba80 and 0x004abfd0 expand it, far above the limit of the compiler. Only likely: a plain form that matches replaces it
+	__forceinline void LimitTurn()
 	{
 		float x = m_unk120.x > g_lowestTurn[0] ? m_unk120.x : g_lowestTurn[0];
 		float y = m_unk120.y > g_lowestTurn[1] ? m_unk120.y : g_lowestTurn[1];
@@ -100,7 +101,8 @@ public:
 		m_unk120.z = z < g_highestTurn[2] ? z : g_highestTurn[2];
 	}
 	// name: inferred - moves and turns the body by its speed
-	void Advance(float time)
+	// evidence: 0x004aba80 and 0x004abfd0 expand it, far above the limit of the compiler. Only likely: a plain form that matches replaces it
+	__forceinline void Advance(float time)
 	{
 		m_matrix.m[3][0] += time * m_speed.x;
 		m_matrix.m[3][1] += time * m_speed.y;
@@ -124,7 +126,8 @@ public:
 		m_flags |= 0x10;
 	}
 	// name: inferred - the speed gets a little smaller
-	void SlowDown(float time)
+	// evidence: 0x004aba80 and 0x004abfd0 expand it, far above the limit of the compiler. Only likely: a plain form that matches replaces it
+	__forceinline void SlowDown(float time)
 	{
 		float part = time * 0.01f;
 		m_speed.x -= part * m_speed.x;

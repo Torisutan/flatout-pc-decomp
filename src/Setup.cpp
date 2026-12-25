@@ -21,6 +21,7 @@
 #include "Setup.h"
 #include "Sound.h"
 #include "Texture.h"
+#include "VectorMath.h"
 
 int g_languages[MAX_LANGUAGES];
 int g_languageIds[MAX_LANGUAGES];

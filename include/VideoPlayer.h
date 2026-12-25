@@ -150,8 +150,11 @@ struct AudioStream
 	AVISTREAMHEADER m_header;	// +0x08
 	WAVEFORMATEX m_format;		// +0x48
 	int m_channel;				// +0x5C, -1: not started
-	int m_samplesPlayed;		// +0x60
-	int m_bytesPlayed;			// +0x64
+	// The thread of the sound library changes these two. The write positions below, which only the game changes, are not read again like that
+	// evidence: 0x0047b1f0 compares the new value in memory (0x47b29f) right after it stored it from a register
+	volatile int m_samplesPlayed;	// +0x60
+	// evidence: 0x0047b1f0 reads it at 0x47b22d and again at 0x47b238 without a store in between
+	volatile int m_bytesPlayed;		// +0x64
 	FSOUND_STREAM *m_stream;	// +0x68
 	int m_blockAlign;			// +0x6C
 	Array<char> m_buffer;		// +0x70

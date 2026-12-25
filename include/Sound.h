@@ -99,7 +99,6 @@ void SetSampleMinDistance(unsigned int sample, float distance);
 void SetListeners(const Vector3 *positions, int count);
 bool IsNearListener(const Vector3 &position, float loudness, float range);
 void InitSound(int output, int driver, int mixRate, int speakerMode, int hardware);
-void SetFloatingPointMode();	// 0x00501b90
 // two empty functions: 0x411a90 loads the address twice, the linker of the original merged them with other empty ones
 void UnkCallback1();	// 0x0044b5a0
 void UnkCallback2();	// 0x0044b5a0
@@ -128,7 +127,8 @@ inline int StartSample(unsigned int sample)
 }
 
 // name: inferred - inlined in 0x40fdf0 and 0x4104a0. A volume of -1 keeps the defaults of the sample.
-inline int PlaySample(unsigned int sample, int volume)
+// evidence: 0x0040fdf0 and 0x004104a0 expand it, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
+__forceinline int PlaySample(unsigned int sample, int volume)
 {
 	if (sample <= g_numSamples)
 	{
@@ -158,7 +158,8 @@ inline int PlaySample(unsigned int sample, int volume)
 }
 
 // name: inferred - the same with a start position, inlined in 0x4107c0 with a random one
-inline int PlaySample(unsigned int sample, int volume, int position)
+// evidence: 0x004107c0 and 0x004109b0 expand it, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
+__forceinline int PlaySample(unsigned int sample, int volume, int position)
 {
 	if (sample <= g_numSamples)
 	{

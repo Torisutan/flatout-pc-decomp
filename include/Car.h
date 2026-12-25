@@ -76,7 +76,8 @@ public:
 };
 
 // name: sdk - ODE 0.5 "dBodyAddForceAtPos", expanded twice in 0x419b80 and in 0x418510. The original has inline assembly for the cross product
-inline void AddForceAt(RigidBody &body, const Vector3 &force, const Vector3 &position)
+// evidence: 0x00419b80 and 0x00418510 expand it, as does 0x434ef0, above the limit of the compiler. Only likely: a plain form that matches replaces it
+__forceinline void AddForceAt(RigidBody &body, const Vector3 &force, const Vector3 &position)
 {
 	body.m_force += force;
 	Vector3 distance;

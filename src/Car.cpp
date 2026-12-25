@@ -1137,10 +1137,10 @@ void Car::Unk419810(PhysicsWorld *world)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk41EE50(int a, int b)
 {
-	if (g_unk68FFCC.IsRegistered())
+	if (g_unk68FF94.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68FFCC.m_function;
-		__int64 context = g_unk68FFCC.m_context;
+		ProtectedFunction function = g_unk68FF94.m_object.m_function;
+		__int64 context = g_unk68FF94.m_object.m_context;
 		Arguments41EE50 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -1151,10 +1151,10 @@ int Unk41EE50(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk41EEC0(int a, int b)
 {
-	if (g_unk690458.IsRegistered())
+	if (g_unk690420.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690458.m_function;
-		__int64 context = g_unk690458.m_context;
+		ProtectedFunction function = g_unk690420.m_object.m_function;
+		__int64 context = g_unk690420.m_object.m_context;
 		Arguments41EEC0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -2022,7 +2022,7 @@ void Car::LoadTextures(const String &directory)
 		return;
 
 	char name[32];
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory("data/cars/shared/");
 	TextureManager::SetSharedDirectory(directory.c_str());
 	if (m_player->m_unk328 == 4)
@@ -2897,7 +2897,7 @@ Material *Car::AddMaterial(const MaterialRecord *record)
 	if (material)
 		return material;
 
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	material = new Material;
 	material->m_name = record->m_name;
 	int type = record->m_type;

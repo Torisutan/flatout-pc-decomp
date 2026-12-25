@@ -18,6 +18,7 @@ public:
 	virtual ~TrackModel();	// 0x004f92b0
 	void Draw(const CameraView *view, int a, DrawList *lists);	// 0x004f92c0
 	void DrawFar(DrawList *lists) const;	// 0x004f93b0
+	LodSet &GetLods();	// 0x004ce5e0
 
 	Vector3 m_center;		// +0x14, copied from the first model
 	float m_radius;			// +0x20

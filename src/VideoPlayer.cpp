@@ -468,13 +468,15 @@ void VideoPlayer::Stop()
 bool VideoPlayer::FillSound(char *buffer, int size)
 {
 	bool playing = true;
-	int numSamples = size / m_audio.m_format.nBlockAlign;
 	int samplesLeft = m_audio.m_header.dwLength - m_audio.m_samplesPlayed;
+	int numSamples = size / m_audio.m_format.nBlockAlign;
 	if (samplesLeft < numSamples)
 		numSamples = samplesLeft;
-	int position = m_audio.m_bytesPlayed % (int)m_audio.m_buffer.GetCount();
+	int bufferSize = m_audio.m_buffer.GetCount();
+	int position = m_audio.m_bytesPlayed % bufferSize;
 	int numBytes = numSamples * m_audio.m_blockAlign;
-	if (m_audio.m_bytesPlayed + numBytes > m_audio.m_bytesWritten + m_audio.m_writePosition)
+	int end = m_audio.m_bytesPlayed + numBytes;
+	if (end > m_audio.m_bytesWritten + m_audio.m_writePosition)
 		numBytes = 0;
 	else
 	{

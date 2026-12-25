@@ -125,10 +125,10 @@ static int WStringConcat(lua_State *L)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk43B380(int a, int b)
 {
-	if (g_unk68E910.IsRegistered())
+	if (g_unk68E8D8.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68E910.m_function;
-		__int64 context = g_unk68E910.m_context;
+		ProtectedFunction function = g_unk68E8D8.m_object.m_function;
+		__int64 context = g_unk68E8D8.m_object.m_context;
 		Arguments43B380 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -139,10 +139,10 @@ int Unk43B380(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk43B3F0(int a, int b)
 {
-	if (g_unk68DB6C.IsRegistered())
+	if (g_unk68DB34.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68DB6C.m_function;
-		__int64 context = g_unk68DB6C.m_context;
+		ProtectedFunction function = g_unk68DB34.m_object.m_function;
+		__int64 context = g_unk68DB34.m_object.m_context;
 		Arguments43B3F0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -153,10 +153,10 @@ int Unk43B3F0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk43B460(int a, int b)
 {
-	if (g_unk68C024.IsRegistered())
+	if (g_unk68BFEC.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68C024.m_function;
-		__int64 context = g_unk68C024.m_context;
+		ProtectedFunction function = g_unk68BFEC.m_object.m_function;
+		__int64 context = g_unk68BFEC.m_object.m_context;
 		Arguments43B460 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -167,10 +167,10 @@ int Unk43B460(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk43B4D0(int a, int b)
 {
-	if (g_unk691688.IsRegistered())
+	if (g_unk691650.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691688.m_function;
-		__int64 context = g_unk691688.m_context;
+		ProtectedFunction function = g_unk691650.m_object.m_function;
+		__int64 context = g_unk691650.m_object.m_context;
 		Arguments43B4D0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

@@ -1,5 +1,4 @@
 // File name: inferred (functions 0x502d90..0x5030c0).
-// Not written: 0x502f00 SolveLDLT, the loop between its two calls is inline assembly (sub ecx,2 / jb / cmp ecx,-2, paired fxch).
 // The algorithm is the one of dFactorLDLT and dSolveLDLT of the Open Dynamics Engine, for matrices of at most 6 rows.
 // Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
 #include "LinearSolver.h"
@@ -108,6 +107,17 @@ void SolveLTransposed(const float *L, float *b, int n)
 		}
 		*p -= sum;
 	}
+}
+
+// FUNCTION: FLATOUT 0x00502f00
+// name: sdk - ODE 0.5 "dSolveLDLT"
+// origin: ODE 0.5 ode/src/matrix.cpp dSolveLDLT, changed: rows of 8 floats. The original has inline assembly for the product with d, stays OPEN
+void SolveLDLT(const float *L, const float *d, float *b, int n)
+{
+	SolveL(L, b, n);
+	for (int i = 0; i < n; i++)
+		b[i] *= d[i];
+	SolveLTransposed(L, b, n);
 }
 
 // FUNCTION: FLATOUT 0x00502f70

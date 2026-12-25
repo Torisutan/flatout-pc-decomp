@@ -3,15 +3,12 @@
 #ifndef ARRAY_H
 #define ARRAY_H
 
+#include "CopyMemory.h"
 #include <stdlib.h>
 #include <string.h>
 #include <new>
 
 extern "C" void *memmove(void *destination, const void *source, size_t size);	// 0x005e62a0
-
-// name: inferred - called through a pointer in 0x4fa7e0 and 0x4ff150 with (destination, source, size)
-typedef void *(*CopyMemoryFunction)(void *destination, const void *source, unsigned int size);
-extern CopyMemoryFunction g_copyMemory;	// 0x00694368
 
 // name: inferred - three pointers. Not std::vector: 0x4114e0 grows the storage with realloc.
 template <class T> class Array

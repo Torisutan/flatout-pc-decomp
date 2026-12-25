@@ -270,7 +270,7 @@ Material *SkinModel::AddMaterial(const MaterialRecord *record)
 // name: inferred - new node with the shape of the skin and a texture of its own
 ObjectNode *SkinModel::CreateNode(const char *texture, const char *textureDirectory)
 {
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	textures->SetDirectory(textureDirectory);
 	g_sharedTextureDirectory[0] = '\0';
 	Material *material = new Material(*m_materials[0]);
@@ -834,10 +834,10 @@ void RagdollTemplate::Load(const char *name)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4CFD70(int a, int b)
 {
-	if (g_unk690760.IsRegistered())
+	if (g_unk690728.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690760.m_function;
-		__int64 context = g_unk690760.m_context;
+		ProtectedFunction function = g_unk690728.m_object.m_function;
+		__int64 context = g_unk690728.m_object.m_context;
 		Arguments4CFD70 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -848,10 +848,10 @@ int Unk4CFD70(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4D0290(int a, int b)
 {
-	if (g_unk68DB6C.IsRegistered())
+	if (g_unk68DB34.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68DB6C.m_function;
-		__int64 context = g_unk68DB6C.m_context;
+		ProtectedFunction function = g_unk68DB34.m_object.m_function;
+		__int64 context = g_unk68DB34.m_object.m_context;
 		Arguments4D0290 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -862,10 +862,10 @@ int Unk4D0290(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4D0300(int a, int b)
 {
-	if (g_unk690760.IsRegistered())
+	if (g_unk690728.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690760.m_function;
-		__int64 context = g_unk690760.m_context;
+		ProtectedFunction function = g_unk690728.m_object.m_function;
+		__int64 context = g_unk690728.m_object.m_context;
 		Arguments4D0300 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

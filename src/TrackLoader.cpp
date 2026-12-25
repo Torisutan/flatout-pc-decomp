@@ -18,7 +18,9 @@
 
 // functions the compiler made for the arrays of the loader, not optimized like the loader itself
 // INSTANCE: FLATOUT 0x004cd650 ??_ETrackPart@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004cd6c0 ??0TreePicture@@QAE@XZ
 // INSTANCE: FLATOUT 0x004cd6d0 ??_ETree@@UAEPAXI@Z
+// INSTANCE: FLATOUT 0x004cd7b0 ?at@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAADI@Z
 // INSTANCE: FLATOUT 0x004cd740 ??_ETrackModel@@UAEPAXI@Z
 // inline functions that only the loader calls, everywhere else they are expanded
 // INSTANCE: FLATOUT 0x00403690 _sqrtf
@@ -52,7 +54,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	ClearSmashValues();
 	LuaState lua("unnamed");
 	lua.RunFile(objects, 0);
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory(textureDirectory.c_str());
 	TextureManager::SetSharedDirectory(sharedDirectory.c_str());
 	LuaState settings("unnamed");
@@ -521,7 +523,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 	int kinds = 0xE000;
 	if ((unsigned int)version >= 0x10005)
 	{
-		char kind = m_unk38[m_unk38.size() - 2];
+		char kind = m_unk38.at(m_unk38.size() - 2);
 		kinds = 0;
 		if (kind == 'b' || kind == 'B')
 			kinds = 0x4000;
@@ -551,7 +553,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 			file.Read(&index, sizeof(index));
 			if (name.size())
 			{
-				node.m_lods.Add(&m_models[index], distances[lod]);
+				node.GetLods().Add(&m_models[index], distances[lod]);
 				for (unsigned int j = 0; j < m_models[index].m_parts.GetCount(); j++)
 				{
 					DrawCall *part = m_models[index].m_parts[j];

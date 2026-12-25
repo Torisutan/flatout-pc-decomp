@@ -1,9 +1,13 @@
 // File name: inferred (functions 0x5010d0..0x5028e8).
 // Not written: the matrix products 0x501cd0, 0x502470, 0x502580 and 0x502680. All products are inline assembly in the original (each stores this to
 // its frame and reads it back, the FPU code is ordered by hand). Matched functions call these four with the arguments on the stack.
+#include <float.h>
 #include <math.h>
 #include "VectorMath.h"
 #include "VectorTools.h"
+
+unsigned int g_oldFloatingPointMode;
+int g_hasOldFloatingPointMode;
 
 int g_nextAxis[3] = { 1, 2, 0 };
 
@@ -28,6 +32,21 @@ bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, con
 	if (u + v <= dot00 * dot11 - dot01 * dot01)
 		return true;
 	return false;
+}
+
+// FUNCTION: FLATOUT 0x00501b90
+// name: inferred - masks all exceptions of the FPU, single precision, rounds to the nearest; the first call keeps the old setting.
+// The original reads and sets the control word with inline assembly, written in C++, stays OPEN
+void SetFloatingPointMode()
+{
+	unsigned int old = _controlfp(0, 0);
+	if ((old & _MCW_PC) != _PC_24 || (old & _MCW_EM) != _MCW_EM || (old & _MCW_RC) != _RC_NEAR)
+		_controlfp(_PC_24 | _MCW_EM | _RC_NEAR, _MCW_PC | _MCW_EM | _MCW_RC);
+	if (!g_hasOldFloatingPointMode)
+	{
+		g_oldFloatingPointMode = old;
+		g_hasOldFloatingPointMode = 1;
+	}
 }
 
 // FUNCTION: FLATOUT 0x00501bf0
@@ -66,8 +85,7 @@ void Matrix::SetFromQuaternion(const Quaternion &q)
 void Matrix::SetInverse(const Matrix &source)
 {
 	const float (*s)[4] = source.m;
-	float inv = 1.0f / (s[0][0] * s[1][1] * s[2][2] + s[0][1] * s[1][2] * s[2][0] + s[0][2] * s[1][0] * s[2][1]
-		- s[0][2] * s[1][1] * s[2][0] - s[0][1] * s[1][0] * s[2][2] - s[0][0] * s[1][2] * s[2][1]);
+	float inv = 1.0f / source.GetDeterminant();
 	m[0][0] = (s[1][1] * s[2][2] - s[1][2] * s[2][1]) * inv;
 	m[0][1] = (s[0][2] * s[2][1] - s[0][1] * s[2][2]) * inv;
 	m[0][2] = (s[0][1] * s[1][2] - s[0][2] * s[1][1]) * inv;

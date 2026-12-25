@@ -4,6 +4,7 @@
 #define COLOR_H
 
 // name: inferred - 0x4e7910 stores the four bytes one by one, 0x4e4bf0 builds the whole value
+// INSTANCE: FLATOUT 0x004c93a0 ??_EColor@@QAEPAXI@Z
 class Color
 {
 public:

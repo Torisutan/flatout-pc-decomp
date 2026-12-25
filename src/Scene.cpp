@@ -307,7 +307,7 @@ void Scene::Load(const char *stage, const char *surfaces, const char *tireDynami
 
 	String folder = m_path + "textures/";
 	String sharedFolder = m_unk1100 + "textures/";
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory(folder.c_str());
 	TextureManager::SetSharedDirectory(sharedFolder.c_str());
 	if (horizonTexture.length() > 1)
@@ -673,7 +673,7 @@ void Scene::LoadPlants()
 {
 	String folder = m_path + "textures/";
 	String sharedFolder = m_unk1100 + "textures/";
-	TextureManager *textures = g_textureManager;
+	TextureManager *textures = GetTextureManager();
 	TextureManager::SetDirectory(folder.c_str());
 	TextureManager::SetSharedDirectory(sharedFolder.c_str());
 	DeviceTexture *texture = (DeviceTexture *)textures->Load("plants.tga", 1, 0);
@@ -738,10 +738,10 @@ void Scene::LoadPlants()
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD2B0(int a, int b)
 {
-	if (g_unk691990.IsRegistered())
+	if (g_unk691958.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691990.m_function;
-		__int64 context = g_unk691990.m_context;
+		ProtectedFunction function = g_unk691958.m_object.m_function;
+		__int64 context = g_unk691958.m_object.m_context;
 		Arguments4BD2B0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -752,10 +752,10 @@ int Unk4BD2B0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD320(int a, int b)
 {
-	if (g_unk690150.IsRegistered())
+	if (g_unk690118.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690150.m_function;
-		__int64 context = g_unk690150.m_context;
+		ProtectedFunction function = g_unk690118.m_object.m_function;
+		__int64 context = g_unk690118.m_object.m_context;
 		Arguments4BD320 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -766,10 +766,10 @@ int Unk4BD320(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD6A0(int a, int b)
 {
-	if (g_unk691990.IsRegistered())
+	if (g_unk691958.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk691990.m_function;
-		__int64 context = g_unk691990.m_context;
+		ProtectedFunction function = g_unk691958.m_object.m_function;
+		__int64 context = g_unk691958.m_object.m_context;
 		Arguments4BD6A0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -780,10 +780,10 @@ int Unk4BD6A0(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD710(int a, int b)
 {
-	if (g_unk68C93C.IsRegistered())
+	if (g_unk68C904.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68C93C.m_function;
-		__int64 context = g_unk68C93C.m_context;
+		ProtectedFunction function = g_unk68C904.m_object.m_function;
+		__int64 context = g_unk68C904.m_object.m_context;
 		Arguments4BD710 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -794,10 +794,10 @@ int Unk4BD710(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD780(int a, int b)
 {
-	if (g_unk68DE74.IsRegistered())
+	if (g_unk68DE3C.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk68DE74.m_function;
-		__int64 context = g_unk68DE74.m_context;
+		ProtectedFunction function = g_unk68DE3C.m_object.m_function;
+		__int64 context = g_unk68DE3C.m_object.m_context;
 		Arguments4BD780 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}
@@ -808,10 +808,10 @@ int Unk4BD780(int a, int b)
 // name: inferred - calls the function that the copy protection registered, otherwise the plain one
 int Unk4BD7F0(int a, int b)
 {
-	if (g_unk690150.IsRegistered())
+	if (g_unk690118.m_object.IsRegistered())
 	{
-		ProtectedFunction function = g_unk690150.m_function;
-		__int64 context = g_unk690150.m_context;
+		ProtectedFunction function = g_unk690118.m_object.m_function;
+		__int64 context = g_unk690118.m_object.m_context;
 		Arguments4BD7F0 arguments(&a, &b);
 		return function(context, (__int64)&arguments);
 	}

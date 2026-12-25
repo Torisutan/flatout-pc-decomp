@@ -443,10 +443,10 @@ void EngineSound::PlayGearSound()
 		m_timeSinceGear = 0;
 		if (m_unkA44)
 		{
-			m_unkA48 = PlaySample(m_unkA44, (unsigned int)(m_unkA5C * m_unkA4C * m_unkA38 * 255.0f));
+			m_unkA48 = PlaySample(m_unkA44, (unsigned int)(m_unkA4C * m_unkA5C * m_unkA38 * 255.0f));
 			m_unkA50 = 0.0f;
-			m_unkA4C = 0.0f;
 		}
+		m_unkA4C = 0.0f;
 	}
 }
 

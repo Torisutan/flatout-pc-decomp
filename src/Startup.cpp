@@ -2,6 +2,7 @@
 // File name: inferred (see Startup.h).
 #define _WIN32_DCOM		// objbase.h declares CoInitializeEx only with it
 #include "Startup.h"
+#include <float.h>
 #include <objbase.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +21,7 @@
 #include "ScriptHost.h"
 #include "Settings.h"
 #include "Setup.h"
+#include "VectorMath.h"
 #include "VideoPlayer.h"
 
 HINSTANCE g_instance;
@@ -156,7 +158,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previousInstance, LPSTR command
 		if (DialogBoxParam(instance, MAKEINTRESOURCE(0x83), NULL, DirectXDialogProc, 0) == 1)
 			return -1;
 	}
-	Unk501B90();
+	SetFloatingPointMode();
 	CreateScriptHost();
 	g_scriptHost->Init();
 	g_settings.m_controller = &g_selectedController;
@@ -209,14 +211,13 @@ bool InitGame()
 	Network::Register();
 	CreateFontManager();
 	g_fontManager->Init("data/global/Fonts/fonts.bed");
-	Unk501B90();
+	SetFloatingPointMode();
 	return true;
 }
 
 // FUNCTION: FLATOUT 0x004a7340
 // name: inferred - deletes the global objects and closes the archives
-// Missing: after CloseArchives the inline assembly that gives the FPU
-// back the control word that 0x501b90 has saved. With it the function stays open.
+// The original gives the FPU back the control word of 0x501b90 with inline assembly, written in C++, stays OPEN
 void ShutdownGame()
 {
 	if (g_networkScript)
@@ -234,6 +235,8 @@ void ShutdownGame()
 		g_phrases = NULL;
 	}
 	CloseArchives();
+	if (g_hasOldFloatingPointMode)
+		_controlfp(g_oldFloatingPointMode, _MCW_PC | _MCW_EM | _MCW_RC);
 	ReleaseScoringManager();
 	ReleaseGame();
 	ReleasePlayerInventory();
