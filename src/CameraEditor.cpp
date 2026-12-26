@@ -533,17 +533,18 @@ void CameraEditor::GetPositionFrame4(int index, PositionFrame4 &frame)
 // for the product, so this stays OPEN
 void CameraEditor::GetTargetFrame1(int index, TargetFrame1 &frame)
 {
-	CameraTarget *target = m_camera->m_target;
+	Camera *camera = m_camera;
+	CameraTarget *target = camera->m_target;
 	if (target)
 	{
 		target->m_frame = index;
 		target->m_fraction = 0.0f;
 		frame = TargetFrame1(target->GetTarget());
 	}
-	else if (m_camera->m_position->HasMatrix())
+	else if (camera->m_position->HasMatrix())
 	{
 		Matrix matrix;
-		m_camera->m_position->GetMatrix(matrix);
+		camera->m_position->GetMatrix(matrix);
 		Vector3 place(0.0f, 0.0f, 10.0f);
 		TransformPoint(place, place, matrix);
 		frame = TargetFrame1(place);

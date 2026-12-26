@@ -142,7 +142,7 @@ void Car::Unk413750(float time)
 		{
 			Matrix matrix = m_body.m_matrix;
 			Vector3 place = m_wiperPositions[i];
-			TransformPoint(place, place, m_body.m_matrix);
+			TransformPoint(place, m_body.m_matrix);
 			SetTranslation(matrix, place);
 			ObjectNode *node = m_wipers[i];
 			node->m_worldMatrix = matrix;
@@ -553,7 +553,6 @@ void Car::Unk418120(int a, int timeStep)
 
 // FUNCTION: FLATOUT 0x00418290
 // name: inferred - brings the parts, lights, damage and the driver up to date after the simulation has moved the car.
-// The original has inline assembly for the place of the driver, written in C++, stays OPEN
 void Car::Unk418290()
 {
 	CollectContacts();
@@ -578,7 +577,7 @@ void Car::Unk418290()
 		{
 			Matrix matrix = m_body.m_matrix;
 			Vector3 place = m_driverPlace;
-			TransformPoint(place, place, m_body.m_matrix);
+			TransformPoint(place, m_body.m_matrix);
 			*(Vector3 *)matrix.m[3] = place;
 			if (m_unk1C70)
 			{
@@ -591,9 +590,15 @@ void Car::Unk418290()
 		m_unk3790 = 0;
 	m_unk3784 = 0;
 	m_unk378C = 0;
-	if (m_unk3798 && m_unk379C > 10000)
-		m_unk3798 = 0;
-	if (!m_unk3798)
+	if (m_unk3798)
+	{
+		if (m_unk379C > 10000)
+		{
+			m_unk3798 = 0;
+			m_unk37A0 = 0.0f;
+		}
+	}
+	else
 		m_unk37A0 = 0.0f;
 }
 
@@ -1192,11 +1197,10 @@ void Car::Unk42f100()
 
 // FUNCTION: FLATOUT 0x0042ee60
 // name: inferred - searches water between the top of the car and the lower end of each wheel, the particles follow.
-// The original has inline assembly for the places of the wheels, written in C++, stays OPEN
 void Car::Unk42ee60()
 {
 	const RigidBody *body = &m_body;
-	float top = body->m_box.m_halfSize.y + body->m_box.m_center.y;
+	float top = m_body.m_box.m_halfSize.y + m_body.m_box.m_center.y;
 	Vector3 direction;
 	direction.x = -body->m_matrix.m[1][0];
 	direction.y = -body->m_matrix.m[1][1];
@@ -1207,7 +1211,8 @@ void Car::Unk42ee60()
 	for (int i = 0; i < 4; i++)
 	{
 		CarWheel *wheel = &m_wheels[i];
-		Vector3 place(wheel->m_matrix.m[3][0], top, wheel->m_matrix.m[3][2]);
+		Vector3 place = *(const Vector3 *)wheel->m_matrix.m[3];
+		place.y = top;
 		Vector3 start;
 		TransformPoint(start, place, body->m_matrix);
 		float length = top - (wheel->m_matrix.m[3][1] - wheel->m_radius);

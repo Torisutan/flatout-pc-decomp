@@ -458,21 +458,22 @@ template <class T> String MetaTable<T>::s_name;
 // name: inferred - inlined in 0x49d090 and twice in 0x496b60, where the two states come from different places. The name is an argument: with it the compiler expands the function by itself
 inline void SetMetaTable(lua_State *host, lua_State *L, int index, const String &name)
 {
-	LuaStackGuard guard(host);
 	lua_pushstring(host, name.c_str());
 	lua_gettable(host, LUA_GLOBALSINDEX);
 	lua_pushvalue(L, lua_gettop(host));
 	lua_setmetatable(L, index);
 }
 
-// name: inferred - stores a value in a table as userdata, inlined twice in 0x496b60
+// name: inferred - stores a value in a table as userdata, inlined twice in 0x496b60. The height of the stack is taken before the object is fetched from the table, so the object goes as well
 template <class T> inline void SetObject(lua_State *L, int table, const String &key, const T &value)
 {
 	lua_pushstring(L, key.c_str());
 	*(T *)lua_newuserdata(L, sizeof(T)) = value;
 	lua_settable(L, table);
+	lua_State *host = g_scriptHost->m_lua->m_state;
+	LuaStackGuard guard(host);
 	LuaValue object = LuaValue(L, table)[key.c_str()];
-	SetMetaTable(g_scriptHost->m_lua->m_state, object.m_state, object.m_index, MetaTable<T>::s_name);
+	SetMetaTable(host, object.m_state, object.m_index, MetaTable<T>::s_name);
 }
 
 // name: inferred - puts a copy of the value on the stack, expanded in 0x49d090. By value: the exe reads it before the call of lua_newuserdata, SetObject reads it behind

@@ -125,6 +125,7 @@ void Joint::SetAnchors(const Vector3 &position, Vector4 *anchors) const
 		offset.x = point.x - body->m_matrix.m[3][0];
 		offset.y = point.y - body->m_matrix.m[3][1];
 		offset.z = point.z - body->m_matrix.m[3][2];
+		offset.w = -body->m_matrix.m[3][3];
 		RotateInverse(anchors[1], body->m_matrix, offset);
 	}
 	else

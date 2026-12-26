@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.03 %** of game code bytes `##############................`  
-Byte-identical: **82.41 %** of game functions `#########################.....`
+Byte-identical: **46.19 %** of game code bytes `##############................`  
+Byte-identical: **82.55 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,413 (82.41 %) | 448,371 (46.03 %) |
+| Byte-identical with the original | 2,417 (82.55 %) | 450,001 (46.19 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 510 | 525,491 |
+| Written, not yet byte-identical | 506 | 523,861 |
 | Not yet written | 5 | 316 |
 | **Game code total** | **2,928** | **974,178** |
 
@@ -90,7 +90,7 @@ Bugbear changed much of this code.
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
 | `src/Camera.cpp` | 54/72 | 38.1 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
-| `src/Car.cpp` | 28/60 | 17.5 % |
+| `src/Car.cpp` | 30/60 | 19.3 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
 | `src/CarEquipment.cpp` | 11/16 | 52.2 % |
 | `src/CarLid.cpp` | 3/8 | 10.5 % |
@@ -101,7 +101,7 @@ Bugbear changed much of this code.
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 1/11 | 5.7 % |
 | `src/CollisionSound.cpp` | 7/8 | 75.1 % |
-| `src/CollisionSpace.cpp` | 11/18 | 29.0 % |
+| `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
 | `src/Contacts.cpp` | 2/6 | 5.8 % |
@@ -112,7 +112,7 @@ Bugbear changed much of this code.
 | `src/DeviceTexture.cpp` | 19/32 | 38.0 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
-| `src/DynamicObject.cpp` | 14/25 | 16.6 % |
+| `src/DynamicObject.cpp` | 15/25 | 19.6 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 16/16 | 100.0 % |
 | `src/EngineSound.cpp` | 4/9 | 9.4 % |

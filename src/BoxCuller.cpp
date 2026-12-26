@@ -6,7 +6,6 @@
 
 // FUNCTION: FLATOUT 0x004f88d0
 // name: inferred - the planes of what the camera sees, all pointing inside: the near and the far one, then the four sides through the camera.
-// The original has inline assembly in TransformPoint and Rotate, written in C++, stays OPEN
 void BoxCuller::Set(const Matrix &camera, const ViewVolume &volume)
 {
 	m_camera = camera;
@@ -15,13 +14,13 @@ void BoxCuller::Set(const Matrix &camera, const ViewVolume &volume)
 
 	Vector3 normal(0.0f, 0.0f, 1.0f);
 	Vector3 point(0.0f, 0.0f, volume.m_near);
-	TransformPoint(point, point, m_camera);
+	TransformPoint(point, m_camera);
 	Rotate(*(Vector3 *)&m_planes[0], normal, m_camera);
 	m_planes[0].w = m_planes[0].x * point.x + m_planes[0].y * point.y + m_planes[0].z * point.z;
 
 	normal = Vector3(0.0f, 0.0f, -1.0f);
 	point = Vector3(0.0f, 0.0f, volume.m_far);
-	TransformPoint(point, point, m_camera);
+	TransformPoint(point, m_camera);
 	Rotate(*(Vector3 *)&m_planes[1], normal, m_camera);
 	m_planes[1].w = m_planes[1].x * point.x + m_planes[1].y * point.y + m_planes[1].z * point.z;
 

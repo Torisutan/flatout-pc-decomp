@@ -157,7 +157,9 @@ int SessionPlayer::GetUserId(lua_State *L)
 {
 	SessionPlayer *player = GetObject<SessionPlayer>(L, 1);
 	PushValue(L, player->m_userId);
-	SetMetaTable(L, L, lua_gettop(L), MetaTable<NetworkId>::s_name);
+	int index = lua_gettop(L);
+	LuaStackGuard guard(L);
+	SetMetaTable(L, L, index, MetaTable<NetworkId>::s_name);
 	return 1;
 }
 

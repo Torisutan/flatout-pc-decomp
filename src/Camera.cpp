@@ -651,8 +651,10 @@ void CameraPosition4::GetMatrix(Matrix &matrix)
 // name: inferred - the frame moves with the car. The original has inline assembly for the product, so this stays OPEN
 Vector3 CameraPosition3::GetPosition()
 {
-	Vector3 position = (*m_frames)[m_frame].GetOffset();
-	TransformPoint(position, position, *g_raceScreens->m_carMatrix);
+	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
+	Vector3 position;
+	position = (*m_frames)[m_frame].GetOffset();
+	TransformPoint(position, position, carMatrix);
 	return position;
 }
 

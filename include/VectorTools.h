@@ -91,6 +91,53 @@ __forceinline void TransformPoint(Vector3 &result, const Vector3 &v, const Matri
 	}
 }
 
+// name: inferred - the same for one point in place, a form of its own with two pointers
+// evidence: inline assembly - the same instructions in the same registers, the result goes back through ecx: 0x00418290, 0x00413750 and twice in 0x004f88d0
+__forceinline void TransformPoint(Vector3 &v, const Matrix &matrix)
+{
+	__asm
+	{
+		mov ecx, v
+		mov edx, matrix
+		fld dword ptr [ecx]
+		fmul dword ptr [edx]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 16]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 20]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 24]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 32]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 36]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 40]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fxch st(2)
+		fadd dword ptr [edx + 48]
+		fxch st(1)
+		fadd dword ptr [edx + 52]
+		fxch st(2)
+		fadd dword ptr [edx + 56]
+		fxch st(1)
+		fstp dword ptr [ecx]
+		fstp dword ptr [ecx + 8]
+		fstp dword ptr [ecx + 4]
+	}
+}
+
 // name: inferred - moves a point into the space of the matrix, also in place (0x485cb0), four floats, the last one stays
 // evidence: inline assembly - the same instructions in the same registers, always expanded: 82 places in 53 functions, 0x00413260 and 0x004133b0 among them
 __forceinline void TransformPoint(Vector4 &result, const Vector4 &v, const Matrix &matrix)
@@ -309,11 +356,12 @@ __forceinline void RotateInverse(Vector3 &result, const Matrix &matrix, const Ve
 	}
 }
 
-// name: inferred - clears the sign, expanded nine times in 0x4b45e0, where the numbers go through a register of the processor
-inline float AbsoluteValue(const float &value)
+// name: inferred - clears the three signs in place, expanded three times in 0x4b45e0, where the bits are masked with 0x7fffffff
+inline void SetAbsolute(Vector3 &v)
 {
-	int bits = *(int *)&value & 0x7fffffff;
-	return *(float *)&bits;
+	*(int *)&v.x &= 0x7fffffff;
+	*(int *)&v.y &= 0x7fffffff;
+	*(int *)&v.z &= 0x7fffffff;
 }
 
 // name: inferred - turns the sign, expanded six times in 0x487940 and three times each in 0x474ea0, 0x40aef0 and 0x4aa010, where the exe has xor with

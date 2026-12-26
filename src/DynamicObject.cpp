@@ -386,20 +386,18 @@ void ApplyGravity(float time, void *object)
 
 // FUNCTION: FLATOUT 0x004287d0
 // name: inferred - callback of the body, 0x426f30 stores its address; the node follows the body.
-// The original has inline assembly for the place, written in C++, stays OPEN
 void UpdateNode(float time, void *object)
 {
 	DynamicObject *dynamicObject = (DynamicObject *)object;
 	ObjectNode *node = dynamicObject->m_node;
-	const RigidBody &body = dynamicObject->m_body;
 	AddFlaggedNode(node);
-	node->m_matrix = body.m_matrix;
-	node->m_worldMatrix = body.m_matrix;
+	node->m_matrix = dynamicObject->m_body.m_matrix;
+	node->m_worldMatrix = dynamicObject->m_body.m_matrix;
 	node->m_flags |= 0x200;
 	if (dynamicObject->m_unk10 == 2)
 	{
 		dynamicObject->m_state.m_unk0 = true;
-		TransformPoint(dynamicObject->m_state.m_unk8, body.m_box.m_center, body.m_matrix);
+		TransformPoint(dynamicObject->m_state.m_unk8, dynamicObject->m_body.m_box.m_center, dynamicObject->m_body.m_matrix);
 	}
 }
 
@@ -448,7 +446,8 @@ void DynamicObject::Unk2C()
 	world->Add(&m_body);
 	world->Activate(&m_body);
 	const RigidBody &carBody = m_car->m_body;
-	Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
+	Vector3 distance;
+	distance.SetDifference(*(const Vector3 *)m_node->m_worldMatrix.m[3], *(const Vector3 *)carBody.m_matrix.m[3]);
 	Vector3 speed;
 	SetCross(speed, carBody.m_unk120, distance);
 	speed += carBody.m_speed;

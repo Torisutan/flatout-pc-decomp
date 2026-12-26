@@ -1029,7 +1029,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk418290",
   "size": 626,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00418510": {
   "file": "src/Car.cpp",
@@ -1359,7 +1359,7 @@
   "file": "src/DynamicObject.cpp",
   "name": "UpdateNode",
   "size": 276,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004288f0": {
   "file": "src/DynamicObject.cpp",
@@ -1587,7 +1587,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk42ee60",
   "size": 376,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042efe0": {
   "file": "src/Car.cpp",
@@ -10017,7 +10017,7 @@
   "file": "src/CollisionSpace.cpp",
   "name": "CenterBox::SetTransformed",
   "size": 352,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004b4740": {
   "file": "src/CollisionSpace.cpp",
