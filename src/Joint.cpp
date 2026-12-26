@@ -10,7 +10,6 @@ FloatBits g_minusInfinity = { 0xFF800000 };
 
 // FUNCTION: FLATOUT 0x004ac650
 // name: sdk - ODE 0.5 "setBall", the first three rows of a joint keep both anchors at the same place
-// The original has inline assembly for both rotations, so this function stays OPEN.
 // origin: ODE 0.5 ode/src/joint.cpp setBall, changed: a member (clears the stack itself), rows of 8 floats, both anchors come as one array
 void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 {
@@ -20,12 +19,15 @@ void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 	rows->m_J1l[0] = 1.0f;
 	rows->m_J1l[JointRows::ROW_SIZE + 1] = 1.0f;
 	rows->m_J1l[2 * JointRows::ROW_SIZE + 2] = 1.0f;
-	rows->m_J1a[1] = a1.z;
-	rows->m_J1a[2] = -a1.y;
-	rows->m_J1a[JointRows::ROW_SIZE + 0] = -a1.z;
-	rows->m_J1a[JointRows::ROW_SIZE + 2] = a1.x;
-	rows->m_J1a[2 * JointRows::ROW_SIZE + 0] = a1.y;
-	rows->m_J1a[2 * JointRows::ROW_SIZE + 1] = -a1.x;
+	float x = a1.x;
+	float y = a1.y;
+	float z = a1.z;
+	rows->m_J1a[1] = z;
+	rows->m_J1a[2] = -y;
+	rows->m_J1a[JointRows::ROW_SIZE + 0] = -z;
+	rows->m_J1a[JointRows::ROW_SIZE + 2] = x;
+	rows->m_J1a[2 * JointRows::ROW_SIZE + 0] = y;
+	rows->m_J1a[2 * JointRows::ROW_SIZE + 1] = -x;
 
 	float k = rows->m_fps * rows->m_erp;
 	if (m_links[1].m_body)
@@ -34,12 +36,15 @@ void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 		rows->m_J2l[0] = -1.0f;
 		rows->m_J2l[JointRows::ROW_SIZE + 1] = -1.0f;
 		rows->m_J2l[2 * JointRows::ROW_SIZE + 2] = -1.0f;
-		rows->m_J2a[1] = -a2.z;
-		rows->m_J2a[2] = a2.y;
-		rows->m_J2a[JointRows::ROW_SIZE + 0] = a2.z;
-		rows->m_J2a[JointRows::ROW_SIZE + 2] = -a2.x;
-		rows->m_J2a[2 * JointRows::ROW_SIZE + 0] = -a2.y;
-		rows->m_J2a[2 * JointRows::ROW_SIZE + 1] = a2.x;
+		float x = a2.x;
+		float y = a2.y;
+		float z = a2.z;
+		rows->m_J2a[1] = -z;
+		rows->m_J2a[2] = y;
+		rows->m_J2a[JointRows::ROW_SIZE + 0] = z;
+		rows->m_J2a[JointRows::ROW_SIZE + 2] = -x;
+		rows->m_J2a[2 * JointRows::ROW_SIZE + 0] = -y;
+		rows->m_J2a[2 * JointRows::ROW_SIZE + 1] = x;
 		rows->m_c[0] = k * (a2.x + m_links[1].m_body->m_matrix.m[3][0] - a1.x - m_links[0].m_body->m_matrix.m[3][0]);
 		rows->m_c[1] = k * (a2.y + m_links[1].m_body->m_matrix.m[3][1] - a1.y - m_links[0].m_body->m_matrix.m[3][1]);
 		rows->m_c[2] = k * (a2.z + m_links[1].m_body->m_matrix.m[3][2] - a1.z - m_links[0].m_body->m_matrix.m[3][2]);
@@ -104,21 +109,20 @@ void GetPlaneSpace(const Vector4 &normal, Vector4 &p, Vector4 &q)
 // FUNCTION: FLATOUT 0x004ac8d0
 // name: sdk - ODE 0.5 "setAnchors"
 // origin: ODE 0.5 joint.cpp setAnchors, changed: a member (clears the stack itself), the position is a vector, both anchors are in one array, no last parts without a second body
-// Stays open: the exe multiplies with the matrix in inline assembly.
 void Joint::SetAnchors(const Vector3 &position, Vector4 *anchors) const
 {
-	const RigidBody *body = m_links[0].m_body;
-	if (!body)
+	if (!m_links[0].m_body)
 		return;
+	const Matrix &matrix = m_links[0].m_body->m_matrix;
 	Vector4 point;
 	point.x = position.x;
 	point.y = position.y;
 	point.z = position.z;
 	Vector4 offset;
-	offset.x = point.x - body->m_matrix.m[3][0];
-	offset.y = point.y - body->m_matrix.m[3][1];
-	offset.z = point.z - body->m_matrix.m[3][2];
-	RotateInverse(anchors[0], body->m_matrix, offset);
+	offset.x = point.x - matrix.m[3][0];
+	offset.y = point.y - matrix.m[3][1];
+	offset.z = point.z - matrix.m[3][2];
+	RotateInverse(anchors[0], matrix, offset);
 	if (m_links[1].m_body)
 	{
 		offset.x = point.x - m_links[1].m_body->m_matrix.m[3][0];
@@ -139,7 +143,6 @@ void Joint::SetAnchors(const Vector3 &position, Vector4 *anchors) const
 // FUNCTION: FLATOUT 0x004aca50
 // name: sdk - ODE 0.5 "setAxes", turns an axis of the world into the bodies, either result may be missing
 // origin: ODE 0.5 ode/src/joint.cpp setAxes, changed: the axis is a vector, no last parts
-// Stays open: the exe multiplies with the matrix in inline assembly.
 void Joint::SetAxes(const Vector3 &axis, Vector3 *first, Vector3 *second) const
 {
 	if (!m_links[0].m_body)
@@ -148,19 +151,13 @@ void Joint::SetAxes(const Vector3 &axis, Vector3 *first, Vector3 *second) const
 	Normalize(q);
 	if (first)
 	{
-		const Matrix &matrix = m_links[0].m_body->m_matrix;
-		first->x = q.x * matrix.m[0][0] + q.y * matrix.m[0][1] + q.z * matrix.m[0][2];
-		first->y = q.x * matrix.m[1][0] + q.y * matrix.m[1][1] + q.z * matrix.m[1][2];
-		first->z = q.x * matrix.m[2][0] + q.y * matrix.m[2][1] + q.z * matrix.m[2][2];
+		RotateInverse(*first, m_links[0].m_body->m_matrix, q);
 	}
 	if (second)
 	{
 		if (m_links[1].m_body)
 		{
-			const Matrix &matrix = m_links[1].m_body->m_matrix;
-			second->x = q.x * matrix.m[0][0] + q.y * matrix.m[0][1] + q.z * matrix.m[0][2];
-			second->y = q.x * matrix.m[1][0] + q.y * matrix.m[1][1] + q.z * matrix.m[1][2];
-			second->z = q.x * matrix.m[2][0] + q.y * matrix.m[2][1] + q.z * matrix.m[2][2];
+			RotateInverse(*second, m_links[1].m_body->m_matrix, q);
 		}
 		else
 			*second = axis;
@@ -282,7 +279,6 @@ void HingeJoint::GetSize(JointSize *size)
 
 // FUNCTION: FLATOUT 0x004ad150
 // name: sdk - ODE 0.5 "hingeGetInfo2", second function, five rows and one more for the drive or for an end of the range.
-// The original has inline assembly for both rotations, so this function stays OPEN.
 // origin: ODE 0.5 ode/src/joint.cpp hingeGetInfo2, changed: rows of 8 floats, an erp of its own for the anchors and for the axis
 void HingeJoint::GetRows(JointRows *rows)
 {
@@ -294,33 +290,29 @@ void HingeJoint::GetRows(JointRows *rows)
 	Vector4 q;
 	Rotate(axis, m_axis, m_links[0].m_body->m_matrix);
 	GetPlaneSpace(axis, p, q);
-	float *J1a = rows->m_J1a;
-	J1a[3 * JointRows::ROW_SIZE + 0] = p.x;
-	J1a[3 * JointRows::ROW_SIZE + 1] = p.y;
-	J1a[3 * JointRows::ROW_SIZE + 2] = p.z;
-	J1a[4 * JointRows::ROW_SIZE + 0] = q.x;
-	J1a[4 * JointRows::ROW_SIZE + 1] = q.y;
-	J1a[4 * JointRows::ROW_SIZE + 2] = q.z;
+	rows->m_J1a[3 * JointRows::ROW_SIZE + 0] = p.x;
+	rows->m_J1a[3 * JointRows::ROW_SIZE + 1] = p.y;
+	rows->m_J1a[3 * JointRows::ROW_SIZE + 2] = p.z;
+	rows->m_J1a[4 * JointRows::ROW_SIZE + 0] = q.x;
+	rows->m_J1a[4 * JointRows::ROW_SIZE + 1] = q.y;
+	rows->m_J1a[4 * JointRows::ROW_SIZE + 2] = q.z;
 
 	Vector4 secondAxis;
 	if (m_links[1].m_body)
 	{
-		float *J2a = rows->m_J2a;
-		J2a[3 * JointRows::ROW_SIZE + 0] = -p.x;
-		J2a[3 * JointRows::ROW_SIZE + 1] = -p.y;
-		J2a[3 * JointRows::ROW_SIZE + 2] = -p.z;
-		J2a[4 * JointRows::ROW_SIZE + 0] = -q.x;
-		J2a[4 * JointRows::ROW_SIZE + 1] = -q.y;
-		J2a[4 * JointRows::ROW_SIZE + 2] = -q.z;
+		rows->m_J2a[3 * JointRows::ROW_SIZE + 0] = -p.x;
+		rows->m_J2a[3 * JointRows::ROW_SIZE + 1] = -p.y;
+		rows->m_J2a[3 * JointRows::ROW_SIZE + 2] = -p.z;
+		rows->m_J2a[4 * JointRows::ROW_SIZE + 0] = -q.x;
+		rows->m_J2a[4 * JointRows::ROW_SIZE + 1] = -q.y;
+		rows->m_J2a[4 * JointRows::ROW_SIZE + 2] = -q.z;
 		Rotate(secondAxis, m_secondAxis, m_links[1].m_body->m_matrix);
 	}
 	else
 		secondAxis = m_secondAxis;
 
-	Vector3 b;
-	b.x = axis.y * secondAxis.z - axis.z * secondAxis.y;
-	b.y = axis.z * secondAxis.x - axis.x * secondAxis.z;
-	b.z = axis.x * secondAxis.y - axis.y * secondAxis.x;
+	Vector4 b;
+	SetCross(b, axis, secondAxis);
 	rows->m_erp = 0.2f;
 	float k = rows->m_fps * rows->m_erp;
 	rows->m_c[3] = k * (b.x * p.x + b.y * p.y + b.z * p.z);
@@ -493,9 +485,7 @@ void ContactJoint::GetRows(JointRows *rows)
 	const Vector3 &normal = m_contact->m_normal;
 	const RigidBody *body = m_links[0].m_body;
 	Vector3 c1;
-	c1.x = m_contact->m_point.x - body->m_matrix.m[3][0];
-	c1.y = m_contact->m_point.y - body->m_matrix.m[3][1];
-	c1.z = m_contact->m_point.z - body->m_matrix.m[3][2];
+	c1.SetDifference(m_contact->m_point, *(const Vector3 *)body->m_matrix.m[3]);
 	rows->m_J1l[0] = normal.x;
 	rows->m_J1l[1] = normal.y;
 	rows->m_J1l[2] = normal.z;
@@ -504,9 +494,7 @@ void ContactJoint::GetRows(JointRows *rows)
 	body = m_links[1].m_body;
 	if (body)
 	{
-		c2.x = m_contact->m_point.x - body->m_matrix.m[3][0];
-		c2.y = m_contact->m_point.y - body->m_matrix.m[3][1];
-		c2.z = m_contact->m_point.z - body->m_matrix.m[3][2];
+		c2.SetDifference(m_contact->m_point, *(const Vector3 *)body->m_matrix.m[3]);
 		rows->m_J2l[0] = -normal.x;
 		rows->m_J2l[1] = -normal.y;
 		rows->m_J2l[2] = -normal.z;
@@ -515,11 +503,14 @@ void ContactJoint::GetRows(JointRows *rows)
 
 	float k = rows->m_fps * rows->m_erp;
 	float depth = m_contact->m_depth;
-	if (depth < 0.0f)
-		depth = 0.0f;
-	else if (depth > 0.5f)
-		depth = 0.5f;
-	rows->m_c[0] = k * depth;
+	float limited;
+	if (0.0f > depth)
+		limited = 0.0f;
+	else if (0.5f < depth)
+		limited = 0.5f;
+	else
+		limited = depth;
+	rows->m_c[0] = k * limited;
 	if (m_flags & 8)
 		rows->m_cfm[0] = 0.00001f;
 	if (m_flags & 2)
@@ -763,20 +754,21 @@ void UniversalJoint::GetAxes(Vector3 &first, Vector3 &second) const
 // FUNCTION: FLATOUT 0x005043e0
 // name: inferred - rotation of the cross between the axes, once with the first axis in front and once with the second one, see "dRFrom2Axes" and "dRtoQ" in ODE 0.5
 // origin: ODE 0.5 ode/src/rotation.cpp dRFrom2Axes, changed: twice at once with one scalar product, the first axis is not normalized
-// Stays open: the exe has the cross products in inline assembly.
 void UniversalJoint::GetCrossRotations(const Vector3 &first, const Vector3 &second, Quaternion &q1, Quaternion &q2) const
 {
-	float k = -first.Dot(second);
+	float k = first.x * second.x + first.y * second.y + first.z * second.z;
 	Matrix matrix1;
 	*(Vector3 *)matrix1.m[0] = first;
-	((Vector3 *)matrix1.m[1])->SetScaledSum(first, k, second);
-	Normalize(*(Vector3 *)matrix1.m[1]);
+	((Vector3 *)matrix1.m[1])->SetScaledSum(first, -k, second);
+	float scale1 = 1.0f / ((Vector3 *)matrix1.m[1])->Length();
+	*(Vector3 *)matrix1.m[1] *= scale1;
 	SetCross(*(Vector3 *)matrix1.m[2], *(const Vector3 *)matrix1.m[0], *(const Vector3 *)matrix1.m[1]);
 	matrix1.GetRotation(q1);
 	Matrix matrix2;
 	*(Vector3 *)matrix2.m[0] = second;
-	((Vector3 *)matrix2.m[1])->SetScaledSum(second, k, first);
-	Normalize(*(Vector3 *)matrix2.m[1]);
+	((Vector3 *)matrix2.m[1])->SetScaledSum(second, -k, first);
+	float scale2 = 1.0f / ((Vector3 *)matrix2.m[1])->Length();
+	*(Vector3 *)matrix2.m[1] *= scale2;
 	SetCross(*(Vector3 *)matrix2.m[2], *(const Vector3 *)matrix2.m[0], *(const Vector3 *)matrix2.m[1]);
 	matrix2.GetRotation(q2);
 }

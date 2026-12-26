@@ -34,11 +34,13 @@
 // The original has inline assembly for the place and the cross product, written in C++, stays OPEN
 void Car::Unk413260()
 {
-	Vector3 place = m_unk278C + m_driverPlace;
+	const RigidBody &body = m_body;
+	Vector3 place = m_unk278C;
+	place += m_driverPlace;
 	Vector3 position;
-	TransformPoint(position, place, m_body.m_matrix);
-	Vector3 distance = position - *(const Vector3 *)m_body.m_matrix.m[3];
-	SetCross(m_unk12E8, m_body.m_unk120, distance);
+	TransformPoint(position, place, body.m_matrix);
+	Vector3 distance = position - *(const Vector3 *)body.m_matrix.m[3];
+	SetCross(m_unk12E8, body.m_unk120, distance);
 }
 
 // FUNCTION: FLATOUT 0x004133b0
@@ -209,9 +211,9 @@ void Car::StartSounds()
 }
 
 // name: inferred - 0x415580 multiplies the speed of the parts of the driver with these
-static const float s_ejectSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dc44
-static const float s_launchSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dc18, for 0x4150f0
-static const float s_ragdollSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };	// 0x0065dbec
+const float g_ragdollSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };
+const float g_launchSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };
+const float g_ejectSpeeds[11] = { 1.0f, 0.9f, 0.7f, 0.7f, 0.3f, 0.7f, 0.3f };
 
 // FUNCTION: FLATOUT 0x00414220
 // name: inferred - gives place, speed and wheels of the car to its sounds and updates them, 0x44ba20 calls it for each car
@@ -331,7 +333,8 @@ void Car::Unk414580(float strength)
 	}
 
 	m_ragdoll.SetSimulated(0);
-	g_scene->m_physics->SetStartShape(&m_body.m_shape);
+	PhysicsWorld *world = g_scene->m_physics;
+	world->SetStartShape(&m_body.m_shape);
 	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
 	m_ragdoll.SetRandomPose(matrix);
 	m_ragdoll.SetSimulated(1);
@@ -349,7 +352,7 @@ void Car::Unk414580(float strength)
 		bodySpeed.x = (0.5f - GetRandomFloat()) * 4.0f + speed.x;
 		bodySpeed.y = (0.5f - GetRandomFloat()) * 4.0f + speed.y;
 		bodySpeed.z = (0.5f - GetRandomFloat()) * 4.0f + speed.z;
-		float forward = (GetRandomFloat() * 3.0f + 1.0f) * s_ejectSpeeds[i];
+		float forward = (GetRandomFloat() * 3.0f + 1.0f) * g_ejectSpeeds[i];
 		bodySpeed.x += direction.x * forward;
 		bodySpeed.y += direction.y * forward;
 		bodySpeed.z += direction.z * forward;
@@ -385,7 +388,6 @@ void Car::Unk414580(float strength)
 
 // FUNCTION: FLATOUT 0x004150f0
 // name: inferred - in a stunt event the driver leaves the car upwards at an angle, without the message that 0x414580 sends.
-// The original has inline assembly for turning the speed, written in C++, stays OPEN
 void Car::Unk4150f0(float speed, float angle)
 {
 	if (m_recorderState == RECORDER_RECORD)
@@ -408,25 +410,24 @@ void Car::Unk4150f0(float speed, float angle)
 	matrix.m[3][2] += m_body.m_matrix.m[2][2] * 0.5f;
 
 	m_ragdoll.SetSimulated(0);
-	g_scene->m_physics->SetStartShape(&m_body.m_shape);
+	PhysicsWorld *world = g_scene->m_physics;
+	world->SetStartShape(&m_body.m_shape);
 	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
 	m_ragdoll.SetRandomPose(matrix);
 	m_ragdoll.SetSimulated(1);
 
 	Vector3 velocity = m_body.m_speed;
-	Matrix direction;
-	direction.SetRotationX(-angle);
-	direction.MultiplyRotation(m_body.m_matrix);
-	Vector3 push;
-	Rotate(push, Vector3(0.0f, 0.0f, speed), direction);
+	rotation.SetRotationX(-angle);
+	rotation.MultiplyRotation(m_body.m_matrix);
+	Vector3 push(0.0f, 0.0f, speed);
+	Rotate(push, rotation);
 	velocity += push;
 	RigidBody *bodies = m_ragdoll.m_bodies;
 	for (int i = 0; i < m_ragdoll.m_numBodies; i++)
 	{
-		float forward = (GetRandomFloat() * 3.0f + 1.0f) * s_launchSpeeds[i];
-		bodies[i].m_speed.x = m_body.m_matrix.m[2][0] * forward + velocity.x;
-		bodies[i].m_speed.y = m_body.m_matrix.m[2][1] * forward + velocity.y;
-		bodies[i].m_speed.z = m_body.m_matrix.m[2][2] * forward + velocity.z;
+		float forward = (GetRandomFloat() * 3.0f + 1.0f) * g_launchSpeeds[i];
+		bodies[i].m_speed = Vector3(m_body.m_matrix.m[2][0] * forward + velocity.x, m_body.m_matrix.m[2][1] * forward + velocity.y,
+			m_body.m_matrix.m[2][2] * forward + velocity.z);
 	}
 	AddSpecialSound(m_player->m_unk2D0 ? 5 : 4, &bodies[0], -1.0f);
 	BreakWindow(0, 1);
@@ -437,17 +438,25 @@ void Car::Unk4150f0(float speed, float angle)
 void Car::ReleaseRagdoll(const RagdollMessage *message)
 {
 	float time = (m_unk37BC - message->m_time) * 0.001f;
-	Vector3 unitPosition(BitsToUnit<24>(GetBits<0, 24>(message->m_position)), BitsToUnit<16>(GetBits<24, 16>(message->m_position)),
-		BitsToUnit<24>(GetBits<40, 24>(message->m_position)));
-	Vector3 start(UnitToRange(unitPosition.x, -10000.0f, 10000.0f), UnitToRange(unitPosition.y, -100.0f, 100.0f),
-		UnitToRange(unitPosition.z, -10000.0f, 10000.0f));
-	Vector3 unitSpeed(BitsToUnit<14>(GetBits<0, 14>(message->m_speed)), BitsToUnit<12>(GetBits<14, 12>(message->m_speed)),
-		BitsToUnit<14>(GetBits<26, 14>(message->m_speed)));
-	Vector3 speed(UnitToRange(unitSpeed.x, -100.0f, 100.0f), UnitToRange(unitSpeed.y, -100.0f, 100.0f), UnitToRange(unitSpeed.z, -100.0f, 100.0f));
+	Vector3 start;
+	start.z = BitsToUnit<24>(GetBits<40, 24>(message->m_position));
+	start.y = BitsToUnit<16>(GetBits<24, 16>(message->m_position));
+	start.x = BitsToUnit<24>(GetBits<0, 24>(message->m_position));
+	start.x = UnitToRange(start.x, -10000.0f, 10000.0f);
+	start.y = UnitToRange(start.y, -100.0f, 100.0f);
+	start.z = UnitToRange(start.z, -10000.0f, 10000.0f);
+	Vector3 speed;
+	speed.z = BitsToUnit<14>(GetBits<26, 14>(message->m_speed));
+	speed.y = BitsToUnit<12>(GetBits<14, 12>(message->m_speed));
+	speed.x = BitsToUnit<14>(GetBits<0, 14>(message->m_speed));
+	speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
+	speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
+	speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
 	Vector3 position = start + speed * time;
 	Vector3 direction;
 	((const PackedDirection *)message->m_rotation)->Unpack(direction);
-	float w = GetBits<24, 16>(message->m_rotation) * (1.0f / 65535.0f) * 2.0f - 1.0f;
+	float w = BitsToUnit<16>(GetBits<24, 16>(message->m_rotation));
+	w = w * 2.0f - 1.0f;
 	float scale = sqrtf(1.0f - w * w);
 	Quaternion rotation;
 	rotation.x = direction.x * scale;
@@ -461,7 +470,8 @@ void Car::ReleaseRagdoll(const RagdollMessage *message)
 	matrix.m[3][2] = position.z;
 	matrix.m[3][3] = 1.0f;
 	m_ragdoll.SetSimulated(0);
-	g_scene->m_physics->SetStartShape(&m_body.m_shape);
+	PhysicsWorld *world = g_scene->m_physics;
+	world->SetStartShape(&m_body.m_shape);
 	m_ragdoll.SetCollisionGroup(m_body.m_shape.m_group);
 	m_ragdoll.SetRandomPose(matrix);
 	m_ragdoll.SetSimulated(1);
@@ -472,7 +482,7 @@ void Car::ReleaseRagdoll(const RagdollMessage *message)
 		bodySpeed.x = (0.5f - GetRandomFloat()) * 4.0f + speed.x;
 		bodySpeed.y = (0.5f - GetRandomFloat()) * 4.0f + speed.y;
 		bodySpeed.z = (0.5f - GetRandomFloat()) * 4.0f + speed.z;
-		float up = (GetRandomFloat() * 3.0f + 1.0f) * s_ragdollSpeeds[i];
+		float up = (GetRandomFloat() * 3.0f + 1.0f) * g_ragdollSpeeds[i];
 		bodySpeed.x += m_body.m_matrix.m[2][0] * up;
 		bodySpeed.y += m_body.m_matrix.m[2][1] * up;
 		bodySpeed.z += m_body.m_matrix.m[2][2] * up;
@@ -2276,8 +2286,8 @@ void Car::ReadState(const CarState *state)
 		Quaternion rotation;
 		Vector3 axis;
 		((const PackedDirection *)state->m_rotation)->Unpack(axis);
-		float unit = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
-		float w = UnitToRange(unit, -1.0f, 1.0f);
+		float w = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
+		w = w * 2.0f - 1.0f;
 		float scale = sqrtf(1.0f - w * w);
 		rotation.x = axis.x * scale;
 		rotation.y = axis.y * scale;
@@ -2285,18 +2295,30 @@ void Car::ReadState(const CarState *state)
 		rotation.w = w;
 		m_releaseMatrix.SetFromQuaternion(rotation);
 		m_releaseStrength = UnpackUnit(state->m_brake);
-		Vector3 unitSpeed(BitsToUnit<14>(GetBits<0, 14>(state->m_speed)), BitsToUnit<12>(GetBits<14, 12>(state->m_speed)),
-			BitsToUnit<14>(GetBits<26, 14>(state->m_speed)));
-		m_releaseSpeed = Vector3(UnitToRange(unitSpeed.x, -100.0f, 100.0f), UnitToRange(unitSpeed.y, -100.0f, 100.0f),
-			UnitToRange(unitSpeed.z, -100.0f, 100.0f));
-		Vector3 unitAngularSpeed(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed)),
-			BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed)));
-		m_releaseDirection = Vector3(UnitToRange(unitAngularSpeed.x, -20.0f, 20.0f), UnitToRange(unitAngularSpeed.y, -20.0f, 20.0f),
-			UnitToRange(unitAngularSpeed.z, -20.0f, 20.0f));
-		Vector3 unitPosition(BitsToUnit<24>(GetBits<0, 24>(state->m_position)), BitsToUnit<16>(GetBits<24, 16>(state->m_position)),
-			BitsToUnit<24>(GetBits<40, 24>(state->m_position)));
-		m_releasePosition = Vector3(UnitToRange(unitPosition.x, -1000.0f, 1000.0f), UnitToRange(unitPosition.y, -100.0f, 100.0f),
-			UnitToRange(unitPosition.z, -1000.0f, 1000.0f));
+		Vector3 speed;
+		speed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_speed));
+		speed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_speed));
+		speed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_speed));
+		speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
+		speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
+		speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
+		m_releaseSpeed = speed;
+		Vector3 angularSpeed;
+		angularSpeed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed));
+		angularSpeed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed));
+		angularSpeed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed));
+		angularSpeed.x = UnitToRange(angularSpeed.x, -20.0f, 20.0f);
+		angularSpeed.y = UnitToRange(angularSpeed.y, -20.0f, 20.0f);
+		angularSpeed.z = UnitToRange(angularSpeed.z, -20.0f, 20.0f);
+		m_releaseDirection = angularSpeed;
+		Vector3 position;
+		position.z = BitsToUnit<24>(GetBits<40, 24>(state->m_position));
+		position.y = BitsToUnit<16>(GetBits<24, 16>(state->m_position));
+		position.x = BitsToUnit<24>(GetBits<0, 24>(state->m_position));
+		position.x = UnitToRange(position.x, -1000.0f, 1000.0f);
+		position.y = UnitToRange(position.y, -100.0f, 100.0f);
+		position.z = UnitToRange(position.z, -1000.0f, 1000.0f);
+		m_releasePosition = position;
 		if (g_game->m_eventType == EVENTTYPE_STUNT)
 		{
 			m_unk1E44 = UnpackUnit(state->m_throttle);
@@ -2307,29 +2329,41 @@ void Car::ReadState(const CarState *state)
 	}
 	else
 	{
-		Vector3 unitAngularSpeed(BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed)), BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed)),
-			BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed)));
-		m_body.m_unk120 = Vector3(UnitToRange(unitAngularSpeed.x, -20.0f, 20.0f), UnitToRange(unitAngularSpeed.y, -20.0f, 20.0f),
-			UnitToRange(unitAngularSpeed.z, -20.0f, 20.0f));
-		Vector3 unitSpeed(BitsToUnit<14>(GetBits<0, 14>(state->m_speed)), BitsToUnit<12>(GetBits<14, 12>(state->m_speed)),
-			BitsToUnit<14>(GetBits<26, 14>(state->m_speed)));
-		m_body.m_speed = Vector3(UnitToRange(unitSpeed.x, -100.0f, 100.0f), UnitToRange(unitSpeed.y, -100.0f, 100.0f),
-			UnitToRange(unitSpeed.z, -100.0f, 100.0f));
+		Vector3 angularSpeed;
+		angularSpeed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed));
+		angularSpeed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed));
+		angularSpeed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed));
+		angularSpeed.x = UnitToRange(angularSpeed.x, -20.0f, 20.0f);
+		angularSpeed.y = UnitToRange(angularSpeed.y, -20.0f, 20.0f);
+		angularSpeed.z = UnitToRange(angularSpeed.z, -20.0f, 20.0f);
+		m_body.m_unk120 = angularSpeed;
+		Vector3 speed;
+		speed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_speed));
+		speed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_speed));
+		speed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_speed));
+		speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
+		speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
+		speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
+		m_body.m_speed = speed;
 		Quaternion rotation;
 		Vector3 axis;
 		((const PackedDirection *)state->m_rotation)->Unpack(axis);
-		float unit = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
-		float w = UnitToRange(unit, -1.0f, 1.0f);
+		float w = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
+		w = w * 2.0f - 1.0f;
 		float scale = sqrtf(1.0f - w * w);
 		rotation.x = axis.x * scale;
 		rotation.y = axis.y * scale;
 		rotation.z = axis.z * scale;
 		rotation.w = w;
 		m_body.SetRotation(rotation);
-		Vector3 unitPosition(BitsToUnit<24>(GetBits<0, 24>(state->m_position)), BitsToUnit<16>(GetBits<24, 16>(state->m_position)),
-			BitsToUnit<24>(GetBits<40, 24>(state->m_position)));
-		m_body.SetPosition(Vector3(UnitToRange(unitPosition.x, -1000.0f, 1000.0f), UnitToRange(unitPosition.y, -100.0f, 100.0f),
-			UnitToRange(unitPosition.z, -1000.0f, 1000.0f)));
+		Vector3 position;
+		position.z = BitsToUnit<24>(GetBits<40, 24>(state->m_position));
+		position.y = BitsToUnit<16>(GetBits<24, 16>(state->m_position));
+		position.x = BitsToUnit<24>(GetBits<0, 24>(state->m_position));
+		position.x = UnitToRange(position.x, -1000.0f, 1000.0f);
+		position.y = UnitToRange(position.y, -100.0f, 100.0f);
+		position.z = UnitToRange(position.z, -1000.0f, 1000.0f);
+		m_body.SetPosition(position);
 		m_throttle = UnpackUnit(state->m_throttle);
 		SetBrake(UnpackUnit(state->m_brake));
 	}

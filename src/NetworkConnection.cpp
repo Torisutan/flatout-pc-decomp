@@ -14,17 +14,17 @@
 
 MemoryPool g_connectionPool(sizeof(NetworkConnection), 12, POOL_FIXED);
 MemoryPool g_packetPool(sizeof(NetworkPacket), 512, POOL_FIXED, true);
-CRITICAL_SECTION g_packetLock;
+LockedObject g_packetLock;
 const int g_sendIntervals[4] = { 100, 70, 50, 30 };
 
 // FUNCTION: FLATOUT 0x004a10e0
 // name: inferred - the last user deletes the packet
 void NetworkPacket::Release()
 {
-	EnterCriticalSection(&g_packetLock);
+	EnterCriticalSection(&g_packetLock.m_lock);
 	if (--m_numReferences <= 0)
 		Destroy(this);
-	LeaveCriticalSection(&g_packetLock);
+	LeaveCriticalSection(&g_packetLock.m_lock);
 }
 
 // FUNCTION: FLATOUT 0x004a1120
@@ -39,7 +39,7 @@ void NetworkPacket::Destroy(NetworkPacket *packet)
 // name: inferred - an empty packet with one reference
 NetworkPacket *NetworkPacket::Create(int id, bool reliable)
 {
-	EnterCriticalSection(&g_packetLock);
+	EnterCriticalSection(&g_packetLock.m_lock);
 	NetworkPacket *packet = (NetworkPacket *)g_packetPool.Alloc();
 	if (packet)
 	{
@@ -52,7 +52,7 @@ NetworkPacket *NetworkPacket::Create(int id, bool reliable)
 		packet->m_voiceSize = 0;
 		packet->m_id = id;
 	}
-	LeaveCriticalSection(&g_packetLock);
+	LeaveCriticalSection(&g_packetLock.m_lock);
 	return packet;
 }
 
@@ -312,7 +312,7 @@ void NetworkConnection::ReadPacket(NetworkPacket *packet, FixedArray<NetworkPack
 		if (message->m_type == 2)
 		{
 			const PacketMessage *inside = (const PacketMessage *)message;
-			EnterCriticalSection(&g_packetLock);
+			EnterCriticalSection(&g_packetLock.m_lock);
 			NetworkPacket *inner = (NetworkPacket *)g_packetPool.Alloc();
 			if (inner)
 			{
@@ -328,7 +328,7 @@ void NetworkConnection::ReadPacket(NetworkPacket *packet, FixedArray<NetworkPack
 				memcpy(&inner->m_header, header, size);
 				inner->m_id = 0;
 			}
-			LeaveCriticalSection(&g_packetLock);
+			LeaveCriticalSection(&g_packetLock.m_lock);
 			if (!inner)
 			{
 				m_disconnect = true;

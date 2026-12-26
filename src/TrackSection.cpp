@@ -1,6 +1,7 @@
 // Geometry of the pieces of the track.
 // File name: inferred, the functions 0x409c20..0x409e10 lie behind those of AIDriver.
 #include "Track.h"
+#include "Spline.h"
 #include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00409bd0
@@ -87,7 +88,8 @@ float TrackSection::GetCurveRadius(int *direction, float distance) const
 		rest -= section->m_length;
 		section = section->m_next;
 	}
-	Vector3 ahead = section->GetLinePoint(rest / section->m_length);
+	Vector3 ahead;
+	ahead = section->GetLinePoint(rest / section->m_length);
 	section = this;
 	rest = distance;
 	while (rest > section->m_length)
@@ -95,15 +97,18 @@ float TrackSection::GetCurveRadius(int *direction, float distance) const
 		rest -= section->m_length;
 		section = section->m_previous;
 	}
-	Vector3 behind = section->GetLinePoint(1.0f - rest / section->m_length);
+	Vector3 behind;
+	behind = section->GetLinePoint(1.0f - rest / section->m_length);
 
-	float a = (behind - middle).Length();
-	float b = (middle - ahead).Length();
-	float c = (ahead - behind).Length();
+	float a = GetDistance(middle, behind);
+	float b = GetDistance(ahead, middle);
+	float c = GetDistance(behind, ahead);
 	if (direction)
 	{
-		Vector3 toAhead = ahead - middle;
-		Vector3 toBehind = behind - middle;
+		Vector3 toAhead;
+		toAhead.SetDifference(ahead, middle);
+		Vector3 toBehind;
+		toBehind.SetDifference(behind, middle);
 		Vector3 cross;
 		SetCross(cross, toAhead, toBehind);
 		if (cross.y > 0.0f)

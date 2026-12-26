@@ -168,7 +168,7 @@ int TrackCollision::CastRay(Ray &ray, const Vector3 &start, const TrackCollision
 	}
 
 	const TrackCollisionNode *stack[1024];
-	int depth = 0;
+	unsigned int depth = 0;
 	bool isFound = false;
 	if (nodes)
 	{
@@ -192,81 +192,90 @@ int TrackCollision::CastRay(Ray &ray, const Vector3 &start, const TrackCollision
 		const TrackCollisionNode *node = stack[--depth];
 		if (!(node->m_flags & flags) || !(node->Test(ray.m_box) & 0x80000000))
 			continue;
-		if (!(node->m_flags & TrackCollisionNode::LEAF))
+		if (node->m_flags & TrackCollisionNode::LEAF)
+		{
+			int count = (node->m_flags >> 5 & 0x7F) + 1;
+			const TrackTriangle *triangle = &triangles[node->m_flags >> 12];
+			for (int i = 0; i < count; i++, triangle++)
+			{
+				if (!(triangle->m_flags & (unsigned char)flags))
+					continue;
+				const TrackVertex *points[3];
+				triangle->GetPoints(ray.m_vertices, points);
+				const Vector3 &corner = points[0]->m_position;
+				Vector3 first;
+				first.SetDifference(points[1]->m_position, corner);
+				Vector3 second;
+				second.SetDifference(points[2]->m_position, corner);
+				Vector3 side;
+				SetCross(side, ray.m_direction, second);
+				float determinant = first.Dot(side);
+				float u;
+				float v;
+				float distance;
+				if (ray.m_unk74)
+				{
+					if (determinant < 0.000001f)
+						continue;
+					Vector3 way = ray.m_start - corner;
+					float s = side.Dot(way);
+					if (s < 0.0f || s > determinant)
+						continue;
+					Vector3 other;
+					SetCross(other, way, first);
+					float r = other.Dot(ray.m_direction);
+					if (r < 0.0f || r + s > determinant)
+						continue;
+					float factor = 1.0f / determinant;
+					distance = other.Dot(second) * factor;
+					u = s * factor;
+					v = r * factor;
+				}
+				else
+				{
+					if (fabsf(determinant) < 0.000001f)
+						continue;
+					float factor = 1.0f / determinant;
+					Vector3 way = ray.m_start - corner;
+					float s = way.Dot(side) * factor;
+					if (s < 0.0f || s > 1.0f)
+						continue;
+					Vector3 other;
+					SetCross(other, way, first);
+					float r = other.Dot(ray.m_direction) * factor;
+					if (r < 0.0f || r + s > 1.0f)
+						continue;
+					u = s;
+					v = r;
+					distance = other.Dot(second) * factor;
+				}
+				if (distance > 0.0f && distance <= nearest)
+				{
+					if (ray.m_cached)
+						*ray.m_cached = triangle;
+					if (hit)
+					{
+						hit->m_distance = distance;
+						hit->m_triangle = triangle;
+						hit->m_u = u;
+						hit->m_v = v;
+					}
+					nearest = distance;
+					isFound = true;
+					if (!ray.m_unk75)
+					{
+						depth = 0;
+						break;
+					}
+				}
+			}
+		}
+		else
 		{
 			const TrackCollisionNode *children = node->GetChildren();
 			stack[depth + 1] = children;
 			stack[depth] = children + 1;
 			depth += 2;
-			continue;
-		}
-		int count = (node->m_flags >> 5 & 0x7F) + 1;
-		const TrackTriangle *triangle = &triangles[node->m_flags >> 12];
-		for (int i = 0; i < count; i++, triangle++)
-		{
-			if (!(triangle->m_flags & (unsigned char)flags))
-				continue;
-			const TrackVertex *points[3];
-			triangle->GetPoints(ray.m_vertices, points);
-			const Vector3 &corner = points[0]->m_position;
-			Vector3 first = points[1]->m_position - corner;
-			Vector3 second = points[2]->m_position - corner;
-			Vector3 side;
-			SetCross(side, ray.m_direction, second);
-			float determinant = first.Dot(side);
-			float u;
-			float v;
-			float distance;
-			if (ray.m_unk74)
-			{
-				if (determinant < 0.000001f)
-					continue;
-				Vector3 way = ray.m_start - corner;
-				u = side.Dot(way);
-				if (u < 0.0f || u > determinant)
-					continue;
-				Vector3 other;
-				SetCross(other, way, first);
-				v = other.Dot(ray.m_direction);
-				if (v < 0.0f || v + u > determinant)
-					continue;
-				float factor = 1.0f / determinant;
-				distance = other.Dot(second) * factor;
-				u *= factor;
-				v *= factor;
-			}
-			else
-			{
-				if (fabsf(determinant) < 0.000001f)
-					continue;
-				float factor = 1.0f / determinant;
-				Vector3 way = ray.m_start - corner;
-				u = way.Dot(side) * factor;
-				if (u < 0.0f || u > 1.0f)
-					continue;
-				Vector3 other;
-				SetCross(other, way, first);
-				v = other.Dot(ray.m_direction) * factor;
-				if (v < 0.0f || u + v > 1.0f)
-					continue;
-				distance = other.Dot(second) * factor;
-			}
-			if (distance > 0.0f && distance <= nearest)
-			{
-				if (ray.m_cached)
-					*ray.m_cached = triangle;
-				if (hit)
-				{
-					hit->m_distance = distance;
-					hit->m_triangle = triangle;
-					hit->m_u = u;
-					hit->m_v = v;
-				}
-				nearest = distance;
-				isFound = true;
-				if (!ray.m_unk75)
-					return isFound;
-			}
 		}
 	} while (depth > 0);
 	return isFound;

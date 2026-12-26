@@ -568,10 +568,8 @@ void DrawParticleStrips(const CameraView *view)
 // The original has inline assembly for the points in the world, written in C++, stays OPEN
 void DebrisParticleSystem::AddGlass(int window, Car *car)
 {
-	if ((unsigned int)m_unk44 < 2)
-		return;
 	unsigned int numPieces = g_glassPieces.m_count;
-	if (numPieces > 224)
+	if ((unsigned int)m_unk44 < 2 || numPieces > 224)
 		return;
 	const Matrix &body = car->m_body.m_matrix;
 	const CenterBox &cabin = car->m_startBoxes[1];
@@ -616,9 +614,12 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 	Vector2 height;
 	height.x = -cabin.m_halfSize.y;
 	height.y = cabin.m_halfSize.y;
-	Vector2 speed = g_glassSpeed;
-	Vector2 life = g_glassLife;
-	Vector2 size = g_glassSize;
+	float minSpeed = g_glassSpeed.x;
+	float maxSpeed = g_glassSpeed.y;
+	float minLife = g_glassLife.x;
+	float maxLife = g_glassLife.y;
+	float minSize = g_glassSize.x;
+	float maxSize = g_glassSize.y;
 	float spread = g_glassSpread;
 	float room = (256 - numPieces) * (1.0f / 256.0f);
 	int count = (unsigned int)(g_glassCount * room);
@@ -627,8 +628,11 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 		float x = GetRandomFloat();
 		float y = GetRandomFloat();
 		Vector3 point(GetInRange(width, x), GetInRange(height, y), 0.0f);
+		Vector3 direction;
+		direction.x = (x - 0.5f) * spread;
+		direction.y = (y - 0.5f) * spread;
 		float factor = GetRandomFloat();
-		Vector3 direction((x - 0.5f) * spread, (y - 0.5f) * spread, GetInRange(speed, factor));
+		direction.z = ((maxSpeed - minSpeed) * factor + minSpeed);
 		Vector3 position;
 		TransformPoint(position, point, matrix);
 		Vector3 velocity;
@@ -639,13 +643,13 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 		piece.m_startStep = g_particleRenderer.m_numSteps + 1;
 		piece.m_startAge = g_particleRenderer.m_unk20;
 		factor = GetRandomFloat();
-		piece.m_life = GetInRange(life, factor) * room;
+		piece.m_life = ((maxLife - minLife) * factor + minLife) * room;
 		piece.m_position = position;
 		piece.m_velocity = velocity;
 		factor = GetRandomFloat();
-		piece.m_halfWidth = GetInRange(size, factor);
+		piece.m_halfWidth = ((maxSize - minSize) * factor + minSize);
 		factor = GetRandomFloat();
-		piece.m_halfHeight = GetInRange(size, factor);
+		piece.m_halfHeight = ((maxSize - minSize) * factor + minSize);
 		piece.m_rotation.x = 0.0f;
 		piece.m_rotation.y = 0.0f;
 		piece.m_rotation.z = 0.0f;

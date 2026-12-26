@@ -153,7 +153,7 @@ int NetworkTransport::GetUnk3908(int connection) const
 // name: inferred - an empty packet with one reference, for data from the socket
 NetworkPacket *NetworkPacket::Create()
 {
-	EnterCriticalSection(&g_packetLock);
+	EnterCriticalSection(&g_packetLock.m_lock);
 	NetworkPacket *packet = (NetworkPacket *)g_packetPool.Alloc();
 	if (packet)
 	{
@@ -163,7 +163,7 @@ NetworkPacket *NetworkPacket::Create()
 		packet->m_voiceSize = 0;
 		packet->m_numReferences = 1;
 	}
-	LeaveCriticalSection(&g_packetLock);
+	LeaveCriticalSection(&g_packetLock.m_lock);
 	return packet;
 }
 

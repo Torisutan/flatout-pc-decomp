@@ -51,7 +51,6 @@ void CarLid::SetUnk34C(const Vector3 &value)
 
 // FUNCTION: FLATOUT 0x0042c740
 // name: inferred - reads mass, strength and angles from the script table with the name of the node, much like 0x4270c0.
-// The original has inline assembly for the turned normal, written in C++, stays OPEN
 void CarLid::Load(LuaState *lua)
 {
 	LuaValue table = lua->GetGlobal(m_node->m_name.c_str());
@@ -73,16 +72,19 @@ void CarLid::Load(LuaState *lua)
 	m_crashMomentum.y = crashMomentum.y * carMass;
 	SetCrashVolume(table.GetVector2("CrashVolume"));
 	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
-	const Vector2 &unlockMomentum = table.GetVector2("UnlockMomentum");
+	Vector2 unlockMomentum;
+	unlockMomentum = table.GetVector2("UnlockMomentum");
 	m_unlockMomentum.x = unlockMomentum.x * carMass;
 	m_unlockMomentum.y = unlockMomentum.y * carMass;
 	m_releaseMomentum = table.GetFloat("ReleaseMomentum") * carMass;
 	m_maxAngle = table.GetFloat("MaxAngle") * (3.14159265f / 180.0f);
 	float angle = table.GetFloat("OrientationAngle") * (3.14159265f / 180.0f);
-	Vector3 normal(0.0f, cosf(angle), cosf(angle - 1.57079633f));
-	Vector3 turned;
-	Rotate(turned, normal, m_node->m_matrix);
-	SetNormal(turned);
+	Vector3 normal;
+	normal.x = 0.0f;
+	normal.y = cosf(angle);
+	normal.z = cosf(angle - 1.57079633f);
+	Rotate(normal, m_node->m_matrix);
+	SetNormal(normal);
 }
 
 // FUNCTION: FLATOUT 0x0042cb40

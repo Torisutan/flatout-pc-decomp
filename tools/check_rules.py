@@ -37,9 +37,10 @@ ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 # Address: file. Each needs a comment "// evidence: inline assembly - <what in the exe proves it>" between its FUNCTION line and its body. _emit and naked stay forbidden everywhere.
 ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x502580: 'src/VectorMath.cpp', 0x502680: 'src/VectorMath.cpp',
             0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
-            0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp'}
+            0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp',
+            0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'src/LinearSolver.cpp'}
 # Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
-ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
+ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'SubtractCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.

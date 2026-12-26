@@ -598,7 +598,7 @@ public:
 
 extern MemoryPool g_connectionPool;		// 0x00694d5c, name: inferred - 0x4a1ac0 takes the memory of a connection from it
 extern MemoryPool g_packetPool;			// 0x00694d74
-extern CRITICAL_SECTION g_packetLock;	// 0x00694d90
+extern LockedObject g_packetLock;		// 0x00694d8c, the initializer 0x62f3f0 sets up its lock, 0x630220 removes it at the end
 
 #pragma pack(push, 1)
 // name: inferred - what is sent of a NetworkPacket before the messages, 14 bytes in 0x4a5630
@@ -628,9 +628,9 @@ public:
 	// name: inferred - expanded twice in 0x4a3200
 	void AddReference()
 	{
-		EnterCriticalSection(&g_packetLock);
+		EnterCriticalSection(&g_packetLock.m_lock);
 		m_numReferences++;
-		LeaveCriticalSection(&g_packetLock);
+		LeaveCriticalSection(&g_packetLock.m_lock);
 	}
 	// name: inferred - expanded in 0x4a3040 and 0x4a3200
 	bool Write(const NetworkMessage *message)

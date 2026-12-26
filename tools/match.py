@@ -482,6 +482,7 @@ def main():
     av = sys.argv[1:]
     if '--selftest' in av: sys.exit(selftest())
     want = [int(x, 16) for x in av if re.fullmatch('0x[0-9A-Fa-f]+', x)]; note = av[av.index('--note') + 1] if '--note' in av else ''
+    if '--note' in av and (not re.search('[A-Za-z]{3}', note) or note.startswith('--') or not want): sys.exit('no note: match.py 0xADDR --note "text"')
     if '--withdraw' in av:          # only ever lowers: a match whose source does not hold under Rule 0 may differ again, with the reason. The next run records it
         k = '0x%08x' % want[0] if want else ''; att = load(ATT)
         if load(LEDGER).get(k, {}).get('status') not in ('MATCHED', 'DONE') or not note: print('needs a MATCHED function and --note "<why the source does not hold>"'); sys.exit(1)

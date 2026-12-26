@@ -148,7 +148,9 @@ public:
 	}
 	void SetInertia(const Vector3 &inertia)
 	{
-		m_inertia = inertia;
+		m_inertia.x = inertia.x;
+		m_inertia.y = inertia.y;
+		m_inertia.z = inertia.z;
 		m_unkDC = 0.0f;
 		m_inverseInertia.x = 1.0f / inertia.x;
 		m_inverseInertia.y = 1.0f / inertia.y;

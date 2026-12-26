@@ -536,14 +536,14 @@ Vector3 CameraPosition1::GetPosition()
 }
 
 // FUNCTION: FLATOUT 0x00480dc0
-// name: inferred - way from the camera to the car, in the space of the car. The original has inline assembly for the product, so this stays OPEN
+// name: inferred - way from the camera to the car, in the space of the car
 Vector3 &CameraPosition1::GetOffset(Vector3 &offset)
 {
 	const Matrix *carMatrix = g_raceScreens->m_carMatrix;
-	Vector3 distance = Vector3(carMatrix->m[3]) - GetPosition();
+	Vector3 distance = *(const Vector3 *)carMatrix->m[3] - GetPosition();
 	Matrix matrix = *carMatrix;
 	matrix.Invert();
-	Rotate(distance, distance, matrix);
+	Rotate(distance, matrix);
 	offset = distance;
 	return offset;
 }
@@ -601,13 +601,14 @@ Vector3 &CameraPosition2::GetOffset(Vector3 &offset)
 }
 
 // FUNCTION: FLATOUT 0x00481750
-// name: inferred - the frame counts from the place of the driver. The original has inline assembly for the product, so this stays OPEN
+// name: inferred - the frame counts from the place of the driver
 Vector3 CameraPosition4::GetPosition()
 {
+	const Matrix &matrix = *g_raceScreens->m_carMatrix;
 	Vector3 point = g_raceScreens->m_player->m_car->m_driverPlace;
 	point += (*m_frames)[m_frame].GetOffset();
 	Vector3 position;
-	TransformPoint(position, point, *g_raceScreens->m_carMatrix);
+	TransformPoint(position, point, matrix);
 	return position;
 }
 
@@ -1033,7 +1034,7 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	Vector3 target = m_camera->m_target->GetTarget();
 	Matrix rotation;
 	rotation.SetRotationY(m_unk14.y);
-	Rotate(offset, offset, rotation);
+	Rotate(offset, rotation);
 
 	// the distance grows back slowly after a wall was in the way
 	m_unk20 *= 1.02f;
@@ -1259,7 +1260,7 @@ bool CameraTracker3::Update(float time, CameraView *view)
 	offset.z = -offset.z;
 	Matrix rotation;
 	rotation.SetRotationY(startAngle + m_unk14.y);
-	Rotate(offset, offset, rotation);
+	Rotate(offset, rotation);
 
 	Vector3 position = center + offset;
 	float ground;

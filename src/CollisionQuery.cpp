@@ -514,24 +514,21 @@ void CollisionQuery::SetBox(const CenterBox &box, const Matrix &matrix)
 	m_bounds.SetTransformed(matrix, box.m_center, box.m_halfSize);
 	SetLimits(m_bounds.m_center, m_bounds.m_halfSize);
 	m_matrix = matrix;
-	m_matrix.m[3][0] = m_bounds.m_center.x;
-	m_matrix.m[3][1] = m_bounds.m_center.y;
-	m_matrix.m[3][2] = m_bounds.m_center.z;
+	m_matrix.SetPosition(m_bounds.m_center);
 	m_inverse.SetInverseColumn(0, m_matrix);
 	m_inverse.SetInverseColumn(1, m_matrix);
 	m_inverse.SetInverseColumn(2, m_matrix);
 	m_inverse.SetLastColumn();
 	GetAbsolute(m_matrix, &m_absolute);
-	const Vector3 &halfSize = box.m_halfSize;
-	m_edgeSizes[0].x = halfSize.y * m_absolute.m[2][0] + halfSize.z * m_absolute.m[1][0];
-	m_edgeSizes[0].y = halfSize.x * m_absolute.m[2][0] + halfSize.z * m_absolute.m[0][0];
-	m_edgeSizes[0].z = halfSize.x * m_absolute.m[1][0] + halfSize.y * m_absolute.m[0][0];
-	m_edgeSizes[1].x = halfSize.y * m_absolute.m[2][1] + halfSize.z * m_absolute.m[1][1];
-	m_edgeSizes[1].y = halfSize.x * m_absolute.m[2][1] + halfSize.z * m_absolute.m[0][1];
-	m_edgeSizes[1].z = halfSize.x * m_absolute.m[1][1] + halfSize.y * m_absolute.m[0][1];
-	m_edgeSizes[2].x = halfSize.y * m_absolute.m[2][2] + halfSize.z * m_absolute.m[1][2];
-	m_edgeSizes[2].y = halfSize.x * m_absolute.m[2][2] + halfSize.z * m_absolute.m[0][2];
-	m_edgeSizes[2].z = halfSize.x * m_absolute.m[1][2] + halfSize.y * m_absolute.m[0][2];
+	m_edgeSizes[0].x = box.m_halfSize.y * m_absolute.m[2][0] + box.m_halfSize.z * m_absolute.m[1][0];
+	m_edgeSizes[0].y = box.m_halfSize.x * m_absolute.m[2][0] + box.m_halfSize.z * m_absolute.m[0][0];
+	m_edgeSizes[0].z = box.m_halfSize.x * m_absolute.m[1][0] + box.m_halfSize.y * m_absolute.m[0][0];
+	m_edgeSizes[1].x = box.m_halfSize.y * m_absolute.m[2][1] + box.m_halfSize.z * m_absolute.m[1][1];
+	m_edgeSizes[1].y = box.m_halfSize.x * m_absolute.m[2][1] + box.m_halfSize.z * m_absolute.m[0][1];
+	m_edgeSizes[1].z = box.m_halfSize.x * m_absolute.m[1][1] + box.m_halfSize.y * m_absolute.m[0][1];
+	m_edgeSizes[2].x = box.m_halfSize.y * m_absolute.m[2][2] + box.m_halfSize.z * m_absolute.m[1][2];
+	m_edgeSizes[2].y = box.m_halfSize.x * m_absolute.m[2][2] + box.m_halfSize.z * m_absolute.m[0][2];
+	m_edgeSizes[2].z = box.m_halfSize.x * m_absolute.m[1][2] + box.m_halfSize.y * m_absolute.m[0][2];
 }
 
 // FUNCTION: FLATOUT 0x004aa010

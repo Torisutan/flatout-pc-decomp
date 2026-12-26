@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.40 %** of game code bytes `##############................`  
-Byte-identical: **82.89 %** of game functions `#########################.....`
+Byte-identical: **46.73 %** of game code bytes `##############................`  
+Byte-identical: **83.37 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,423 (82.89 %) | 451,892 (46.40 %) |
+| Byte-identical with the original | 2,437 (83.37 %) | 455,105 (46.73 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 500 | 521,970 |
+| Written, not yet byte-identical | 486 | 518,757 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -88,19 +88,19 @@ Bugbear changed much of this code.
 | `src/BoxBox.cpp` | 0/2 | 0.0 % |
 | `src/BoxCuller.cpp` | 1/2 | 3.5 % |
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
-| `src/Camera.cpp` | 54/72 | 38.1 % |
+| `src/Camera.cpp` | 56/72 | 40.7 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
-| `src/Car.cpp` | 30/60 | 19.3 % |
+| `src/Car.cpp` | 32/60 | 21.6 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
 | `src/CarEquipment.cpp` | 11/16 | 52.2 % |
-| `src/CarLid.cpp` | 3/8 | 10.5 % |
+| `src/CarLid.cpp` | 4/8 | 32.6 % |
 | `src/CarLights.cpp` | 3/5 | 18.1 % |
 | `src/CarModel.cpp` | 1/2 | 2.0 % |
 | `src/CarPerformance.cpp` | 8/9 | 73.4 % |
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 1/11 | 5.7 % |
-| `src/CollisionSound.cpp` | 7/8 | 75.1 % |
+| `src/CollisionSound.cpp` | 6/8 | 32.9 % |
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
@@ -112,7 +112,7 @@ Bugbear changed much of this code.
 | `src/DeviceTexture.cpp` | 19/32 | 38.0 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
-| `src/DynamicObject.cpp` | 17/25 | 26.5 % |
+| `src/DynamicObject.cpp` | 18/25 | 35.3 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 16/16 | 100.0 % |
 | `src/EngineSound.cpp` | 4/9 | 9.4 % |
@@ -137,14 +137,14 @@ Bugbear changed much of this code.
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
-| `src/IslandStep.cpp` | 2/5 | 13.4 % |
-| `src/Joint.cpp` | 18/31 | 35.0 % |
+| `src/IslandStep.cpp` | 3/5 | 19.8 % |
+| `src/Joint.cpp` | 23/31 | 50.1 % |
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |
 | `src/Light.cpp` | 16/23 | 39.2 % |
 | `src/LineBatch.cpp` | 7/7 | 100.0 % |
-| `src/LinearSolver.cpp` | 3/7 | 57.2 % |
+| `src/LinearSolver.cpp` | 4/7 | 61.1 % |
 | `src/LoadingScreen.cpp` | 5/6 | 58.3 % |
 | `src/LodSet.cpp` | 2/2 | 100.0 % |
 | `src/LuaMath.cpp` | 1/1 | 100.0 % |
@@ -217,7 +217,7 @@ Bugbear changed much of this code.
 | `src/Sound.cpp` | 12/12 | 100.0 % |
 | `src/SoundBank.cpp` | 5/6 | 74.0 % |
 | `src/SoundFader.cpp` | 1/1 | 100.0 % |
-| `src/Startup.cpp` | 18/19 | 88.1 % |
+| `src/Startup.cpp` | 19/19 | 100.0 % |
 | `src/StateMachine.cpp` | 13/13 | 100.0 % |
 | `src/Steering.cpp` | 7/8 | 54.0 % |
 | `src/SurfaceSounds.cpp` | 4/4 | 100.0 % |
@@ -232,7 +232,7 @@ Bugbear changed much of this code.
 | `src/TrackNodes.cpp` | 5/6 | 68.2 % |
 | `src/TrackObject.cpp` | 37/54 | 19.7 % |
 | `src/TrackSection.cpp` | 5/6 | 62.8 % |
-| `src/VectorMath.cpp` | 15/20 | 65.3 % |
+| `src/VectorMath.cpp` | 16/20 | 67.8 % |
 | `src/VideoPlayer.cpp` | 25/31 | 57.8 % |
 | `src/ViewVolume.cpp` | 2/2 | 100.0 % |
 | `src/VirtualKeyboard.cpp` | 15/16 | 88.7 % |

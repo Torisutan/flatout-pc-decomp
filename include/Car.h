@@ -584,6 +584,11 @@ public:
 	int m_unk505C;					// +0x505C, 0x491d40 waits after it before it moves the car to the place of the message
 };
 
+// speeds of the parts of the driver along the car
+extern const float g_ragdollSpeeds[11];	// 0x0065dbec, for 0x415580
+extern const float g_launchSpeeds[11];	// 0x0065dc18, for 0x4150f0
+extern const float g_ejectSpeeds[11];	// 0x0065dc44, for 0x414580
+
 void CountCarContact(RigidBody *body, void *object);
 void CollideCarBumpers(float time, void *object);	// 0x0041b9c0
 

@@ -216,8 +216,8 @@ bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, con
 void GetPlaneSpace(const Vector3 &normal, Vector3 &p, Vector3 &q);	// 0x00502830
 
 // name: inferred - see 0x501b90
-extern unsigned int g_oldFloatingPointMode;	// 0x006bfd34, the original keeps the 16 bits of the FPU itself, _control87 needs more
+extern unsigned short g_oldFloatingPointMode;	// 0x006bfd34, the control word of the FPU
 extern int g_hasOldFloatingPointMode;			// 0x006c00c8
-void SetFloatingPointMode();	// 0x00501b90
+unsigned short SetFloatingPointMode();	// 0x00501b90
 
 #endif

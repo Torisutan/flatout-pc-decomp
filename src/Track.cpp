@@ -92,12 +92,15 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 {
 	if (depth == 0)
 	{
-		Vector3 middle = m_raceLine->GetPointAt(middle2);
-		Vector3 left = m_leftBorder->GetPointAt(left2);
-		Vector3 right = m_rightBorder->GetPointAt(right2);
+		Vector3 middle;
+		middle = m_raceLine->GetPointAt(middle2);
+		Vector3 left;
+		left = m_leftBorder->GetPointAt(left2);
+		Vector3 right;
+		right = m_rightBorder->GetPointAt(right2);
 		Segment segment;
 		segment.m_start = left;
-		segment.m_direction = right - left;
+		segment.m_direction.SetDifference(right, left);
 		Vector3 closest;
 		segment.GetClosestPoint(middle, closest);
 		float range = middle2 - middle1;
@@ -112,22 +115,31 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 		return;
 	}
 
-	Vector3 leftStart = m_leftBorder->GetPointAt(left1);
-	Vector3 leftEnd = m_leftBorder->GetPointAt(left2);
-	Vector3 rightStart = m_rightBorder->GetPointAt(right1);
-	Vector3 rightEnd = m_rightBorder->GetPointAt(right2);
-	Vector3 middleStart = m_raceLine->GetPointAt(middle1);
-	Vector3 middleEnd = m_raceLine->GetPointAt(middle2);
+	Vector3 leftStart;
+	leftStart = m_leftBorder->GetPointAt(left1);
+	Vector3 leftEnd;
+	leftEnd = m_leftBorder->GetPointAt(left2);
+	Vector3 rightStart;
+	rightStart = m_rightBorder->GetPointAt(right1);
+	Vector3 rightEnd;
+	rightEnd = m_rightBorder->GetPointAt(right2);
+	Vector3 middleStart;
+	middleStart = m_raceLine->GetPointAt(middle1);
+	Vector3 middleEnd;
+	middleEnd = m_raceLine->GetPointAt(middle2);
 	Vector3 up(0.0f, 1.0f, 0.0f);
-	Vector3 leftDirection = leftEnd - leftStart;
-	Vector3 rightDirection = rightEnd - rightStart;
+	Vector3 leftDirection;
+	leftDirection.SetDifference(leftEnd, leftStart);
+	Vector3 rightDirection;
+	rightDirection.SetDifference(rightEnd, rightStart);
 	Vector3 leftNormal;
 	SetCross(leftNormal, up, leftDirection);
 	Vector3 rightNormal;
 	SetCross(rightNormal, rightDirection, up);
 	Normalize(leftNormal);
 	Normalize(rightNormal);
-	Vector3 middleDirection = middleEnd - middleStart;
+	Vector3 middleDirection;
+	middleDirection.SetDifference(middleEnd, middleStart);
 	Vector3 middleNormal;
 	SetCross(middleNormal, up, middleDirection);
 	Normalize(middleNormal);
@@ -138,9 +150,12 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 	Vector3 rightPoint = m_rightBorder->GetPointAt(rightHalf);
 	float middleHalf = (middle1 + middle2) * 0.5f;
 	Vector3 middlePoint = m_raceLine->GetPointAt(middleHalf);
-	Vector3 leftOffset = leftPoint - leftStart;
-	Vector3 rightOffset = rightPoint - rightStart;
-	Vector3 middleOffset = middlePoint - middleStart;
+	Vector3 leftOffset;
+	leftOffset.SetDifference(leftPoint, leftStart);
+	Vector3 rightOffset;
+	rightOffset.SetDifference(rightPoint, rightStart);
+	Vector3 middleOffset;
+	middleOffset.SetDifference(middlePoint, middleStart);
 	if (fabsf(leftOffset.Dot(leftNormal)) >= 1.0f || fabsf(rightOffset.Dot(rightNormal)) >= 1.0f || fabsf(middleOffset.Dot(middleNormal)) >= 1.5f)
 	{
 		AddSections(depth - 1, middle1, middleHalf, left1, leftHalf, right1, rightHalf);
@@ -148,10 +163,11 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 	}
 	else
 	{
-		Vector3 middle = m_raceLine->GetPointAt(middle2);
+		Vector3 middle;
+		middle = m_raceLine->GetPointAt(middle2);
 		Segment segment;
 		segment.m_start = leftEnd;
-		segment.m_direction = rightEnd - leftEnd;
+		segment.m_direction.SetDifference(rightEnd, leftEnd);
 		Vector3 closest;
 		segment.GetClosestPoint(middle, closest);
 		float range = middle2 - middle1;
@@ -219,8 +235,10 @@ void DriverList::BuildSections()
 		section->m_distance = distance;
 		Vector3 middle = (section->m_left + section->m_right) * 0.5f;
 		Vector3 nextMiddle = (next->m_left + next->m_right) * 0.5f;
-		section->m_length = (middle - nextMiddle).Length();
-		section->m_unk78 = (section->m_left - section->m_right).Length();
+		Vector3 way;
+		way.SetDifference(middle, nextMiddle);
+		section->m_length = way.Length();
+		section->m_unk78 = GetDistance(section->m_right, section->m_left);
 		section->m_unk98 = i;
 
 		Vector3 leftDirection = next->m_left - section->m_left;
@@ -243,8 +261,8 @@ void DriverList::BuildSections()
 	for (i = 0; i < m_numSections; i++)
 	{
 		TrackSection *section = &m_sections[i];
-		float width = (section->m_left - section->m_right).Length();
-		float side = (section->m_left - section->m_unk44).Length();
+		float width = GetDistance(section->m_right, section->m_left);
+		float side = GetDistance(section->m_unk44, section->m_left);
 		float inverseWidth = 1.0f / width;
 		float part = inverseWidth * side;
 		section->m_unk6C = part;

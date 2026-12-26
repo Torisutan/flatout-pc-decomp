@@ -103,7 +103,10 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 	m_crashMomentum.y = crashMomentum.y * carMass;
 	SetCrashVolume(table.GetVector2("CrashVolume"));
 	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
-	m_unlockMomentum = table.GetVector2("UnlockMomentum") * carMass;
+	Vector2 unlockMomentum;
+	unlockMomentum = table.GetVector2("UnlockMomentum");
+	m_unlockMomentum.x = unlockMomentum.x * carMass;
+	m_unlockMomentum.y = unlockMomentum.y * carMass;
 	m_releaseMomentum = table.GetFloat("ReleaseMomentum") * carMass;
 	if (!table["Parent"].IsNil())
 		m_parentName = table.GetString("Parent");
@@ -195,11 +198,9 @@ void DynamicObject::Unk8(const PointerList<DynamicObject *> &objects, const Dumm
 
 // FUNCTION: FLATOUT 0x00427b60
 // name: inferred - collects the contacts of the car that are strong and near enough for this object, moved into its space.
-// The original has inline assembly for the moved point and normal, written in C++, stays OPEN
 void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact> &contacts)
 {
-	const Contact *contact = contacts.m_begin;
-	if (contacts.m_end == contact)
+	if (contacts.m_end == contacts.m_begin)
 		return;
 	const Matrix &world = m_node->m_worldMatrix;
 	Matrix inverse;
@@ -209,17 +210,18 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 	inverse.SetLastColumn();
 	Matrix matrix;
 	matrix.SetProduct(m_car->m_rootNode->m_worldMatrix, inverse);
-	for (; contact != contacts.m_end; contact++)
+	for (const Contact *it = contacts.m_begin; it != contacts.m_end; it++)
 	{
-		if (contact->m_strength >= m_crashMomentum.x)
+		const Contact &contact = *it;
+		if (contact.m_strength >= m_crashMomentum.x)
 		{
 			Contact moved;
-			TransformPoint(moved.m_position, contact->m_position, matrix);
+			TransformPoint(moved.m_position, contact.m_position, matrix);
 			float radius;
-			if (contact->m_strength > m_crashMomentum.y)
+			if (contact.m_strength > m_crashMomentum.y)
 				radius = m_crashVolume.y;
 			else
-				radius = (m_crashVolume.y - m_crashVolume.x) * (contact->m_strength - m_crashMomentum.x) / (m_crashMomentum.y - m_crashMomentum.x) + m_crashVolume.x;
+				radius = (m_crashVolume.y - m_crashVolume.x) * (contact.m_strength - m_crashMomentum.x) / (m_crashMomentum.y - m_crashMomentum.x) + m_crashVolume.x;
 
 			// distance from the box of the body
 			float distance = 0.0f;
@@ -234,9 +236,9 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 				distance += z * z;
 			if (distance < radius * radius)
 			{
-				Rotate(moved.m_normal, contact->m_normal, matrix);
-				moved.m_strength = contact->m_strength;
-				moved.m_otherBody = contact->m_otherBody;
+				Rotate(moved.m_normal, contact.m_normal, matrix);
+				moved.m_strength = contact.m_strength;
+				moved.m_otherBody = contact.m_otherBody;
 				result.Add(moved);
 			}
 		}

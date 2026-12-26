@@ -115,12 +115,38 @@ void SolveLTransposed(const float *L, float *b, int n)
 
 // FUNCTION: FLATOUT 0x00502f00
 // name: sdk - ODE 0.5 "dSolveLDLT"
-// origin: ODE 0.5 ode/src/matrix.cpp dSolveLDLT, changed: rows of 8 floats. The original has inline assembly for the product with d, stays OPEN
+// origin: ODE 0.5 ode/src/matrix.cpp dSolveLDLT, changed: rows of 8 floats, the product with d in assembly, two at a time
+// evidence: inline assembly - n and b are read from the frame again although registers hold them, a frame that nothing else needs, the FPU code is ordered by hand
 void SolveLDLT(const float *L, const float *d, float *b, int n)
 {
 	SolveL(L, b, n);
-	for (int i = 0; i < n; i++)
-		b[i] *= d[i];
+	__asm
+	{
+		mov ecx, n
+		mov eax, b
+		mov edx, d
+		xor esi, esi
+		sub ecx, 2
+		jb last
+	nextPair:
+		fld dword ptr [eax + esi]
+		fmul dword ptr [edx + esi]
+		fld dword ptr [eax + esi + 4]
+		fmul dword ptr [edx + esi + 4]
+		fxch st(1)
+		fstp dword ptr [eax + esi]
+		fstp dword ptr [eax + esi + 4]
+		add esi, 8
+		sub ecx, 2
+		jae nextPair
+	last:
+		cmp ecx, -2
+		je done
+		fld dword ptr [eax + esi]
+		fmul dword ptr [edx + esi]
+		fstp dword ptr [eax + esi]
+	done:
+	}
 	SolveLTransposed(L, b, n);
 }
 

@@ -2,7 +2,6 @@
 // File name: inferred (see Startup.h).
 #define _WIN32_DCOM		// objbase.h declares CoInitializeEx only with it
 #include "Startup.h"
-#include <float.h>
 #include <objbase.h>
 #include <stdlib.h>
 #include <string.h>
@@ -217,7 +216,7 @@ bool InitGame()
 
 // FUNCTION: FLATOUT 0x004a7340
 // name: inferred - deletes the global objects and closes the archives
-// The original gives the FPU back the control word of 0x501b90 with inline assembly, written in C++, stays OPEN
+// evidence: inline assembly - fldcw straight from a global, the compiler loads the control word only from the frame
 void ShutdownGame()
 {
 	if (g_networkScript)
@@ -235,8 +234,16 @@ void ShutdownGame()
 		g_phrases = NULL;
 	}
 	CloseArchives();
+	unsigned short mode;
+	__asm
+	{
+		fstcw mode
+	}
 	if (g_hasOldFloatingPointMode)
-		_control87(g_oldFloatingPointMode, _MCW_PC | _MCW_EM | _MCW_RC);
+		__asm
+		{
+			fldcw g_oldFloatingPointMode
+		}
 	ReleaseScoringManager();
 	ReleaseGame();
 	ReleasePlayerInventory();

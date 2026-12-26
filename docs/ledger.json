@@ -537,7 +537,7 @@
   "file": "src/CollisionSound.cpp",
   "name": "LoadCollisionSounds",
   "size": 2617,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0040d050": {
   "file": "src/CollisionSound.cpp",
@@ -903,7 +903,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk4150f0",
   "size": 1154,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00415580": {
   "file": "src/Car.cpp",
@@ -927,7 +927,7 @@
   "file": "src/Car.cpp",
   "name": "Car::BreakWindow",
   "size": 127,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00416a10": {
   "file": "src/Car.cpp",
@@ -1335,7 +1335,7 @@
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::CollectContacts",
   "size": 805,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00427e90": {
   "file": "src/DynamicObject.cpp",
@@ -1479,7 +1479,7 @@
   "file": "src/CarLid.cpp",
   "name": "CarLid::Load",
   "size": 1012,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042cb40": {
   "file": "src/CarLid.cpp",
@@ -6459,7 +6459,7 @@
   "file": "src/Camera.cpp",
   "name": "CameraPosition1::GetOffset",
   "size": 231,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00480eb0": {
   "file": "src/Camera.cpp",
@@ -6477,7 +6477,7 @@
   "file": "src/Camera.cpp",
   "name": "CameraPosition4::GetPosition",
   "size": 255,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00481850": {
   "file": "src/Camera.cpp",
@@ -9465,7 +9465,7 @@
   "file": "src/Startup.cpp",
   "name": "ShutdownGame",
   "size": 380,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a74c0": {
   "file": "src/Startup.cpp",
@@ -9747,7 +9747,7 @@
   "file": "src/Joint.cpp",
   "name": "Joint::SetBallRows",
   "size": 519,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ac860": {
   "file": "src/Joint.cpp",
@@ -9765,7 +9765,7 @@
   "file": "src/Joint.cpp",
   "name": "Joint::SetAxes",
   "size": 344,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004acbb0": {
   "file": "src/Joint.cpp",
@@ -9807,7 +9807,7 @@
   "file": "src/Joint.cpp",
   "name": "HingeJoint::GetRows",
   "size": 591,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ad3a0": {
   "file": "src/PhysicsWorld.cpp",
@@ -10107,7 +10107,7 @@
   "file": "src/IslandStep.cpp",
   "name": "AddGyroTorque",
   "size": 185,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004b6190": {
   "file": "src/IslandStep.cpp",
@@ -15999,7 +15999,7 @@
   "file": "src/VectorMath.cpp",
   "name": "SetFloatingPointMode",
   "size": 90,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00501bf0": {
   "file": "src/VectorMath.cpp",
@@ -16131,7 +16131,7 @@
   "file": "src/LinearSolver.cpp",
   "name": "SolveLDLT",
   "size": 105,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00502f70": {
   "file": "src/LinearSolver.cpp",
@@ -16209,13 +16209,13 @@
   "file": "src/Joint.cpp",
   "name": "UniversalJoint::SetFirstAxis",
   "size": 16,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00503d60": {
   "file": "src/Joint.cpp",
   "name": "UniversalJoint::SetSecondAxis",
   "size": 16,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00503d70": {
   "file": "src/Joint.cpp",

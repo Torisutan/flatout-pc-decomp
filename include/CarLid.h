@@ -19,7 +19,7 @@ public:
 	virtual void Unk20(PhysicsWorld *world, float time);			// 0x0042cc70
 	virtual void Unk24(const Array<Contact> &contacts);	// 0x0042d3d0
 
-	void Load(LuaState *lua);						// 0x0042c740
+	virtual void Load(LuaState *lua);						// 0x0042c740
 	void SetNormal(const Vector3 &normal);			// 0x0042cb80
 	void Unk42d1b0();								// 0x0042d1b0
 

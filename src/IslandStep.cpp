@@ -192,17 +192,12 @@ void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseI
 
 // FUNCTION: FLATOUT 0x004b60d0
 // name: inferred - takes the torque away that a turning body needs to keep its axis
-// origin: ODE 0.5 ode/src/stepfast.cpp dInternalStepIslandFast, changed: a function of its own. The original has inline assembly for both products, stays OPEN
+// origin: ODE 0.5 ode/src/stepfast.cpp dInternalStepIslandFast, changed: a function of its own, both products in assembly
 void AddGyroTorque(Vector3 &torque, const Vector3 &angularSpeed, const Matrix &inertia)
 {
 	Vector3 momentum;
 	RotateInverse(momentum, inertia, angularSpeed);
-	float x = angularSpeed.y * momentum.z - angularSpeed.z * momentum.y;
-	float y = angularSpeed.z * momentum.x - angularSpeed.x * momentum.z;
-	float z = angularSpeed.x * momentum.y - angularSpeed.y * momentum.x;
-	torque.x -= x;
-	torque.y -= y;
-	torque.z -= z;
+	SubtractCross(torque, angularSpeed, momentum);
 }
 
 // FUNCTION: FLATOUT 0x004b69c0

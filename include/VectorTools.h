@@ -82,6 +82,45 @@ __forceinline void AddCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
 	}
 }
 
+// name: inferred - takes the vector at right angles to both away, as the macro dCROSS of ODE 0.5 does with the operator -=
+// evidence: inline assembly - the same instructions in the same registers: 0x004aba80 and 0x004b60d0
+__forceinline void SubtractCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
+{
+	__asm
+	{
+		mov ecx, a
+		mov edx, b
+		mov eax, result
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx]
+		fxch st(2)
+		fsubp st(5), st
+		fsubp st(3), st
+		fsubp st(1), st
+		fxch st(2)
+		fsubr dword ptr [eax]
+		fxch st(1)
+		fsubr dword ptr [eax + 4]
+		fxch st(2)
+		fsubr dword ptr [eax + 8]
+		fxch st(1)
+		fstp dword ptr [eax]
+		fxch st(1)
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+	}
+}
+
 // name: inferred - moves a point into the space of the matrix, also in place (0x485cb0)
 // evidence: inline assembly - the same instructions in the same registers, always expanded: 82 places in 53 functions, 0x00413260 and 0x004133b0 among them
 __forceinline void TransformPoint(Vector3 &result, const Vector3 &v, const Matrix &matrix)
@@ -276,7 +315,7 @@ __forceinline void TransformPoint(Vector4 &result, const Vector4 &v, const Matri
 
 Vector3 Refract(Vector3 normal, Vector3 direction, float index);	// 0x004bafa0
 
-// name: inferred - turns a vector without moving it, also in place (0x480dc0), four floats, the last one stays
+// name: inferred - turns a vector without moving it, four floats, the last one stays
 // evidence: inline assembly - the same instructions in the same registers, always expanded: 50 places in 21 functions, 0x00408eb0 and 0x004189d0 among them
 __forceinline void Rotate(Vector4 &result, const Vector4 &v, const Matrix &matrix)
 {
@@ -318,7 +357,7 @@ __forceinline void Rotate(Vector4 &result, const Vector4 &v, const Matrix &matri
 	}
 }
 
-// name: inferred - turns a vector without moving it, also in place (0x480dc0)
+// name: inferred - turns a vector without moving it
 // evidence: inline assembly - the same instructions in the same registers, always expanded: 50 places in 21 functions, 0x00408eb0 and 0x004189d0 among them
 __forceinline void Rotate(Vector3 &result, const Vector3 &v, const Matrix &matrix)
 {
@@ -348,6 +387,47 @@ __forceinline void Rotate(Vector3 &result, const Vector3 &v, const Matrix &matri
 		fld dword ptr [ecx + 8]
 		fmul dword ptr [edx + 36]
 		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 40]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fxch st(2)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+	}
+}
+
+// name: inferred - the same for one vector in place, a form of its own with two pointers
+// evidence: inline assembly - the same instructions in the same registers, read and written through eax: 5 places in 5 functions, 0x00480dc0 and 0x0042c740 among them
+__forceinline void Rotate(Vector3 &v, const Matrix &matrix)
+{
+	__asm
+	{
+		mov edx, matrix
+		mov eax, v
+		fld dword ptr [eax]
+		fmul dword ptr [edx]
+		fld dword ptr [eax]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [eax]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [eax + 4]
+		fmul dword ptr [edx + 16]
+		fld dword ptr [eax + 4]
+		fmul dword ptr [edx + 20]
+		fld dword ptr [eax + 4]
+		fmul dword ptr [edx + 24]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fld dword ptr [eax + 8]
+		fmul dword ptr [edx + 32]
+		fld dword ptr [eax + 8]
+		fmul dword ptr [edx + 36]
+		fld dword ptr [eax + 8]
 		fmul dword ptr [edx + 40]
 		fxch st(2)
 		faddp st(5), st
