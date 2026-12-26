@@ -3,7 +3,7 @@
 
   python tools/match.py [0xADDR ...] [-v]     build, check everything, show the named functions, and record the result
                                               (recording is refused on rule violations or regressions; --dry never records)
-  python tools/match.py 0xADDR --note "..." [--park|--unpark]   remember a finding; parked functions leave the queue
+  python tools/match.py 0xADDR --note "..." [--park|--unpark] [--replace]   add a finding to the notes; parked functions leave the queue
   python tools/match.py --review 0xADDR --note "..."   MATCHED -> DONE after a Rule 0 review
   python tools/match.py --selftest            matcher must accept the known good functions and reject tampered ones
 
@@ -493,7 +493,7 @@ def main():
         open(JOURNAL, 'a', newline='\n').write(json.dumps({'t': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'fn': k, 'name': led[k]['name'], 'from': 'MATCHED', 'to': 'DONE', 'note': note}) + '\n')
         status.render(); print(k, 'DONE'); return
     if note and want:
-        att = load(ATT); k = '0x%08x' % want[0]; att.setdefault(k, {'tries': 0, 'best': 0.0, 'stale': 0, 'src': ''})['note'] = note
+        att = load(ATT); k = '0x%08x' % want[0]; e = att.setdefault(k, {'tries': 0, 'best': 0.0, 'stale': 0, 'src': ''}); e['note'] = note if '--replace' in av or not e.get('note') else e['note'] if note in e['note'] else e['note'] + ' | ' + note
         if '--park' in av: att[k]['parked'] = True
         if '--unpark' in av: att[k].pop('parked', None); att[k]['stale'] = 0
         json.dump(att, open(ATT, 'w', newline='\n'), indent=1, sort_keys=True); status.render(); print('noted', k); return

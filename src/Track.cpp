@@ -103,7 +103,7 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 		float range = middle2 - middle1;
 		if (range <= 0.001f)
 			range = 0.001f;
-		m_raceLine->GetClosestPoint(closest, middle, middle2 - range, middle2 + range);
+		m_raceLine->GetClosestPoint(closest, middle, middle1 - range, middle2 + range);
 		segment.GetClosestPoint(middle, closest);
 		TrackSection *section = &m_sections[m_numSections++];
 		section->m_unk44 = closest;
@@ -152,7 +152,7 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 		float range = middle2 - middle1;
 		if (range <= 0.001f)
 			range = 0.001f;
-		m_raceLine->GetClosestPoint(closest, middle, middle2 - range, middle2 + range);
+		m_raceLine->GetClosestPoint(closest, middle, middle1 - range, middle2 + range);
 		segment.GetClosestPoint(middle, closest);
 		TrackSection *section = &m_sections[m_numSections++];
 		section->m_unk44 = closest;

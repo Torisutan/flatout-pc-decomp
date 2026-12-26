@@ -236,7 +236,7 @@ void ShutdownGame()
 	}
 	CloseArchives();
 	if (g_hasOldFloatingPointMode)
-		_controlfp(g_oldFloatingPointMode, _MCW_PC | _MCW_EM | _MCW_RC);
+		_control87(g_oldFloatingPointMode, _MCW_PC | _MCW_EM | _MCW_RC);
 	ReleaseScoringManager();
 	ReleaseGame();
 	ReleasePlayerInventory();

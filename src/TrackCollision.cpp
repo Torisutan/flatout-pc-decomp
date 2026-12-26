@@ -131,14 +131,21 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 		{
 			if (next > m_length)
 				return 0;
-			return fabsf(next * m_direction.x + offset.x) <= halfSize.x && fabsf(next * m_direction.y + offset.y) <= halfSize.y;
+			if (fabsf(next * m_direction.x + offset.x) > halfSize.x || fabsf(next * m_direction.y + offset.y) > halfSize.y)
+				return 0;
+			return 1;
 		}
 	}
 	else if (isInside)
 		return 1;
 	if (axis == 0)
-		return fabsf(distance * m_direction.y + offset.y) <= halfSize.y && fabsf(distance * m_direction.z + offset.z) <= halfSize.z;
-	return fabsf(distance * m_direction.x + offset.x) <= halfSize.x && fabsf(distance * m_direction.z + offset.z) <= halfSize.z;
+	{
+		if (fabsf(distance * m_direction.y + offset.y) > halfSize.y || fabsf(distance * m_direction.z + offset.z) > halfSize.z)
+			return 0;
+	}
+	else if (fabsf(distance * m_direction.x + offset.x) > halfSize.x || fabsf(distance * m_direction.z + offset.z) > halfSize.z)
+		return 0;
+	return 1;
 }
 
 // FUNCTION: FLATOUT 0x004b30c0

@@ -39,9 +39,9 @@ bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, con
 // The original reads and sets the control word with inline assembly, written in C++, stays OPEN
 void SetFloatingPointMode()
 {
-	unsigned int old = _controlfp(0, 0);
+	unsigned int old = _control87(0, 0);
 	if ((old & _MCW_PC) != _PC_24 || (old & _MCW_EM) != _MCW_EM || (old & _MCW_RC) != _RC_NEAR)
-		_controlfp(_PC_24 | _MCW_EM | _RC_NEAR, _MCW_PC | _MCW_EM | _MCW_RC);
+		_control87(_PC_24 | _MCW_EM | _RC_NEAR, _MCW_PC | _MCW_EM | _MCW_RC);
 	if (!g_hasOldFloatingPointMode)
 	{
 		g_oldFloatingPointMode = old;

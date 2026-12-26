@@ -202,7 +202,7 @@ void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 	}
 	for (k = m_nC; k < m_nC + m_nN; k++)
 	{
-		float sum = direction > 0 ? row[k] : -row[k];
+		float sum = 0.0f;
 		if (m_nC == 2)
 		{
 			// also its own code (+0x54a..+0x615 and +0x65d..+0x740): it reads the row before the right one, and only the first product for a positive direction
@@ -216,12 +216,12 @@ void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 			for (j = 0; j < m_nC; j++)
 				sum += m_A[k * SOLVER_ROW + j] * deltaX[j];
 		}
-		m_deltaW[k] = sum;
+		m_deltaW[k] = direction > 0 ? sum + row[k] : sum - row[k];
 	}
-	float sum = direction > 0 ? row[i] : -row[i];
+	float sum = 0.0f;
 	for (j = 0; j < m_nC; j++)
 		sum += row[j] * deltaX[j];
-	m_deltaW[i] = sum;
+	m_deltaW[i] = direction > 0 ? sum + row[i] : sum - row[i];
 }
 
 // FUNCTION: FLATOUT 0x004b7c00

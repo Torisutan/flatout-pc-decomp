@@ -363,6 +363,9 @@ int Game::AdvanceSavePlayerProfile()
 			m_saveFlowResult = SAVEFLOW_USER_BACK;
 			busy = 0;
 			break;
+		default:
+			__debugbreak();	// evidence: int 3 at 0x444a50
+			break;
 		}
 		break;
 	case 18:
@@ -414,7 +417,7 @@ int Game::AdvanceSavePlayerProfile()
 		m_saveFlowStep = 12;
 		break;
 	default:
-		__debugbreak();	// evidence: int 3 at 0x444a50
+		__debugbreak();	// evidence: int 3 at 0x444bac
 		break;
 	}
 	return busy;

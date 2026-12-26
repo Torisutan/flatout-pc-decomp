@@ -410,7 +410,7 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	Vector3 offset = contact.m_point - Vector3(s_body->m_matrix.m[3]);
 	SetCross(contact.m_unk18, s_body->m_unk120, offset);
 	contact.m_unk18 += s_body->m_speed;
-	if (!(contact.m_unk18.Dot(normal) < 0.0f))
+	if (contact.m_unk18.Dot(normal) >= 0.0f)
 		return 0;
 	contact.m_surface = triangle->GetSurface();
 	Normalize(normal);
@@ -562,56 +562,55 @@ bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radiu
 		Vector3 normal;
 		SetCross(normal, edge1, edge2);
 		float speed = normal.Dot(line.m_direction);
-		if (speed < 0.0f)
+		if (speed >= 0.0f)
+			continue;
+		float scale = FastInverseSqrt(normal.LengthSquared());
+		normal *= scale;
+		float distance = normal.Dot(points[0]->m_position) + radius - normal.Dot(line.m_start);
+		float t = distance / (scale * speed);
+		if (t >= 0.0f && t < best)
 		{
-			float scale = FastInverseSqrt(normal.LengthSquared());
-			normal *= scale;
-			float distance = normal.Dot(points[0]->m_position) + radius - normal.Dot(line.m_start);
-			float t = distance / (scale * speed);
-			if (t >= 0.0f && t < best)
+			Vector3 position = line.m_direction * t + line.m_start;
+			position += normal * -radius;
+			if (IsPointInTriangle(points[0]->m_position, points[1]->m_position, points[2]->m_position, position))
 			{
-				Vector3 position = line.m_direction * t + line.m_start;
-				position += normal * -radius;
-				if (IsPointInTriangle(points[0]->m_position, points[1]->m_position, points[2]->m_position, position))
+				best = t;
+				hit->m_position = position;
+				hit->m_normal = normal;
+				hit->m_unk18 = normal;
+				hit->m_surface = triangle->GetSurface();
+				atEdge = false;
+				found = true;
+			}
+			else
+			{
+				Segment edge;
+				edge.m_start = points[0]->m_position;
+				edge.m_direction = edge1;
+				if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
 				{
-					best = t;
-					hit->m_position = position;
-					hit->m_normal = normal;
 					hit->m_unk18 = normal;
 					hit->m_surface = triangle->GetSurface();
-					atEdge = false;
+					atEdge = true;
 					found = true;
 				}
-				else
+				edge.m_start = points[1]->m_position;
+				edge.m_direction = points[2]->m_position - points[1]->m_position;
+				if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
 				{
-					Segment edge;
-					edge.m_start = points[0]->m_position;
-					edge.m_direction = edge1;
-					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
-					{
-						hit->m_unk18 = normal;
-						hit->m_surface = triangle->GetSurface();
-						atEdge = true;
-						found = true;
-					}
-					edge.m_start = points[1]->m_position;
-					edge.m_direction = points[2]->m_position - points[1]->m_position;
-					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
-					{
-						hit->m_unk18 = normal;
-						hit->m_surface = triangle->GetSurface();
-						atEdge = true;
-						found = true;
-					}
-					edge.m_start = points[2]->m_position;
-					edge.m_direction = Vector3(-edge2.x, -edge2.y, -edge2.z);
-					if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
-					{
-						hit->m_unk18 = normal;
-						hit->m_surface = triangle->GetSurface();
-						atEdge = true;
-						found = true;
-					}
+					hit->m_unk18 = normal;
+					hit->m_surface = triangle->GetSurface();
+					atEdge = true;
+					found = true;
+				}
+				edge.m_start = points[2]->m_position;
+				edge.m_direction = Vector3(-edge2.x, -edge2.y, -edge2.z);
+				if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
+				{
+					hit->m_unk18 = normal;
+					hit->m_surface = triangle->GetSurface();
+					atEdge = true;
+					found = true;
 				}
 			}
 		}
