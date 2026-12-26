@@ -315,7 +315,7 @@ void DebrisParticleSystem::AddImpact(Car *car, const Contact &contact)
 		return;
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 position;
-	TransformPoint(position, matrix, contact.m_position);
+	TransformPoint(position, contact.m_position, matrix);
 	Vector3 arm(position.x - matrix.m[3][0], position.y - matrix.m[3][1], position.z - matrix.m[3][2]);
 	Vector3 speed;
 	SetCross(speed, car->m_body.m_unk120, arm);
@@ -379,14 +379,14 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 		return;
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 place;
-	TransformPoint(place, matrix, position);
+	TransformPoint(place, position, matrix);
 	Vector3 arm;
-	Rotate(arm, matrix, position);
+	Rotate(arm, position, matrix);
 	Vector3 carSpeed;
 	SetCross(carSpeed, car->m_body.m_unk120, arm);
 	carSpeed += car->m_body.m_speed;
 	Vector3 direction;
-	Rotate(direction, matrix, normal);
+	Rotate(direction, normal, matrix);
 
 	unsigned int numHits = (unsigned int)(g_sparkScaleHitIterations * strength);
 	if (numHits > 32)
@@ -603,7 +603,7 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 	Matrix matrix;
 	matrix.SetRotationProduct(rotation, body);
 	Vector3 place;
-	TransformPoint(place, body, center);
+	TransformPoint(place, center, body);
 	matrix.SetPosition(place);
 
 	Vector2 width;
@@ -634,9 +634,9 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 		float factor = GetRandomFloat();
 		Vector3 direction((x - 0.5f) * spread, (y - 0.5f) * spread, GetInRange(speed, factor));
 		Vector3 position;
-		TransformPoint(position, matrix, point);
+		TransformPoint(position, point, matrix);
 		Vector3 velocity;
-		Rotate(velocity, matrix, direction);
+		Rotate(velocity, direction, matrix);
 		velocity += car->m_body.m_speed;
 
 		GlassPiece piece;
@@ -1098,7 +1098,7 @@ void WaterParticleSystem::AddDrops(int index, CarWheel *wheel, Car *car)
 	WaterEmitter &emitter = m_emitters[index];
 	Vector3 local = *(const Vector3 *)wheel->m_matrix.m[3];
 	Vector3 position;
-	TransformPoint(position, car->m_body.m_matrix, local);
+	TransformPoint(position, local, car->m_body.m_matrix);
 	float slip = fabsf(wheel->m_unk160) + fabsf(wheel->m_unk164) * 0.3f;
 	if (slip > 10.0f)
 	{
@@ -1188,7 +1188,7 @@ void WaterParticleSystem::AddSpray(Car *car, CarWheel *wheel)
 	Vector3 local(wheel->m_matrix.m[3][0], wheel->m_matrix.m[3][1] - wheel->m_radius * 0.5f, wheel->m_matrix.m[3][2]);
 	local.x += GetSigned(GetRandomFloat()) * 0.05f;
 	Vector3 position;
-	TransformPoint(position, matrix, local);
+	TransformPoint(position, local, matrix);
 	Vector3 velocity = car->m_body.m_speed * 0.25f;
 	float forward = wheel->m_unk160 * 0.3f;
 	velocity -= Vector3(matrix.m[2][0] * forward, matrix.m[2][1] * forward, matrix.m[2][2] * forward);
@@ -1237,7 +1237,7 @@ void WaterParticleSystem::AddSplash(Car *car, int a, const Contact &contact)
 	m_emitters[0].m_time = 0.1f;
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 position;
-	TransformPoint(position, matrix, contact.m_position);
+	TransformPoint(position, contact.m_position, matrix);
 	Vector3 arm(position.x - matrix.m[3][0], position.y - matrix.m[3][1], position.z - matrix.m[3][2]);
 	Vector3 velocity;
 	SetCross(velocity, car->m_body.m_unk120, arm);
@@ -1317,11 +1317,11 @@ void WaterParticleSystem::Unk4705c0(CarWheel *wheel, Car *car)
 
 	Vector3 local(wheel->m_matrix.m[3][0] + placeX, wheel->m_matrix.m[3][1] - wheel->m_radius * 0.5f, wheel->m_matrix.m[3][2] + placeZ);
 	Vector3 position;
-	TransformPoint(position, car->m_body.m_matrix, local);
+	TransformPoint(position, local, car->m_body.m_matrix);
 	Vector3 localVelocity = side * (velocityX * strength);
 	localVelocity.y += velocityY * strength;
 	Vector3 velocity;
-	TransformPoint(velocity, turn, localVelocity);
+	TransformPoint(velocity, localVelocity, turn);
 	velocity += car->m_body.m_speed * follow;
 
 	SmokeParticle particle;
@@ -1530,7 +1530,7 @@ void ExhaustParticleSystem::AddSmoke(Car *car, float load)
 		places[i] = car->m_exhausts[i];
 		radii[i] = 0.04f;
 		Vector3 arm;
-		Rotate(arm, matrix, places[i]);
+		Rotate(arm, places[i], matrix);
 		SetCross(speeds[i], car->m_body.m_unk120, arm);
 		speeds[i] += car->m_body.m_speed;
 	}
@@ -1556,7 +1556,7 @@ void ExhaustParticleSystem::AddSmoke(Car *car, float load)
 			local.x += GetSigned(GetRandomFloat()) * radii[i];
 			local.y += GetSigned(GetRandomFloat()) * radii[i];
 			Vector3 position;
-			TransformPoint(position, matrix, local);
+			TransformPoint(position, local, matrix);
 			Vector3 velocity = speeds[i];
 			particle->m_targetVelocity = velocity * g_particleRenderer.m_stepTime;
 			float factor = GetRandomFloat();
@@ -1620,7 +1620,7 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 		up = Vector3(body.m[0][1], body.m[1][1], body.m[2][1]);
 		matrix = body;
 		Vector3 arm;
-		Rotate(arm, body, smokePosition);
+		Rotate(arm, smokePosition, body);
 		SetCross(speed, car->m_body.m_unk120, arm);
 		speed += car->m_body.m_speed;
 	}
@@ -1657,7 +1657,7 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 		local.x += GetSigned(GetRandomFloat()) * 0.3f;
 		local.z += GetSigned(GetRandomFloat()) * 0.3f;
 		Vector3 position;
-		TransformPoint(position, matrix, local);
+		TransformPoint(position, local, matrix);
 		Vector3 velocity = speed;
 		particle->m_targetVelocity = velocity * g_particleRenderer.m_stepTime;
 		float x = GetSigned(GetRandomFloat()) * 0.1f;
@@ -1746,7 +1746,7 @@ void ExhaustParticleSystem::Unk18(int a, const Vector3 &viewX, const Vector3 &vi
 			DWORD color = (unsigned int)(particle->m_color.m_alpha * rest * rest) << 24 | (particle->m_color.m_value & 0xFFFFFF);
 			Vector3 place;
 			if (m_car)
-				TransformPoint(place, m_car->m_body.m_matrix, position);
+				TransformPoint(place, position, m_car->m_body.m_matrix);
 			else
 				place = position;
 			sprite->m_position = place;
@@ -2219,13 +2219,13 @@ void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView 
 				Vector3 velocity = strip.m_velocity;
 				Vector3 fall = strip.m_gravity * 0.5f;
 				Vector3 current;
-				TransformPoint(current, matrices[0], position);
+				TransformPoint(current, position, matrices[0]);
 				float age = 0.01f;
 				Vector3 before = position - velocity * age + fall * (age * age);
 				for (int j = 0; j < 6; j++)
 				{
 					Vector3 next;
-					TransformPoint(next, matrices[j + 1], before);
+					TransformPoint(next, before, matrices[j + 1]);
 					Vector3 side(current.y - next.y, -(current.x - next.x), 0.0f);
 					float length = side.x * side.x + side.y * side.y;
 					if (length > 0.0001f)

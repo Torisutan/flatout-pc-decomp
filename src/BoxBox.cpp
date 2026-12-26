@@ -147,8 +147,8 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	Vector4 bSize(box.m_halfSize.x, box.m_halfSize.y, box.m_halfSize.z, 0.0f);
 	Vector4 pa(0.0f, 0.0f, 0.0f, 0.0f);
 	Vector4 pb(0.0f, 0.0f, 0.0f, 0.0f);
-	TransformPoint(pa, a->m_matrix, aCenter);
-	TransformPoint(pb, b->m_matrix, bCenter);
+	TransformPoint(pa, aCenter, a->m_matrix);
+	TransformPoint(pb, bCenter, b->m_matrix);
 
 	Vector4 p;
 	Vector4 pInA;
@@ -178,7 +178,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	float overlap;
 	Vector4 reach;
 
-	Rotate(reach, Q, bSize);
+	Rotate(reach, bSize, Q);
 	reach.x += aSize.x;
 	reach.y += aSize.y;
 	reach.z += aSize.z;
@@ -216,7 +216,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	else
 	{
 		float scale = 1.0f / edgeLength;
-		Rotate(normal, a->m_matrix, edgeNormal);
+		Rotate(normal, edgeNormal, a->m_matrix);
 		normal.x *= scale;
 		normal.y *= scale;
 		normal.z *= scale;
@@ -238,14 +238,14 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 		corner.x = Dot(normal, a->m_matrix.m[0]) > 0.0f ? aSize.x : -aSize.x;
 		corner.y = Dot(normal, a->m_matrix.m[1]) > 0.0f ? aSize.y : -aSize.y;
 		corner.z = Dot(normal, a->m_matrix.m[2]) > 0.0f ? aSize.z : -aSize.z;
-		Rotate(aPoint, a->m_matrix, corner);
+		Rotate(aPoint, corner, a->m_matrix);
 		aPoint.x += pa.x;
 		aPoint.y += pa.y;
 		aPoint.z += pa.z;
 		corner.x = Dot(normal, b->m_matrix.m[0]) < 0.0f ? bSize.x : -bSize.x;
 		corner.y = Dot(normal, b->m_matrix.m[1]) < 0.0f ? bSize.y : -bSize.y;
 		corner.z = Dot(normal, b->m_matrix.m[2]) < 0.0f ? bSize.z : -bSize.z;
-		Rotate(bPoint, b->m_matrix, corner);
+		Rotate(bPoint, corner, b->m_matrix);
 		bPoint.x += pb.x;
 		bPoint.y += pb.y;
 		bPoint.z += pb.z;

@@ -32,8 +32,14 @@ COMMENT = {   # applied to the raw line
     'EXCUSE': r'(?://|/\*).*\b(?:to match|for matching|match(?:es)? (?:the )?(?:bytes|codegen)|force(?:s)? (?:the )?(?:compiler|register)|codegen hack|HACK)\b',
     'BANNER': r'Bugbear Entertainment|@bugbear\.fi|All Rights Reserved',
 }
-# No asm or other cheating. No ruling can excuse these kinds.
+# No asm or other cheating. No ruling can excuse these kinds. __asm only in the functions of ASSEMBLY, where the exe proves that the original had it.
 ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
+# Address: file. Each needs a comment "// evidence: inline assembly - <what in the exe proves it>" between its FUNCTION line and its body. _emit and naked stay forbidden everywhere.
+ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x502580: 'src/VectorMath.cpp', 0x502680: 'src/VectorMath.cpp',
+            0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
+            0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp'}
+# Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
+ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
@@ -43,7 +49,7 @@ FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'
           ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
           ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate'),
           ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/CollisionQuery.h', 'AddSphere'),
-          ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')}
+          ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')} | ASSEMBLY_HELPERS
 # 2026-12-24: the exe uses these only once, so the comment names one function
 ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
              ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')}
@@ -80,6 +86,17 @@ def forced(rel, raw, code, n, facts):
     if m and rel == 'include/Race.h' and m.group(1) == 'Load' and 'Load(const LuaValue &' not in code[n]: return False       # HandicapSettings::Load only, not the members of Race
     return bool(m and (rel, m.group(1)) in FORCED and len(A & facts['functions'] if facts['functions'] else A) >= (1 if (rel, m.group(1)) in ONE_PLACE else 2))
 
+def assembly(rel, raw, code, n):
+    """Line n opens an __asm block inside a function of ASSEMBLY that has its evidence comment."""
+    if not re.fullmatch(r'\s*__asm\s*\{?\s*', code[n]): return False
+    for i in range(n - 1, -1, -1):
+        if code[i].startswith('}'): return False
+        h = re.match(r'__forceinline void (\w+)\(', code[i])
+        if h: return (rel, h.group(1)) in ASSEMBLY_HELPERS and i > 0 and bool(re.match(r'// evidence: inline assembly - \S.{20}', raw[i - 1]))
+        m = MARK.match(raw[i])
+        if m: return ASSEMBLY.get(int(m.group(1), 16)) == rel and any(re.match(r'// evidence: inline assembly - \S.{20}', l) for l in raw[i + 1:i + 4])
+    return False
+
 def check(rel, text, facts, seen, unknowns=None):
     out = []; raw = text.split('\n'); code = blank(text).split('\n')
     add = lambda n, k, why='': out.append((rel, n + 1, k, (why or raw[n].strip())[:140]))
@@ -89,6 +106,7 @@ def check(rel, text, facts, seen, unknowns=None):
                 if k == 'ADDR':
                     v = int(m.group(0), 16)
                     if v & (v - 1) == 0 or v % 0x100000 == 0: continue      # flag bit or whole-MB size
+                if k == 'ASM' and assembly(rel, raw, code, n): continue
                 add(n, k); break
         for k, p in COMMENT.items():
             if re.search(p, r, re.I if k == 'EXCUSE' else 0): add(n, k)
@@ -203,6 +221,16 @@ def selftest(facts):
                          ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &element)'), 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
+    A = '// FUNCTION: FLATOUT 0x00502580\n// name: inferred - x\n// evidence: inline assembly - this is stored in the frame and read back\nvoid Foo()\n{\n\t__asm\n\t{\n\t\tmov eax, 1\n\t}\n}\n'
+    for rel, t, want in (('src/VectorMath.cpp', A, 0), ('src/Other.cpp', A, 1), ('src/VectorMath.cpp', A.replace('502580', '502700'), 1), ('src/VectorMath.cpp', A.replace('// evidence: inline assembly - this is stored in the frame and read back\n', ''), 1),
+                         ('src/VectorMath.cpp', A.replace('inline assembly - this is stored in the frame and read back', 'inline assembly - yes'), 1), ('src/VectorMath.cpp', A.replace('mov eax, 1', '_emit 0x90'), 1), ('src/VectorMath.cpp', A.replace('\t__asm\n', '\t__asm _emit 0x90\n'), 1),
+                         ('src/VectorMath.cpp', A.replace('void Foo', '__declspec(naked) void Foo'), 1), ('src/VectorMath.cpp', A + 'static void Bar()\n{\n\t__asm\n\t{\n\t}\n}\n', 1)):
+        g = [x for x in check(rel, t, facts, {}) if x[2] == 'ASM']
+        if bool(g) != bool(want): fail += 1; print('ASSEMBLY', rel, t, g)
+    H = '// evidence: inline assembly - the same instructions in the same registers: 0x00411a80 and 0x00411900\n__forceinline void SetCross(Vector3 &r)\n{\n\t__asm\n\t{\n\t}\n}\n'
+    for rel, t, want in (('include/VectorTools.h', H, 0), ('include/Other.h', H, 1), ('include/VectorTools.h', H.replace('SetCross', 'Scale'), 1), ('include/VectorTools.h', H.split('\n', 1)[1], 1)):
+        g = [x for x in check(rel, t, facts, {}) if x[2] == 'ASM']
+        if bool(g) != bool(want): fail += 1; print('ASSEMBLY HELPER', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others
         if excused(('src/t.cpp', 1, k, ''), [{'kind': k, 'file': 'src/t.cpp', 'text': 'x'}], 'x') != (k == 'STEER'): fail += 1; print('RULING LOGIC', k)
     print('selftest: %d bad samples, %d good samples, %d failures' % (len(cases), len(goods), fail)); return fail

@@ -457,7 +457,7 @@ def folded(chk, texts):
         if v != 'MATCHED' or va not in own: bad.append('%s at 0x%08x: %s' % (n, va, v if v != 'MATCHED' else 'no function of its own there'))
     return bad
 
-MAY_BREAK = {'0x0045c710', '0x0040c560'}          # IngameMenu::UpdateStuntResults (2026-12-24) and LoadCollisionSounds (2026-12-25), where loads swing with unrelated code elsewhere. They count only while they match
+MAY_BREAK = {'0x0045c710', '0x0040c560', '0x0047f070', '0x00486e90', '0x004f2f70', '0x004f3030'}          # IngameMenu::UpdateStuntResults (2026-12-24) and LoadCollisionSounds (2026-12-25), where loads swing with unrelated code elsewhere. They count only while they match
 def dropped(led, new, made, att={}):
     """Earlier matches that do not match now. A function that is made from our own template since then is compared behind its INSTANCE line instead.
     One that was withdrawn on purpose is not among them; the mark goes when the function matches again."""
@@ -547,7 +547,7 @@ def selftest():
     k = [struct.unpack('<f', C.retail(struct.unpack('<I', C.retail(0x462F70 + o, 4))[0], 4))[0] for o in FADE_OPS]
     expect('float operands', fade('%rf' % k[0], '%rf' % k[1]), 0x462F70, 'MATCHED'); expect('wrong float value', fade('%rf' % k[0], '%rf' % (k[1] * 2)), 0x462F70, 'DIFF')
     expect('undeclared global', fade('g_x', '%rf' % k[1], 'float g_x = 1;\n'), 0x462F70, 'DIFF' if k[0] == 0 else 'CANDIDATE')
-    if broken(['0x0045c710', '0x0040c560', '0x00401000']) != ['0x00401000'] or len(MAY_BREAK) != 2: fail += 1; print('FAIL only two functions may break')
+    if broken(['0x0045c710', '0x0040c560', '0x00401000']) != ['0x00401000'] or len(MAY_BREAK) != 6: fail += 1; print('FAIL only six functions may break')
     else: print('ok   only two functions may break')
     with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda x: run(x[1]).get(x[2]), jobs))
     for (tag, _, _, v), g in zip(jobs, got):

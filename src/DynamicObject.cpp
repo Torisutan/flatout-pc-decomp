@@ -216,7 +216,7 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 		if (contact->m_strength >= m_crashMomentum.x)
 		{
 			Contact moved;
-			TransformPoint(moved.m_position, matrix, contact->m_position);
+			TransformPoint(moved.m_position, contact->m_position, matrix);
 			float radius;
 			if (contact->m_strength > m_crashMomentum.y)
 				radius = m_crashVolume.y;
@@ -236,7 +236,7 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 				distance += z * z;
 			if (distance < radius * radius)
 			{
-				Rotate(moved.m_normal, matrix, contact->m_normal);
+				Rotate(moved.m_normal, contact->m_normal, matrix);
 				moved.m_strength = contact->m_strength;
 				moved.m_otherBody = contact->m_otherBody;
 				result.Add(moved);
@@ -261,7 +261,7 @@ void DynamicObject::Unk20(PhysicsWorld *world, float time)
 
 	// speed of the joint and the force that its change puts on the object
 	Vector3 arm;
-	Rotate(arm, carBody.m_matrix, joint.m_position);
+	Rotate(arm, joint.m_position, carBody.m_matrix);
 	Vector3 speed;
 	SetCross(speed, carBody.m_unk120, arm);
 	speed += carBody.m_speed;
@@ -347,7 +347,7 @@ void DynamicObject::Unk20(PhysicsWorld *world, float time)
 	RotateInverse(localDistance, m_startMatrix, distance);
 	m_node->m_matrix.SetRotationProduct(m_startMatrix, rotation);
 	Vector3 place;
-	Rotate(place, m_node->m_matrix, localDistance);
+	Rotate(place, localDistance, m_node->m_matrix);
 	place += joint.m_position;
 	SetTranslation(m_node->m_matrix, place);
 }
@@ -399,7 +399,7 @@ void UpdateNode(float time, void *object)
 	if (dynamicObject->m_unk10 == 2)
 	{
 		dynamicObject->m_state.m_unk0 = true;
-		TransformPoint(dynamicObject->m_state.m_unk8, body.m_matrix, body.m_box.m_center);
+		TransformPoint(dynamicObject->m_state.m_unk8, body.m_box.m_center, body.m_matrix);
 	}
 }
 

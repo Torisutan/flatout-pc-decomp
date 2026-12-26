@@ -188,7 +188,7 @@ void Car::SetUpWheels()
 void Car::Unk42e020()
 {
 	m_state.m_unk0 = true;
-	TransformPoint(m_state.m_unk8, m_body.m_matrix, m_body.m_box.m_center);
+	TransformPoint(m_state.m_unk8, m_body.m_box.m_center, m_body.m_matrix);
 	ObjectNode *hub;
 	ObjectNode *shock;
 	ObjectNode *spring;

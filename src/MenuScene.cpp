@@ -372,8 +372,8 @@ void MenuScene::Update(float frameTime)
 	if (m_coordinateMode == 0)
 	{
 		position = m_spline.GetPoint((cosf(m_gui->m_unk18 * 0.31415927f - 1.5707964f) + 1.0f) * 0.5f);
-		TransformPoint(*(Vector3 *)m_camera->m_matrix.m[3], m_targetMatrix, position);
-		TransformPoint(target, m_targetMatrix, m_cameraTargetOffset);
+		TransformPoint(*(Vector3 *)m_camera->m_matrix.m[3], position, m_targetMatrix);
+		TransformPoint(target, m_cameraTargetOffset, m_targetMatrix);
 	}
 	else
 	{
@@ -391,7 +391,7 @@ void MenuScene::Update(float frameTime)
 	}
 	else if (m_coordinateMode == 0)
 	{
-		TransformPoint(target, m_targetMatrix, position);
+		TransformPoint(target, position, m_targetMatrix);
 		m_camera->m_matrix.Reset();
 		m_camera->m_matrix.SetPosition(target);
 	}

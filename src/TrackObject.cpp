@@ -316,7 +316,7 @@ void UpdateTrackObject(float time, void *object)
 	AddFlaggedNode(node);
 	node->m_flags |= 0x200;
 	trackObject->m_state.m_unk0 = true;
-	TransformPoint(trackObject->m_state.m_unk8, trackObject->m_body.m_matrix, trackObject->m_body.m_box.m_center);
+	TransformPoint(trackObject->m_state.m_unk8, trackObject->m_body.m_box.m_center, trackObject->m_body.m_matrix);
 }
 
 // FUNCTION: FLATOUT 0x004c5b50
@@ -801,8 +801,8 @@ void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Materia
 		const Wire *wire = visible[i];
 		Vector4 start;
 		Vector4 end;
-		TransformPoint(start, wire->m_bodies[0]->m_matrix, wire->m_ends[0]);
-		TransformPoint(end, wire->m_bodies[1]->m_matrix, wire->m_ends[1]);
+		TransformPoint(start, wire->m_ends[0], wire->m_bodies[0]->m_matrix);
+		TransformPoint(end, wire->m_ends[1], wire->m_bodies[1]->m_matrix);
 		SetWireVertices(vertex, start, 0.0f);
 		vertex += 2;
 		for (int j = 0; j < 16; j += 2)
@@ -905,7 +905,7 @@ void HingeTrackObject::Init(const char *name, LuaState *lua, const LuaValue &scr
 	{
 		Vector3 side = m_body.m_box.m_center;
 		side.x -= m_body.m_box.m_halfSize.x;
-		TransformPoint(anchor, m_body.m_matrix, side);
+		TransformPoint(anchor, side, m_body.m_matrix);
 		axis = Vector3(0.0f, 1.0f, 0.0f);
 	}
 	m_joint.SetAnchor(anchor);
@@ -1017,7 +1017,7 @@ void JointTrackObject::Init(const char *name, LuaState *lua, const LuaValue &scr
 	{
 		Vector3 bottom = m_body.m_box.m_center;
 		bottom.y -= m_body.m_box.m_halfSize.y;
-		TransformPoint(anchor, m_body.m_matrix, bottom);
+		TransformPoint(anchor, bottom, m_body.m_matrix);
 		firstAxis = Vector3(matrix.m[0]);
 		secondAxis = Vector3(matrix.m[2]);
 	}
@@ -1086,8 +1086,8 @@ void Wire::Reset()
 		m_unk348 = 1;
 		Vector4 start;
 		Vector4 end;
-		TransformPoint(start, m_bodies[0]->m_matrix, m_ends[0]);
-		TransformPoint(end, m_bodies[1]->m_matrix, m_ends[1]);
+		TransformPoint(start, m_ends[0], m_bodies[0]->m_matrix);
+		TransformPoint(end, m_ends[1], m_bodies[1]->m_matrix);
 		float width = Vector3(start.x - end.x, start.y - end.y, start.z - end.z).Length();
 		float half = width * 0.5f;
 		float height = (half * half - 0.75f * 0.75f) * (1.0f / (2.0f * 0.75f));
@@ -1156,8 +1156,8 @@ void Wire::Update(float time)
 
 	Vector4 start;
 	Vector4 end;
-	TransformPoint(start, m_bodies[0]->m_matrix, m_ends[0]);
-	TransformPoint(end, m_bodies[1]->m_matrix, m_ends[1]);
+	TransformPoint(start, m_ends[0], m_bodies[0]->m_matrix);
+	TransformPoint(end, m_ends[1], m_bodies[1]->m_matrix);
 	float square = m_segmentLength * m_segmentLength;
 	for (int i = 0; i < 16; i++)
 	{

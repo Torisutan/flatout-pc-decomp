@@ -13,8 +13,8 @@
 void BallJoint::GetSize(JointSize *size)
 {
 	int numRows = 3;
-	Rotate(m_axes[0], m_links[0].m_body->m_matrix, m_unkF0[0]);
-	Rotate(m_axes[2], m_links[1].m_body->m_matrix, m_unkF0[2]);
+	Rotate(m_axes[0], m_unkF0[0], m_links[0].m_body->m_matrix);
+	Rotate(m_axes[2], m_unkF0[2], m_links[1].m_body->m_matrix);
 	SetCross(m_axes[1], m_axes[2], m_axes[0]);
 	float scale = 1.0f / sqrtf(Dot(m_axes[1], m_axes[1]));
 	m_axes[1].x *= scale;
@@ -23,8 +23,8 @@ void BallJoint::GetSize(JointSize *size)
 
 	Vector4 first;
 	Vector4 second;
-	Rotate(first, m_links[0].m_body->m_matrix, m_unk150[0]);
-	Rotate(second, m_links[1].m_body->m_matrix, m_unk150[1]);
+	Rotate(first, m_unk150[0], m_links[0].m_body->m_matrix);
+	Rotate(second, m_unk150[1], m_links[1].m_body->m_matrix);
 	float angles[3];
 	Vector4 cross;
 	SetCross(cross, m_axes[0], first);

@@ -211,10 +211,10 @@ void DrawLamps(const CameraView *view)
 			shade = 255;
 		DWORD color = (((((0xFF << 8) | shade) << 8) | shade) << 8) | shade;
 		SpriteVertex *corners = &vertices[numDrawn * 4];
-		TransformPoint(corners[0].m_position, matrix, lamp->m_corners[0]);
-		TransformPoint(corners[1].m_position, matrix, lamp->m_corners[1]);
-		TransformPoint(corners[2].m_position, matrix, lamp->m_corners[2]);
-		TransformPoint(corners[3].m_position, matrix, lamp->m_corners[3]);
+		TransformPoint(corners[0].m_position, lamp->m_corners[0], matrix);
+		TransformPoint(corners[1].m_position, lamp->m_corners[1], matrix);
+		TransformPoint(corners[2].m_position, lamp->m_corners[2], matrix);
+		TransformPoint(corners[3].m_position, lamp->m_corners[3], matrix);
 		corners[0].m_color = color;
 		corners[1].m_color = color;
 		corners[2].m_color = color;

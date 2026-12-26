@@ -16,7 +16,7 @@ void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 {
 	Vector4 a1;
 	Vector4 a2;
-	Rotate(a1, m_links[0].m_body->m_matrix, anchors[0]);
+	Rotate(a1, anchors[0], m_links[0].m_body->m_matrix);
 	rows->m_J1l[0] = 1.0f;
 	rows->m_J1l[JointRows::ROW_SIZE + 1] = 1.0f;
 	rows->m_J1l[2 * JointRows::ROW_SIZE + 2] = 1.0f;
@@ -30,7 +30,7 @@ void Joint::SetBallRows(JointRows *rows, const Vector4 *anchors) const
 	float k = rows->m_fps * rows->m_erp;
 	if (m_links[1].m_body)
 	{
-		Rotate(a2, m_links[1].m_body->m_matrix, anchors[1]);
+		Rotate(a2, anchors[1], m_links[1].m_body->m_matrix);
 		rows->m_J2l[0] = -1.0f;
 		rows->m_J2l[JointRows::ROW_SIZE + 1] = -1.0f;
 		rows->m_J2l[2 * JointRows::ROW_SIZE + 2] = -1.0f;
@@ -294,7 +294,7 @@ void HingeJoint::GetRows(JointRows *rows)
 	Vector4 axis;
 	Vector4 p;
 	Vector4 q;
-	Rotate(axis, m_links[0].m_body->m_matrix, m_axis);
+	Rotate(axis, m_axis, m_links[0].m_body->m_matrix);
 	GetPlaneSpace(axis, p, q);
 	float *J1a = rows->m_J1a;
 	J1a[3 * JointRows::ROW_SIZE + 0] = p.x;
@@ -315,7 +315,7 @@ void HingeJoint::GetRows(JointRows *rows)
 		J2a[4 * JointRows::ROW_SIZE + 0] = -q.x;
 		J2a[4 * JointRows::ROW_SIZE + 1] = -q.y;
 		J2a[4 * JointRows::ROW_SIZE + 2] = -q.z;
-		Rotate(secondAxis, body->m_matrix, m_secondAxis);
+		Rotate(secondAxis, m_secondAxis, body->m_matrix);
 	}
 	else
 		secondAxis = m_secondAxis;
@@ -618,10 +618,10 @@ void BallJoint::SetSecondAxis(const Vector3 &axis)
 void BallJoint::SetStartAxes()
 {
 	Vector4 last;
-	Rotate(last, m_links[1].m_body->m_matrix, m_unkF0[2]);
+	Rotate(last, m_unkF0[2], m_links[1].m_body->m_matrix);
 	RotateInverse(m_unk150[0], m_links[0].m_body->m_matrix, last);
 	Vector4 first;
-	Rotate(first, m_links[0].m_body->m_matrix, m_unkF0[0]);
+	Rotate(first, m_unkF0[0], m_links[0].m_body->m_matrix);
 	RotateInverse(m_unk150[1], m_links[1].m_body->m_matrix, first);
 }
 
@@ -752,9 +752,9 @@ void UniversalJoint::GetRows(JointRows *rows)
 // Stays open: the exe multiplies with the matrix in inline assembly.
 void UniversalJoint::GetAxes(Vector3 &first, Vector3 &second) const
 {
-	Rotate(first, m_links[0].m_body->m_matrix, m_firstAxis);
+	Rotate(first, m_firstAxis, m_links[0].m_body->m_matrix);
 	if (m_links[1].m_body)
-		Rotate(second, m_links[1].m_body->m_matrix, m_secondAxis);
+		Rotate(second, m_secondAxis, m_links[1].m_body->m_matrix);
 	else
 		second = m_secondAxis;
 }

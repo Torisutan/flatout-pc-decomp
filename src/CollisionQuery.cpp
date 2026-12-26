@@ -346,13 +346,12 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	for (i = 0; i < 3; i++)
 	{
 		corners[i].Set(points[i]->m_position.x, points[i]->m_position.y, points[i]->m_position.z, 0.0f);
-		TransformPoint(firstPoints[i], m_inverse, corners[i]);
+		TransformPoint(firstPoints[i], corners[i], m_inverse);
 	}
 
 	// the plane of the triangle has to cross the box
 	Vector3 normal;
-	SetCross(normal, Vector3(firstPoints[1].x - firstPoints[0].x, firstPoints[1].y - firstPoints[0].y, firstPoints[1].z - firstPoints[0].z),
-		Vector3(firstPoints[2].x - firstPoints[0].x, firstPoints[2].y - firstPoints[0].y, firstPoints[2].z - firstPoints[0].z));
+	SetCross(normal, Vector3(firstPoints[1].x - firstPoints[0].x, firstPoints[1].y - firstPoints[0].y, firstPoints[1].z - firstPoints[0].z), Vector3(firstPoints[2].x - firstPoints[0].x, firstPoints[2].y - firstPoints[0].y, firstPoints[2].z - firstPoints[0].z));
 	Vector3 nearest(normal.x < 0.0f ? high[0] : low[0], normal.y < 0.0f ? high[1] : low[1], normal.z < 0.0f ? high[2] : low[2]);
 	float extent = normal.Dot(nearest);
 	float distance = firstPoints[0].x * normal.x + firstPoints[0].y * normal.y + firstPoints[0].z * normal.z;
@@ -392,8 +391,7 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	if (count == 0)
 		return 0;
 
-	SetCross(normal, Vector3(corners[1].x - corners[0].x, corners[1].y - corners[0].y, corners[1].z - corners[0].z),
-		Vector3(corners[2].x - corners[0].x, corners[2].y - corners[0].y, corners[2].z - corners[0].z));
+	SetCross(normal, Vector3(corners[1].x - corners[0].x, corners[1].y - corners[0].y, corners[1].z - corners[0].z), Vector3(corners[2].x - corners[0].x, corners[2].y - corners[0].y, corners[2].z - corners[0].z));
 	float scale = 1.0f / count;
 	Vector3 center(0.0f, 0.0f, 0.0f);
 	for (i = 0; i < count; i++)
@@ -406,7 +404,7 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 
 	// only where the body moves towards the triangle
 	ContactPoint contact;
-	TransformPoint(contact.m_point, m_matrix, center);
+	TransformPoint(contact.m_point, center, m_matrix);
 	Vector3 offset = contact.m_point - Vector3(s_body->m_matrix.m[3]);
 	SetCross(contact.m_unk18, s_body->m_unk120, offset);
 	contact.m_unk18 += s_body->m_speed;
@@ -420,7 +418,7 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	{
 		Vector3 way(polygon[i].x - center.x, polygon[i].y - center.y, polygon[i].z - center.z);
 		Vector3 place(way.x * 0.75f + center.x, way.y * 0.75f + center.y, way.z * 0.75f + center.z);
-		TransformPoint(contact.m_point, m_matrix, place);
+		TransformPoint(contact.m_point, place, m_matrix);
 		contact.m_unk24 = place;
 		float depthX = high[0] - fabsf(place.x);
 		float depthY = high[1] - fabsf(place.y);

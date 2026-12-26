@@ -543,7 +543,7 @@ Vector3 &CameraPosition1::GetOffset(Vector3 &offset)
 	Vector3 distance = Vector3(carMatrix->m[3]) - GetPosition();
 	Matrix matrix = *carMatrix;
 	matrix.Invert();
-	Rotate(distance, matrix, distance);
+	Rotate(distance, distance, matrix);
 	offset = distance;
 	return offset;
 }
@@ -558,19 +558,19 @@ Vector3 CameraPosition2::GetPosition()
 	segment.Clear();
 	if (m_frame != 0)
 	{
-		TransformPoint(position, carMatrix, (*m_frames)[m_frame - 1].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame - 1].GetOffset(), carMatrix);
 		segment.SetBefore(position);
 	}
-	TransformPoint(position, carMatrix, (*m_frames)[m_frame].GetOffset());
+	TransformPoint(position, (*m_frames)[m_frame].GetOffset(), carMatrix);
 	segment.SetStart(position);
 	if (m_frame + 1 < m_frames->GetCount())
 	{
-		TransformPoint(position, carMatrix, (*m_frames)[m_frame + 1].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame + 1].GetOffset(), carMatrix);
 		segment.SetEnd(position);
 	}
 	if (m_frame + 2 < m_frames->GetCount())
 	{
-		TransformPoint(position, carMatrix, (*m_frames)[m_frame + 2].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame + 2].GetOffset(), carMatrix);
 		segment.SetAfter(position);
 	}
 	return segment.Interpolate(m_fraction);
@@ -607,7 +607,7 @@ Vector3 CameraPosition4::GetPosition()
 	Vector3 point = g_raceScreens->m_player->m_car->m_driverPlace;
 	point += (*m_frames)[m_frame].GetOffset();
 	Vector3 position;
-	TransformPoint(position, *g_raceScreens->m_carMatrix, point);
+	TransformPoint(position, point, *g_raceScreens->m_carMatrix);
 	return position;
 }
 
@@ -643,7 +643,7 @@ void CameraPosition4::GetMatrix(Matrix &matrix)
 	matrix.Multiply(rotation);
 
 	Vector3 position;
-	TransformPoint(position, carMatrix, point);
+	TransformPoint(position, point, carMatrix);
 	matrix.SetPosition(position);
 }
 
@@ -652,7 +652,7 @@ void CameraPosition4::GetMatrix(Matrix &matrix)
 Vector3 CameraPosition3::GetPosition()
 {
 	Vector3 position = (*m_frames)[m_frame].GetOffset();
-	TransformPoint(position, *g_raceScreens->m_carMatrix, position);
+	TransformPoint(position, position, *g_raceScreens->m_carMatrix);
 	return position;
 }
 
@@ -708,19 +708,19 @@ Vector3 CameraTarget2::GetTarget()
 	segment.Clear();
 	if (m_frame != 0)
 	{
-		TransformPoint(position, targetMatrix, (*m_frames)[m_frame - 1].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame - 1].GetOffset(), targetMatrix);
 		segment.SetBefore(position);
 	}
-	TransformPoint(position, targetMatrix, (*m_frames)[m_frame].GetOffset());
+	TransformPoint(position, (*m_frames)[m_frame].GetOffset(), targetMatrix);
 	segment.SetStart(position);
 	if (m_frame + 1 < m_frames->GetCount())
 	{
-		TransformPoint(position, targetMatrix, (*m_frames)[m_frame + 1].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame + 1].GetOffset(), targetMatrix);
 		segment.SetEnd(position);
 	}
 	if (m_frame + 2 < m_frames->GetCount())
 	{
-		TransformPoint(position, targetMatrix, (*m_frames)[m_frame + 2].GetOffset());
+		TransformPoint(position, (*m_frames)[m_frame + 2].GetOffset(), targetMatrix);
 		segment.SetAfter(position);
 	}
 	return segment.Interpolate(m_fraction);
@@ -862,7 +862,8 @@ void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, Came
 {
 	if (g_raceScreens->m_player->m_unk378)
 		g_raceScreens->m_view->ResetMatrices();
-	Vector3 direction = target - position;
+	Vector3 direction = target;
+	direction -= position;
 	view->m_matrix.SetPosition(position);
 	Vector3 &right = *(Vector3 *)view->m_matrix.m[0];
 	Vector3 &up = *(Vector3 *)view->m_matrix.m[1];
@@ -890,6 +891,45 @@ void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, Came
 			distance = 0.1f;
 	}
 	view->m_fov = zoom->GetFov(distance);
+}
+
+// FUNCTION: FLATOUT 0x00487940
+// name: inferred - takes the matrix of the position, or looks from the position to the target if it has none
+bool CameraTracker1::Update(float time, CameraView *view)
+{
+	Camera *camera = m_camera;
+	if (camera->m_position->HasMatrix())
+	{
+		CameraPosition *position = camera->m_position;
+		Matrix matrix;
+		position->GetMatrix(matrix);
+		if (position->GetType() == 3)
+		{
+			if (g_raceScreens->m_player->m_unk374)
+			{
+				const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
+				Vector3 offset;
+				position->GetOffset(offset);
+				offset.z = -offset.z;
+				TransformPoint(*(Vector3 *)matrix.m[3], offset, carMatrix);
+				matrix.m[0][0] = Negate(carMatrix.m[0][0]);
+				matrix.m[0][1] = Negate(carMatrix.m[0][1]);
+				matrix.m[0][2] = Negate(carMatrix.m[0][2]);
+				matrix.m[2][0] = Negate(carMatrix.m[2][0]);
+				matrix.m[2][1] = Negate(carMatrix.m[2][1]);
+				matrix.m[2][2] = Negate(carMatrix.m[2][2]);
+			}
+			if (matrix.m[1][1] < 0.0f)
+				matrix.m[3][1] -= matrix.m[1][1] * 0.3f;
+			if (g_raceScreens->m_player->m_unk378)
+				g_raceScreens->m_view->ResetMatrices();
+		}
+		view->m_matrix = matrix;
+		view->m_fov = m_camera->m_zoom->GetFov(0.0f);
+		return true;
+	}
+	SetView(camera->m_position->GetPosition(), camera->m_target->GetTarget(), view);
+	return true;
 }
 
 // FUNCTION: FLATOUT 0x00487b20
@@ -989,7 +1029,7 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	Vector3 target = m_camera->m_target->GetTarget();
 	Matrix rotation;
 	rotation.SetRotationY(m_unk14.y);
-	Rotate(offset, rotation, offset);
+	Rotate(offset, offset, rotation);
 
 	// the distance grows back slowly after a wall was in the way
 	m_unk20 *= 1.02f;
@@ -1215,7 +1255,7 @@ bool CameraTracker3::Update(float time, CameraView *view)
 	offset.z = -offset.z;
 	Matrix rotation;
 	rotation.SetRotationY(startAngle + m_unk14.y);
-	Rotate(offset, rotation, offset);
+	Rotate(offset, offset, rotation);
 
 	Vector3 position = center + offset;
 	float ground;

@@ -498,7 +498,7 @@ void CameraEditor::GetPositionFrame2(int index, PositionFrame2 &frame)
 		Vector3 offset = position->GetPosition();
 		Matrix matrix = *m_carMatrix;
 		matrix.Invert();
-		TransformPoint(offset, matrix, offset);
+		TransformPoint(offset, offset, matrix);
 		frame = PositionFrame2(offset);
 	}
 	else
@@ -545,7 +545,7 @@ void CameraEditor::GetTargetFrame1(int index, TargetFrame1 &frame)
 		Matrix matrix;
 		m_camera->m_position->GetMatrix(matrix);
 		Vector3 place(0.0f, 0.0f, 10.0f);
-		TransformPoint(place, matrix, place);
+		TransformPoint(place, place, matrix);
 		frame = TargetFrame1(place);
 	}
 	else
@@ -567,7 +567,7 @@ void CameraEditor::GetTargetFrame2(int index, TargetFrame2 &frame)
 		Vector3 place = target->GetTarget();
 		Matrix inverse = *m_targetMatrix;
 		inverse.Invert();
-		TransformPoint(place, inverse, place);
+		TransformPoint(place, place, inverse);
 		frame = TargetFrame2(place);
 	}
 	else if (m_camera->m_position->HasMatrix())
@@ -575,10 +575,10 @@ void CameraEditor::GetTargetFrame2(int index, TargetFrame2 &frame)
 		Matrix matrix;
 		m_camera->m_position->GetMatrix(matrix);
 		Vector3 place(0.0f, 0.0f, 10.0f);
-		TransformPoint(place, matrix, place);
+		TransformPoint(place, place, matrix);
 		Matrix inverse = *m_targetMatrix;
 		inverse.Invert();
-		TransformPoint(place, inverse, place);
+		TransformPoint(place, place, inverse);
 		frame = TargetFrame2(place);
 	}
 	else

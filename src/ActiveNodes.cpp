@@ -465,6 +465,61 @@ void NodeList::Init(const Vector3 &min, const Vector3 &max, float margin)
 	}
 }
 
+// FUNCTION: FLATOUT 0x004d0e20
+// name: inferred - gives a node a place with its center and radius in the world, without a distance the radius takes its place
+void NodeList::Add(SceneNode *node, float maxDistance)
+{
+	NodePlace *place = (NodePlace *)m_pool.Take();
+	node->m_place = place;
+	place->m_next = NULL;
+	place->m_previous = NULL;
+	place->m_node = (ObjectNode *)node;
+	place->m_index = NO_LEAF;
+	if (node->m_unk4 != 6)
+	{
+		const ObjectNode *object = (const ObjectNode *)node;
+		TransformPoint(place->m_center, object->m_center, object->m_worldMatrix);
+		place->m_radius = object->m_radius + 0.01f;
+	}
+	else
+	{
+		const TrackModel *model = (const TrackModel *)node;
+		TransformPoint(place->m_center, model->m_center, *model->m_matrix);
+		place->m_radius = model->m_radius + 0.01f;
+	}
+	if (maxDistance <= 0.0f)
+		maxDistance = place->m_radius;
+	place->m_maxDistance = maxDistance;
+	Insert(place);
+}
+
+// FUNCTION: FLATOUT 0x004d0fa0
+// name: inferred - puts a place into the leaf for its center
+void NodeList::Insert(NodePlace *place)
+{
+	if (place->m_index != NO_LEAF)
+		return;
+	int x = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
+	int z = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
+	int last = m_unk28 - 1;
+	x = x < last ? x : last;
+	x = x < 0 ? 0 : x;
+	z = z < last ? z : last;
+	z = z < 0 ? 0 : z;
+	x &= 0xFF;
+	z &= 0xFF;
+	int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
+	NodeBox &leaf = m_leaves[index];
+	place->m_index = index;
+	place->m_next = (NodePlace *)(leaf.m_nodes & ~3);
+	place->m_previous = NULL;
+	leaf.m_nodes = (unsigned int)place | 2;
+	if (place->m_next)
+		place->m_next->m_previous = place;
+	m_changed[index >> 5] |= 1 << (index & 31);
+	m_hasChanged = 1;
+}
+
 // FUNCTION: FLATOUT 0x004d10e0
 // name: inferred - takes a place out of its leaf
 void NodeList::Remove(NodePlace *place)
@@ -499,10 +554,10 @@ void NodeList::Move(NodePlace *place)
 	if (node->m_unk4 == 6)
 	{
 		const TrackModel *model = (const TrackModel *)(const SceneNode *)node;
-		TransformPoint(place->m_center, *model->m_matrix, model->m_center);
+		TransformPoint(place->m_center, model->m_center, *model->m_matrix);
 	}
 	else
-		TransformPoint(place->m_center, node->m_worldMatrix, node->m_center);
+		TransformPoint(place->m_center, node->m_center, node->m_worldMatrix);
 	unsigned int old = place->m_index;
 	if (old == NO_LEAF)
 		return;

@@ -339,7 +339,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode2",
   "size": 482,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x00407ff0": {
   "file": "src/AIDriver.cpp",
@@ -375,7 +375,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode6",
   "size": 195,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x00408830": {
   "file": "src/AIDriver.cpp",
@@ -987,7 +987,7 @@
   "file": "src/HingedObject.cpp",
   "name": "HingedObject::Unk14",
   "size": 320,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00417560": {
   "file": "src/HingedObject.cpp",
@@ -1005,7 +1005,7 @@
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::Show",
   "size": 68,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00417b60": {
   "file": "src/HingedObject.cpp",
@@ -1071,7 +1071,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk419920",
   "size": 600,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00419b80": {
   "file": "src/Car.cpp",
@@ -1287,7 +1287,7 @@
   "file": "src/NodeSwitch.cpp",
   "name": "NodeSwitch::Show",
   "size": 78,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00426db0": {
   "file": "src/NodeSwitch.cpp",
@@ -1389,7 +1389,7 @@
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::Unk14",
   "size": 176,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00428d30": {
   "file": "src/DynamicObject.cpp",
@@ -1461,7 +1461,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk42c400",
   "size": 299,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042c530": {
   "file": "src/CarLid.cpp",
@@ -1473,7 +1473,7 @@
   "file": "src/CarLid.cpp",
   "name": "CarLid::SetUnk34C",
   "size": 189,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042c740": {
   "file": "src/CarLid.cpp",
@@ -1491,7 +1491,7 @@
   "file": "src/CarLid.cpp",
   "name": "CarLid::SetNormal",
   "size": 236,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042cc70": {
   "file": "src/CarLid.cpp",
@@ -1551,7 +1551,7 @@
   "file": "src/CarEquipment.cpp",
   "name": "Car::SetTireMesh",
   "size": 327,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042eaf0": {
   "file": "src/CarEquipment.cpp",
@@ -3579,7 +3579,7 @@
   "file": "src/Race.cpp",
   "name": "Race::Simulate",
   "size": 1320,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044c150": {
   "file": "src/Race.cpp",
@@ -5721,6 +5721,12 @@
   "file": "src/CarShadow.cpp",
   "name": "CarShadow::Update",
   "size": 108,
+  "status": "MATCHED"
+ },
+ "0x00473d20": {
+  "file": "src/CarShadow.cpp",
+  "name": "CarShadow::UpdateTexture",
+  "size": 4470,
   "status": "DIFF"
  },
  "0x00474ea0": {
@@ -6201,7 +6207,7 @@
   "file": "src/Camera.cpp",
   "name": "Camera::Update",
   "size": 342,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0047f1d0": {
   "file": "src/Camera.cpp",
@@ -6819,7 +6825,7 @@
   "file": "src/RaceScreens.cpp",
   "name": "RaceScreen::RaceScreen",
   "size": 156,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x00486f30": {
   "file": "src/RaceScreens.cpp",
@@ -6879,6 +6885,12 @@
   "file": "src/Camera.cpp",
   "name": "CameraTracker3::FindGround",
   "size": 175,
+  "status": "DIFF"
+ },
+ "0x00487940": {
+  "file": "src/Camera.cpp",
+  "name": "CameraTracker1::Update",
+  "size": 477,
   "status": "DIFF"
  },
  "0x00487b20": {
@@ -9771,7 +9783,7 @@
   "file": "src/Joint.cpp",
   "name": "HingeJoint::SetAnchor",
   "size": 14,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004acc10": {
   "file": "src/Joint.cpp",
@@ -10001,6 +10013,12 @@
   "size": 405,
   "status": "MATCHED"
  },
+ "0x004b45e0": {
+  "file": "src/CollisionSpace.cpp",
+  "name": "CenterBox::SetTransformed",
+  "size": 352,
+  "status": "DIFF"
+ },
  "0x004b4740": {
   "file": "src/CollisionSpace.cpp",
   "name": "CenterBox::Overlaps",
@@ -10095,7 +10113,7 @@
   "file": "src/IslandStep.cpp",
   "name": "MultiplyInverseMass",
   "size": 187,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004b6250": {
   "file": "src/IslandStep.cpp",
@@ -10389,7 +10407,7 @@
   "file": "src/Ragdoll.cpp",
   "name": "Ragdoll::SetSimulated",
   "size": 202,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004bfd60": {
   "file": "src/Ragdoll.cpp",
@@ -10707,7 +10725,7 @@
   "file": "src/TrackObject.cpp",
   "name": "UpdateTrackObject",
   "size": 228,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c5b50": {
   "file": "src/TrackObject.cpp",
@@ -10749,7 +10767,7 @@
   "file": "src/Scene.cpp",
   "name": "Scene::UpdateWires",
   "size": 80,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c68b0": {
   "file": "src/Scene.cpp",
@@ -11091,6 +11109,18 @@
   "file": "src/ActiveNodes.cpp",
   "name": "NodeList::Init",
   "size": 1435,
+  "status": "DIFF"
+ },
+ "0x004d0e20": {
+  "file": "src/ActiveNodes.cpp",
+  "name": "NodeList::Add",
+  "size": 369,
+  "status": "MATCHED"
+ },
+ "0x004d0fa0": {
+  "file": "src/ActiveNodes.cpp",
+  "name": "NodeList::Insert",
+  "size": 305,
   "status": "DIFF"
  },
  "0x004d10e0": {
@@ -11879,6 +11909,12 @@
   "size": 732,
   "status": "DIFF"
  },
+ "0x004d96c0": {
+  "file": "src/CopyMemory.cpp",
+  "name": "CopyMemoryMmx",
+  "size": 474,
+  "status": "DIFF"
+ },
  "0x004d98a0": {
   "file": "src/CopyMemory.cpp",
   "name": "CopyMemoryFirst",
@@ -11895,6 +11931,12 @@
   "file": "src/CommandLine.cpp",
   "name": "CommandLine::Find",
   "size": 385,
+  "status": "MATCHED"
+ },
+ "0x004d9e30": {
+  "file": "src/CopyMemory.cpp",
+  "name": "GetProcessorFeatures",
+  "size": 125,
   "status": "MATCHED"
  },
  "0x004d9eb0": {
@@ -14565,13 +14607,13 @@
   "file": "src/Camera.cpp",
   "name": "CameraView::CameraView",
   "size": 95,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x004f3030": {
   "file": "src/Camera.cpp",
   "name": "CameraView::ResetMatrices",
   "size": 165,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x004f30e0": {
   "file": "src/Camera.cpp",
@@ -15965,6 +16007,12 @@
   "size": 214,
   "status": "MATCHED"
  },
+ "0x00501cd0": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::operator*=",
+  "size": 173,
+  "status": "MATCHED"
+ },
  "0x00501d80": {
   "file": "src/VectorMath.cpp",
   "name": "Matrix::SetInverse",
@@ -16011,25 +16059,43 @@
   "file": "src/VectorMath.cpp",
   "name": "Matrix::SetFullProduct",
   "size": 181,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x005023e0": {
   "file": "src/VectorMath.cpp",
   "name": "Matrix::Multiply",
   "size": 137,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x00502470": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetProduct",
+  "size": 159,
+  "status": "MATCHED"
  },
  "0x00502510": {
   "file": "src/VectorMath.cpp",
   "name": "Matrix::MultiplyRotation",
   "size": 108,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x00502580": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetRotationProduct",
+  "size": 123,
+  "status": "MATCHED"
  },
  "0x00502600": {
   "file": "src/VectorMath.cpp",
   "name": "Matrix::SetProductTransposed",
   "size": 123,
-  "status": "DIFF"
+  "status": "MATCHED"
+ },
+ "0x00502680": {
+  "file": "src/VectorMath.cpp",
+  "name": "Matrix::SetTransposedProduct",
+  "size": 123,
+  "status": "MATCHED"
  },
  "0x00502700": {
   "file": "src/VectorMath.cpp",
@@ -16101,19 +16167,19 @@
   "file": "src/Joint.cpp",
   "name": "BallJoint::SetAnchor",
   "size": 17,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x005034a0": {
   "file": "src/Joint.cpp",
   "name": "BallJoint::SetFirstAxis",
   "size": 154,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00503540": {
   "file": "src/Joint.cpp",
   "name": "BallJoint::SetSecondAxis",
   "size": 154,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x005035e0": {
   "file": "src/Joint.cpp",
@@ -16173,7 +16239,7 @@
   "file": "src/Joint.cpp",
   "name": "UniversalJoint::GetAxes",
   "size": 252,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x005043e0": {
   "file": "src/Joint.cpp",

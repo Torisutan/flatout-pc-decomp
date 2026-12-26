@@ -217,8 +217,8 @@ void PhysicsWorld::Unk4b10e0()
 				{
 					const ContactPoint &point = contact[i];
 					Contact damage;
-					TransformPoint(damage.m_position, inverse, point.m_point);
-					Rotate(damage.m_normal, inverse, point.m_normal);
+					TransformPoint(damage.m_position, point.m_point, inverse);
+					Rotate(damage.m_normal, point.m_normal, inverse);
 					damage.m_unk18 = point.m_unk18;
 					damage.m_strength = -(point.m_unk18.Dot(point.m_normal) * body->m_mass);
 					damage.m_unk28 = 1.0f;

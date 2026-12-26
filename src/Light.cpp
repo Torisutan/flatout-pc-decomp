@@ -526,7 +526,7 @@ void DrawLists::DrawLeaves(int layer, Material *material)
 				for (unsigned int k = 0; k < call->m_numPrimitives; k++)
 				{
 					Vector3 position;
-					TransformPoint(position, tree->m_matrix, picture->m_position);
+					TransformPoint(position, picture->m_position, tree->m_matrix);
 					float halfWidth = picture->m_halfWidth * tree->m_scale.x;
 					float x = g_treeSide.x * halfWidth;
 					float z = g_treeSide.z * halfWidth;

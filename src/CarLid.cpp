@@ -81,7 +81,7 @@ void CarLid::Load(LuaState *lua)
 	float angle = table.GetFloat("OrientationAngle") * (3.14159265f / 180.0f);
 	Vector3 normal(0.0f, cosf(angle), cosf(angle - 1.57079633f));
 	Vector3 turned;
-	Rotate(turned, m_node->m_matrix, normal);
+	Rotate(turned, normal, m_node->m_matrix);
 	SetNormal(turned);
 }
 
@@ -123,12 +123,12 @@ void CarLid::Unk20(PhysicsWorld *world, float time)
 	{
 		const RigidBody &carBody = m_car->m_body;
 		Vector3 normal;
-		Rotate(normal, carBody.m_matrix, m_normal);
+		Rotate(normal, m_normal, carBody.m_matrix);
 		Vector3 direction;
-		Rotate(direction, carBody.m_matrix, m_direction);
+		Rotate(direction, m_direction, carBody.m_matrix);
 		float wind = direction.Dot(carBody.m_speed);
 		Vector3 arm;
-		Rotate(arm, carBody.m_matrix, m_startPosition);
+		Rotate(arm, m_startPosition, carBody.m_matrix);
 		Vector3 speed;
 		SetCross(speed, carBody.m_unk120, arm);
 		speed += carBody.m_speed;
@@ -179,7 +179,7 @@ void CarLid::Unk20(PhysicsWorld *world, float time)
 	rotation.m[2][2] = c;
 	m_node->m_matrix.SetRotationProduct(m_startMatrix, rotation);
 	Vector3 place;
-	Rotate(place, m_node->m_matrix, m_unk3B8);
+	Rotate(place, m_unk3B8, m_node->m_matrix);
 	place += m_unk34C;
 	SetTranslation(m_node->m_matrix, place);
 }
@@ -248,7 +248,7 @@ void CarLid::Unk24(const Array<Contact> &contacts)
 			{
 				const RigidBody &carBody = m_car->m_body;
 				Vector3 arm;
-				Rotate(arm, carBody.m_matrix, m_startPosition);
+				Rotate(arm, m_startPosition, carBody.m_matrix);
 				SetCross(m_previousSpeed, carBody.m_unk120, arm);
 				m_previousSpeed += carBody.m_speed;
 				m_unk10 = 1;

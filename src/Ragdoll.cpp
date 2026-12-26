@@ -564,7 +564,7 @@ void Unk4c0010(float time, void *object)
 	RigidBody *body = (RigidBody *)object;
 	Ragdoll *ragdoll = body->m_ragdoll;
 	ragdoll->m_state.m_unk0 = true;
-	TransformPoint(ragdoll->m_state.m_unk8, body->m_matrix, body->m_box.m_center);
+	TransformPoint(ragdoll->m_state.m_unk8, body->m_box.m_center, body->m_matrix);
 	const RagdollTemplate *source = ragdoll->m_template;
 	int i;
 	for (i = 0; i < ragdoll->m_numBodies; i++)

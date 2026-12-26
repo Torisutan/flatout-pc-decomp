@@ -1,5 +1,6 @@
 // File name: inferred, see CollisionSpace.h.
 #include "CollisionSpace.h"
+#include "VectorTools.h"
 #include "DynamicObject.h"
 #include <malloc.h>
 
@@ -567,6 +568,19 @@ void CollisionSpace::RemovePair(CollisionShape *a, CollisionShape *b)
 			return;
 		}
 	}
+}
+
+// FUNCTION: FLATOUT 0x004b45e0
+// name: inferred - the box along the axes around a turned box
+void CenterBox::SetTransformed(const Matrix &matrix, const Vector3 &center, const Vector3 &halfSize)
+{
+	TransformPoint(m_center, center, matrix);
+	Vector3 x(AbsoluteValue(halfSize.x * matrix.m[0][0]), AbsoluteValue(halfSize.x * matrix.m[0][1]), AbsoluteValue(halfSize.x * matrix.m[0][2]));
+	Vector3 y(AbsoluteValue(halfSize.y * matrix.m[1][0]), AbsoluteValue(halfSize.y * matrix.m[1][1]), AbsoluteValue(halfSize.y * matrix.m[1][2]));
+	Vector3 z(AbsoluteValue(halfSize.z * matrix.m[2][0]), AbsoluteValue(halfSize.z * matrix.m[2][1]), AbsoluteValue(halfSize.z * matrix.m[2][2]));
+	m_halfSize.x = x.x + y.x + z.x;
+	m_halfSize.y = x.y + y.y + z.y;
+	m_halfSize.z = x.z + y.z + z.z;
 }
 
 // FUNCTION: FLATOUT 0x004b4740

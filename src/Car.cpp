@@ -36,7 +36,7 @@ void Car::Unk413260()
 {
 	Vector3 place = m_unk278C + m_driverPlace;
 	Vector3 position;
-	TransformPoint(position, m_body.m_matrix, place);
+	TransformPoint(position, place, m_body.m_matrix);
 	Vector3 distance = position - *(const Vector3 *)m_body.m_matrix.m[3];
 	SetCross(m_unk12E8, m_body.m_unk120, distance);
 }
@@ -57,7 +57,7 @@ void Car::Unk4133b0()
 	}
 	Vector3 place = m_unk278C + m_driverPlace;
 	Vector3 position;
-	TransformPoint(position, m_body.m_matrix, place);
+	TransformPoint(position, place, m_body.m_matrix);
 	Vector3 distance = position - *(const Vector3 *)m_body.m_matrix.m[3];
 	Vector3 speed;
 	SetCross(speed, m_body.m_unk120, distance);
@@ -142,7 +142,7 @@ void Car::Unk413750(float time)
 		{
 			Matrix matrix = m_body.m_matrix;
 			Vector3 place = m_wiperPositions[i];
-			TransformPoint(place, m_body.m_matrix, place);
+			TransformPoint(place, place, m_body.m_matrix);
 			SetTranslation(matrix, place);
 			ObjectNode *node = m_wipers[i];
 			node->m_worldMatrix = matrix;
@@ -413,7 +413,7 @@ void Car::Unk4150f0(float speed, float angle)
 	direction.SetRotationX(-angle);
 	direction.MultiplyRotation(m_body.m_matrix);
 	Vector3 push;
-	Rotate(push, direction, Vector3(0.0f, 0.0f, speed));
+	Rotate(push, Vector3(0.0f, 0.0f, speed), direction);
 	velocity += push;
 	RigidBody *bodies = m_ragdoll.m_bodies;
 	for (int i = 0; i < m_ragdoll.m_numBodies; i++)
@@ -578,7 +578,7 @@ void Car::Unk418290()
 		{
 			Matrix matrix = m_body.m_matrix;
 			Vector3 place = m_driverPlace;
-			TransformPoint(place, m_body.m_matrix, place);
+			TransformPoint(place, place, m_body.m_matrix);
 			*(Vector3 *)matrix.m[3] = place;
 			if (m_unk1C70)
 			{
@@ -1209,7 +1209,7 @@ void Car::Unk42ee60()
 		CarWheel *wheel = &m_wheels[i];
 		Vector3 place(wheel->m_matrix.m[3][0], top, wheel->m_matrix.m[3][2]);
 		Vector3 start;
-		TransformPoint(start, body->m_matrix, place);
+		TransformPoint(start, place, body->m_matrix);
 		float length = top - (wheel->m_matrix.m[3][1] - wheel->m_radius);
 		ray.m_length = length;
 		ray.m_unk40 = 1.0f / length;
@@ -1313,7 +1313,7 @@ void Car::Unk418510(PhysicsWorld *world, bool a)
 		float z = direction.Dot(*(const Vector3 *)body->m_matrix.m[2]);
 		float drag = (z * m_aeroDrag.z * z + y * m_aeroDrag.y * y + x * m_aeroDrag.x * x) * (m_unk377C * 0.4f + 1.0f) * speedSquared;
 		Vector3 place;
-		TransformPoint(place, body->m_matrix, m_aeroDragPlace);
+		TransformPoint(place, m_aeroDragPlace, body->m_matrix);
 		direction *= -drag;
 		AddForceAt(*body, direction, place);
 	}
@@ -1425,16 +1425,16 @@ void Car::Unk4189d0()
 	Vector3 frontPlace(0.0f, 0.0f, m_wheels[0].m_unk130.z);
 	Vector3 rearPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
 	Vector3 frontAxis;
-	Rotate(frontAxis, body.m_matrix, *(const Vector3 *)m_wheels[0].m_matrix.m[0]);
+	Rotate(frontAxis, *(const Vector3 *)m_wheels[0].m_matrix.m[0], body.m_matrix);
 	Vector3 rearAxis;
-	Rotate(rearAxis, body.m_matrix, *(const Vector3 *)m_wheels[3].m_matrix.m[0]);
+	Rotate(rearAxis, *(const Vector3 *)m_wheels[3].m_matrix.m[0], body.m_matrix);
 	Vector3 arm;
 	Vector3 placeSpeed;
-	Rotate(arm, body.m_matrix, frontPlace);
+	Rotate(arm, frontPlace, body.m_matrix);
 	SetCross(placeSpeed, body.m_unk120, arm);
 	placeSpeed += body.m_speed;
 	float frontSlide = placeSpeed.Dot(frontAxis);
-	Rotate(arm, body.m_matrix, rearPlace);
+	Rotate(arm, rearPlace, body.m_matrix);
 	SetCross(placeSpeed, body.m_unk120, arm);
 	placeSpeed += body.m_speed;
 	float rearSlide = placeSpeed.Dot(rearAxis);
@@ -1450,9 +1450,9 @@ void Car::Unk4189d0()
 				Vector3 localForce(-((rearSlide - frontSlide) * m_mass * factor * onGround * grip), 0.0f, 0.0f);
 				Vector3 localPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
 				Vector3 force;
-				Rotate(force, body.m_matrix, localForce);
+				Rotate(force, localForce, body.m_matrix);
 				Vector3 place;
-				Rotate(place, body.m_matrix, localPlace);
+				Rotate(place, localPlace, body.m_matrix);
 				body.m_force += force;
 				Vector3 torque;
 				SetCross(torque, place, force);
@@ -1464,9 +1464,9 @@ void Car::Unk4189d0()
 			Vector3 localForce(-(factor * m_mass * rearSlide * onGround * grip * 1.2f), 0.0f, 0.0f);
 			Vector3 localPlace(0.0f, 0.0f, m_wheels[3].m_unk130.z);
 			Vector3 force;
-			Rotate(force, body.m_matrix, localForce);
+			Rotate(force, localForce, body.m_matrix);
 			Vector3 place;
-			Rotate(place, body.m_matrix, localPlace);
+			Rotate(place, localPlace, body.m_matrix);
 			body.m_force += force;
 			Vector3 torque;
 			SetCross(torque, place, force);
@@ -1536,7 +1536,7 @@ void Car::Unk419b80()
 			Vector3 push = *(const Vector3 *)m_body.m_matrix.m[1] * force;
 			Vector3 place(wheel.m_matrix.m[3][0], 0.0f, wheel.m_matrix.m[3][2]);
 			Vector3 position;
-			TransformPoint(position, body->m_matrix, place);
+			TransformPoint(position, place, body->m_matrix);
 			AddForceAt(*body, push, position);
 			wheel.m_unk180 = wheel.m_mass * 9.81f + force;
 		}
@@ -1545,7 +1545,7 @@ void Car::Unk419b80()
 			wheel.m_unk180 = 0.0f;
 			Vector3 weight(0.0f, wheel.m_mass * -9.81f, 0.0f);
 			Vector3 position;
-			TransformPoint(position, body->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+			TransformPoint(position, *(const Vector3 *)wheel.m_matrix.m[3], body->m_matrix);
 			AddForceAt(*body, weight, position);
 		}
 	}
@@ -1575,7 +1575,7 @@ void Car::Unk41a040()
 		float distance = longest + 1.0f;
 		Vector3 place = wheel.m_unk130;
 		place.y += 0.05f;
-		TransformPoint(line.m_start, body->m_matrix, place);
+		TransformPoint(line.m_start, place, body->m_matrix);
 		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -distance;
 		Vector3 low;
 		Vector3 high;
@@ -1692,7 +1692,7 @@ void Car::Unk41a7a0()
 	{
 		CarWheel &wheel = m_wheels[i];
 		Vector3 place;
-		TransformPoint(place, body->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+		TransformPoint(place, *(const Vector3 *)wheel.m_matrix.m[3], body->m_matrix);
 		place += offset;
 		box.m_center = place;
 		box.m_halfSize = Vector3(0.065f, 0.065f, 0.065f);
@@ -1790,7 +1790,7 @@ void Car::Unk41ab90(const Vector3 &position, const Matrix &matrix)
 	{
 		Vector3 wheelPlace = m_wheels[i].m_unk130;
 		wheelPlace.y += 0.05f;
-		TransformPoint(line.m_start, body->m_matrix, wheelPlace);
+		TransformPoint(line.m_start, wheelPlace, body->m_matrix);
 		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -15.0f;
 		SetSphere(low, high, line.m_start, 0.06f);
 		AddSphere(low, high, line.m_direction + line.m_start, 0.06f);
@@ -1821,7 +1821,7 @@ void Car::Unk41ab90(const Vector3 &position, const Matrix &matrix)
 		float distance = longest + 1.0f;
 		Vector3 wheelPlace = wheel.m_unk130;
 		wheelPlace.y += 0.05f;
-		TransformPoint(line.m_start, body->m_matrix, wheelPlace);
+		TransformPoint(line.m_start, wheelPlace, body->m_matrix);
 		line.m_direction = *(const Vector3 *)body->m_matrix.m[1] * -distance;
 		SetSphere(low, high, line.m_start, 0.06f);
 		AddSphere(low, high, line.m_direction + line.m_start, 0.06f);
@@ -1979,7 +1979,7 @@ void Car::Unk42f190()
 		if (wheel.m_unk170 && kind)
 		{
 			Vector3 point;
-			TransformPoint(point, m_rootNode->m_matrix, *(const Vector3 *)wheel.m_matrix.m[3]);
+			TransformPoint(point, *(const Vector3 *)wheel.m_matrix.m[3], m_rootNode->m_matrix);
 			point += m_groundNormals[i] * (s_skidMarkHeight - m_axleTires[i >> 1].m_radius);
 			const float *values = g_scene->m_unkCA4[kind - 1];
 			float slide = fabsf(wheel.m_unk1C4);

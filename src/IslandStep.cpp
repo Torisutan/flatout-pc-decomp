@@ -33,7 +33,7 @@ void MultiplyInverseMass(Vector4 *&result, const Vector4 *&J, int rows, float in
 		result[0].x = inverseMass * J[0].x;
 		result[0].y = inverseMass * J[0].y;
 		result[0].z = inverseMass * J[0].z;
-		Rotate(result[1], inverseInertia, J[1]);
+		Rotate(result[1], J[1], inverseInertia);
 		result[0].w = 0.0f;
 		result[1].w = 0.0f;
 		J += 2;

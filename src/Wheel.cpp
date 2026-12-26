@@ -97,7 +97,7 @@ void CarWheel::CalculateTorque()
 		// speed of the wheel over the ground
 		Vector3 localPlace(m_matrix.m[3][0], m_matrix.m[3][1] - m_radius * 0.5f, m_matrix.m[3][2]);
 		Vector3 place;
-		TransformPoint(place, body.m_matrix, localPlace);
+		TransformPoint(place, localPlace, body.m_matrix);
 		Vector3 distance = place - *(const Vector3 *)body.m_matrix.m[3];
 		Vector3 speed;
 		SetCross(speed, body.m_unk120, distance);
@@ -105,9 +105,9 @@ void CarWheel::CalculateTorque()
 
 		// directions along and across the wheel on the ground
 		Vector3 axis;
-		Rotate(axis, body.m_matrix, *(const Vector3 *)m_matrix.m[0]);
+		Rotate(axis, *(const Vector3 *)m_matrix.m[0], body.m_matrix);
 		Vector3 ahead;
-		Rotate(ahead, body.m_matrix, *(const Vector3 *)m_matrix.m[2]);
+		Rotate(ahead, *(const Vector3 *)m_matrix.m[2], body.m_matrix);
 		Vector3 cross;
 		SetCross(cross, axis, m_unk188);
 		Vector3 forward;
@@ -120,7 +120,7 @@ void CarWheel::CalculateTorque()
 		Vector3 side = cross;
 		lengthSquared = cross.LengthSquared();
 		if (lengthSquared < 0.0001f)
-			Rotate(side, body.m_matrix, *(const Vector3 *)m_matrix.m[1]);
+			Rotate(side, *(const Vector3 *)m_matrix.m[1], body.m_matrix);
 		else
 			side = cross * (1.0f / sqrtf(lengthSquared));
 

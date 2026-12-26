@@ -751,12 +751,12 @@ void AIDriver::Unk408eb0()
 
 	Vector3 arm;
 	Vector3 speed;
-	Rotate(arm, body.m_matrix, front);
+	Rotate(arm, front, body.m_matrix);
 	SetCross(speed, body.m_unk120, arm);
 	speed += body.m_speed;
 	float frontSlide = speed.Dot(frontSide);
 	float frontSpeed = speed.Dot(m_motion.m_unk30);
-	Rotate(arm, body.m_matrix, rear);
+	Rotate(arm, rear, body.m_matrix);
 	SetCross(speed, body.m_unk120, arm);
 	speed += body.m_speed;
 	float rearSlide = speed.Dot(rearSide);

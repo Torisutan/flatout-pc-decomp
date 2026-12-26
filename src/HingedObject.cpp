@@ -174,7 +174,7 @@ void HingedObject::Unk24(const Array<Contact> &contacts)
 				m_body.m_links.Add(&m_joint.m_links[1]);
 				m_car->m_body.m_links.Add(&m_joint.m_links[0]);
 				Vector3 place;
-				TransformPoint(place, m_car->m_body.m_matrix, m_unk34C);
+				TransformPoint(place, m_unk34C, m_car->m_body.m_matrix);
 				m_joint.SetAnchor(place);
 				m_joint.SetAxis(*(const Vector3 *)m_car->m_body.m_matrix.m[1]);
 				m_joint.SetStartRotation();

@@ -432,6 +432,30 @@ struct Plane
 	float m_distance;	// +0xC
 };
 
+// name: inferred - cuts off what lies outside of a plane, expanded in 0x473d20. Returns the number of points that are left
+inline int ClipPolygon(const Vector3 *points, int count, const Plane &plane, Vector3 *result)
+{
+	int numResults = 0;
+	float distance = plane.m_normal.Dot(points[0]);
+	int isInside = distance < plane.m_distance;
+	for (int i = 0; i < count; i++)
+	{
+		if (isInside)
+			result[numResults++] = points[i];
+		const Vector3 &next = points[i + 1 == count ? 0 : i + 1];
+		float nextDistance = plane.m_normal.Dot(next);
+		int isNextInside = nextDistance < plane.m_distance;
+		if (isInside != isNextInside)
+		{
+			float part = (plane.m_distance - distance) / (nextDistance - distance);
+			result[numResults++] = points[i] + (next - points[i]) * part;
+		}
+		distance = nextDistance;
+		isInside = isNextInside;
+	}
+	return numResults;
+}
+
 // name: inferred - box around the nodes of one place and those next to it, 0x4d1400 computes it
 struct NodeBox
 {
@@ -447,7 +471,8 @@ struct NodeBox
 class NodeList
 {
 public:
-	void Add(SceneNode *node, float a);	// 0x004d0e20
+	void Add(SceneNode *node, float maxDistance);	// 0x004d0e20
+	void Insert(NodePlace *place);					// 0x004d0fa0
 	void Remove(NodePlace *place);
 	void Move(NodePlace *place);			// 0x004d1160
 	void UpdateBoxes();

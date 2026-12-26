@@ -1,6 +1,4 @@
 // File name: inferred (functions 0x5010d0..0x5028e8).
-// Not written: the matrix products 0x501cd0, 0x502470, 0x502580 and 0x502680. All products are inline assembly in the original (each stores this to
-// its frame and reads it back, the FPU code is ordered by hand). Matched functions call these four with the arguments on the stack.
 #include <float.h>
 #include <math.h>
 #include "VectorMath.h"
@@ -78,6 +76,82 @@ void Matrix::SetFromQuaternion(const Quaternion &q)
 	m[2][1] = yz - wx;
 	m[2][2] = 1.0f - xx - yy;
 	m[2][3] = 0.0f;
+}
+
+// FUNCTION: FLATOUT 0x00501cd0
+// name: inferred - full product with all four columns
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
+Matrix &Matrix::operator*=(const Matrix &m)
+{
+	__asm
+	{
+		mov ecx, this
+		mov edx, m
+		mov eax, 4
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmul st, st(3)
+		fld dword ptr [edx + 12]
+		fmulp st(4), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 24]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 28]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 40]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 44]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fld dword ptr [ecx + 12]
+		fld dword ptr [edx + 48]
+		fmul st, st(1)
+		fld dword ptr [edx + 52]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 56]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 60]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fxch st(2)
+		fstp dword ptr [ecx]
+		fstp dword ptr [ecx + 4]
+		fstp dword ptr [ecx + 8]
+		fstp dword ptr [ecx + 12]
+		add ecx, 16
+		dec eax
+		jne nextRow
+	}
 }
 
 // FUNCTION: FLATOUT 0x00501d80
@@ -240,75 +314,412 @@ void Matrix::SetRelative(const Matrix &a, const Matrix &b)
 
 // FUNCTION: FLATOUT 0x00502320
 // name: inferred - a times b with the last column too
-// The original is inline assembly from end to end, written in C++, stays OPEN
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
 void Matrix::SetFullProduct(const Matrix &a, const Matrix &b)
 {
-	for (int i = 0; i < 4; i++)
+	__asm
 	{
-		const float *row = a.m[i];
-		float x = row[0] * b.m[0][0] + row[1] * b.m[1][0] + row[2] * b.m[2][0] + row[3] * b.m[3][0];
-		float y = row[0] * b.m[0][1] + row[1] * b.m[1][1] + row[2] * b.m[2][1] + row[3] * b.m[3][1];
-		float z = row[0] * b.m[0][2] + row[1] * b.m[1][2] + row[2] * b.m[2][2] + row[3] * b.m[3][2];
-		float w = row[0] * b.m[0][3] + row[1] * b.m[1][3] + row[2] * b.m[2][3] + row[3] * b.m[3][3];
-		m[i][0] = x;
-		m[i][1] = y;
-		m[i][2] = z;
-		m[i][3] = w;
+		mov ecx, a
+		mov edx, b
+		mov eax, this
+		mov ebx, 4
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmul st, st(3)
+		fld dword ptr [edx + 12]
+		fmulp st(4), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 24]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 28]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 40]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 44]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fld dword ptr [ecx + 12]
+		fld dword ptr [edx + 48]
+		fmul st, st(1)
+		fld dword ptr [edx + 52]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(5), st
+		fld dword ptr [edx + 56]
+		fmul st, st(2)
+		fxch st(1)
+		faddp st(4), st
+		fld dword ptr [edx + 60]
+		fmulp st(2), st
+		faddp st(2), st
+		faddp st(4), st
+		fxch st(2)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+		fstp dword ptr [eax + 12]
+		add ecx, 0x10
+		add eax, 0x10
+		dec ebx
+		jne nextRow
 	}
 }
 
 // FUNCTION: FLATOUT 0x005023e0
 // name: inferred - this times the other matrix, the last column stays
-// The original is inline assembly from end to end, written in C++, stays OPEN
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
 void Matrix::Multiply(const Matrix &other)
 {
-	for (int i = 0; i < 4; i++)
+	__asm
 	{
-		const float *row = m[i];
-		float x = row[0] * other.m[0][0] + row[1] * other.m[1][0] + row[2] * other.m[2][0];
-		float y = row[0] * other.m[0][1] + row[1] * other.m[1][1] + row[2] * other.m[2][1];
-		float z = row[0] * other.m[0][2] + row[1] * other.m[1][2] + row[2] * other.m[2][2];
-		m[i][0] = x;
-		m[i][1] = y;
-		m[i][2] = z;
+		mov ecx, this
+		mov edx, other
+		mov eax, 4
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmulp st(3), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 24]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [ecx]
+		fstp dword ptr [ecx + 4]
+		fstp dword ptr [ecx + 8]
+		add ecx, 0x10
+		dec eax
+		jne nextRow
+		fld dword ptr [ecx - 16]
+		fadd dword ptr [edx + 48]
+		fld dword ptr [ecx - 12]
+		fadd dword ptr [edx + 52]
+		fld dword ptr [ecx - 8]
+		fadd dword ptr [edx + 56]
+		fxch st(2)
+		fstp dword ptr [ecx - 16]
+		fstp dword ptr [ecx - 12]
+		fstp dword ptr [ecx - 8]
 	}
-	m[3][0] += other.m[3][0];
-	m[3][1] += other.m[3][1];
-	m[3][2] += other.m[3][2];
+}
+
+// FUNCTION: FLATOUT 0x00502470
+// name: inferred - product of two matrices with rotation and position
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
+void Matrix::SetProduct(const Matrix &a, const Matrix &b)
+{
+	__asm
+	{
+		mov ecx, a
+		mov edx, b
+		mov eax, this
+		mov ebx, 4
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmulp st(3), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 24]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+		mov dword ptr [eax + 12], 0
+		add ecx, 16
+		add eax, 16
+		dec ebx
+		jne nextRow
+		fld dword ptr [eax - 16]
+		fadd dword ptr [edx + 48]
+		fld dword ptr [eax - 12]
+		fadd dword ptr [edx + 52]
+		fld dword ptr [eax - 8]
+		fadd dword ptr [edx + 56]
+		fxch st(2)
+		fstp dword ptr [eax - 16]
+		fstp dword ptr [eax - 12]
+		fstp dword ptr [eax - 8]
+		mov dword ptr [eax - 4], 0x3f800000
+	}
 }
 
 // FUNCTION: FLATOUT 0x00502510
 // name: inferred - the same for the part that turns
-// The original is inline assembly from end to end, written in C++, stays OPEN
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
 void Matrix::MultiplyRotation(const Matrix &other)
 {
-	for (int i = 0; i < 3; i++)
+	__asm
 	{
-		const float *row = m[i];
-		float x = row[0] * other.m[0][0] + row[1] * other.m[1][0] + row[2] * other.m[2][0];
-		float y = row[0] * other.m[0][1] + row[1] * other.m[1][1] + row[2] * other.m[2][1];
-		float z = row[0] * other.m[0][2] + row[1] * other.m[1][2] + row[2] * other.m[2][2];
-		m[i][0] = x;
-		m[i][1] = y;
-		m[i][2] = z;
+		mov ecx, this
+		mov edx, other
+		mov eax, 3
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmulp st(3), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 24]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [ecx]
+		fstp dword ptr [ecx + 4]
+		fstp dword ptr [ecx + 8]
+		add ecx, 0x10
+		dec eax
+		jne nextRow
+	}
+}
+
+// FUNCTION: FLATOUT 0x00502580
+// name: inferred - the same for the rotation only
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
+void Matrix::SetRotationProduct(const Matrix &a, const Matrix &b)
+{
+	__asm
+	{
+		mov ecx, a
+		mov edx, b
+		mov eax, this
+		mov ebx, 3
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmulp st(3), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 24]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+		mov dword ptr [eax + 12], 0
+		add ecx, 16
+		add eax, 16
+		dec ebx
+		jne nextRow
 	}
 }
 
 // FUNCTION: FLATOUT 0x00502600
 // name: inferred - a times b turned round, only the part that turns
-// The original is inline assembly from end to end, written in C++, stays OPEN
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
 void Matrix::SetProductTransposed(const Matrix &a, const Matrix &b)
 {
-	for (int i = 0; i < 3; i++)
+	__asm
 	{
-		const float *row = a.m[i];
-		float x = row[0] * b.m[0][0] + row[1] * b.m[0][1] + row[2] * b.m[0][2];
-		float y = row[0] * b.m[1][0] + row[1] * b.m[1][1] + row[2] * b.m[1][2];
-		float z = row[0] * b.m[2][0] + row[1] * b.m[2][1] + row[2] * b.m[2][2];
-		m[i][0] = x;
-		m[i][1] = y;
-		m[i][2] = z;
-		m[i][3] = 0.0f;
+		mov ecx, a
+		mov edx, b
+		mov eax, this
+		mov ebx, 3
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 16]
+		fmul st, st(2)
+		fld dword ptr [edx + 32]
+		fmulp st(3), st
+		fld dword ptr [ecx + 4]
+		fld dword ptr [edx + 4]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 36]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 8]
+		fld dword ptr [edx + 8]
+		fmul st, st(1)
+		fld dword ptr [edx + 24]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+		mov dword ptr [eax + 12], 0
+		add ecx, 0x10
+		add eax, 0x10
+		dec ebx
+		jne nextRow
+	}
+}
+
+// FUNCTION: FLATOUT 0x00502680
+// name: inferred - the same with the first one turned round
+// evidence: inline assembly - this is stored in the frame and read back at once, a frame that nothing else needs, the FPU code is ordered by hand
+void Matrix::SetTransposedProduct(const Matrix &a, const Matrix &b)
+{
+	__asm
+	{
+		mov ecx, a
+		mov edx, b
+		mov eax, this
+		mov ebx, 3
+	nextRow:
+		fld dword ptr [ecx]
+		fld dword ptr [edx]
+		fmul st, st(1)
+		fld dword ptr [edx + 4]
+		fmul st, st(2)
+		fld dword ptr [edx + 8]
+		fmulp st(3), st
+		fld dword ptr [ecx + 16]
+		fld dword ptr [edx + 16]
+		fmul st, st(1)
+		fld dword ptr [edx + 20]
+		fmul st, st(2)
+		fld dword ptr [edx + 24]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fld dword ptr [ecx + 32]
+		fld dword ptr [edx + 32]
+		fmul st, st(1)
+		fld dword ptr [edx + 36]
+		fmul st, st(2)
+		fld dword ptr [edx + 40]
+		fmulp st(3), st
+		fxch st(1)
+		faddp st(4), st
+		faddp st(2), st
+		faddp st(3), st
+		fxch st(1)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+		mov dword ptr [eax + 12], 0
+		add ecx, 4
+		add eax, 16
+		dec ebx
+		jne nextRow
 	}
 }
 

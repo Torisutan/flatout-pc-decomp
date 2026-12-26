@@ -15,32 +15,32 @@ void BoxCuller::Set(const Matrix &camera, const ViewVolume &volume)
 
 	Vector3 normal(0.0f, 0.0f, 1.0f);
 	Vector3 point(0.0f, 0.0f, volume.m_near);
-	TransformPoint(point, m_camera, point);
-	Rotate(*(Vector3 *)&m_planes[0], m_camera, normal);
+	TransformPoint(point, point, m_camera);
+	Rotate(*(Vector3 *)&m_planes[0], normal, m_camera);
 	m_planes[0].w = m_planes[0].x * point.x + m_planes[0].y * point.y + m_planes[0].z * point.z;
 
 	normal = Vector3(0.0f, 0.0f, -1.0f);
 	point = Vector3(0.0f, 0.0f, volume.m_far);
-	TransformPoint(point, m_camera, point);
-	Rotate(*(Vector3 *)&m_planes[1], m_camera, normal);
+	TransformPoint(point, point, m_camera);
+	Rotate(*(Vector3 *)&m_planes[1], normal, m_camera);
 	m_planes[1].w = m_planes[1].x * point.x + m_planes[1].y * point.y + m_planes[1].z * point.z;
 
 	point = *(const Vector3 *)m_camera.m[3];
 	normal = Vector3(volume.m_near, 0.0f, -volume.m_left);
 	Normalize(normal);
-	Rotate(*(Vector3 *)&m_planes[2], m_camera, normal);
+	Rotate(*(Vector3 *)&m_planes[2], normal, m_camera);
 	m_planes[2].w = m_planes[2].x * point.x + m_planes[2].y * point.y + m_planes[2].z * point.z;
 	normal = Vector3(-volume.m_near, 0.0f, volume.m_right);
 	Normalize(normal);
-	Rotate(*(Vector3 *)&m_planes[3], m_camera, normal);
+	Rotate(*(Vector3 *)&m_planes[3], normal, m_camera);
 	m_planes[3].w = m_planes[3].x * point.x + m_planes[3].y * point.y + m_planes[3].z * point.z;
 	normal = Vector3(0.0f, -volume.m_near, volume.m_top);
 	Normalize(normal);
-	Rotate(*(Vector3 *)&m_planes[4], m_camera, normal);
+	Rotate(*(Vector3 *)&m_planes[4], normal, m_camera);
 	m_planes[4].w = m_planes[4].x * point.x + m_planes[4].y * point.y + m_planes[4].z * point.z;
 	normal = Vector3(0.0f, volume.m_near, -volume.m_bottom);
 	Normalize(normal);
-	Rotate(*(Vector3 *)&m_planes[5], m_camera, normal);
+	Rotate(*(Vector3 *)&m_planes[5], normal, m_camera);
 	m_planes[5].w = m_planes[5].x * point.x + m_planes[5].y * point.y + m_planes[5].z * point.z;
 
 	for (int i = 0; i < 6; i++)

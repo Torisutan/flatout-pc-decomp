@@ -202,7 +202,7 @@ void Player::Unk447ba0()
 		const Matrix &right = m_car->m_wheels[1].m_matrix;
 		Vector3 sum(left.m[2][0] + right.m[2][0], 0.0f, left.m[2][2] + right.m[2][2]);
 		Vector3 front;
-		Rotate(front, m_car->m_body.m_matrix, sum);
+		Rotate(front, sum, m_car->m_body.m_matrix);
 		scale = 1.0f / sqrtf(front.x * front.x + front.z * front.z);
 		m_motion.m_unk30 = Vector3(front.x * scale, 0.0f * scale, front.z * scale);
 	}
@@ -305,7 +305,7 @@ void Player::Unk448050()
 	const Matrix &matrix = m_car->m_body.m_matrix;
 	const CenterBox &box = m_car->m_body.m_box;
 	Vector3 center;
-	TransformPoint(center, matrix, box.m_center);
+	TransformPoint(center, box.m_center, matrix);
 
 	// the end of the car at the left border
 	float extent = -(fabsf(section->m_unk8.Dot(*(const Vector3 *)matrix.m[2])) * box.m_halfSize.z + fabsf(section->m_unk8.Dot(*(const Vector3 *)matrix.m[0])) * box.m_halfSize.x);

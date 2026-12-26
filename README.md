@@ -23,15 +23,15 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **45.49 %** of game code bytes `##############................`  
-Byte-identical: **81.59 %** of game functions `########################......`
+Byte-identical: **46.03 %** of game code bytes `##############................`  
+Byte-identical: **82.41 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,389 (81.59 %) | 443,176 (45.49 %) |
+| Byte-identical with the original | 2,413 (82.41 %) | 448,371 (46.03 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 523 | 523,536 |
-| Not yet written | 16 | 7,466 |
+| Written, not yet byte-identical | 510 | 525,491 |
+| Not yet written | 5 | 316 |
 | **Game code total** | **2,928** | **974,178** |
 
 Library code (C runtime, Lua, DirectX, FMOD, zlib, STL, unchanged functions of the Open Dynamics Engine) is excluded from the totals.
@@ -77,10 +77,10 @@ Bugbear changed much of this code.
 | `include/Player.h` | 1/1 | 100.0 % |
 | `include/Shader.h` | 4/4 | 100.0 % |
 | `include/Window.h` | 13/13 | 100.0 % |
-| `src/AIDriver.cpp` | 23/29 | 52.8 % |
+| `src/AIDriver.cpp` | 21/29 | 47.9 % |
 | `src/AILine.cpp` | 1/3 | 6.2 % |
 | `src/AIManoeuvre.cpp` | 18/22 | 69.9 % |
-| `src/ActiveNodes.cpp` | 6/15 | 12.1 % |
+| `src/ActiveNodes.cpp` | 7/17 | 16.2 % |
 | `src/BallJoint.cpp` | 0/2 | 0.0 % |
 | `src/BaseLibrary.cpp` | 9/9 | 100.0 % |
 | `src/Bfs.cpp` | 48/49 | 96.3 % |
@@ -88,31 +88,31 @@ Bugbear changed much of this code.
 | `src/BoxBox.cpp` | 0/2 | 0.0 % |
 | `src/BoxCuller.cpp` | 1/2 | 3.5 % |
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
-| `src/Camera.cpp` | 57/71 | 42.3 % |
+| `src/Camera.cpp` | 54/72 | 38.1 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
-| `src/Car.cpp` | 26/60 | 15.9 % |
+| `src/Car.cpp` | 28/60 | 17.5 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
-| `src/CarEquipment.cpp` | 10/16 | 49.0 % |
-| `src/CarLid.cpp` | 1/8 | 1.1 % |
+| `src/CarEquipment.cpp` | 11/16 | 52.2 % |
+| `src/CarLid.cpp` | 3/8 | 10.5 % |
 | `src/CarLights.cpp` | 3/5 | 18.1 % |
 | `src/CarModel.cpp` | 1/2 | 2.0 % |
 | `src/CarPerformance.cpp` | 8/9 | 73.4 % |
-| `src/CarShadow.cpp` | 9/11 | 67.4 % |
+| `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 1/11 | 5.7 % |
 | `src/CollisionSound.cpp` | 7/8 | 75.1 % |
-| `src/CollisionSpace.cpp` | 11/17 | 30.9 % |
+| `src/CollisionSpace.cpp` | 11/18 | 29.0 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
 | `src/Contacts.cpp` | 2/6 | 5.8 % |
 | `src/Controller.cpp` | 45/45 | 100.0 % |
-| `src/CopyMemory.cpp` | 1/1 | 100.0 % |
+| `src/CopyMemory.cpp` | 2/3 | 23.8 % |
 | `src/Credits.cpp` | 1/2 | 31.5 % |
 | `src/DeviceBuffers.cpp` | 12/12 | 100.0 % |
 | `src/DeviceTexture.cpp` | 19/32 | 38.0 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
-| `src/DynamicObject.cpp` | 12/25 | 13.9 % |
+| `src/DynamicObject.cpp` | 14/25 | 16.6 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 16/16 | 100.0 % |
 | `src/EngineSound.cpp` | 4/9 | 9.4 % |
@@ -130,15 +130,15 @@ Bugbear changed much of this code.
 | `src/GameSpy.cpp` | 6/6 | 100.0 % |
 | `src/Gearbox.cpp` | 5/7 | 79.5 % |
 | `src/HighScores.cpp` | 6/8 | 25.5 % |
-| `src/HingedObject.cpp` | 3/6 | 27.7 % |
+| `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
 | `src/IngameMenu.cpp` | 24/45 | 31.6 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
-| `src/IslandStep.cpp` | 1/5 | 6.9 % |
-| `src/Joint.cpp` | 11/31 | 20.6 % |
+| `src/IslandStep.cpp` | 2/5 | 13.4 % |
+| `src/Joint.cpp` | 16/31 | 26.6 % |
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |
@@ -168,7 +168,7 @@ Bugbear changed much of this code.
 | `src/NetworkScoring.cpp` | 39/46 | 47.9 % |
 | `src/NetworkScript.cpp` | 24/24 | 100.0 % |
 | `src/NetworkTransport.cpp` | 17/19 | 81.2 % |
-| `src/NodeSwitch.cpp` | 1/2 | 43.5 % |
+| `src/NodeSwitch.cpp` | 2/2 | 100.0 % |
 | `src/NodeTree.cpp` | 3/3 | 100.0 % |
 | `src/ObjectParts.cpp` | 8/12 | 35.2 % |
 | `src/PackedVector.cpp` | 1/2 | 57.7 % |
@@ -181,14 +181,14 @@ Bugbear changed much of this code.
 | `src/PlayerHud.cpp` | 8/12 | 32.1 % |
 | `src/PlayerProfile.cpp` | 64/65 | 98.4 % |
 | `src/Protection.cpp` | 32/33 | 95.9 % |
-| `src/Race.cpp` | 19/25 | 30.4 % |
+| `src/Race.cpp` | 20/25 | 42.3 % |
 | `src/RaceLocal.cpp` | 2/2 | 100.0 % |
 | `src/RaceLoop.cpp` | 5/7 | 12.8 % |
 | `src/RaceMessages.cpp` | 21/23 | 68.0 % |
-| `src/RaceScreens.cpp` | 16/16 | 100.0 % |
+| `src/RaceScreens.cpp` | 15/16 | 94.3 % |
 | `src/RaceViewport.cpp` | 2/2 | 100.0 % |
 | `src/RadixSort.cpp` | 0/2 | 0.0 % |
-| `src/Ragdoll.cpp` | 23/31 | 35.2 % |
+| `src/Ragdoll.cpp` | 24/31 | 36.6 % |
 | `src/Random.cpp` | 2/2 | 100.0 % |
 | `src/RenderDevice.cpp` | 71/80 | 70.9 % |
 | `src/Replay.cpp` | 3/6 | 7.4 % |
@@ -197,7 +197,7 @@ Bugbear changed much of this code.
 | `src/SaveFlow.cpp` | 6/12 | 15.6 % |
 | `src/SaveGame.cpp` | 8/8 | 100.0 % |
 | `src/SaveScript.cpp` | 29/29 | 100.0 % |
-| `src/Scene.cpp` | 15/21 | 14.8 % |
+| `src/Scene.cpp` | 16/21 | 15.2 % |
 | `src/SceneRenderer.cpp` | 7/11 | 14.8 % |
 | `src/Scoring.cpp` | 31/36 | 50.7 % |
 | `src/ScriptError.cpp` | 2/2 | 100.0 % |
@@ -230,9 +230,9 @@ Bugbear changed much of this code.
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |
 | `src/TrackMap.cpp` | 2/6 | 20.0 % |
 | `src/TrackNodes.cpp` | 5/6 | 68.2 % |
-| `src/TrackObject.cpp` | 36/54 | 18.5 % |
+| `src/TrackObject.cpp` | 37/54 | 19.7 % |
 | `src/TrackSection.cpp` | 5/6 | 62.8 % |
-| `src/VectorMath.cpp` | 7/16 | 40.5 % |
+| `src/VectorMath.cpp` | 15/20 | 65.3 % |
 | `src/VideoPlayer.cpp` | 25/31 | 57.8 % |
 | `src/ViewVolume.cpp` | 2/2 | 100.0 % |
 | `src/VirtualKeyboard.cpp` | 15/16 | 88.7 % |
