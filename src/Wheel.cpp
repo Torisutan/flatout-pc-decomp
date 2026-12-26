@@ -6,13 +6,32 @@
 #include "Protection.h"
 #include "VectorTools.h"
 
-float g_unk68B780 = 0.5f;	// 0x0068b780
+int g_unk68B718[23] = { 0x69241641, 0, 2, 3, 9, 10, 1, 0x3F000000, 0x800000, 0, 4, 3, 1, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0x73872468 };
+WheelGrip g_wheelGrip = { 0, 0, 0.5f, 0.5f };	// 0x0068b774
 
 // FUNCTION: FLATOUT 0x00434a30
-// name: inferred - constructor. The copy protection holds the values of m_node and m_unkC.
-// Missing: the calls of 0x435e40 to 0x436350 in front of them, which work on data of the protection
+// name: inferred - constructor. The copy protection holds the values of m_node and m_unkC, the first wheel also asks it for the grip of all tires
 CarWheel::CarWheel()
 {
+	int place = Unk435C80(Unk435CF0(Unk435E40((int)&g_wheelGrip + 0x50088, (int)&g_wheelGrip + 0x50088), 0x85F23438), 0x40236FEC);
+	int *state = (int *)Unk436350(place, place);
+	int value = *state;
+	value = Unk435E40(value, value);
+	if (Unk435D60(value, 0xE273EBF0) != 0xE273EBF0)
+	{
+		*state = Unk436350(0xE0724EEB, 0xE0724EEB);
+		value = Unk435CF0(place, 0x40236FEC);
+		int *values = (int *)Unk436350(value, value);
+		ProtectedRequest request;
+		request.m_unk0 = g_unk68B718;
+		request.m_unk4 = &values;
+		Unk435DD0(0xED9F746E, Unk4364A0((int)&request, (int)&request));
+		place = Unk435C80(Unk435E40((int)values, (int)values), 0x3CF914A4);
+		Unk435DD0(0x4C9CF472, Unk4364A0(9, 9));
+		Unk435DD0(0x40236FEC, Unk4364A0(2, 2));
+		state[2] = *(int *)Unk436350(place, place);
+		Unk435DD0(0x6361EEC7, Unk4364A0(10, 10));
+	}
 	m_node = (ObjectNode *)Unk4363C0(0x5CBEEFBB, 0x5CBEEFBB);
 	m_unkC = Unk436430(0x6EA94304, 0x6EA94304);
 	m_name = "tire null obj";
@@ -189,7 +208,7 @@ void CarWheel::CalculateTorque()
 			balance = (half + 0.5f) - (0.5f - half) * cosf(totalSlip * 0.5f);
 		}
 		float u = totalSlip * 0.714f;
-		float grip = cosf(atanf(1.2f * u - atanf(u) * 0.2f) * 1.4f - 1.57079637f) * g_unk68B780;
+		float grip = cosf(atanf(1.2f * u - atanf(u) * 0.2f) * 1.4f - 1.57079637f) * g_wheelGrip.m_grip;
 		float length = sqrtf(balance * balance * tangent * tangent + m_unk1C0 * m_unk1C0);
 		if (length < 0.001f)
 			length = 0.001f;

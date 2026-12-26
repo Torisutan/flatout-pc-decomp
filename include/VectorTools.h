@@ -130,6 +130,55 @@ __forceinline void TransformPoint(Vector3 &result, const Vector3 &v, const Matri
 	}
 }
 
+// name: inferred - turns a point by the matrix and adds a vector of its own instead of the place in the matrix
+// evidence: inline assembly - the same instructions in the same registers, four pointers go through the frame, the last one in ebx: 0x0046b370, 0x0046ca80 and 0x00481850
+__forceinline void TransformPoint(Vector3 &result, const Vector3 &v, const Matrix &matrix, const Vector3 &shift)
+{
+	__asm
+	{
+		mov ecx, v
+		mov edx, matrix
+		mov eax, result
+		mov ebx, shift
+		fld dword ptr [ecx]
+		fmul dword ptr [edx]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 16]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 20]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 24]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 32]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 36]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 40]
+		fxch st(2)
+		faddp st(5), st
+		faddp st(3), st
+		faddp st(1), st
+		fxch st(2)
+		fadd dword ptr [ebx]
+		fxch st(1)
+		fadd dword ptr [ebx + 4]
+		fxch st(2)
+		fadd dword ptr [ebx + 8]
+		fxch st(1)
+		fstp dword ptr [eax]
+		fstp dword ptr [eax + 8]
+		fstp dword ptr [eax + 4]
+	}
+}
+
 // name: inferred - the same for one point in place, a form of its own with two pointers
 // evidence: inline assembly - the same instructions in the same registers, the result goes back through ecx: 0x00418290, 0x00413750 and twice in 0x004f88d0
 __forceinline void TransformPoint(Vector3 &v, const Matrix &matrix)

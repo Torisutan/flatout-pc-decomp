@@ -1312,7 +1312,8 @@ void Car::Unk418510(PhysicsWorld *world, bool a)
 
 	Vector3 direction = m_body.m_speed;
 	float speedSquared = direction.LengthSquared();
-	body->m_force += *(const Vector3 *)m_body.m_matrix.m[1] * -(speedSquared * m_unk1130 * (9.81f * 0.00012f));
+	// The product of the constants is the one in the exe to the last bit, how it was split into factors is not known
+	body->m_force += *(const Vector3 *)m_body.m_matrix.m[1] * -(speedSquared * m_unk1130 * (9.81f * 0.12f * 0.001f));
 	if (speedSquared > 1.0f)
 	{
 		direction *= 1.0f / sqrtf(speedSquared);
@@ -2628,7 +2629,7 @@ Car::Car(Player *player, int flags, LoadingScreen *screen)
 	float front = (m_axleTires[0].m_radius - (m_axleTires[0].m_suspensionLift + m_axleSuspension[0].m_restLength - weight / m_axleSuspension[0].m_springRate)) * m_axleTires[0].m_mass;
 	float rear = (m_axleTires[1].m_radius - (m_axleTires[1].m_suspensionLift + m_axleSuspension[1].m_restLength - weight / m_axleSuspension[1].m_springRate)) * m_axleTires[1].m_mass;
 	m_centerOfMass.y = ((front + rear) * 2.0f + m_mass * m_unk1150.y) / ((m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f + m_mass);
-	m_inertia *= m_mass;
+	m_inertia *= m_bodyMass;
 	m_driverPlace -= m_centerOfMass;
 	m_aeroDragPlace -= m_centerOfMass;
 	m_centerOfDownForce -= m_centerOfMass;

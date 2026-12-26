@@ -378,13 +378,11 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 place;
 	TransformPoint(place, position, matrix);
-	Vector3 arm;
-	Rotate(arm, position, matrix);
 	Vector3 carSpeed;
-	SetCross(carSpeed, car->m_body.m_unk120, arm);
-	carSpeed += car->m_body.m_speed;
+	GetRelSpeedAt(carSpeed, car->m_body, position);
+	Vector3 none(0.0f, 0.0f, 0.0f);
 	Vector3 direction;
-	Rotate(direction, normal, matrix);
+	TransformPoint(direction, normal, matrix, none);
 
 	unsigned int numHits = (unsigned int)(g_sparkScaleHitIterations * strength);
 	if (numHits > 32)
@@ -634,7 +632,7 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 		Vector3 position;
 		TransformPoint(position, point, matrix);
 		Vector3 velocity;
-		Rotate(velocity, direction, matrix);
+		TransformPoint(velocity, direction, matrix, Vector3(0.0f, 0.0f, 0.0f));
 		velocity += car->m_body.m_speed;
 
 		GlassPiece piece;
@@ -1616,10 +1614,7 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 		const Matrix &body = car->m_body.m_matrix;
 		up = Vector3(body.m[0][1], body.m[1][1], body.m[2][1]);
 		matrix = body;
-		Vector3 arm;
-		Rotate(arm, smokePosition, body);
-		SetCross(speed, car->m_body.m_unk120, arm);
-		speed += car->m_body.m_speed;
+		GetRelSpeedAt(speed, car->m_body, smokePosition);
 	}
 	else
 	{

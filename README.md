@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.27 %** of game code bytes `##############................`  
-Byte-identical: **82.83 %** of game functions `#########################.....`
+Byte-identical: **46.28 %** of game code bytes `##############................`  
+Byte-identical: **82.86 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,421 (82.83 %) | 450,571 (46.27 %) |
+| Byte-identical with the original | 2,422 (82.86 %) | 450,712 (46.28 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 502 | 523,291 |
+| Written, not yet byte-identical | 501 | 523,150 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -174,7 +174,7 @@ Bugbear changed much of this code.
 | `src/PackedVector.cpp` | 1/2 | 57.7 % |
 | `src/PacketSocket.cpp` | 4/5 | 66.5 % |
 | `src/PacketStatistics.cpp` | 2/2 | 100.0 % |
-| `src/ParticleSystem.cpp` | 29/61 | 13.2 % |
+| `src/ParticleSystem.cpp` | 30/61 | 13.5 % |
 | `src/Phrases.cpp` | 7/9 | 77.6 % |
 | `src/PhysicsWorld.cpp` | 16/21 | 37.3 % |
 | `src/Player.cpp` | 13/22 | 30.2 % |

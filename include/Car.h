@@ -190,7 +190,17 @@ struct CarHit
 
 extern float g_unk6B0454;	// 0x006b0454, name: inferred - 1 / time step, 0x418510 sets both
 extern float g_unk6B0458;	// 0x006b0458, name: inferred - time step in seconds
-extern float g_unk68B780;	// 0x0068b780, name: inferred - factor of the grip of all tires, only 0x434ef0 reads it
+// name: inferred - the grip of all tires as the constructor of CarWheel leaves it. The file has 0.5, the first wheel asks the protection, which gives 1.0
+// (the constructor of the exe in an emulator, 2026-12-26)
+struct WheelGrip
+{
+	int m_unk0;		// +0x0
+	int m_unk4;		// +0x4, 1 behind the first wheel
+	float m_unk8;	// +0x8
+	float m_grip;	// +0xC, name: inferred - factor of the grip, only 0x434ef0 reads it
+};
+extern WheelGrip g_wheelGrip;	// 0x0068b774
+extern int g_unk68B718[23];		// 0x0068b718, a table of the protection like g_unk68B6B8
 
 extern PointerList<CarShadow *> g_carShadows;	// 0x006c0a70, those of the cars in the world
 

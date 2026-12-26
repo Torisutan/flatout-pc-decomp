@@ -560,7 +560,8 @@ void CameraEditor::GetTargetFrame1(int index, TargetFrame1 &frame)
 // name: inferred - the same, seen from the matrix that the target moves with. The original has inline assembly for the products, so this stays OPEN
 void CameraEditor::GetTargetFrame2(int index, TargetFrame2 &frame)
 {
-	CameraTarget *target = m_camera->m_target;
+	Camera *camera = m_camera;
+	CameraTarget *target = camera->m_target;
 	if (target)
 	{
 		target->m_frame = index;
@@ -571,10 +572,10 @@ void CameraEditor::GetTargetFrame2(int index, TargetFrame2 &frame)
 		TransformPoint(place, place, inverse);
 		frame = TargetFrame2(place);
 	}
-	else if (m_camera->m_position->HasMatrix())
+	else if (camera->m_position->HasMatrix())
 	{
 		Matrix matrix;
-		m_camera->m_position->GetMatrix(matrix);
+		camera->m_position->GetMatrix(matrix);
 		Vector3 place(0.0f, 0.0f, 10.0f);
 		TransformPoint(place, place, matrix);
 		Matrix inverse = *m_targetMatrix;

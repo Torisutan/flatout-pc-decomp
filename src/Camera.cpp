@@ -612,19 +612,21 @@ Vector3 CameraPosition4::GetPosition()
 }
 
 // FUNCTION: FLATOUT 0x00481850
-// name: inferred - the view of the driver: m_unk2774 of the car moves and tilts it. The original has inline assembly for the products, stays OPEN
+// name: inferred - the view of the driver: m_unk2774 of the car moves and tilts it
 void CameraPosition4::GetMatrix(Matrix &matrix)
 {
-	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
 	const Car *car = g_raceScreens->m_player->m_car;
+	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
 	Vector3 point = car->m_driverPlace;
 	point += (*m_frames)[m_frame].GetOffset();
+	Vector3 front(0.0f, 0.0f, 1.0f);
 	point.x -= car->m_unk2774.x * 0.024f;
 	point.y -= car->m_unk2774.y * 0.027f;
 	point.z -= car->m_unk2774.z * 0.024f;
 
-	Vector3 front(0.0f, 0.0f, 1.0f);
-	Vector3 up(-car->m_unk2774.x * 0.1f, 1.0f, -car->m_unk2774.z * 0.05f + 0.02f);
+	float side = -car->m_unk2774.x;
+	float ahead = -car->m_unk2774.z;
+	Vector3 up(side * 0.1f, 1.0f, ahead * 0.05f + 0.02f);
 	Normalize(up);
 	Vector3 right;
 	SetCross(right, up, front);
@@ -635,15 +637,15 @@ void CameraPosition4::GetMatrix(Matrix &matrix)
 	rotation.m[1][0] = up.x;
 	rotation.m[1][1] = up.y;
 	rotation.m[1][2] = up.z;
-	SetCross(front, right, up);
-	rotation.m[2][0] = front.x;
-	rotation.m[2][1] = front.y;
-	rotation.m[2][2] = front.z;
+	SetCross(right, *(const Vector3 *)rotation.m[0], *(const Vector3 *)rotation.m[1]);
+	rotation.m[2][0] = right.x;
+	rotation.m[2][1] = right.y;
+	rotation.m[2][2] = right.z;
 	matrix = carMatrix;
 	matrix.Multiply(rotation);
 
 	Vector3 position;
-	TransformPoint(position, point, carMatrix);
+	TransformPoint(position, point, carMatrix, *(const Vector3 *)carMatrix.m[3]);
 	matrix.SetPosition(position);
 }
 
