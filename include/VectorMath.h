@@ -48,6 +48,8 @@ struct Vector3
 	Vector3() {}
 	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 	explicit Vector3(const float *v) : x(v[0]), y(v[1]), z(v[2]) {}
+	// name: inferred - all three the same, z is stored first. Expanded in 0x406420, where the vector of the manoeuvre is cleared before the next member is constructed
+	explicit Vector3(float value) { x = y = z = value; }
 	Vector3(const Vector3 &v) : x(v.x), y(v.y), z(v.z) {}
 
 	Vector3 &operator=(const Vector3 &v)

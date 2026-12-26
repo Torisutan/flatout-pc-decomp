@@ -251,7 +251,8 @@ void EngineSound::Unk40ff60(float time)
 {
 	float rpmChange = (m_targetRpm - m_rpm) * m_rpmSmooth;
 	float throttleChange = (m_targetThrottle - m_throttle) * m_throttleSmooth;
-	m_rpm += rpmChange;
+	float rpm = m_rpm + rpmChange;
+	m_rpm = rpm;
 	m_throttle += throttleChange;
 	m_load = m_throttle * m_throttleScale + rpmChange / time * m_accelerationScale + m_steadyState;
 	if (m_load < 0.0f)
@@ -260,13 +261,13 @@ void EngineSound::Unk40ff60(float time)
 		m_load = 1.0f;
 
 	int numFaders = m_type == ENGINE_SOUND_SIX_RPM ? 4 : 3;
-	float idle = m_rpmFaders[0].GetVolume(m_rpm);
+	float idle = m_rpmFaders[0].GetVolume(rpm);
 	m_rpmFaders[0].m_volume = idle;
-	float low = m_rpmFaders[1].GetVolume(m_rpm);
+	float low = m_rpmFaders[1].GetVolume(rpm);
 	m_rpmFaders[1].m_volume = low;
-	m_rpmFaders[2].m_volume = m_rpmFaders[2].GetVolume(m_rpm);
+	m_rpmFaders[2].m_volume = m_rpmFaders[2].GetVolume(rpm);
 	if (m_type == ENGINE_SOUND_SIX_RPM)
-		m_rpmFaders[3].m_volume = m_rpmFaders[3].GetVolume(m_rpm);
+		m_rpmFaders[3].m_volume = m_rpmFaders[3].GetVolume(rpm);
 	float off = m_loadFaders[0].GetVolume(m_load);
 	m_loadFaders[0].m_volume = off;
 	float on = m_loadFaders[1].m_volume = m_loadFaders[1].GetVolume(m_load);
@@ -299,18 +300,18 @@ void EngineSound::Unk40ff60(float time)
 		{
 			float load = m_load - 0.5f;
 			float speed = (m_rpm - 2000.0f) * 0.0005f;
-			ClampBits(speed, 0.0f, 1.0f);
+			ClampBitsToUnit(speed);
 			load *= 3.0f;
 			if (load > 0.0f)
 			{
-				float change = time * 0.001f * speed * load;
+				float change = load * (time * 0.001f * speed);
 				if (change > 0.05f)
 					change = 0.05f;
 				m_unkA4C += change;
 			}
 			else
 				m_unkA4C *= (1.0f - m_load) * 0.96f + m_load * 0.99f;
-			ClampBits(m_unkA4C, 0.0f, 1.0f);
+			ClampBitsToUnit(m_unkA4C);
 			float pressure = m_unkA4C * m_unkA4C;
 			float pitch = pressure + 1.0f;
 			int chargerFrequency = GetSampleFrequency(m_unkA3C);

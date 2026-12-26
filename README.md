@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **45.34 %** of game code bytes `##############................`  
-Byte-identical: **81.35 %** of game functions `########################......`
+Byte-identical: **45.45 %** of game code bytes `##############................`  
+Byte-identical: **81.52 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,382 (81.35 %) | 441,708 (45.34 %) |
+| Byte-identical with the original | 2,387 (81.52 %) | 442,754 (45.45 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 530 | 525,004 |
+| Written, not yet byte-identical | 525 | 523,958 |
 | Not yet written | 16 | 7,466 |
 | **Game code total** | **2,928** | **974,178** |
 
@@ -77,7 +77,7 @@ Bugbear changed much of this code.
 | `include/Player.h` | 1/1 | 100.0 % |
 | `include/Shader.h` | 4/4 | 100.0 % |
 | `include/Window.h` | 13/13 | 100.0 % |
-| `src/AIDriver.cpp` | 19/29 | 46.2 % |
+| `src/AIDriver.cpp` | 23/29 | 52.8 % |
 | `src/AILine.cpp` | 1/3 | 6.2 % |
 | `src/AIManoeuvre.cpp` | 18/22 | 69.9 % |
 | `src/ActiveNodes.cpp` | 6/15 | 12.1 % |
@@ -90,7 +90,7 @@ Bugbear changed much of this code.
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
 | `src/Camera.cpp` | 57/71 | 42.3 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
-| `src/Car.cpp` | 25/60 | 15.6 % |
+| `src/Car.cpp` | 26/60 | 15.9 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
 | `src/CarEquipment.cpp` | 10/16 | 49.0 % |
 | `src/CarLid.cpp` | 1/8 | 1.1 % |

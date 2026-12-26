@@ -249,7 +249,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::AIDriver",
   "size": 210,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00406530": {
   "file": "src/AIDriver.cpp",
@@ -267,7 +267,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::Unk14",
   "size": 28,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00406c40": {
   "file": "src/AIDriver.cpp",
@@ -339,7 +339,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode2",
   "size": 482,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00407ff0": {
   "file": "src/AIDriver.cpp",
@@ -375,7 +375,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode6",
   "size": 195,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00408830": {
   "file": "src/AIDriver.cpp",
@@ -1053,7 +1053,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk419780",
   "size": 131,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00419810": {
   "file": "src/Car.cpp",

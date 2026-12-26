@@ -51,13 +51,9 @@ void BallJoint::GetRows(JointRows *rows)
 	SetBallRows(rows, m_anchors);
 
 	Vector4 axes[3];
-	axes[0].x = m_axes[1].y * m_axes[2].z - m_axes[1].z * m_axes[2].y;
-	axes[0].y = m_axes[1].z * m_axes[2].x - m_axes[1].x * m_axes[2].z;
-	axes[0].z = m_axes[1].x * m_axes[2].y - m_axes[1].y * m_axes[2].x;
+	SetCross(axes[0], m_axes[1], m_axes[2]);
 	axes[1] = m_axes[1];
-	axes[2].x = m_axes[0].y * m_axes[1].z - m_axes[0].z * m_axes[1].y;
-	axes[2].y = m_axes[0].z * m_axes[1].x - m_axes[0].x * m_axes[1].z;
-	axes[2].z = m_axes[0].x * m_axes[1].y - m_axes[0].y * m_axes[1].x;
+	SetCross(axes[2], m_axes[0], m_axes[1]);
 
 	int row = 3;
 	for (int i = 0; i < 3; i++)

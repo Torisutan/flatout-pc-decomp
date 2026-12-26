@@ -702,10 +702,12 @@ void Car::UpdateForces(int time, Controller *controller)
 	if (!m_wheels[0].m_unk170 && !m_wheels[1].m_unk170)
 	{
 		if (!controller->IsPaused())
+		{
 			controller->PauseForces();
-		return;
+			return;
+		}
 	}
-	if (controller->IsPaused())
+	else if (controller->IsPaused())
 	{
 		controller->ResumeForces();
 		if (isSingle)

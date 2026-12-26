@@ -1275,7 +1275,10 @@ int LocalScoring::Unk1C()
 			int level = g_game->m_currentLevel;
 			if (profile->GetLevelPosition(level) > position || !profile->GetLevelPosition(level))
 				profile->SetLevelPosition(level, position);
-			profile->AddMoney(profile->GetSmashTotalMoney());
+			int smashMoney = 0;
+			for (i = 1; i < 10; i++)	// 0x457232 leaves out the first one, the script function 0x44eed0 adds all ten
+				smashMoney += profile->m_smashScores[i].m_money;
+			profile->AddMoney(smashMoney);
 			profile->m_lastRaceWinning = winning;
 			profile->m_lastRacePosition = position;
 			profile->m_lastRaceFinished = 1;

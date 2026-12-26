@@ -23,7 +23,9 @@ inline void SetCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
 }
 
 // name: inferred - moves a point into the space of the matrix, expanded three times in 0x465a50. The original has inline assembly here
-inline void TransformPoint(Vector3 &result, const Matrix &matrix, const Vector3 &v)
+// that stores behind the last load: 0x485cb0 moves a point in place. The point comes by value: likely, not proven. With a reference it
+// goes wrong in place, and 0x4133b0 and 0x408eb0, which expand these helpers, take this in the register of the exe only this way
+inline void TransformPoint(Vector3 &result, const Matrix &matrix, Vector3 v)
 {
 	float x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0] + matrix.m[3][0];
 	float y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1] + matrix.m[3][1];
@@ -58,8 +60,8 @@ inline void Rotate(Vector4 &result, const Matrix &matrix, const Vector4 &v)
 	result.z = z;
 }
 
-// name: inferred - the same for three floats, expanded twice in 0x5042e0
-inline void Rotate(Vector3 &result, const Matrix &matrix, const Vector3 &v)
+// name: inferred - the same for three floats, by value as in TransformPoint, expanded twice in 0x5042e0
+inline void Rotate(Vector3 &result, const Matrix &matrix, Vector3 v)
 {
 	float x = v.x * matrix.m[0][0] + v.y * matrix.m[1][0] + v.z * matrix.m[2][0];
 	float y = v.x * matrix.m[0][1] + v.y * matrix.m[1][1] + v.z * matrix.m[2][1];

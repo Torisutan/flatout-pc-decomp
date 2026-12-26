@@ -22,8 +22,7 @@ AIDriver::AIDriver(int index, int a, int b) : Player(index)
 	m_unk340 = 0;
 	LoadParameters();
 	m_unk2C8 = m_unk500[m_unk66C].m_skin;
-	m_unk2D4 = m_unk500[m_unk66C].m_characterSkin;
-	m_unk2D0 = m_unk500[m_unk66C].m_characterType;
+	SetCharacter(m_unk500[m_unk66C].m_characterType, m_unk500[m_unk66C].m_characterSkin);
 	m_mode = 7;
 	m_unk688 = 0;
 	m_unk2C4 = m_unk500[m_unk66C].m_carNumber - 1;

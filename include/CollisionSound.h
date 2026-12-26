@@ -54,16 +54,13 @@ public:
 	// name: inferred - expanded twice in 0x40d320, starts paused; 0 when there is no channel
 	int Start()
 	{
-		if (m_sample <= g_numSamples)
-		{
-			FSOUND_SAMPLE *data = g_samples[m_sample].m_sample;
-			if (data)
-			{
-				int channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
-				return channel == -1 ? 0 : channel;
-			}
-		}
-		return 0;
+		if (m_sample > g_numSamples)
+			return 0;
+		FSOUND_SAMPLE *data = g_samples[m_sample].m_sample;
+		if (!data)
+			return 0;
+		int channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+		return channel == -1 ? 0 : channel;
 	}
 	// name: inferred - inlined in 0x40d050
 	void Release()
@@ -78,17 +75,15 @@ public:
 // name: inferred - expanded twice in 0x40d320, the sound waits for its position; 0 when there is no sample or no channel
 inline int StartCollisionSample(CollisionSample *sample, int volume, int frequency)
 {
-	if (sample)
+	if (!sample)
+		return 0;
+	int channel = sample->Start();
+	if (channel)
 	{
-		int channel = sample->Start();
-		if (channel)
-		{
-			FSOUND_SetVolume(channel, volume);
-			FSOUND_SetFrequency(channel, frequency);
-		}
-		return channel;
+		FSOUND_SetVolume(channel, volume);
+		FSOUND_SetFrequency(channel, frequency);
 	}
-	return 0;
+	return channel;
 }
 
 // name: inferred - samples of one type, sorted by force. 0x40d050 releases them.

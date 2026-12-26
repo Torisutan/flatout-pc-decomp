@@ -36,6 +36,16 @@ inline void ClampBits(float &value, float low, float high)
 		bits = *(int *)&high;
 }
 
+// name: inferred - limits a float to 0 to 1 by comparing the bits, as whole numbers in 0x40ff60
+inline void ClampBitsToUnit(float &value)
+{
+	int &bits = *(int *)&value;
+	if (bits < 0)
+		bits = 0;
+	else if (bits > 0x3F800000)
+		bits = 0x3F800000;
+}
+
 // name: inferred - cubic curve through b and c with its factors worked out once, expanded in 0x40b9f0 for x, y and z and in 0x40bd30 for x and z
 struct CubicCurve
 {

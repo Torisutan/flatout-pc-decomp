@@ -16,7 +16,7 @@ void Car::UpdateDamage()
 		m_unk10DC = 0;
 		Vector3 min;
 		Vector3 max;
-		m_unk10D8->GetBox(max, min);
+		m_unk10D8->GetBox(min, max);
 		Vector3 low = m_box.m_center - m_box.m_halfSize;
 		Vector3 high = m_box.m_center + m_box.m_halfSize;
 		int changed = 0;

@@ -490,16 +490,16 @@ int Game::LoadLevel()
 		case SUBEVENTTYPE_STUNT_HIGHJUMP:
 			startNumber = 2;
 			break;
-		case SUBEVENTTYPE_STUNT_DARTS:
+		case SUBEVENTTYPE_STUNT_CURLING:
 			startNumber = 3;
 			break;
-		case SUBEVENTTYPE_STUNT_CLOWN:
+		case SUBEVENTTYPE_STUNT_BOWLING:
 			startNumber = 4;
 			break;
-		case SUBEVENTTYPE_STUNT_CURLING:
+		case SUBEVENTTYPE_STUNT_DARTS:
 			startNumber = 5;
 			break;
-		case SUBEVENTTYPE_STUNT_BOWLING:
+		case SUBEVENTTYPE_STUNT_CLOWN:
 			startNumber = 6;
 			break;
 		}

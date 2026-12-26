@@ -622,9 +622,11 @@ int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 			return 0;
 		if (result != 1)
 			return 2;
-		File file("Savegame/device.cfg", FILE_NOT_IN_ARCHIVE | FILE_UNK8 | STREAM_WRITE);
-		file.Write(&g_deviceConfig, sizeof(g_deviceConfig));
-		file.Close();
+		{
+			File file("Savegame/device.cfg", FILE_NOT_IN_ARCHIVE | FILE_UNK8 | STREAM_WRITE);
+			file.Write(&g_deviceConfig, sizeof(g_deviceConfig));
+			file.Close();
+		}
 		if (dialogOnly)
 			return 1;
 	}

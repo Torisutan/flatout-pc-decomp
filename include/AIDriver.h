@@ -47,7 +47,7 @@ struct AIManoeuvrePoint
 class AIManoeuvre
 {
 public:
-	AIManoeuvre() { m_unk54.Clear(); }
+	AIManoeuvre() : m_unk54(0.0f) {}
 	void Init(AIDriver *driver);	// 0x00403750
 	void Start(int state);			// 0x004037b0
 	void SetState(int state)
@@ -185,6 +185,12 @@ class AIDriver : public Player
 {
 public:
 	AIDriver(int index, int a, int b);
+	// name: inferred - expanded in 0x406420, which loads the skin before the type and stores both afterwards
+	void SetCharacter(int type, int skin)
+	{
+		m_unk2D0 = type;
+		m_unk2D4 = skin;
+	}
 	virtual ~AIDriver() {}
 	virtual void Unk4(float time);		// 0x00406cf0
 	virtual void Unk10(int a, int timeStep);	// 0x00406c00

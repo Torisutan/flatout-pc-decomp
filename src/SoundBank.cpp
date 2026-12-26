@@ -54,20 +54,21 @@ void SoundBank::Start()
 	}
 	for (int i = 0; i < m_numVoices; i++)
 	{
+		BankVoice &voice = m_voices[i];
 		if (i < m_numSounds)
 		{
-			m_voices[i].m_channel = PlaySample(m_sounds[i].m_sample, 0, rand() & 1023);
-			m_voices[i].m_sound = i;
+			voice.m_channel = PlaySample(m_sounds[i].m_sample, 0, rand() & 1023);
+			voice.m_sound = i;
 			m_sounds[i].m_voice = i;
 		}
 		else
 		{
-			m_voices[i].m_channel = PlaySample(m_sounds[0].m_sample, 0, -1);
-			m_voices[i].m_sound = -1;
+			voice.m_channel = PlaySample(m_sounds[0].m_sample, 0, -1);
+			voice.m_sound = -1;
 		}
-		ReserveChannel(m_voices[i].m_channel);
-		m_voices[i].m_volume = 0;
-		m_voices[i].m_updates = 0;
+		voice.m_volume = 0;
+		ReserveChannel(voice.m_channel);
+		voice.m_updates = 0;
 	}
 	m_active = true;
 }
