@@ -115,12 +115,35 @@ void Background::Load(const char *name)
 
 // FUNCTION: FLATOUT 0x0045ff50
 // name: inferred - looks whether the file that Load asked for has been read.
-// The original reads the time counter of the processor with inline assembly before and after Close and does not use it. That part is missing, stays OPEN
+// Before and after Close it reads the time counter of the processor and does not use it
+// evidence: inline assembly - rdtsc, which this compiler has no other way to make, twice here and twice more where 0x00457a10 expands the function
 void Background::Update()
 {
 	if (m_fileState == BACKGROUND_LOADING && m_file.IsReadAllDone())
 	{
+		{
+			unsigned __int64 time;
+			__asm
+			{
+				xor eax, eax
+				rdtsc
+				mov dword ptr [time], eax
+				mov dword ptr [time + 4], edx
+				xor edx, edx
+			}
+		}
 		m_file.Close();
+		{
+			unsigned __int64 time;
+			__asm
+			{
+				xor eax, eax
+				rdtsc
+				mov dword ptr [time], eax
+				mov dword ptr [time + 4], edx
+				xor edx, edx
+			}
+		}
 		m_state = BACKGROUND_LOADED;
 		m_fileState = BACKGROUND_LOADED;
 	}
@@ -450,7 +473,7 @@ int GUI::MenuLoop()
 	if (g_windowManager->IsMenuActive() && !g_application->m_unk2C)
 	{
 		g_application->PumpMessages(s_lostDevice != NULL);
-		if (!device->m_unk10[3])
+		if (!device->m_unk1C[0])
 		{
 			s_lostDevice = device;
 			return 1;
@@ -712,7 +735,7 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 	while (!g_application->m_unk2C && !answered)
 	{
 		g_application->PumpMessages(0);
-		if (!device->m_unk10[3])
+		if (!device->m_unk1C[0])
 			continue;
 		do
 		{

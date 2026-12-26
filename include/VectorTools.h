@@ -43,6 +43,45 @@ __forceinline void SetCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
 	}
 }
 
+// name: inferred - adds the vector at right angles to both, the torque of a force
+// evidence: inline assembly - the same instructions in the same registers, always expanded: 7 places in 5 functions, 0x00418510 and 0x00419b80 among them
+__forceinline void AddCross(Vector3 &result, const Vector3 &a, const Vector3 &b)
+{
+	__asm
+	{
+		mov ecx, a
+		mov edx, b
+		mov eax, result
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx + 8]
+		fmul dword ptr [edx + 4]
+		fld dword ptr [ecx]
+		fmul dword ptr [edx + 8]
+		fld dword ptr [ecx + 4]
+		fmul dword ptr [edx]
+		fxch st(2)
+		fsubp st(5), st
+		fsubp st(3), st
+		fsubp st(1), st
+		fxch st(2)
+		fadd dword ptr [eax]
+		fxch st(1)
+		fadd dword ptr [eax + 4]
+		fxch st(2)
+		fadd dword ptr [eax + 8]
+		fxch st(1)
+		fstp dword ptr [eax]
+		fxch st(1)
+		fstp dword ptr [eax + 4]
+		fstp dword ptr [eax + 8]
+	}
+}
+
 // name: inferred - moves a point into the space of the matrix, also in place (0x485cb0)
 // evidence: inline assembly - the same instructions in the same registers, always expanded: 82 places in 53 functions, 0x00413260 and 0x004133b0 among them
 __forceinline void TransformPoint(Vector3 &result, const Vector3 &v, const Matrix &matrix)

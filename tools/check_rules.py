@@ -37,9 +37,9 @@ ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 # Address: file. Each needs a comment "// evidence: inline assembly - <what in the exe proves it>" between its FUNCTION line and its body. _emit and naked stay forbidden everywhere.
 ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x502580: 'src/VectorMath.cpp', 0x502680: 'src/VectorMath.cpp',
             0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
-            0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp'}
+            0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp'}
 # Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
-ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
+ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
@@ -48,7 +48,7 @@ FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'
           ('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'Add'), ('include/RingBuffer.h', 'AddFirst'), ('include/Array.h', 'Array'), ('include/StringStream.h', 'FromString'),
           ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
           ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate'),
-          ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/CollisionQuery.h', 'AddSphere'),
+          ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/Car.h', 'GetSpeedAt'), ('include/CollisionQuery.h', 'AddSphere'),
           ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')} | ASSEMBLY_HELPERS
 # 2026-12-24: the exe uses these only once, so the comment names one function
 ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
@@ -224,6 +224,8 @@ def selftest(facts):
                          ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void SlowDown(float time)').replace(' and 0x00405e80', ''), 1),
                          ('include/Car.h', F.replace('unsigned long GetRandom()', 'void AddForceAt(RigidBody &body)'), 0),
                          ('include/Car.h', F.replace('unsigned long GetRandom()', 'void AddForceAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetSpeedAt(RigidBody &body)'), 0),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetSpeedAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
                          ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)'), 0),
                          ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)').replace(' and 0x00405e80', ''), 1),
                          ('include/Sound.h', F.replace('unsigned long GetRandom()', 'int PlaySample(unsigned int sample, int volume)'), 0),

@@ -316,8 +316,8 @@ HWND RenderDevice::Open(HWND parent, HINSTANCE instance, const char *title, HICO
 	AllocateSprites();
 	if (FAILED(CreateDevice()))
 		return NULL;
-	m_unk10[4] = 1;
-	m_unk10[3] = 1;
+	m_unk1C[1] = 1;
+	m_unk1C[0] = 1;
 	m_width = width = mode->m_width;
 	m_height = height = mode->m_height;
 	m_unk10[0] = mode->m_colorDepth;

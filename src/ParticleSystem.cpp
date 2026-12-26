@@ -316,10 +316,8 @@ void DebrisParticleSystem::AddImpact(Car *car, const Contact &contact)
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 position;
 	TransformPoint(position, contact.m_position, matrix);
-	Vector3 arm(position.x - matrix.m[3][0], position.y - matrix.m[3][1], position.z - matrix.m[3][2]);
 	Vector3 speed;
-	SetCross(speed, car->m_body.m_unk120, arm);
-	speed += car->m_body.m_speed;
+	GetSpeedAt(speed, car->m_body, position);
 	float strength = fabsf(car->m_body.m_inverseMass * contact.m_strength);
 	float room = (unsigned int)(256 - m_particles.m_count) * (1.0f / 256.0f);
 	unsigned int count = (unsigned int)((unsigned int)(g_debrisHitScale * strength) * room);
@@ -327,35 +325,35 @@ void DebrisParticleSystem::AddImpact(Car *car, const Contact &contact)
 		return;
 	if (count > (unsigned int)g_debrisMaxCountPerHit)
 		count = g_debrisMaxCountPerHit;
-	Vector2 sizes = g_debrisSize;
-	float up = strength * 0.8f;
-	float side = strength * 0.25f;
+	float smallest = g_debrisSize.x;
+	float range = g_debrisSize.y - g_debrisSize.x;
 	for (unsigned int i = 0; i < count; i++)
 	{
 		Vector3 point = position;
 		Vector3 velocity = speed;
 		float factor = GetRandomFloat();
 		velocity *= factor * 0.2f + 0.8f;
-		velocity.x += GetSigned(GetRandomFloat()) * side;
-		velocity.y += GetRandomFloat() * up;
-		velocity.z += GetSigned(GetRandomFloat()) * side;
+		velocity.x += GetSigned(GetRandomFloat()) * (strength * 0.25f);
+		velocity.y += GetRandomFloat() * (strength * 0.8f);
+		velocity.z += GetSigned(GetRandomFloat()) * (strength * 0.25f);
 
 		DebrisParticle particle;
 		unsigned int random = GetRandomInt() & 0xFFFF;
 		unsigned int column = random & 3;
 		unsigned int row = ((random & 0x30) | 0x40) >> 4;
 		particle.m_unkC = (row + 1) << 24 | (column + 1) << 16 | row << 8 | column;
-		particle.m_time = g_particleRenderer.m_unk20;
 		float size = GetRandomFloat();
+		particle.m_time = g_particleRenderer.m_unk20;
 		size *= size;
-		particle.m_size = GetInRange(sizes, size);
+		particle.m_size = size * range + smallest;
 		factor = GetRandomFloat();
 		particle.m_life = factor * factor * 2.5f + size + 0.5f;
 		particle.m_angle = (float)(GetRandomInt() & 0x3FF);
 		particle.m_angleSpeed = (float)(GetRandomInt() & 0x3FF) * g_particleRenderer.m_stepTime;
 		particle.m_color.m_value = m_color | 0xFF000000;
-		particle.m_position = velocity * g_particleRenderer.m_unk20 + point;
-		particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
+		point += velocity * g_particleRenderer.m_unk20;
+		particle.m_position = point;
+		particle.m_velocity.SetScaled(velocity, g_particleRenderer.m_stepTime);
 		memcpy(m_particles.Add(), &particle, sizeof(particle));
 	}
 }
@@ -1122,9 +1120,10 @@ void WaterParticleSystem::AddDrops(int index, CarWheel *wheel, Car *car)
 			particle.m_angleSpeed = (float)((GetRandomInt() & 0x1FF) - 256) * (strength * 0.9f + 0.1f) * g_particleRenderer.m_stepTime;
 			particle.m_life = 1.0f;
 			particle.m_fadePeak = 0.15f;
-			particle.m_grow = wheel->m_radius * 2.0f;
+			float radius = wheel->m_radius;
+			particle.m_grow = radius * 2.0f;
 			float factor = GetRandomFloat();
-			particle.m_size = factor * 0.05f + wheel->m_radius * 1.5f;
+			particle.m_size = factor * 0.05f + radius * 1.5f;
 			particle.m_time = g_particleRenderer.m_unk20;
 			particle.m_weight = 0.0f;
 			velocity.y += particle.m_grow;
@@ -1132,7 +1131,7 @@ void WaterParticleSystem::AddDrops(int index, CarWheel *wheel, Car *car)
 			place += velocity * g_particleRenderer.m_unk20;
 			particle.m_position = place;
 			place -= velocity * g_particleRenderer.m_stepTime;
-			particle.m_velocity = particle.m_position - place;
+			particle.m_velocity.SetDifference(particle.m_position, place);
 			particle.m_size += particle.m_grow * g_particleRenderer.m_unk20;
 			memcpy(m_particles.Add(), &particle, sizeof(particle));
 			m_position = place;
@@ -1238,10 +1237,8 @@ void WaterParticleSystem::AddSplash(Car *car, int a, const Contact &contact)
 	const Matrix &matrix = car->m_body.m_matrix;
 	Vector3 position;
 	TransformPoint(position, contact.m_position, matrix);
-	Vector3 arm(position.x - matrix.m[3][0], position.y - matrix.m[3][1], position.z - matrix.m[3][2]);
 	Vector3 velocity;
-	SetCross(velocity, car->m_body.m_unk120, arm);
-	velocity += car->m_body.m_speed;
+	GetSpeedAt(velocity, car->m_body, position);
 	float fromContact = (car->m_body.m_inverseMass * contact.m_strength - 1.0f) * 0.2f;
 	float fromSpeed = (velocity.Length() - 4.0f) * 0.1f;
 	ClampBits(fromContact, 0.0f, 1.0f);

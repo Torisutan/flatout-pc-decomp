@@ -69,6 +69,8 @@ struct Vector3
 	void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
 	// name: inferred - expanded in 0x460be0 and 0x4c3290, where the corners of a box are stored without a temporary
 	void SetSum(const Vector3 &a, const Vector3 &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; }
+	// name: inferred - a times f stored part by part, expanded twice in 0x434ef0
+	void SetScaled(const Vector3 &a, float f) { x = a.x * f; y = a.y * f; z = a.z * f; }
 	// name: inferred - a times f plus b, expanded in the Draw functions of the particle systems (0x46aa30, 0x46e680, 0x46f0c0, 0x4715b0, 0x479df0)
 	void SetScaledSum(const Vector3 &a, float f, const Vector3 &b) { x = a.x * f + b.x; y = a.y * f + b.y; z = a.z * f + b.z; }
 	// name: inferred - adds v times f in place, expanded twice each in 0x476e20 and 0x4767a0; += with a product leaves a temporary there

@@ -1,5 +1,6 @@
 // File name: inferred, see HingedObject.h.
 #include "HingedObject.h"
+#include "Car.h"
 #include "VectorTools.h"
 #include <math.h>
 
@@ -40,7 +41,7 @@ HingedObject::HingedObject(Car *car, ObjectNode *node, LuaState *lua, const Dumm
 	m_joint.m_motor.m_unk8 = 0.0f;
 	m_joint.m_motor.m_unkC = 10.0f;
 	m_limits.m_unk4 = m_body.m_mass * 2452.5f;
-	m_limits.m_unk8 = m_body.m_mass * 1177.2f;
+	m_limits.m_unk8 = m_body.m_mass * (120.0f * 9.81f);	// evidence: 1177.20007 in the exe, the number 1177.2 is 1177.19995
 	m_joint.m_motor.m_unk20 = 0.8f;
 	m_joint.m_motor.m_unk24 = 0.1f;
 	m_limits.m_unk10 = 0.0f;
@@ -164,11 +165,8 @@ void HingedObject::Unk24(const Array<Contact> &contacts)
 				m_node->Detach();
 				m_node->m_flags &= ~2;
 				m_body.SetMatrix(m_node->m_worldMatrix);
-				const RigidBody &carBody = m_car->m_body;
-				Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
 				Vector3 speed;
-				SetCross(speed, carBody.m_unk120, distance);
-				speed += carBody.m_speed;
+				GetSpeedAt(speed, m_car->m_body, *(const Vector3 *)m_node->m_worldMatrix.m[3]);
 				m_body.m_speed = speed;
 				m_body.ClearFlags(4);
 				m_body.m_links.Add(&m_joint.m_links[1]);

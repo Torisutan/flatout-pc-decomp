@@ -69,7 +69,7 @@ void GUI::LoadCredits()
 
 // FUNCTION: FLATOUT 0x00457a10
 // name: inferred - called by the script function PlayCredits 0x464430: the lines move up in front of the pictures until a key ends it.
-// Background::Update is expanded here with its inline assembly, see there, stays OPEN
+// Background::Update is expanded here with its inline assembly, see there
 void GUI::PlayCredits()
 {
 	CloseMusic();
@@ -100,9 +100,9 @@ void GUI::PlayCredits()
 	smallFont->m_color.m_value = g_palette[5];
 
 	float lineHeight = font->m_lineHeight * scaleY;
+	int numVisible = (int)(height / lineHeight + 2.0f);
 	float position = 0.0f;
 	int done = 0;
-	int numVisible = (int)(height / lineHeight + 2.0f);
 	Timer timer;
 	timer.Reset();
 	FullScreenImage *image = NULL;
@@ -151,7 +151,7 @@ void GUI::PlayCredits()
 		if (image)
 			image->Draw(1.0f);
 		if (fading == 1)
-			nextImage->Draw((DWORD)((255 - timeLeft * 255 / CREDITS_FADE_TIME) << 24 | 0xFFFFFF));
+			nextImage->Draw((DWORD)(0xFFFFFFFF - (timeLeft * 255 / CREDITS_FADE_TIME << 24) | 0xFFFFFF));
 		float y = -(float)((position - floor(position)) * lineHeight);
 		int line = FloatToInt(position);
 		int lastColor = -1;

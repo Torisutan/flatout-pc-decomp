@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.24 %** of game code bytes `##############................`  
-Byte-identical: **82.72 %** of game functions `#########################.....`
+Byte-identical: **46.27 %** of game code bytes `##############................`  
+Byte-identical: **82.83 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,418 (82.72 %) | 450,355 (46.24 %) |
+| Byte-identical with the original | 2,421 (82.83 %) | 450,571 (46.27 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 505 | 523,507 |
+| Written, not yet byte-identical | 502 | 523,291 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -112,7 +112,7 @@ Bugbear changed much of this code.
 | `src/DeviceTexture.cpp` | 19/32 | 38.0 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
-| `src/DynamicObject.cpp` | 15/25 | 19.6 % |
+| `src/DynamicObject.cpp` | 17/25 | 26.5 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 16/16 | 100.0 % |
 | `src/EngineSound.cpp` | 4/9 | 9.4 % |
@@ -124,7 +124,7 @@ Bugbear changed much of this code.
 | `src/ForceEffects.cpp` | 10/10 | 100.0 % |
 | `src/ForceFeedback.cpp` | 23/25 | 91.8 % |
 | `src/FullScreenImage.cpp` | 2/5 | 10.7 % |
-| `src/GUI.cpp` | 62/70 | 69.0 % |
+| `src/GUI.cpp` | 63/70 | 69.6 % |
 | `src/Game.cpp` | 15/19 | 53.6 % |
 | `src/GameScript.cpp` | 57/57 | 100.0 % |
 | `src/GameSpy.cpp` | 6/6 | 100.0 % |
@@ -133,12 +133,12 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
+| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
 | `src/IslandStep.cpp` | 2/5 | 13.4 % |
-| `src/Joint.cpp` | 17/31 | 30.2 % |
+| `src/Joint.cpp` | 18/31 | 35.0 % |
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |

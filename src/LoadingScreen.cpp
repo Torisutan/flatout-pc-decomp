@@ -98,7 +98,7 @@ void LoadingScreen::Draw(int time, float progress)
 {
 	RenderDevice *device = g_renderDevice;
 	progress = progress * 0.9f + 0.1f;
-	if (!device->m_unk10[3])
+	if (!device->m_unk1C[0])
 		return;
 	if (!device->BeginFrame(0.0f))
 		return;

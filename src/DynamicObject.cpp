@@ -103,9 +103,7 @@ void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 	m_crashMomentum.y = crashMomentum.y * carMass;
 	SetCrashVolume(table.GetVector2("CrashVolume"));
 	m_crashNominal = table.GetFloat("CrashNominal") * carMass;
-	const Vector2 &unlockMomentum = table.GetVector2("UnlockMomentum");
-	m_unlockMomentum.x = unlockMomentum.x * carMass;
-	m_unlockMomentum.y = unlockMomentum.y * carMass;
+	m_unlockMomentum = table.GetVector2("UnlockMomentum") * carMass;
 	m_releaseMomentum = table.GetFloat("ReleaseMomentum") * carMass;
 	if (!table["Parent"].IsNil())
 		m_parentName = table.GetString("Parent");
@@ -260,24 +258,26 @@ void DynamicObject::Unk20(PhysicsWorld *world, float time)
 	const PanelJoint &joint = m_joints[0];
 
 	// speed of the joint and the force that its change puts on the object
+	Vector3 torque;
+	torque.Clear();
 	Vector3 arm;
 	Rotate(arm, joint.m_position, carBody.m_matrix);
 	Vector3 speed;
 	SetCross(speed, carBody.m_unk120, arm);
 	speed += carBody.m_speed;
-	float factor = m_body.m_mass / time;
-	Vector3 force = (speed - m_unkB4) * factor;
+	Vector3 force;
+	force.SetDifference(speed, m_unkB4);
+	force *= m_body.m_mass / time;
 	force.y += m_body.m_mass * 9.81f;
 	m_unkB4 = speed;
 	Vector3 localForce;
 	RotateInverse(localForce, carBody.m_matrix, force);
 	Vector3 lever = joint.m_position - m_startPosition;
-	Vector3 torque;
-	SetCross(torque, lever, localForce);
+	AddCross(torque, lever, localForce);
 	torque.x *= m_body.m_inverseInertia.x;
 	torque.y *= m_body.m_inverseInertia.y;
 	torque.z *= m_body.m_inverseInertia.z;
-	m_unkA8 += torque * time;
+	m_unkA8.AddScaled(torque, time);
 	if (m_unkA8.x < -3.0f)
 		m_unkA8.x = -3.0f;
 	else if (m_unkA8.x > 3.0f)
@@ -301,7 +301,7 @@ void DynamicObject::Unk20(PhysicsWorld *world, float time)
 	pull.y *= joint.m_stiffness.y;
 	pull.z *= joint.m_stiffness.z;
 	m_unkA8 -= pull;
-	m_unkC0 += m_unkA8 * time;
+	m_unkC0.AddScaled(m_unkA8, time);
 	if (m_unkC0.x < minAngle.x)
 	{
 		m_unkC0.x = minAngle.x;
@@ -418,23 +418,17 @@ void DynamicObject::Reset()
 }
 
 // FUNCTION: FLATOUT 0x00428980
-// name: inferred - eleventh virtual function, the object gets loose and starts with the speed that the car has at its place.
-// The original has inline assembly for the cross product, written in C++, stays OPEN
+// name: inferred - eleventh virtual function, the object gets loose and starts with the speed that the car has at its place
 void DynamicObject::Unk28()
 {
 	m_unk10 = 1;
 	m_unkA8.Clear();
 	m_unkC0.Clear();
-	const RigidBody &carBody = m_car->m_body;
-	Vector3 distance;
-	distance.SetDifference(*(const Vector3 *)m_node->m_worldMatrix.m[3], *(const Vector3 *)carBody.m_matrix.m[3]);
-	SetCross(m_unkB4, carBody.m_unk120, distance);
-	m_unkB4 += carBody.m_speed;
+	GetSpeedAt(m_unkB4, m_car->m_body, *(const Vector3 *)m_node->m_worldMatrix.m[3]);
 }
 
 // FUNCTION: FLATOUT 0x00428a70
-// name: inferred - twelfth virtual function, the object leaves the car and is simulated on its own, see 0x42d1b0.
-// The original has inline assembly for the cross product, written in C++, stays OPEN
+// name: inferred - twelfth virtual function, the object leaves the car and is simulated on its own, see 0x42d1b0
 void DynamicObject::Unk2C()
 {
 	m_unk10 = 2;
@@ -446,12 +440,8 @@ void DynamicObject::Unk2C()
 	world->SetStartShape(&m_car->m_body.m_shape);
 	world->Add(&m_body);
 	world->Activate(&m_body);
-	const RigidBody &carBody = m_car->m_body;
-	Vector3 distance;
-	distance.SetDifference(*(const Vector3 *)m_node->m_worldMatrix.m[3], *(const Vector3 *)carBody.m_matrix.m[3]);
 	Vector3 speed;
-	SetCross(speed, carBody.m_unk120, distance);
-	speed += carBody.m_speed;
+	GetSpeedAt(speed, m_car->m_body, *(const Vector3 *)m_node->m_worldMatrix.m[3]);
 	m_body.m_speed = speed;
 	m_node->m_state = &m_state;
 }

@@ -765,17 +765,17 @@ LRESULT GameApplication::HandleMessage(HWND window, UINT message, WPARAM wParam,
 	case WM_SIZE:
 		if (wParam == SIZE_MAXHIDE || wParam == SIZE_MINIMIZED)
 		{
-			g_renderDevice->m_unk10[3] = 0;
+			g_renderDevice->m_unk1C[0] = 0;
 			m_unk34 = 0;
 		}
 		else
 		{
 			m_unk34 = 1;
-			g_renderDevice->m_unk10[3] = 1;
+			g_renderDevice->m_unk1C[0] = 1;
 		}
 		break;
 	case WM_SETCURSOR:
-		if (m_unk34 && !m_unk28 && g_renderDevice->m_unk10[4])
+		if (m_unk34 && !m_unk28 && g_renderDevice->m_unk1C[1])
 		{
 			SetCursor(NULL);
 			return 1;

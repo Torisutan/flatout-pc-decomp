@@ -1371,13 +1371,13 @@
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::Unk28",
   "size": 239,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00428a70": {
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::Unk2C",
   "size": 387,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00428c00": {
   "file": "src/DynamicObject.cpp",
@@ -2209,7 +2209,7 @@
  },
  "0x00439530": {
   "file": "src/FontManager.cpp",
-  "name": "FontManager::Release",
+  "name": "FontManager::~FontManager",
   "size": 82,
   "status": "MATCHED"
  },
@@ -4551,7 +4551,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -4743,7 +4743,7 @@
   "file": "src/GUI.cpp",
   "name": "Background::Update",
   "size": 81,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045ffb0": {
   "file": "src/GUI.cpp",
@@ -16185,7 +16185,7 @@
   "file": "src/Joint.cpp",
   "name": "BallJoint::SetStartAxes",
   "size": 469,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x005037c0": {
   "file": "src/BallJoint.cpp",

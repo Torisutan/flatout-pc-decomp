@@ -140,12 +140,12 @@ void Car::UpdateDamage()
 				{
 					Vector3 way = contact->m_position - *(const Vector3 *)m_wheels[i].m_matrix.m[3];
 					float distance = way.LengthSquared();
-					if (distance < 2.25f)
+					if (distance < 1.5f * 1.5f)
 					{
 						float factor = 1.0f;
-						if (distance > 0.25f)
+						if (distance > 0.5f * 0.5f)
 						{
-							float t = (2.25f - distance) * (1.0f / (2.25f - 0.25f));
+							float t = (1.5f * 1.5f - distance) * (1.0f / (1.5f * 1.5f - 0.5f * 0.5f));
 							factor = (3.0f - (t + t)) * t * t;
 						}
 						float damage = factor * contact->m_strength * wheelScale;
@@ -175,12 +175,12 @@ void Car::UpdateDamage()
 				Vector3 place(0.0f, m_unk330.m_center.y - m_unk330.m_halfSize.y + 0.3f, m_unk330.m_center.z + m_unk330.m_halfSize.z - 0.25f);
 				Vector3 way = contact->m_position - place;
 				float distance = way.LengthSquared();
-				if (distance < 3.24f)
+				if (distance < 1.8f * 1.8f)	// evidence: 3.23999977 in the exe, the number 3.24 is 3.24000001
 				{
 					float factor = 1.0f;
-					if (distance > 0.25f)
+					if (distance > 0.5f * 0.5f)
 					{
-						float t = (3.24f - distance) * (1.0f / (3.24f - 0.25f));
+						float t = (1.8f * 1.8f - distance) * (1.0f / (1.8f * 1.8f - 0.5f * 0.5f));
 						factor = (3.0f - (t + t)) * t * t;
 					}
 					float health = m_performance.m_engine.m_health - factor * contact->m_strength * engineScale;
@@ -200,12 +200,12 @@ void Car::UpdateDamage()
 				else if (contact->m_position.z < m_wheels[3].m_matrix.m[3][2])
 					way.z = contact->m_position.z - m_wheels[3].m_matrix.m[3][2];
 				float distance = way.y * way.y + way.z * way.z;
-				if (distance < 0.64f)
+				if (distance < 0.8f * 0.8f)
 				{
 					float factor = 1.0f;
-					if (distance > 0.04f)
+					if (distance > 0.2f * 0.2f)
 					{
-						float t = (0.64f - distance) * (1.0f / (0.64f - 0.04f));
+						float t = (0.8f * 0.8f - distance) * (1.0f / (0.8f * 0.8f - 0.2f * 0.2f));
 						factor = (3.0f - (t + t)) * t * t;
 					}
 					float health = m_performance.m_engine.m_unk124 - factor * contact->m_strength * bottomScale;

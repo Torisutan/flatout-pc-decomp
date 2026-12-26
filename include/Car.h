@@ -81,12 +81,18 @@ __forceinline void AddForceAt(RigidBody &body, const Vector3 &force, const Vecto
 {
 	body.m_force += force;
 	Vector3 distance;
-	distance.x = position.x - body.m_matrix.m[3][0];
-	distance.y = position.y - body.m_matrix.m[3][1];
-	distance.z = position.z - body.m_matrix.m[3][2];
-	body.m_unk140.x += distance.y * force.z - distance.z * force.y;
-	body.m_unk140.y += distance.z * force.x - distance.x * force.z;
-	body.m_unk140.z += distance.x * force.y - distance.y * force.x;
+	distance.SetDifference(position, *(const Vector3 *)body.m_matrix.m[3]);
+	AddCross(body.m_unk140, distance, force);
+}
+
+// name: inferred - speed of a point that moves with the body, the job of dBodyGetPointVel in ODE 0.5 (there written out in another order)
+// evidence: 0x00428980 and 0x00428a70 expand it and match only so, as a plain inline function the compiler calls it
+__forceinline void GetSpeedAt(Vector3 &result, const RigidBody &body, const Vector3 &point)
+{
+	Vector3 distance;
+	distance.SetDifference(point, *(const Vector3 *)body.m_matrix.m[3]);
+	SetCross(result, body.m_unk120, distance);
+	result += body.m_speed;
 }
 
 // name: inferred - expanded in 0x42ebd0 and 0x42ec60

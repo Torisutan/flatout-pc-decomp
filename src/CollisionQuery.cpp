@@ -2,6 +2,7 @@
 // File name: inferred, see CollisionQuery.h.
 #define NOMINMAX	// std::min and std::max below
 #include <algorithm>
+#include "Car.h"
 #include "CollisionQuery.h"
 #include "DynamicObject.h"
 #include "FloatToInt.h"
@@ -403,11 +404,11 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	center *= scale;
 
 	// only where the body moves towards the triangle
+	Vector3 point;
+	TransformPoint(point, center, m_matrix);
 	ContactPoint contact;
-	TransformPoint(contact.m_point, center, m_matrix);
-	Vector3 offset = contact.m_point - Vector3(s_body->m_matrix.m[3]);
-	SetCross(contact.m_unk18, s_body->m_unk120, offset);
-	contact.m_unk18 += s_body->m_speed;
+	contact.m_point = point;
+	GetSpeedAt(contact.m_unk18, *s_body, point);
 	if (contact.m_unk18.Dot(normal) >= 0.0f)
 		return 0;
 	contact.m_surface = triangle->GetSurface();
@@ -626,19 +627,20 @@ bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radiu
 
 // FUNCTION: FLATOUT 0x004aa5e0
 // name: inferred - the first triangle that a sphere touches
-// Stays open: the exe has the cross product in inline assembly.
 bool TrackCollision::TestSphere(TrackHit *hit, const Vector3 &position, float radius, const TrackTriangle *const *triangles, int count, bool pushOut) const
 {
-	float radiusSquared = radius * radius;
 	bool found = false;
+	float radiusSquared = radius * radius;
 	s_vertices = m_vertices;
 	for (int i = 0; i < count; i++)
 	{
 		const TrackTriangle *triangle = triangles[i];
 		const TrackVertex *points[3];
 		triangle->GetPoints(s_vertices, points);
-		Vector3 edge1 = points[1]->m_position - points[0]->m_position;
-		Vector3 edge2 = points[2]->m_position - points[0]->m_position;
+		Vector3 edge1;
+		edge1.SetDifference(points[1]->m_position, points[0]->m_position);
+		Vector3 edge2;
+		edge2.SetDifference(points[2]->m_position, points[0]->m_position);
 		if (GetSquaredDistance(position, points[0]->m_position, edge1, edge2, &hit->m_position) <= radiusSquared)
 		{
 			SetCross(hit->m_unk18, edge1, edge2);
@@ -650,9 +652,7 @@ bool TrackCollision::TestSphere(TrackHit *hit, const Vector3 &position, float ra
 	}
 	if (pushOut && found)
 	{
-		hit->m_normal.x = position.x - hit->m_position.x;
-		hit->m_normal.y = position.y - hit->m_position.y;
-		hit->m_normal.z = position.z - hit->m_position.z;
+		hit->m_normal.SetDifference(position, hit->m_position);
 		Normalize(hit->m_normal);
 	}
 	return found;

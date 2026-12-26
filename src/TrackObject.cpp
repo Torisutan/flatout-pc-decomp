@@ -1106,8 +1106,10 @@ void Wire::Reset()
 			float offset = (startCos - cosf(angle)) * scaleX * 0.0f;	// evidence: the exe multiplies by 0, so all points begin below the first end
 			Vector3 point(start.x + offset, start.y + offset, start.z + offset);
 			point.y -= (cosf(angle - 1.57079637f) - startSin) * scaleY * 0.75f;
-			m_points[i].Set(point.x, point.y, point.z, 0.0f);
-			m_previous[i].Set(point.x, point.y, point.z, 0.0f);
+			m_points[i] = point;
+			m_points[i].w = 0.0f;
+			m_previous[i] = point;
+			m_previous[i].w = 0.0f;
 			angle += step;
 		}
 		m_unk340 = 1;

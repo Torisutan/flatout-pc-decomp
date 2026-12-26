@@ -13,8 +13,8 @@ static int AddFont(lua_State *L);
 static int GetFont(lua_State *L);
 
 // FUNCTION: FLATOUT 0x00439530
-// name: inferred - deletes the fonts and their names
-void FontManager::Release()
+// name: inferred - deletes the fonts and their names. 0x4a7340 calls it right in front of the free of the object, like the other destructors there
+FontManager::~FontManager()
 {
 	for (int i = 0; i < m_numFonts; i++)
 	{

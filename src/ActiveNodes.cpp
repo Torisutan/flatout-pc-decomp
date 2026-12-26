@@ -551,59 +551,57 @@ void NodeList::Remove(NodePlace *place)
 void NodeList::Move(NodePlace *place)
 {
 	const ObjectNode *node = place->m_node;
-	if (node->m_unk4 == 6)
+	if (node->m_unk4 != 6)
+		TransformPoint(place->m_center, node->m_center, node->m_worldMatrix);
+	else
 	{
 		const TrackModel *model = (const TrackModel *)(const SceneNode *)node;
 		TransformPoint(place->m_center, model->m_center, *model->m_matrix);
 	}
-	else
-		TransformPoint(place->m_center, node->m_center, node->m_worldMatrix);
-	unsigned int old = place->m_index;
+	int old = place->m_index;
 	if (old == NO_LEAF)
 		return;
-	SetChanged(old);
+	m_changed[old >> 5] |= 1 << (old & 31);
 
-	int x = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
-	int z = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
+	int column = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
+	int row = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
 	int last = m_unk28 - 1;
-	if (x > last)
-		x = last;
-	if (x < 0)
-		x = 0;
-	if (z > last)
-		z = last;
-	if (z < 0)
-		z = 0;
+	int x = column < last ? column : last;
+	x = x < 0 ? 0 : x;
+	int z = row < last ? row : last;
+	z = z < 0 ? 0 : z;
 	x &= 0xFF;
 	z &= 0xFF;
 	// two leaves in a row and the two behind them have numbers one after the other
-	unsigned int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
-	if (index == old)
-		return;
-	SetChanged(index);
-
-	if (!place->m_previous)
+	int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
+	if (index != old)
 	{
-		m_leaves[old].m_nodes = (unsigned int)place->m_next | 2;
-		if (place->m_next)
-			place->m_next->m_previous = NULL;
-	}
-	else
-	{
-		place->m_previous->m_next = place->m_next;
-		if (place->m_next)
-			place->m_next->m_previous = place->m_previous;
-	}
-	place->m_next = NULL;
-	place->m_previous = NULL;
+		m_changed[index >> 5] |= 1 << (index & 31);
+		if (!place->m_previous)
+		{
+			NodeBox &leaf = m_leaves[old];
+			leaf.m_nodes = (unsigned int)place->m_next | 2;
+			if (place->m_next)
+				place->m_next->m_previous = NULL;
+		}
+		else
+		{
+			place->m_previous->m_next = place->m_next;
+			if (place->m_next)
+				place->m_next->m_previous = place->m_previous;
+		}
+		place->m_next = NULL;
+		place->m_previous = NULL;
 
-	NodeBox &leaf = m_leaves[index];
-	place->m_next = (NodePlace *)(leaf.m_nodes & ~3);
-	place->m_previous = NULL;
-	leaf.m_nodes = (unsigned int)place | 2;
-	if (place->m_next)
-		place->m_next->m_previous = place;
-	place->m_index = index;
+		NodeBox &leaf = m_leaves[index];
+		place->m_next = (NodePlace *)(leaf.m_nodes & ~3);
+		place->m_previous = NULL;
+		leaf.m_nodes = (unsigned int)place | 2;
+		if (place->m_next)
+			place->m_next->m_previous = place;
+		place->m_index = index;
+	}
+	m_hasChanged = 1;
 }
 
 // FUNCTION: FLATOUT 0x004d1400

@@ -477,7 +477,7 @@ public:
 	void Move(NodePlace *place);			// 0x004d1160
 	void UpdateBoxes();
 
-	// name: inferred - expanded in 0x4d0fa0, 0x4d10e0 and 0x4d1160
+	// name: inferred - expanded in 0x4d10e0. 0x4d0fa0 and 0x4d1160 shift a signed number and set the flag at their end
 	void SetChanged(unsigned int index)
 	{
 		m_changed[index >> 5] |= 1 << (index & 31);

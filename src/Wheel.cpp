@@ -95,13 +95,14 @@ void CarWheel::CalculateTorque()
 	if (m_unk170 && m_unk180 > 0.01f)
 	{
 		// speed of the wheel over the ground
-		Vector3 localPlace(m_matrix.m[3][0], m_matrix.m[3][1] - m_radius * 0.5f, m_matrix.m[3][2]);
 		Vector3 place;
-		TransformPoint(place, localPlace, body.m_matrix);
-		Vector3 distance = place - *(const Vector3 *)body.m_matrix.m[3];
+		{
+			Vector3 localPlace = *(const Vector3 *)m_matrix.m[3];
+			localPlace.y -= m_unk14C * 0.5f;
+			TransformPoint(place, localPlace, body.m_matrix);
+		}
 		Vector3 speed;
-		SetCross(speed, body.m_unk120, distance);
-		speed += body.m_speed;
+		GetSpeedAt(speed, body, place);
 
 		// directions along and across the wheel on the ground
 		Vector3 axis;
@@ -115,19 +116,20 @@ void CarWheel::CalculateTorque()
 		if (lengthSquared < 0.0001f)
 			forward = ahead;
 		else
-			forward = cross * (1.0f / sqrtf(lengthSquared));
+			forward.SetScaled(cross, 1.0f / sqrtf(lengthSquared));
 		SetCross(cross, m_unk188, ahead);
 		Vector3 side = cross;
 		lengthSquared = cross.LengthSquared();
 		if (lengthSquared < 0.0001f)
 			Rotate(side, *(const Vector3 *)m_matrix.m[1], body.m_matrix);
 		else
-			side = cross * (1.0f / sqrtf(lengthSquared));
+			side.SetScaled(cross, 1.0f / sqrtf(lengthSquared));
 
 		// stiffness and friction of the tire under this load
 		const TireDynamics *surface = m_surface;
 		float load = m_unk180 * 0.001f;
-		float zStiffness = load * load * surface->m_zStiffness[0] + load * surface->m_zStiffness[1];
+		float loadSquared = load * load;
+		float zStiffness = loadSquared * surface->m_zStiffness[0] + load * surface->m_zStiffness[1];
 		float xStiffness = cosf(2.0f * atanf(load / surface->m_xStiffness[1]) - 1.57079637f) * surface->m_xStiffness[0];
 		float zFriction = load * surface->m_zFriction.y + surface->m_zFriction.x;
 		float xFriction = load * surface->m_xFriction.y + surface->m_xFriction.x;
@@ -139,7 +141,7 @@ void CarWheel::CalculateTorque()
 		float forwardSpeed = speed.Dot(forward);
 		m_unk164 = sideSpeed;
 		m_unk1C8 = sideSpeed;
-		float slipSpeed = m_unk14C * m_angularVelocity - forwardSpeed;
+		float slipSpeed = m_angularVelocity * m_unk14C - forwardSpeed;
 		m_unk160 = slipSpeed;
 		float rollingSpeed = fabsf(forwardSpeed);
 		float relaxation = rollingSpeed * g_unk6B0458 * m_unk1B4 * 2.0f;
@@ -150,7 +152,9 @@ void CarWheel::CalculateTorque()
 			float previous = m_unk1C0;
 			float slip = (slipSpeed - rollingSpeed * m_unk1C0) * g_unk6B0458 * m_unk1B4 + m_unk1C0;
 			m_unk1C0 = slip;
-			if ((slipSpeed < 0.0f && slip >= 0.0f) || (slipSpeed >= 0.0f && slip < 0.0f))
+			if (slipSpeed < 0.0f && slip >= 0.0f)
+				m_unk1C0 = slip * -0.3f;
+			else if (slipSpeed >= 0.0f && slip < 0.0f)
 				m_unk1C0 = slip * -0.3f;
 			if (previous * m_unk1C0 < 0.0f)
 				m_unk1C0 *= 0.3f;
@@ -216,13 +220,13 @@ void CarWheel::CalculateTorque()
 		if (rollingSpeed <= 0.15f)
 			zForce += sqrtf(zStiffness * m_unk180 * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
 		m_unk194 = Vector3(xForce, 0.0f, zForce);
-		Vector3 force = side * xForce + forward * zForce;
+		Vector3 force(side.x * xForce + forward.x * zForce, side.y * xForce + forward.y * zForce, side.z * xForce + forward.z * zForce);
 		AddForceAt(body, force, place);
 
 		m_unk1AC = m_unk180 * surface->m_rollingResistance;
 		float limit = slipSpeed * m_inertia * g_unk6B0454 * m_inverseRadius;
 		m_unk38 = -(zForce * m_unk14C);
-		if (fabsf(limit) < fabsf(m_unk38) && DrivetrainPart::m_parent)
+		if (fabsf(m_unk38) > fabsf(limit) && DrivetrainPart::m_parent)
 			m_unk38 = -limit;
 	}
 	else
@@ -237,7 +241,7 @@ void CarWheel::CalculateTorque()
 		m_unk1A0.z += ((1.0f - m_unk178) * (9.81f * 0.1f) + 9.81f * 0.001f) * m_mass * m_angularVelocity;
 	}
 	m_unk3C = -(m_unk1A0.z * m_unk14C);
-	float resistance = m_unk1AC * m_unk14C + m_brakeTorque;
+	float resistance = m_unk14C * m_unk1AC + m_brakeTorque;
 	if (m_angularVelocity < 0.0f)
 		m_unk3C += resistance;
 	else

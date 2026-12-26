@@ -690,19 +690,20 @@ void SceneRenderer::DrawPlants(CameraView *view, RenderDevice *device, float nea
 			{
 				if (alpha >= 255)
 					alpha = 255;
-				int size = ((plant->m_bits & 12) << 6) + plant->m_size;
+				int kind = (plant->m_bits & 12) >> 2;
+				int size = plant->m_size;
 				unsigned char angle = plant->m_angle;
 				int sway = plant->m_bits >> 4;
-				float width = s_circle[angle].x * s_plantWidths[0][size];
-				float depth = s_circle[angle].y * s_plantWidths[0][size];
+				float width = s_circle[angle].x * s_plantWidths[kind][size];
+				float depth = s_circle[angle].y * s_plantWidths[kind][size];
 				corners[0].m_position = Vector3(position.x + width, position.y, position.z + depth);
 				corners[1].m_position = Vector3(position.x - width, position.y, position.z - depth);
-				float bend = s_plantSways[sway].x * s_plantHeights[0][size];
+				float bend = s_plantSways[sway].x * s_plantHeights[kind][size];
 				float topX = bend * s_circle[angle].y + width * s_plantSways[sway].z;
 				float topZ = depth * s_plantSways[sway].z - bend * s_circle[angle].x;
 				DWORD color = (plant->m_color & 0xFFFFFF) | (alpha << 24);
 				corners[0].m_color = corners[1].m_color = corners[2].m_color = corners[3].m_color = color;
-				corners[2].m_position.y = corners[3].m_position.y = position.y + s_plantSways[sway].y * s_plantHeights[0][size];
+				corners[2].m_position.y = corners[3].m_position.y = position.y + s_plantSways[sway].y * s_plantHeights[kind][size];
 				corners[2].m_position.x = corners[1].m_position.x + topX;
 				corners[2].m_position.z = corners[1].m_position.z + topZ;
 				corners[3].m_position.x = corners[0].m_position.x + topX;

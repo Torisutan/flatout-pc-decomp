@@ -836,7 +836,7 @@ void AIDriver::Unk4092d0()
 		brakeGrip *= change + m_unk500[level].m_brakeFrictionScale;
 
 		float speed = fabsf(car->m_body.GetForwardSpeed());
-		float extra = Minimum(1.5f, speedGrip * speed * (1.0f / 21.8f));
+		float extra = Minimum(1.5f, speedGrip * speed * (0.45f / 9.81f));
 		float curveAcceleration = (extra + curveGrip) * 9.81f;
 		float brakeAcceleration = (brakeGrip + car->m_brakePower) * 9.81f;
 

@@ -610,16 +610,17 @@ void BallJoint::SetSecondAxis(const Vector3 &axis)
 
 // FUNCTION: FLATOUT 0x005035e0
 // name: sdk - ODE 0.5 "amotorSetEulerReferenceVectors", each outer axis in the space of the other body
-// The original has inline assembly here, written in C++, stays OPEN
 // origin: ODE 0.5 ode/src/joint.cpp amotorSetEulerReferenceVectors, changed: always two bodies
 void BallJoint::SetStartAxes()
 {
 	Vector4 last;
 	Rotate(last, m_unkF0[2], m_links[1].m_body->m_matrix);
 	RotateInverse(m_unk150[0], m_links[0].m_body->m_matrix, last);
-	Vector4 first;
-	Rotate(first, m_unkF0[0], m_links[0].m_body->m_matrix);
-	RotateInverse(m_unk150[1], m_links[1].m_body->m_matrix, first);
+	{
+		Vector4 first;
+		Rotate(first, m_unkF0[0], m_links[0].m_body->m_matrix);
+		RotateInverse(m_unk150[1], m_links[1].m_body->m_matrix, first);
+	}
 }
 
 // FUNCTION: FLATOUT 0x00503d20
@@ -710,7 +711,6 @@ void UniversalJoint::GetSize(JointSize *size)
 // FUNCTION: FLATOUT 0x005040e0
 // name: sdk - ODE 0.5 "universalGetInfo2", second function, three rows for the anchors, one that keeps the axes at right angles, two for the drives
 // origin: ODE 0.5 ode/src/joint.cpp universalGetInfo2, changed: rows of 8 floats, an erp of its own for the anchors and for the axes
-// Stays open: the exe has the cross product in inline assembly.
 void UniversalJoint::GetRows(JointRows *rows)
 {
 	rows->m_erp = 0.35f;
@@ -719,8 +719,9 @@ void UniversalJoint::GetRows(JointRows *rows)
 	Vector3 first;
 	Vector3 second;
 	GetAxes(first, second);
-	float k = first.Dot(second);
-	Vector3 direction = second + first * -k;
+	float k = first.x * second.x + first.y * second.y + first.z * second.z;
+	Vector3 direction;
+	direction.SetScaledSum(first, -k, second);
 	Vector3 p;
 	SetCross(p, first, direction);
 	Normalize(p);
@@ -739,8 +740,11 @@ void UniversalJoint::GetRows(JointRows *rows)
 	rows->m_c[3] = rows->m_fps * rows->m_erp * -k;
 
 	int row = 4;
-	row += m_motors[0].AddRow(this, rows, row, Vector4(first.x, first.y, first.z, 0.0f));
-	m_motors[1].AddRow(this, rows, row, Vector4(second.x, second.y, second.z, 0.0f));
+	Vector4 axis1(first.x, first.y, first.z, 0.0f);
+	Vector4 axis2(second.x, second.y, second.z, 0.0f);
+	if (m_motors[0].AddRow(this, rows, row, axis1))
+		row++;
+	m_motors[1].AddRow(this, rows, row, axis2);
 }
 
 // FUNCTION: FLATOUT 0x005042e0
@@ -765,13 +769,13 @@ void UniversalJoint::GetCrossRotations(const Vector3 &first, const Vector3 &seco
 	float k = -first.Dot(second);
 	Matrix matrix1;
 	*(Vector3 *)matrix1.m[0] = first;
-	*(Vector3 *)matrix1.m[1] = first * k + second;
+	((Vector3 *)matrix1.m[1])->SetScaledSum(first, k, second);
 	Normalize(*(Vector3 *)matrix1.m[1]);
 	SetCross(*(Vector3 *)matrix1.m[2], *(const Vector3 *)matrix1.m[0], *(const Vector3 *)matrix1.m[1]);
 	matrix1.GetRotation(q1);
 	Matrix matrix2;
 	*(Vector3 *)matrix2.m[0] = second;
-	*(Vector3 *)matrix2.m[1] = second * k + first;
+	((Vector3 *)matrix2.m[1])->SetScaledSum(second, k, first);
 	Normalize(*(Vector3 *)matrix2.m[1]);
 	SetCross(*(Vector3 *)matrix2.m[2], *(const Vector3 *)matrix2.m[0], *(const Vector3 *)matrix2.m[1]);
 	matrix2.GetRotation(q2);

@@ -23,9 +23,9 @@ class FontManager
 {
 public:
 	FontManager() { m_numFonts = 0; }		// expanded in 0x4a7890
+	~FontManager();							// 0x00439530
 	int Init(const char *fileName);			// 0x00439620
 	void RunScript(const char *fileName);		// 0x00439590
-	void Release();								// 0x00439530
 	Font *GetFont(const char *name);			// 0x004396a0
 	void AddFont(const char *name, const char *textureName, const char *dataName);	// 0x00439710
 

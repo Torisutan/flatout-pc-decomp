@@ -1,4 +1,5 @@
 // File name: inferred (0x4b1000..0x4b26a4 make the contacts of the world).
+#include "Car.h"
 #include "DynamicObject.h"
 #include "CollisionQuery.h"
 #include "CollisionSound.h"
@@ -58,17 +59,8 @@ void PhysicsWorld::Unk4b10e0()
 		for (int i = 0; i < count; i++)
 		{
 			ContactPoint &point = points[i];
-			Vector3 arm;
-			arm.x = point.m_point.x - a->m_matrix.m[3][0];
-			arm.y = point.m_point.y - a->m_matrix.m[3][1];
-			arm.z = point.m_point.z - a->m_matrix.m[3][2];
-			SetCross(point.m_unk18, a->m_unk120, arm);
-			point.m_unk18 += a->m_speed;
-			arm.x = point.m_point.x - b->m_matrix.m[3][0];
-			arm.y = point.m_point.y - b->m_matrix.m[3][1];
-			arm.z = point.m_point.z - b->m_matrix.m[3][2];
-			SetCross(point.m_unk24, b->m_unk120, arm);
-			point.m_unk24 += b->m_speed;
+			GetSpeedAt(point.m_unk18, *a, point.m_point);
+			GetSpeedAt(point.m_unk24, *b, point.m_point);
 			float speed = (point.m_unk18 - point.m_unk24).Dot(point.m_normal);
 			float force = fabsf(speed);
 			if ((a->m_flags & 0x40) && point.m_unk24.Dot(point.m_normal) * b->m_mass * a->m_inverseMass > a->m_wakeupVelocity)
