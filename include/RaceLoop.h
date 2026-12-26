@@ -186,11 +186,9 @@ inline void ReleaseRaceScreens()
 	}
 }
 extern int g_unk6BFFF0;				// 0x006bfff0, 0 when a race is loaded
-extern Texture *g_flareTexture;		// 0x00694f30, name: string - "data/cars/shared/flares.tga"
 extern unsigned int g_frameTime;		// 0x0068b7d0, name: inferred - only stored in 0x452470
 extern int g_songStartTime;			// 0x006bffec, name: inferred - only read, 0x452470 shows the song for 5 seconds after it
 extern int g_numScreenshots;		// 0x006bfff4, name: inferred - number in "Screenshots/shot_%i.bmp"
-extern int g_unk6C029C;				// 0x006c029c, the camera that the player has chosen
 
 // name: inferred - average of the last values that keeps the rest of the division, see TimeAverage
 class FrameTimeAverage

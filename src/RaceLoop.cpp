@@ -6,6 +6,7 @@
 #include "Application.h"
 #include "Camera.h"
 #include "Car.h"
+#include "CarLights.h"
 #include "CollisionSound.h"
 #include "Controller.h"
 #include "DriverList.h"
@@ -35,9 +36,7 @@
 #include "TrackNodes.h"
 #include "TrackObject.h"
 
-int g_unk6C029C;
 int g_unk6BFFF0;
-Texture *g_flareTexture;
 unsigned int g_frameTime;
 int g_songStartTime;
 int g_numScreenshots;
@@ -86,7 +85,7 @@ int RaceLoop::Run(Race *race)
 	m_track = race->m_unk1E248;
 	g_raceScreens->LoadTrackCameras();
 	TextureManager *textures = GetTextureManager();
-	g_flareTexture = textures->Load("data/cars/shared/flares.tga", 2, 0);
+	g_lampMaterial.m_texture = textures->Load("data/cars/shared/flares.tga", 2, 0);
 	int numTextures = textures->m_groups[1].m_textures.m_count + textures->m_groups[2].m_textures.m_count + textures->m_groups[3].m_textures.m_count;
 	for (int group = 1; group < 4; group++)
 	{
@@ -261,9 +260,9 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 			screens->m_screens[i]->m_unk344->Select(0);
 		else
 		{
-			if (g_game->m_eventType == EVENTTYPE_STUNT && g_unk6C029C >= 2)
-				g_unk6C029C = 0;
-			screens->m_screens[i]->m_unk344->Select(g_unk6C029C);
+			if (g_game->m_eventType == EVENTTYPE_STUNT && g_settings.m_camera >= 2)
+				g_settings.m_camera = 0;
+			screens->m_screens[i]->m_unk344->Select(g_settings.m_camera);
 		}
 		views[i] = &g_raceScreens->m_screens[i]->m_view;
 	}
@@ -664,7 +663,7 @@ void RaceLoop::UpdateCameraButtons()
 			if (screens->m_screens[i]->m_unk344->m_index == 2 && g_game->m_eventType == EVENTTYPE_STUNT)
 				screens->m_screens[i]->m_unk344->Next();
 			if (g_game->m_gameMode != GAMEMODE_SPLITSCREEN || g_game->m_eventType == EVENTTYPE_STUNT)
-				g_unk6C029C = screens->m_screens[i]->m_unk344->m_index;
+				g_settings.m_camera = screens->m_screens[i]->m_unk344->m_index;
 		}
 	}
 }

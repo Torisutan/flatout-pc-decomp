@@ -156,6 +156,5 @@ enum
 	MAX_LINE_VERTICES = 4096	// name: inferred - drawn at once in 0x506260
 };
 
-extern int g_unk695138;	// 0x00695138
 
 #endif

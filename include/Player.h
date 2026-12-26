@@ -241,9 +241,6 @@ struct NeedleVertex
 void PlaceNeedle(NeedleVertex *vertices, float start, float range, float value, float halfWidth, float length, float tail);	// 0x0044fdc0
 
 // name: string - "DigitalCenteringSpeed", "DigitalSteeringMaxSpeed" and "DigitalSteeringMinSpeed" of "Control" in the settings
-extern float g_digitalCenteringSpeed;	// 0x006bee18
-extern float g_digitalSteeringMaxSpeed;	// 0x006bee1c
-extern float g_digitalSteeringMinSpeed;	// 0x006bee20
 
 extern float g_unk6B0EC8;	// 0x006b0ec8, 0x449c40 sets this one and the next four
 extern float g_unk6B0ECC;	// 0x006b0ecc

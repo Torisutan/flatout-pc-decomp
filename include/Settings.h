@@ -31,7 +31,7 @@ public:
 	int m_ragdoll;						// +0x20
 	int m_unk24;						// +0x24
 	int m_unk28;						// +0x28, laps of a level that does not say it, see 0x4404a0
-	int m_unk2C;						// +0x2C
+	int m_numPlayers;					// +0x2C, name: string - "NumPlayers" in 0x43d550
 	int m_numCars;						// +0x30, name: script - "GetNumCars" 0x441f50 returns it
 	int m_camera;						// +0x34
 	float m_unk38;						// +0x38

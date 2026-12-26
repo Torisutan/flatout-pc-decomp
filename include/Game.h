@@ -256,8 +256,6 @@ extern float g_resetTimeJam;		// 0x0068b7d8
 extern float g_resetTimeOutOfTrack;	// 0x0068b7dc
 extern float g_resetTimeIllegal1;	// 0x0068b7e0
 extern float g_resetTimeIllegal2;	// 0x0068b7e4
-extern int g_numPlayers;			// 0x006c0294
-extern int g_numCars;				// 0x006c0298
 
 // name: inferred - inline access to the global; some script functions load it before they read their arguments
 inline Game *GetGame() { return g_game; }

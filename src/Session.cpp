@@ -3,6 +3,7 @@
 #include "LuaTable.h"
 #include "ScriptHost.h"
 #include "Session.h"
+#include "Settings.h"
 #include "StringStream.h"
 #include "Game.h"
 
@@ -340,7 +341,7 @@ bool Session::Update()
 				NetworkLock transport(g_network->m_transport);
 				transport->m_raceMessages.Start();
 			}
-			g_numPlayers = m_players.GetCount();
+			g_settings.m_numPlayers = m_players.GetCount();
 			g_game->m_currentLevel = m_info.m_stageNr;
 			g_game->m_levelSelected = 1;
 			g_game->m_eventType = m_info.m_eventType;
@@ -355,7 +356,7 @@ bool Session::Update()
 				m_unk10->Unk3(message.m_unkA);
 				m_unk10->Unk6(true, GetSessionInfo().m_sessionId);
 			}
-			g_numPlayers = m_players.GetCount();
+			g_settings.m_numPlayers = m_players.GetCount();
 			{
 				NetworkLock transport(g_network->m_transport);
 				transport->SendToAll(g_noConnections, &message, 1);
@@ -1145,7 +1146,7 @@ void Session::OnStartRace(MessagePointer<StartRaceMessage> message, const Messag
 	}
 	m_raceStarted = true;
 	m_unk91 = false;
-	g_numPlayers = m_players.GetCount();
+	g_settings.m_numPlayers = m_players.GetCount();
 	g_game->m_currentLevel = m_info.m_stageNr;
 	g_game->m_levelSelected = 1;
 	g_game->m_eventType = m_info.m_eventType;

@@ -1094,6 +1094,7 @@ void Car::UpdateWheelAxes(float time)
 
 	Matrix &matrix2 = m_wheels[2].m_matrix;
 	Matrix &matrix3 = m_wheels[3].m_matrix;
+	// 0x42b920 fills all members of the suspension except this one, it holds what was in the memory before
 	if (rear.m_unk0 == 0)
 	{
 		// both wheels sit on one axle

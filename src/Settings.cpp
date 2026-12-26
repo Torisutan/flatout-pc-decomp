@@ -125,7 +125,7 @@ void Settings::Reset()
 	m_ragdoll = 1;
 	m_unk24 = 0;
 	m_unk28 = 3;
-	m_unk2C = 4;
+	m_numPlayers = 4;
 	m_numCars = 6;
 	m_camera = 0;
 	m_unk40 = 0.5f;

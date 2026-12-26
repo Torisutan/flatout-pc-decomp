@@ -4,7 +4,6 @@
 #include "Memory.h"
 #include "RenderDevice.h"
 
-int g_unk695138;
 Material g_lineMaterial;
 
 // FUNCTION: FLATOUT 0x004f2970
@@ -62,7 +61,7 @@ LineBatch::LineBatch()
 	m_next = NULL;
 	m_numLineVertices = 0;
 	m_capacity = 0;
-	g_unk695138 = 0;
+	g_lineMaterial.m_flags = 0;
 }
 
 // FUNCTION: FLATOUT 0x00506110

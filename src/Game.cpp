@@ -36,8 +36,6 @@ float g_resetTimeJam = 1.0f;
 float g_resetTimeOutOfTrack = 2.0f;
 float g_resetTimeIllegal1 = 2.0f;
 float g_resetTimeIllegal2 = 0.1f;
-int g_numPlayers;
-int g_numCars;
 
 // name: inferred - names of the computer drivers
 const wchar_t *g_driverNames[7] =
@@ -132,13 +130,13 @@ void Game::Init()
 	g_resetTimeOutOfTrack = lua.GetFloat("ResetTimeOutOfTrack");
 	g_resetTimeIllegal1 = lua.GetFloat("ResetTimeIllegal1");
 	g_resetTimeIllegal2 = lua.GetFloat("ResetTimeIllegal2");
-	g_numCars = 3;
-	g_numPlayers = 8;
+	g_settings.m_numCars = 3;
+	g_settings.m_numPlayers = 8;
 	if (FileExists("data/settings/cars.cfg", 0))
 	{
 		lua.RunFile("data/settings/cars.cfg", 0);
-		g_numPlayers = lua.GetInt("NumPlayers");
-		g_numCars = lua.GetInt("NumCars");
+		g_settings.m_numPlayers = lua.GetInt("NumPlayers");
+		g_settings.m_numCars = lua.GetInt("NumCars");
 	}
 	m_localPlayer = NULL;
 	m_profile.Reset();
@@ -458,8 +456,8 @@ int Game::LoadLevel()
 	number = Unk442DA0(number, 0x8A5C3575);
 	Unk442E10(0x43CB2EBE, Unk4434E0(6, 6));
 	int carMask = *(const int *)Unk443470(number, number);
-	g_numPlayers = Unk443390(0xA469F7F4, 0xA469F7F4);
-	int numPlayers = g_numPlayers;
+	g_settings.m_numPlayers = Unk443390(0xA469F7F4, 0xA469F7F4);
+	int numPlayers = g_settings.m_numPlayers;
 	int numLocalPlayers = 1;
 	int startNumber = Unk443400(0xFC6E7ED0, 0xFC6E7ED0);
 	m_profile.m_lastRaceFinished = 0;
@@ -540,12 +538,12 @@ int Game::LoadLevel()
 
 	int i;
 	int cars[16];
-	for (i = 0; i < g_numCars; i++)
+	for (i = 0; i < g_settings.m_numCars; i++)
 		cars[i] = i;
-	for (i = 0; i < g_numCars; i++)
+	for (i = 0; i < g_settings.m_numCars; i++)
 	{
 		int car = cars[i];
-		int other = GetRandom() % g_numCars;
+		int other = GetRandom() % g_settings.m_numCars;
 		if (other != i)
 		{
 			cars[i] = cars[other];
