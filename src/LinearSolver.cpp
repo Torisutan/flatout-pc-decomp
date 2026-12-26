@@ -6,35 +6,39 @@
 // FUNCTION: FLATOUT 0x005028f0
 // name: sdk - ODE 0.5 "dLDLTAddTL", brings the factors L and d up to date after a change of the first row and column
 // origin: ODE 0.5 ode/src/matrix.cpp dLDLTAddTL, changed: rows of 8 floats, the caller gives the work space W for both vectors, the first
-// step scales a in the same loop, the second reads d, k1 and k2 first, both walk along the rows with pointers
+// step scales a in the same loop, the second reads d, k1 and k2 first, both walk along the rows with pointers.
+// The second division of dee and gamma2 in front of the loops stand in ODE too, although nothing reads them
 void LDLTAddTL(float *L, float *d, const float *a, int n, float *W)
 {
 	if (n < 2)
 		return;
 	int j, p;
-	float *W1 = W;
-	float *W2 = W + SOLVER_ROW;
+	float *W1, *W2, W11, W21, alpha1, alpha2, alphanew, gamma1, gamma2, k1, k2, Wp, ell, dee;
+	W1 = W;
+	W2 = W + SOLVER_ROW;
 	W1[0] = 0.0f;
 	W2[0] = 0.0f;
-	float W11 = (0.5f * a[0] + 1.0f) * 0.707106781f;
-	float W21 = (0.5f * a[0] - 1.0f) * 0.707106781f;
-	float alpha1 = 1.0f;
-	float alpha2 = 1.0f;
-	float dee = d[0];
-	float alphanew = alpha1 + W11 * W11 * dee;
+	W11 = (0.5f * a[0] + 1.0f) * 0.707106781f;
+	W21 = (0.5f * a[0] - 1.0f) * 0.707106781f;
+	alpha1 = 1.0f;
+	alpha2 = 1.0f;
+	dee = d[0];
+	alphanew = alpha1 + (W11 * W11) * dee;
 	dee /= alphanew;
-	float gamma1 = W11 * dee;
+	gamma1 = W11 * dee;
 	dee *= alpha1;
 	alpha1 = alphanew;
-	alphanew = alpha2 - W21 * W21 * dee;
+	alphanew = alpha2 - (W21 * W21) * dee;
+	dee /= alphanew;
+	gamma2 = W21 * dee;
 	alpha2 = alphanew;
-	float k1 = 1.0f - W21 * gamma1;
-	float k2 = W21 * gamma1 * W11 - W21;
+	k1 = 1.0f - W21 * gamma1;
+	k2 = W21 * gamma1 * W11 - W21;
 	float *row = L + SOLVER_ROW;
 	for (p = 1; p < n; p++)
 	{
-		float Wp = a[p] * 0.707106781f;
-		float ell = *row;
+		Wp = a[p] * 0.707106781f;
+		ell = *row;
 		row += SOLVER_ROW;
 		W1[p] = Wp - W11 * ell;
 		W2[p] = k1 * Wp + k2 * ell;
@@ -52,15 +56,15 @@ void LDLTAddTL(float *L, float *d, const float *a, int n, float *W)
 		alpha1 = alphanew;
 		alphanew = alpha2 - k2 * k2 * dee;
 		dee /= alphanew;
-		float gamma2 = k2 * dee;
+		gamma2 = k2 * dee;
 		dee *= alpha2;
 		d[j] = dee;
 		alpha2 = alphanew;
 		float *l = row + j;
 		for (p = j + 1; p < n; p++)
 		{
-			float ell = *l;
-			float Wp = W1[p] - k1 * ell;
+			ell = *l;
+			Wp = W1[p] - k1 * ell;
 			ell += gamma1 * Wp;
 			W1[p] = Wp;
 			Wp = W2[p] - k2 * ell;

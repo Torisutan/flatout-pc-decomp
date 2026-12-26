@@ -181,47 +181,118 @@ void LcpSolver::SolveRow(int i)
 
 // FUNCTION: FLATOUT 0x004b71e0
 // name: inferred - the rest of dLCP::solve1 together with the changes of w in N and in row i.
-// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: also computes the changes of w, own code for two rows. The original has inline assembly for the products, stays OPEN
+// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: also computes the changes of w, own code for no, one and two rows in C. The original has inline assembly
+// for the products of the last case, stays OPEN
 void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 {
 	int j, k;
+	float sum;
 	const float *row = m_A + i * SOLVER_ROW;
-	if (m_nC > 0)
+	float *deltaW = m_deltaW + m_nC;
+	const float *aptr = row + m_nC;
+	switch (m_nC)
 	{
-		SolveRow(i);
-		for (j = 0; j < m_nC; j++)
-			m_tmp[j] = m_ell[j];
-		// The exe has its own code for two rows (0x4b71e0 +0x4f1..+0x504). It takes the product from the second value, not from the first one as
-		// the solution would need. Kept, because the physics of the exe runs with it
-		if (m_nC == 2)
-			m_tmp[1] -= m_L[SOLVER_ROW] * m_tmp[1];
-		else
-			SolveLTransposed(m_L, m_tmp, m_nC);
-		for (j = 0; j < m_nC; j++)
-			deltaX[m_C[j]] = direction > 0 ? -m_tmp[j] : m_tmp[j];
-	}
-	for (k = m_nC; k < m_nC + m_nN; k++)
-	{
-		float sum = 0.0f;
-		if (m_nC == 2)
+	case 0:
+		if (direction > 0)
 		{
-			// also its own code (+0x54a..+0x615 and +0x65d..+0x740): it reads the row before the right one, and only the first product for a positive direction
-			const float *previous = m_A + (k - 1) * SOLVER_ROW;
-			sum += previous[0] * deltaX[0];
-			if (direction <= 0)
-				sum += previous[1] * deltaX[1];
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = aptr[j];
+			m_deltaW[i] = m_A[i * SOLVER_ROW + i];
+		}
+		else
+		{
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = -aptr[j];
+			m_deltaW[i] = -m_A[i * SOLVER_ROW + i];
+		}
+		break;
+	case 1:
+		m_Dell[0] = row[m_C[0]];
+		m_ell[0] = m_Dell[0] * m_d[0];
+		if (direction > 0)
+		{
+			deltaX[m_C[0]] = -m_ell[0];
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = m_A[(j + 1) * SOLVER_ROW] * m_deltaX[0] + aptr[j];
+			m_deltaW[i] = row[0] * m_deltaX[0] + m_A[i * SOLVER_ROW + i];
+		}
+		else
+		{
+			deltaX[m_C[0]] = m_ell[0];
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = m_A[(j + 1) * SOLVER_ROW] * m_deltaX[0] - aptr[j];
+			m_deltaW[i] = row[0] * m_deltaX[0] - m_A[i * SOLVER_ROW + i];
+		}
+		break;
+	case 2:
+		m_Dell[0] = row[m_C[0]];
+		m_Dell[1] = row[m_C[1]];
+		m_Dell[1] -= m_L[SOLVER_ROW] * m_Dell[0];
+		m_tmp[0] = m_ell[0] = m_Dell[0] * m_d[0];
+		m_tmp[1] = m_ell[1] = m_Dell[1] * m_d[1];
+		// The exe takes the product from the second value (0x4b76d3), not from the first one as the solution would need. The rows of A below start one too
+		// early, and for a positive direction the second product is missing (0x4b7770). Kept, because the physics of the exe runs with it
+		m_tmp[1] -= m_L[SOLVER_ROW] * m_tmp[1];
+		if (direction > 0)
+		{
+			deltaX[m_C[0]] = -m_tmp[0];
+			deltaX[m_C[1]] = -m_tmp[1];
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = m_A[(j + 1) * SOLVER_ROW] * m_deltaX[0] + aptr[j];
+			m_deltaW[i] = row[0] * m_deltaX[0] + row[1] * m_deltaX[1] + m_A[i * SOLVER_ROW + i];
+		}
+		else
+		{
+			deltaX[m_C[0]] = m_tmp[0];
+			deltaX[m_C[1]] = m_tmp[1];
+			for (j = 0; j < m_nN; j++)
+				deltaW[j] = m_A[(j + 1) * SOLVER_ROW] * m_deltaX[0] + m_A[(j + 1) * SOLVER_ROW + 1] * m_deltaX[1] - aptr[j];
+			m_deltaW[i] = row[0] * m_deltaX[0] + row[1] * m_deltaX[1] - m_A[i * SOLVER_ROW + i];
+		}
+		break;
+	default:
+		for (j = 0; j < m_nub; j++)
+			m_Dell[j] = row[j];
+		for (j = m_nub; j < m_nC; j++)
+			m_Dell[j] = row[m_C[j]];
+		SolveL(m_L, m_Dell, m_nC);
+		for (j = 0; j < m_nC; j++)
+			m_tmp[j] = m_ell[j] = m_Dell[j] * m_d[j];
+		SolveLTransposed(m_L, m_tmp, m_nC);
+		if (direction > 0)
+		{
+			for (j = 0; j < m_nC; j++)
+				deltaX[m_C[j]] = -m_tmp[j];
+			for (j = 0; j < m_nN; j++)
+			{
+				sum = 0.0f;
+				for (k = 0; k < m_nC; k++)
+					sum += m_A[(m_nC + j) * SOLVER_ROW + k] * m_deltaX[k];
+				deltaW[j] = sum + aptr[j];
+			}
+			sum = 0.0f;
+			for (k = 0; k < m_nC; k++)
+				sum += row[k] * m_deltaX[k];
+			m_deltaW[i] = sum + m_A[i * SOLVER_ROW + i];
 		}
 		else
 		{
 			for (j = 0; j < m_nC; j++)
-				sum += m_A[k * SOLVER_ROW + j] * deltaX[j];
+				deltaX[m_C[j]] = m_tmp[j];
+			for (j = 0; j < m_nN; j++)
+			{
+				sum = 0.0f;
+				for (k = 0; k < m_nC; k++)
+					sum += m_A[(m_nC + j) * SOLVER_ROW + k] * m_deltaX[k];
+				deltaW[j] = sum - aptr[j];
+			}
+			sum = 0.0f;
+			for (k = 0; k < m_nC; k++)
+				sum += row[k] * m_deltaX[k];
+			m_deltaW[i] = sum - m_A[i * SOLVER_ROW + i];
 		}
-		m_deltaW[k] = direction > 0 ? sum + row[k] : sum - row[k];
+		break;
 	}
-	float sum = 0.0f;
-	for (j = 0; j < m_nC; j++)
-		sum += row[j] * deltaX[j];
-	m_deltaW[i] = direction > 0 ? sum + row[i] : sum - row[i];
 }
 
 // FUNCTION: FLATOUT 0x004b7c00
@@ -354,7 +425,7 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 
 				command = 1;
 				int si = 0;
-				float s = -1.0f / m_deltaW[i] * w[i];
+				float s = -w[i] / m_deltaW[i];
 				if (direction > 0)
 				{
 					if (!IsInfinite(hi[i]))
@@ -387,7 +458,7 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 					{
 						command = 4;
 						si = row;
-						s = -1.0f / m_deltaW[row] * w[row];
+						s = -w[row] / m_deltaW[row];
 					}
 				}
 				for (k = m_nub; k < m_nC; k++)

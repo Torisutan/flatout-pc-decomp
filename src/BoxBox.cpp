@@ -145,8 +145,8 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	Vector4 aSize(m_halfSize.x, m_halfSize.y, m_halfSize.z, 0.0f);
 	Vector4 bCenter(box.m_center.x, box.m_center.y, box.m_center.z, 0.0f);
 	Vector4 bSize(box.m_halfSize.x, box.m_halfSize.y, box.m_halfSize.z, 0.0f);
-	Vector4 pa(0.0f, 0.0f, 0.0f, 0.0f);
-	Vector4 pb(0.0f, 0.0f, 0.0f, 0.0f);
+	Vector4 pa;
+	Vector4 pb;
 	TransformPoint(pa, aCenter, a->m_matrix);
 	TransformPoint(pb, bCenter, b->m_matrix);
 

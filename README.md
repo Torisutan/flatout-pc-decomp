@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.28 %** of game code bytes `##############................`  
-Byte-identical: **82.86 %** of game functions `#########################.....`
+Byte-identical: **46.40 %** of game code bytes `##############................`  
+Byte-identical: **82.89 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,422 (82.86 %) | 450,712 (46.28 %) |
+| Byte-identical with the original | 2,423 (82.89 %) | 451,892 (46.40 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 501 | 523,150 |
+| Written, not yet byte-identical | 500 | 521,970 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -144,7 +144,7 @@ Bugbear changed much of this code.
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |
 | `src/Light.cpp` | 16/23 | 39.2 % |
 | `src/LineBatch.cpp` | 7/7 | 100.0 % |
-| `src/LinearSolver.cpp` | 2/7 | 13.3 % |
+| `src/LinearSolver.cpp` | 3/7 | 57.2 % |
 | `src/LoadingScreen.cpp` | 5/6 | 58.3 % |
 | `src/LodSet.cpp` | 2/2 | 100.0 % |
 | `src/LuaMath.cpp` | 1/1 | 100.0 % |
