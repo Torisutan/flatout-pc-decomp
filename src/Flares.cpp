@@ -194,9 +194,9 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	Vector3 &forward = *(Vector3 *)matrix.m[2];
 	forward = m_direction;
 	Vector3 vertical(0.0f, 1.0f, 0.0f);
-	Normalize(forward);
+	forward *= 1.0f / forward.Length();
 	SetCross(side, vertical, forward);
-	Normalize(side);
+	side *= 1.0f / side.Length();
 	SetCross(up, forward, side);
 	*(Vector3 *)matrix.m[3] = *(const Vector3 *)view->m_worldMatrix.m[3];
 	m_view.m_worldMatrix = matrix;
@@ -219,11 +219,11 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	lists->Clear();
 	for (VisibleSector *next = (VisibleSector *)visible->m_begin; next != (VisibleSector *)visible->m_end; next++)
 	{
-		ObjectNode *node = next->m_node;
+		SceneNode *node = next->m_node;
 		switch (node->m_unk4)
 		{
 		case 6:
-			((const TrackModel *)(DrawnObject *)node)->DrawFar(lists->m_lists);
+			((const TrackModel *)node)->DrawFar(lists->m_lists);
 			break;
 		case 11:
 			node->Draw(&m_view, next->m_planes, lists->m_lists);
@@ -294,7 +294,7 @@ void Flares::DrawSun(const CameraView *view)
 	float pixelsPerRadian = PI / 2 / view->m_fov;
 	float size = pixelsPerRadian * width;
 	float halfWidth = size * m_size * 0.5f;
-	float halfHeight = aspectWidth / aspectHeight / screenWidth * screenHeight * size * m_size * 0.5f;
+	float halfHeight = (aspectWidth / aspectHeight / screenWidth * screenHeight * size) * m_size * 0.5f;
 	float left = centerX - halfWidth;
 	float right = centerX + halfWidth;
 	float top = centerY - halfHeight;
@@ -354,7 +354,7 @@ void Flares::Draw(const CameraView *view)
 
 	Vector2 center((float)(width >> 1), (float)(height >> 1));
 	float scale = 1.0f / m_projected.w;
-	Vector2 sun(m_projected.x * scale * (float)(width >> 1) + center.x, center.y - m_projected.y * scale * (float)(height >> 1));
+	Vector2 sun((m_projected.x * scale) * (float)(width >> 1) + center.x, center.y - (m_projected.y * scale) * (float)(height >> 1));
 	Vector2 offset = center - sun;
 	float brightness = fabsf(direction.z);
 	float distance = 1.0f - brightness;

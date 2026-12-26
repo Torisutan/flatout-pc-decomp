@@ -55,8 +55,13 @@ inline void FlipSign(float &value)
 	*(unsigned int *)&value ^= 0x80000000;
 }
 
-// name: inferred - both take a row of a matrix, macro dDOT of ODE 0.5
+// name: inferred - all take a row of a matrix, macro dDOT of ODE 0.5
 inline float Dot(const Vector4 &v, const float *row)
+{
+	return v.x * row[0] + v.y * row[1] + v.z * row[2];
+}
+
+inline float Dot(const Vector3 &v, const float *row)
 {
 	return v.x * row[0] + v.y * row[1] + v.z * row[2];
 }

@@ -38,9 +38,10 @@ ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x502580: 'src/VectorMath.cpp', 0x502680: 'src/VectorMath.cpp',
             0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
             0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp',
-            0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'src/LinearSolver.cpp'}
+            0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'src/LinearSolver.cpp',
+            0x4a80c0: 'src/CollisionQuery.cpp', 0x4a87d0: 'src/CollisionQuery.cpp'}
 # Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
-ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'SubtractCross', 'TransformPoint', 'Rotate', 'RotateInverse')}
+ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'SubtractCross', 'TransformPoint', 'Rotate', 'RotateInverse', 'GetLargest')}
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
 MARK = re.compile(r'^\s*//\s*FUNCTION:\s*FLATOUT\s+0x([0-9A-Fa-f]{8})\s*$')
 # The only helpers that may be __forceinline (2026-12-23, operator= 2026-12-24): the exe expands them above every limit the compiler has. Each needs a comment with two such places.
@@ -109,7 +110,7 @@ def assembly(rel, raw, code, n):
     if not re.fullmatch(r'\s*__asm\s*\{?\s*', code[n]): return False
     for i in range(n - 1, -1, -1):
         if code[i].startswith('}'): return False
-        h = re.match(r'__forceinline void (\w+)\(', code[i])
+        h = re.match(r'__forceinline (?:void|float) (\w+)\(', code[i])
         if h: return (rel, h.group(1)) in ASSEMBLY_HELPERS and i > 0 and bool(re.match(r'// evidence: inline assembly - \S.{20}', raw[i - 1]))
         m = MARK.match(raw[i])
         if m: return ASSEMBLY.get(int(m.group(1), 16)) == rel and any(re.match(r'// evidence: inline assembly - \S.{20}', l) for l in raw[i + 1:i + 4])
@@ -251,7 +252,7 @@ def selftest(facts):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'ASM']
         if bool(g) != bool(want): fail += 1; print('ASSEMBLY', rel, t, g)
     H = '// evidence: inline assembly - the same instructions in the same registers: 0x00411a80 and 0x00411900\n__forceinline void SetCross(Vector3 &r)\n{\n\t__asm\n\t{\n\t}\n}\n'
-    for rel, t, want in (('include/VectorTools.h', H, 0), ('include/Other.h', H, 1), ('include/VectorTools.h', H.replace('SetCross', 'Scale'), 1), ('include/VectorTools.h', H.split('\n', 1)[1], 1)):
+    for rel, t, want in (('include/VectorTools.h', H, 0), ('include/Other.h', H, 1), ('include/VectorTools.h', H.replace('SetCross', 'Scale'), 1), ('include/VectorTools.h', H.replace('void SetCross', 'float GetLargest'), 0), ('include/VectorTools.h', H.replace('void SetCross', 'float Scale'), 1), ('include/VectorTools.h', H.split('\n', 1)[1], 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'ASM']
         if bool(g) != bool(want): fail += 1; print('ASSEMBLY HELPER', rel, t, g)
     P = '// evidence: x\n#pragma optimize("", off)\n// FUNCTION: FLATOUT 0x004ca150\n// name: inferred - x\nvoid Foo()\n{\n}\n#pragma optimize("", on)\n'

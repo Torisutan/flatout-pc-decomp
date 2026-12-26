@@ -473,7 +473,7 @@ void NodeList::Add(SceneNode *node, float maxDistance)
 	node->m_place = place;
 	place->m_next = NULL;
 	place->m_previous = NULL;
-	place->m_node = (ObjectNode *)node;
+	place->m_node = node;
 	place->m_index = NO_LEAF;
 	if (node->m_unk4 != 6)
 	{
@@ -550,12 +550,15 @@ void NodeList::Remove(NodePlace *place)
 // The original has inline assembly for the moved point, written in C++, stays OPEN
 void NodeList::Move(NodePlace *place)
 {
-	const ObjectNode *node = place->m_node;
+	const SceneNode *node = place->m_node;
 	if (node->m_unk4 != 6)
-		TransformPoint(place->m_center, node->m_center, node->m_worldMatrix);
+	{
+		const ObjectNode *object = (const ObjectNode *)node;
+		TransformPoint(place->m_center, object->m_center, object->m_worldMatrix);
+	}
 	else
 	{
-		const TrackModel *model = (const TrackModel *)(const SceneNode *)node;
+		const TrackModel *model = (const TrackModel *)node;
 		TransformPoint(place->m_center, model->m_center, *model->m_matrix);
 	}
 	int old = place->m_index;

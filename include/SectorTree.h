@@ -19,7 +19,7 @@ struct Sector
 	const Plant *m_plants;	// +0x0C
 };
 
-class ObjectNode;
+class SceneNode;
 
 // name: inferred - a sector or a node that is drawn, the walks add them to one list for the caller
 struct VisibleSector
@@ -27,7 +27,7 @@ struct VisibleSector
 	union
 	{
 		Sector *m_sector;	// +0x0
-		ObjectNode *m_node;	// +0x0
+		SceneNode *m_node;	// +0x0
 	};
 	unsigned int m_planes;	// +0x4, one bit for each plane that cuts it
 };

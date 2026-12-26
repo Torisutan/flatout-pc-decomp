@@ -254,7 +254,7 @@ void EngineSound::Unk40ff60(float time)
 	float rpm = m_rpm + rpmChange;
 	m_rpm = rpm;
 	m_throttle += throttleChange;
-	m_load = m_throttle * m_throttleScale + rpmChange / time * m_accelerationScale + m_steadyState;
+	m_load = m_throttle * m_throttleScale + (rpmChange / time) * m_accelerationScale + m_steadyState;
 	if (m_load < 0.0f)
 		m_load = 0.0f;
 	else if (m_load > 1.0f)
@@ -304,7 +304,7 @@ void EngineSound::Unk40ff60(float time)
 			load *= 3.0f;
 			if (load > 0.0f)
 			{
-				float change = load * (time * 0.001f * speed);
+				float change = load * (speed * (time * 0.001f));
 				if (change > 0.05f)
 					change = 0.05f;
 				m_unkA4C += change;

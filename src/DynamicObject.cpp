@@ -67,10 +67,11 @@ void DynamicObject::Init(Car *car, ObjectNode *node)
 	m_node = node;
 	m_body.m_shape.m_category = 8;
 	m_body.m_shape.m_mask = 28;
-	m_startPosition = *(const Vector3 *)node->m_matrix.m[3];
-	m_startMatrix = node->m_matrix;
+	const Matrix &matrix = node->m_matrix;
+	m_startPosition = *(const Vector3 *)matrix.m[3];
+	m_startMatrix = matrix;
 	m_body.SetBox((node->m_boxMin + node->m_boxMax) * 0.5f, (node->m_boxMax - node->m_boxMin) * 0.5f);
-	m_body.SetMatrix(node->m_matrix);
+	m_body.SetMatrix(matrix);
 	m_body.m_object = this;
 	m_body.m_applyForces = ApplyGravity;
 	m_body.m_moved = UpdateNode;

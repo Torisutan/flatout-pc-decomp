@@ -619,7 +619,8 @@ void CameraPosition4::GetMatrix(Matrix &matrix)
 	const Car *car = g_raceScreens->m_player->m_car;
 	const Matrix &carMatrix = *g_raceScreens->m_carMatrix;
 	Vector3 point = car->m_driverPlace;
-	point += (*m_frames)[m_frame].GetOffset();
+	const PositionFrame4 &frame = (*m_frames)[m_frame];
+	point += frame.GetOffset();
 	Vector3 front(0.0f, 0.0f, 1.0f);
 	point.x -= car->m_unk2774.x * 0.024f;
 	point.y -= car->m_unk2774.y * 0.027f;

@@ -339,7 +339,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode2",
   "size": 482,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00407ff0": {
   "file": "src/AIDriver.cpp",
@@ -351,7 +351,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode4",
   "size": 420,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00408310": {
   "file": "src/AIDriver.cpp",
@@ -369,13 +369,13 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode5",
   "size": 777,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00408760": {
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::UpdateMode6",
   "size": 195,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00408830": {
   "file": "src/AIDriver.cpp",
@@ -537,7 +537,7 @@
   "file": "src/CollisionSound.cpp",
   "name": "LoadCollisionSounds",
   "size": 2617,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0040d050": {
   "file": "src/CollisionSound.cpp",
@@ -1155,7 +1155,7 @@
   "file": "src/Car.cpp",
   "name": "Car::LoadTextures",
   "size": 314,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0041e540": {
   "file": "src/Car.cpp",
@@ -1923,7 +1923,7 @@
   "file": "src/Replay.cpp",
   "name": "AllocateReplayBuffers",
   "size": 392,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00433c90": {
   "file": "src/Replay.cpp",
@@ -5571,7 +5571,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "DirtParticleSystem::Draw",
   "size": 403,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046e820": {
   "file": "src/ParticleSystem.cpp",
@@ -11253,7 +11253,7 @@
   "file": "src/TrackObject.cpp",
   "name": "HingeTrackObject::Init",
   "size": 986,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d5290": {
   "file": "src/TrackObject.cpp",
@@ -11277,7 +11277,7 @@
   "file": "src/TrackObject.cpp",
   "name": "JointTrackObject::Init",
   "size": 1180,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d5920": {
   "file": "src/TrackObject.cpp",

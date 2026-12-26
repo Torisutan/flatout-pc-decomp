@@ -2,6 +2,7 @@
 // File name: inferred, see BodyRecord.h.
 #include "BodyRecord.h"
 #include "DynamicObject.h"
+#include "VectorTools.h"
 
 int BodyRecord::s_categories;
 
@@ -27,8 +28,7 @@ void BodyRecord::Clear()
 }
 
 // FUNCTION: FLATOUT 0x004adb40
-// name: inferred - finds the nodes again when the box of the body has left the one that was searched, which is larger and reaches ahead of the body.
-// The original has inline assembly for the largest of three numbers (fcomi, fcmovb), written in C++, stays OPEN
+// name: inferred - finds the nodes again when the box of the body has left the one that was searched, which is larger and reaches ahead of the body
 void BodyRecord::Unk4adb40(RigidBody *body, TrackCollision *track, float a, int b)
 {
 	CenterBox box;
@@ -41,17 +41,17 @@ void BodyRecord::Unk4adb40(RigidBody *body, TrackCollision *track, float a, int 
 		|| fabsf(box.m_center.z - m_box.m_center.z) > m_box.m_halfSize.z - box.m_halfSize.z)
 	{
 		Vector3 size = box.m_halfSize;
-		float largest = size.z >= size.y ? size.z : size.y;
-		largest = largest >= size.x ? largest : size.x;
-		float margin = largest + 3.0f;
+		float margin = GetLargest(size.x, size.y, size.z) + 3.0f;
 		box.m_halfSize.x += margin;
 		box.m_halfSize.y += margin;
 		box.m_halfSize.z += margin;
-		Vector3 way = body->m_speed * 0.25f;
+		Vector3 way = body->m_speed;
+		way *= 0.25f;
 		box.m_center += way;
-		box.m_halfSize.x += fabsf(way.x);
-		box.m_halfSize.y += fabsf(way.y);
-		box.m_halfSize.z += fabsf(way.z);
+		way.x = fabsf(way.x);
+		way.y = fabsf(way.y);
+		way.z = fabsf(way.z);
+		box.m_halfSize += way;
 		FindNodes(box, track, b);
 	}
 }

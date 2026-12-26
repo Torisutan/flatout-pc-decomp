@@ -170,7 +170,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 
 	float best = g_minusInfinity.m_value;
 	const float *faceNormal = NULL;
-	Vector4 edgeNormal;
+	Vector3 edgeNormal;
 	float edgeLength;
 	bool isInverted = false;
 	int code = 0;
@@ -206,7 +206,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	TEST_EDGE(pInA.y * R.m[1][0] - pInA.x * R.m[1][1], aSize.x * Q.m[1][1] + aSize.y * Q.m[1][0] + bSize.x * Q.m[2][2] + bSize.z * Q.m[0][2], R.m[1][1] * R.m[1][1] + R.m[1][0] * R.m[1][0], -R.m[1][1], R.m[1][0], 0.0f, 17);
 	TEST_EDGE(pInA.y * R.m[2][0] - pInA.x * R.m[2][1], aSize.x * Q.m[2][1] + aSize.y * Q.m[2][0] + bSize.x * Q.m[1][2] + bSize.y * Q.m[0][2], R.m[2][1] * R.m[2][1] + R.m[2][0] * R.m[2][0], -R.m[2][1], R.m[2][0], 0.0f, 18);
 
-	Vector4 normal;
+	Vector3 normal;
 	if (faceNormal)
 	{
 		normal.x = faceNormal[0];
@@ -221,7 +221,6 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 		normal.y *= scale;
 		normal.z *= scale;
 	}
-	normal.w = 0.0f;
 	if (isInverted)
 	{
 		FlipSign(normal.x);
@@ -274,7 +273,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	{
 		first = a;
 		second = b;
-		firstNormal = normal;
+		firstNormal = Vector4(normal.x, normal.y, normal.z, 0.0f);
 	}
 	else
 	{

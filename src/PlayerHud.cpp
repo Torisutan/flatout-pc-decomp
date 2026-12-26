@@ -18,6 +18,7 @@
 #include "Scoring.h"
 #include "Settings.h"
 #include "Texture.h"
+#include "VectorTools.h"
 
 float g_gaugesX;
 float g_gaugesY;
@@ -573,7 +574,10 @@ void Player::DrawArrow()
 	const Matrix &carMatrix = m_car->m_body.m_matrix;
 	RenderDevice *device = g_renderDevice;
 	Vector3 up(0.0f, 1.0f, 0.0f);
-	Vector3 forward(carMatrix.m[2][0], 0.0f, carMatrix.m[2][2]);
+	Vector3 forward;
+	forward.x = carMatrix.m[2][0];
+	forward.y = 0.0f;
+	forward.z = carMatrix.m[2][2];
 	if (forward.x * forward.x + forward.z * forward.z <= 0.001f)
 	{
 		if (carMatrix.m[2][1] < 0.0f)
@@ -587,34 +591,30 @@ void Player::DrawArrow()
 			forward.z = -carMatrix.m[1][2];
 		}
 	}
-	float scale = 1.0f / sqrtf(forward.x * forward.x + forward.z * forward.z);
-	forward.x *= scale;
-	forward.y = 0.0f * scale;
-	forward.z *= scale;
-	Vector3 side(up.y * forward.z - up.z * forward.y, up.z * forward.x - up.x * forward.z, up.x * forward.y - up.y * forward.x);
-	Vector3 distance(m_unk360.x - carMatrix.m[3][0], m_unk360.y - carMatrix.m[3][1], m_unk360.z - carMatrix.m[3][2]);
+	forward *= 1.0f / sqrtf(forward.x * forward.x + forward.z * forward.z);
+	Vector3 side;
+	SetCross(side, up, forward);
+	Vector3 distance = m_unk360 - *(const Vector3 *)m_car->m_body.m_matrix.m[3];
 
 	Matrix matrix;
 	matrix.SetIdentity();
 	device->SetCameraMatrix(matrix);
-	float x = side.x * distance.x + side.y * distance.y + side.z * distance.z;
-	float z = forward.x * distance.x + forward.y * distance.y + forward.z * distance.z;
-	if (x * x + z * z < 0.001f)
-	{
-		z = 1.0f;
-		x = 0.0f;
-	}
-	scale = 1.0f / sqrtf(x * x + z * z);
-	Vector3 direction(x * scale, 0.0f * scale, z * scale);
 	matrix.m[1][0] = 0.0f;
 	matrix.m[1][1] = 1.0f;
 	matrix.m[1][2] = 0.0f;
-	matrix.m[2][0] = direction.x;
-	matrix.m[2][1] = direction.y;
-	matrix.m[2][2] = direction.z;
-	matrix.m[0][0] = matrix.m[1][1] * direction.z - matrix.m[1][2] * direction.y;
-	matrix.m[0][1] = matrix.m[1][2] * direction.x - matrix.m[1][0] * direction.z;
-	matrix.m[0][2] = matrix.m[1][0] * direction.y - matrix.m[1][1] * direction.x;
+	Vector3 &direction = *(Vector3 *)matrix.m[2];
+	float x = side.Dot(distance);
+	direction.z = forward.Dot(distance);
+	if (x * x + direction.z * direction.z < 0.001f)
+	{
+		direction.z = 1.0f;
+		x = 0.0f;
+	}
+	float scale = 1.0f / sqrtf(x * x + direction.z * direction.z);
+	direction.x = x * scale;
+	direction.y = 0.0f * scale;
+	direction.z *= scale;
+	SetCross(*(Vector3 *)matrix.m[0], *(const Vector3 *)matrix.m[1], direction);
 	matrix.m[3][0] = 0.0f;
 	if (g_game->m_gameMode == GAMEMODE_SPLITSCREEN && g_game->m_eventType != EVENTTYPE_STUNT && g_game->m_numSplitScreenPlayers == 2)
 		matrix.m[3][1] = 0.65f;

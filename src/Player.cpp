@@ -152,8 +152,8 @@ void Player::Free()
 // The original has inline assembly for the turned vector, written in C++, stays OPEN
 void Player::Unk447ba0()
 {
-	const float *place = m_car->m_body.m_matrix.m[3];
-	m_motion.m_position = Vector3(place[0], 0.0f, place[2]);
+	m_motion.m_position = *(const Vector3 *)m_car->m_body.m_matrix.m[3];
+	m_motion.m_position.y = 0.0f;
 
 	const Matrix &matrix = m_car->m_body.m_matrix;
 	float x = matrix.m[2][0];
@@ -174,18 +174,21 @@ void Player::Unk447ba0()
 		}
 	}
 	float scale = 1.0f / sqrtf(x * x + z * z);
-	m_motion.m_unkC = Vector3(x * scale, 0.0f * scale, z * scale);
+	m_motion.m_unkC.x = x * scale;
+	m_motion.m_unkC.y = 0.0f * scale;
+	m_motion.m_unkC.z = z * scale;
 	m_motion.m_unk18 = Vector3(m_motion.m_unkC.z, 0.0f, -m_motion.m_unkC.x);
 
-	const Vector3 &speed = m_car->m_body.m_speed;
+	Vector3 speed = m_car->m_body.m_speed;
 	Vector3 change = (speed - m_motion.m_unk3C) * 75.0f;
 	m_motion.m_unk48 *= 0.25f;
 	m_motion.m_unk48 += change;
 	m_motion.m_unk3C = speed;
-	m_motion.m_unk54 = Vector3(speed.x, 0.0f, speed.z).Length();
+	speed.y = 0.0f;
+	m_motion.m_unk54 = speed.Length();
 	if (m_motion.m_unk54 > 1.0f)
 	{
-		m_motion.m_unk24 = Vector3(speed.x, 0.0f, speed.z);
+		m_motion.m_unk24 = speed;
 		Normalize(m_motion.m_unk24);
 	}
 	else
@@ -197,9 +200,12 @@ void Player::Unk447ba0()
 	{
 		const Matrix &left = m_car->m_wheels[0].m_matrix;
 		const Matrix &right = m_car->m_wheels[1].m_matrix;
-		Vector3 sum(left.m[2][0] + right.m[2][0], 0.0f, left.m[2][2] + right.m[2][2]);
+		Vector3 sum;
+		sum.x = right.m[2][0] + left.m[2][0];
+		sum.y = 0.0f;
+		sum.z = right.m[2][2] + left.m[2][2];
 		Vector3 front;
-		Rotate(front, sum, m_car->m_body.m_matrix);
+		Rotate(front, sum, matrix);
 		scale = 1.0f / sqrtf(front.x * front.x + front.z * front.z);
 		m_motion.m_unk30 = Vector3(front.x * scale, 0.0f * scale, front.z * scale);
 	}
@@ -247,10 +253,11 @@ void Player::Unk448050()
 		m_trackPosition.m_unk30 = m_unk444;
 		if (!m_trackPosition.m_section)
 		{
+			int numCheckpoints = track->m_numCheckpoints;
 			int checkpoint = m_unk444 - 1;
 			if (checkpoint < 0)
-				checkpoint = track->m_numCheckpoints - 1;
-			TrackSection *last = g_driverList->GetSection(track->m_checkpoints[checkpoint % track->m_numCheckpoints].m_unk38);
+				checkpoint = numCheckpoints - 1;
+			TrackSection *last = g_driverList->GetSection(track->m_checkpoints[checkpoint % numCheckpoints].m_unk38);
 			while (!last->m_canReset)
 				last = last->m_previous;
 			m_trackPosition.m_unk8 = last;
@@ -299,16 +306,19 @@ void Player::Unk448050()
 		m_unk3E8 = distance + length;
 	m_unk3E8 += m_unk448 * length;
 
-	const Matrix &matrix = m_car->m_body.m_matrix;
-	const CenterBox &box = m_car->m_body.m_box;
+	const Car *car = m_car;
+	const Matrix &matrix = car->m_body.m_matrix;
+	const CenterBox &box = car->m_body.m_box;
 	Vector3 center;
 	TransformPoint(center, box.m_center, matrix);
 
 	// the end of the car at the left border
 	float extent = -(fabsf(section->m_unk8.Dot(*(const Vector3 *)matrix.m[2])) * box.m_halfSize.z + fabsf(section->m_unk8.Dot(*(const Vector3 *)matrix.m[0])) * box.m_halfSize.x);
 	Vector3 end(extent * section->m_unk8.x + center.x, 0.0f, extent * section->m_unk8.z + center.z);
-	a = end - section->m_left;
-	b = end - section->m_next->m_right;
+	a = end;
+	a -= section->m_left;
+	b = end;
+	b -= section->m_next->m_right;
 	left = a.Dot(section->m_unk8);
 	if (left > 0.0f)
 	{
@@ -321,8 +331,10 @@ void Player::Unk448050()
 	// and the one at the right border
 	extent = -(fabsf(section->m_unk14.Dot(*(const Vector3 *)matrix.m[2])) * box.m_halfSize.z + fabsf(section->m_unk14.Dot(*(const Vector3 *)matrix.m[0])) * box.m_halfSize.x);
 	end = Vector3(extent * section->m_unk14.x + center.x, 0.0f, extent * section->m_unk14.z + center.z);
-	a = end - section->m_left;
-	b = end - section->m_next->m_right;
+	a = end;
+	a -= section->m_left;
+	b = end;
+	b -= section->m_next->m_right;
 	right = b.Dot(section->m_unk14);
 	if (right > 0.0f)
 	{
@@ -339,8 +351,8 @@ void Player::Unk448050()
 		along = section->m_length;
 	Vector3 line = section->GetLinePoint(along / section->m_length);
 	m_trackPosition.m_unk34 = (position - line).Dot(section->m_unk5C);
-	m_unk3E0 = m_car->m_body.m_speed.Dot(section->m_unk50);
-	m_unk3E4 = m_car->m_body.m_speed.Dot(section->m_unk5C);
+	m_unk3E0 = section->m_unk50.Dot(m_car->m_body.m_speed);
+	m_unk3E4 = section->m_unk5C.Dot(m_car->m_body.m_speed);
 	m_trackPosition.m_unk1C = (position - section->m_left).Dot(section->m_unk8);
 	m_trackPosition.m_unk20 = (position - section->m_right).Dot(section->m_unk14);
 }

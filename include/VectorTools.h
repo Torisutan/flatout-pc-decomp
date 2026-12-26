@@ -524,6 +524,26 @@ __forceinline void RotateInverse(Vector3 &result, const Matrix &matrix, const Ve
 	}
 }
 
+// name: inferred - the largest of three numbers. Expanded in 0x4adb40, 0x4bf450 and 0x4c52e0
+// evidence: inline assembly - fcomi and fcmovb, which the compiler does not make for this processor setting, the same eight instructions in 0x004adb40, 0x004bf450 and 0x004c52e0, and the result is stored in the frame and read back at once
+__forceinline float GetLargest(float a, float b, float c)
+{
+	float largest;
+	__asm
+	{
+		fld a
+		fld b
+		fld c
+		fcomi st, st(1)
+		fcmovb st, st(1)
+		fcomi st, st(2)
+		fcmovb st, st(2)
+		fstp largest
+		fcompp
+	}
+	return largest;
+}
+
 // name: inferred - clears the three signs in place, expanded three times in 0x4b45e0, where the bits are masked with 0x7fffffff
 inline void SetAbsolute(Vector3 &v)
 {

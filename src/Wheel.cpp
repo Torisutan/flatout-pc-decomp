@@ -163,13 +163,13 @@ void CarWheel::CalculateTorque()
 		float slipSpeed = m_angularVelocity * m_unk14C - forwardSpeed;
 		m_unk160 = slipSpeed;
 		float rollingSpeed = fabsf(forwardSpeed);
-		float relaxation = rollingSpeed * g_unk6B0458 * m_unk1B4 * 2.0f;
+		float relaxation = (rollingSpeed * g_unk6B0458) * m_unk1B4 * 2.0f;
 		if (relaxation >= 1.0f)
 			m_unk1C0 = slipSpeed / rollingSpeed;
 		else
 		{
 			float previous = m_unk1C0;
-			float slip = (slipSpeed - rollingSpeed * m_unk1C0) * g_unk6B0458 * m_unk1B4 + m_unk1C0;
+			float slip = ((slipSpeed - rollingSpeed * m_unk1C0) * g_unk6B0458) * m_unk1B4 + m_unk1C0;
 			m_unk1C0 = slip;
 			if (slipSpeed < 0.0f && slip >= 0.0f)
 				m_unk1C0 = slip * -0.3f;
@@ -212,7 +212,7 @@ void CarWheel::CalculateTorque()
 		float length = sqrtf(balance * balance * tangent * tangent + m_unk1C0 * m_unk1C0);
 		if (length < 0.001f)
 			length = 0.001f;
-		float zForce = m_unk1C0 / length * grip;
+		float zForce = (m_unk1C0 / length) * grip;
 		float rest = grip * grip - zForce * zForce;
 		float xForce;
 		if (IsNegative(rest))
@@ -237,13 +237,13 @@ void CarWheel::CalculateTorque()
 		if (fabsf(sideSpeed) <= 0.15f)
 			xForce += sqrtf(sideRate * m_unk180 * xStiffness * (1.0f / 9.81f)) * sideSpeed * -0.3f;
 		if (rollingSpeed <= 0.15f)
-			zForce += sqrtf(zStiffness * m_unk180 * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
+			zForce += sqrtf(m_unk180 * zStiffness * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
 		m_unk194 = Vector3(xForce, 0.0f, zForce);
 		Vector3 force(side.x * xForce + forward.x * zForce, side.y * xForce + forward.y * zForce, side.z * xForce + forward.z * zForce);
 		AddForceAt(body, force, place);
 
 		m_unk1AC = m_unk180 * surface->m_rollingResistance;
-		float limit = slipSpeed * m_inertia * g_unk6B0454 * m_inverseRadius;
+		float limit = (slipSpeed * m_inertia) * g_unk6B0454 * m_inverseRadius;
 		m_unk38 = -(zForce * m_unk14C);
 		if (fabsf(m_unk38) > fabsf(limit) && DrivetrainPart::m_parent)
 			m_unk38 = -limit;

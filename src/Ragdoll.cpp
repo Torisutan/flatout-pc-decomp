@@ -328,7 +328,6 @@ Ragdoll::~Ragdoll()
 
 // FUNCTION: FLATOUT 0x004bf450
 // name: inferred - makes the bodies and joints after the template of the driver
-// Stays open: the greatest moment of inertia is taken with fcomi and fcmovb, which the compiler does not write without inline assembly.
 void Ragdoll::Load(const char *fileName)
 {
 	m_template = LoadRagdollTemplate(fileName);
@@ -350,12 +349,12 @@ void Ragdoll::Load(const char *fileName)
 		inertia.y = (xx + zz) * factor;
 		inertia.z = (xx + yy) * factor;
 		// a thin body would turn too easily about its long axis
-		float smallest = Maximum(Maximum(inertia.z, inertia.y), inertia.x) * 0.1f;
-		if (inertia.x < smallest)
+		float smallest = GetLargest(inertia.x, inertia.y, inertia.z) * 0.1f;
+		if (smallest > inertia.x)
 			inertia.x = smallest;
-		if (inertia.y < smallest)
+		if (smallest > inertia.y)
 			inertia.y = smallest;
-		if (inertia.z < smallest)
+		if (smallest > inertia.z)
 			inertia.z = smallest;
 		body.SetMatrix(m_template->m_matrices[0][i]);
 		body.SetMass(segment.m_mass);
@@ -557,8 +556,7 @@ void ApplyRagdollForces(float time, void *object)
 }
 
 // FUNCTION: FLATOUT 0x004c0010
-// name: inferred - gives the places of the bodies to the skin and to the node that is drawn, and stops all bodies when they are slow.
-// The original has inline assembly for the center in the world, written in C++, stays OPEN
+// name: inferred - gives the places of the bodies to the skin and to the node that is drawn, and stops all bodies when they are slow
 void Unk4c0010(float time, void *object)
 {
 	RigidBody *body = (RigidBody *)object;
@@ -567,7 +565,8 @@ void Unk4c0010(float time, void *object)
 	TransformPoint(ragdoll->m_state.m_unk8, body->m_box.m_center, body->m_matrix);
 	const RagdollTemplate *source = ragdoll->m_template;
 	int i;
-	for (i = 0; i < ragdoll->m_numBodies; i++)
+	int numBodies = ragdoll->m_numBodies;
+	for (i = 0; i < numBodies; i++)
 	{
 		int bone = source->m_segments[i].m_boneIndex;
 		ragdoll->m_boneMatrices[bone].SetProduct(source->m_matrices[1][bone], ragdoll->m_bodies[i].m_matrix);
@@ -581,13 +580,14 @@ void Unk4c0010(float time, void *object)
 	node->m_flags |= 0x200;
 	if (ragdoll->m_unk24)
 	{
-		for (i = 0; i < ragdoll->m_numBodies; i++)
+		numBodies = ragdoll->m_numBodies;
+		for (i = 0; i < numBodies; i++)
 		{
 			if (ragdoll->m_bodies[i].m_unk15C < 0.2f)
 				return;
 		}
 		PhysicsWorld *physics = g_scene->m_physics;
-		for (i = 0; i < ragdoll->m_numBodies; i++)
+		for (i = 0; i < numBodies; i++)
 			physics->Deactivate(&ragdoll->m_bodies[i]);
 	}
 }

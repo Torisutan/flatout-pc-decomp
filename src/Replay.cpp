@@ -21,9 +21,9 @@ void AllocateReplayBuffers(int numControlBuffers, int controlSeconds, int numMot
 {
 	int i;
 	int controlFrames = controlSeconds * 10;
-	int motionFrames = motionSeconds * 10;
 	ControlTrack::s_maxFrames = controlFrames;
 	ControlTrack::s_usedBuffers = 0;
+	int motionFrames = motionSeconds * 10;
 	MotionTrack::s_maxFrames = motionFrames;
 	MotionTrack::s_usedBuffers = 0;
 	for (i = ControlTrack::s_buffers.GetCount(); i < numControlBuffers; i++)
@@ -108,13 +108,13 @@ void ControlTrack::Update(Car *car, int time)
 			else if (next)
 			{
 				float part = (float)(time - frame->m_time) / (next->m_time - frame->m_time);
+				float steering = frame->m_steering * (1.0f / 127.0f);
 				float throttle = UnpackUnit(frame->m_throttle);
 				car->m_throttle = (UnpackUnit(next->m_throttle) - throttle) * part + throttle;
 				float brake = UnpackUnit(frame->m_brake);
 				car->SetBrake((UnpackUnit(next->m_brake) - brake) * part + brake);
 				float value = UnpackUnit(frame->m_unk6);
 				car->m_unk12B4 = (UnpackUnit(next->m_unk6) - value) * part + value;
-				float steering = frame->m_steering * (1.0f / 127.0f);
 				car->m_steering = (next->m_steering * (1.0f / 127.0f) - steering) * part + steering;
 			}
 			else
@@ -166,7 +166,8 @@ void MotionTrack::Update(Ragdoll *ragdoll, int time)
 		{
 			unsigned char *bytes = frame->m_rotations[i];
 			Vector3 axis(body->m_rotation.x, body->m_rotation.y, body->m_rotation.z);
-			Normalize(axis);
+			float length = axis.Length();
+			axis *= 1.0f / length;
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			SET_BITS(frame->m_positions[i], 0, 17, LIMIT_TO_BITS(RANGE_TO_UNIT(body->m_matrix.m[3][0], -500.0f, 500.0f) * 131071.0f, 131071.0f))

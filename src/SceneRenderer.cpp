@@ -206,20 +206,21 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 		int count = m_visible.GetCount();
 		for (int j = 0; j < count; j++)
 		{
-			ObjectNode *node = visible->m_node;
+			SceneNode *node = visible->m_node;
 			if (node->m_unk4 == 1)
 			{
-				ObjectState *state = node->m_state;
+				ObjectNode *object = (ObjectNode *)node;
+				ObjectState *state = object->m_state;
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
 						state->FindShadow(collision, shadowMap);
-					node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
+					object->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
 			else if (node->m_unk4 == 6)
 			{
-				TrackModel *drawn = (TrackModel *)(SceneNode *)node;
+				TrackModel *drawn = (TrackModel *)node;
 				ObjectState *state = drawn->m_state;
 				if (state)
 				{
@@ -459,20 +460,21 @@ void SceneRenderer::Draw(CameraView **views)
 		int count = m_visible.GetCount();
 		for (int j = 0; j < count; j++)
 		{
-			ObjectNode *node = visible->m_node;
+			SceneNode *node = visible->m_node;
 			if (node->m_unk4 == 1)
 			{
-				ObjectState *state = node->m_state;
+				ObjectNode *object = (ObjectNode *)node;
+				ObjectState *state = object->m_state;
 				if (state)
 				{
 					if (state->m_unk0 && shadowMap)
 						state->FindShadow(collision, shadowMap);
-					node->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
+					object->m_unkC = (state->m_unk2 << 8 | state->m_unk1) << 16 | 1;
 				}
 			}
 			else if (node->m_unk4 == 6)
 			{
-				TrackModel *drawn = (TrackModel *)(SceneNode *)node;
+				TrackModel *drawn = (TrackModel *)node;
 				ObjectState *state = drawn->m_state;
 				if (state)
 				{

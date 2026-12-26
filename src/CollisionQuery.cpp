@@ -224,7 +224,8 @@ full:
 }
 
 // FUNCTION: FLATOUT 0x004a80c0
-// name: inferred - a triangle against the turned box, along its axes. The original has fcomi and fcmov here, that is inline assembly, so this stays open
+// name: inferred - a triangle against the turned box, along its axes
+// evidence: inline assembly - fcomi, fcmovnb and fcmovb, which the compiler does not make, three times the same block for the smallest and the largest of three numbers
 bool CollisionQuery::OverlapsTriangle(const TrackTriangle *triangle) const
 {
 	const TrackVertex *points[3];
@@ -247,21 +248,79 @@ bool CollisionQuery::OverlapsTriangle(const TrackTriangle *triangle) const
 	float belowZ = s_high.z - points[lowest]->m_position.z;
 	if (IsOneNegative(aboveZ, belowZ))
 		return false;
-	float a, b, c;
-	a = points[0]->m_position.x * m_inverse.m[0][0] + points[0]->m_position.y * m_inverse.m[1][0] + points[0]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
-	b = points[1]->m_position.x * m_inverse.m[0][0] + points[1]->m_position.y * m_inverse.m[1][0] + points[1]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
-	c = points[2]->m_position.x * m_inverse.m[0][0] + points[2]->m_position.y * m_inverse.m[1][0] + points[2]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.x || std::max(b, std::max(c, a)) < -m_box.m_halfSize.x)
+	Vector3 a, b, c;
+	float smallest, largest;
+	a.x = points[0]->m_position.x * m_inverse.m[0][0] + points[0]->m_position.y * m_inverse.m[1][0] + points[0]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
+	b.x = points[1]->m_position.x * m_inverse.m[0][0] + points[1]->m_position.y * m_inverse.m[1][0] + points[1]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
+	c.x = points[2]->m_position.x * m_inverse.m[0][0] + points[2]->m_position.y * m_inverse.m[1][0] + points[2]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
+	__asm
+	{
+		fld a.x
+		fld b.x
+		fld c.x
+		fld c.x
+		fcomi st, st(3)
+		fcmovnb st, st(3)
+		fcomi st, st(2)
+		fcmovnb st, st(2)
+		fxch st(3)
+		fcomi st, st(1)
+		fcmovb st, st(1)
+		fcomi st, st(2)
+		fcmovb st, st(2)
+		fstp largest
+		fcompp
+		fstp smallest
+	}
+	if (smallest > m_box.m_halfSize.x || -m_box.m_halfSize.x > largest)
 		return false;
-	a = points[0]->m_position.x * m_inverse.m[0][1] + points[0]->m_position.y * m_inverse.m[1][1] + points[0]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
-	b = points[1]->m_position.x * m_inverse.m[0][1] + points[1]->m_position.y * m_inverse.m[1][1] + points[1]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
-	c = points[2]->m_position.x * m_inverse.m[0][1] + points[2]->m_position.y * m_inverse.m[1][1] + points[2]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.y || std::max(b, std::max(c, a)) < -m_box.m_halfSize.y)
+	a.y = points[0]->m_position.x * m_inverse.m[0][1] + points[0]->m_position.y * m_inverse.m[1][1] + points[0]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
+	b.y = points[1]->m_position.x * m_inverse.m[0][1] + points[1]->m_position.y * m_inverse.m[1][1] + points[1]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
+	c.y = points[2]->m_position.x * m_inverse.m[0][1] + points[2]->m_position.y * m_inverse.m[1][1] + points[2]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
+	__asm
+	{
+		fld a.y
+		fld b.y
+		fld c.y
+		fld c.y
+		fcomi st, st(3)
+		fcmovnb st, st(3)
+		fcomi st, st(2)
+		fcmovnb st, st(2)
+		fxch st(3)
+		fcomi st, st(1)
+		fcmovb st, st(1)
+		fcomi st, st(2)
+		fcmovb st, st(2)
+		fstp largest
+		fcompp
+		fstp smallest
+	}
+	if (smallest > m_box.m_halfSize.y || -m_box.m_halfSize.y > largest)
 		return false;
-	a = points[0]->m_position.x * m_inverse.m[0][2] + points[0]->m_position.y * m_inverse.m[1][2] + points[0]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
-	b = points[1]->m_position.x * m_inverse.m[0][2] + points[1]->m_position.y * m_inverse.m[1][2] + points[1]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
-	c = points[2]->m_position.x * m_inverse.m[0][2] + points[2]->m_position.y * m_inverse.m[1][2] + points[2]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.z || std::max(b, std::max(c, a)) < -m_box.m_halfSize.z)
+	a.z = points[0]->m_position.x * m_inverse.m[0][2] + points[0]->m_position.y * m_inverse.m[1][2] + points[0]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
+	b.z = points[1]->m_position.x * m_inverse.m[0][2] + points[1]->m_position.y * m_inverse.m[1][2] + points[1]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
+	c.z = points[2]->m_position.x * m_inverse.m[0][2] + points[2]->m_position.y * m_inverse.m[1][2] + points[2]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
+	__asm
+	{
+		fld a.z
+		fld b.z
+		fld c.z
+		fld c.z
+		fcomi st, st(3)
+		fcmovnb st, st(3)
+		fcomi st, st(2)
+		fcmovnb st, st(2)
+		fxch st(3)
+		fcomi st, st(1)
+		fcmovb st, st(1)
+		fcomi st, st(2)
+		fcmovb st, st(2)
+		fstp largest
+		fcompp
+		fstp smallest
+	}
+	if (smallest > m_box.m_halfSize.z || -m_box.m_halfSize.z > largest)
 		return false;
 	return true;
 }
@@ -311,10 +370,12 @@ bool CollisionQuery::OverlapsNode(const TrackCollisionNode *node) const
 }
 
 // FUNCTION: FLATOUT 0x004a87d0
-// name: inferred - contacts of the turned box with one triangle: cuts the triangle off at the six sides of the box, each corner that is left makes a contact.
-// The original has inline assembly for the products and fcomi, written in C++, so this stays OPEN
+// name: inferred - contacts of the turned box with one triangle: cuts the triangle off at the six sides of the box, each corner that is left makes a contact
+// evidence: inline assembly - fcomi and fcmovnb, which the compiler does not make, for the smallest of three depths
 int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 {
+	Vector4 firstPoints[8];
+	Vector4 secondPoints[8];
 	const TrackVertex *points[3];
 	triangle->GetPoints(s_vertices, points);
 	unsigned int lowest = g_extremeVertices[(triangle->m_extremes >> 6) & 31];
@@ -336,46 +397,149 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	if (IsOneNegative(aboveZ, belowZ))
 		return 0;
 
-	const float high[3] = { m_box.m_halfSize.x, m_box.m_halfSize.y, m_box.m_halfSize.z };
-	const float low[3] = { -m_box.m_halfSize.x, -m_box.m_halfSize.y, -m_box.m_halfSize.z };
-	Vector4 corners[3];
-	Vector4 firstPoints[8];
-	Vector4 secondPoints[8];
+	Vector4 high;
+	high = m_box.m_halfSize;
+	Vector3 low(-high.x, -high.y, -high.z);
+	Vector4 a, b, c;
+	a = points[0]->m_position;
+	b = points[1]->m_position;
+	c = points[2]->m_position;
 	unsigned int firstSides[8];
 	unsigned int secondSides[8];
-	int i;
-	for (i = 0; i < 3; i++)
-	{
-		corners[i].Set(points[i]->m_position.x, points[i]->m_position.y, points[i]->m_position.z, 0.0f);
-		TransformPoint(firstPoints[i], corners[i], m_inverse);
-	}
-
-	// the plane of the triangle has to cross the box
-	Vector3 normal;
-	SetCross(normal, Vector3(firstPoints[1].x - firstPoints[0].x, firstPoints[1].y - firstPoints[0].y, firstPoints[1].z - firstPoints[0].z), Vector3(firstPoints[2].x - firstPoints[0].x, firstPoints[2].y - firstPoints[0].y, firstPoints[2].z - firstPoints[0].z));
-	Vector3 nearest(normal.x < 0.0f ? high[0] : low[0], normal.y < 0.0f ? high[1] : low[1], normal.z < 0.0f ? high[2] : low[2]);
-	float extent = normal.Dot(nearest);
-	float distance = firstPoints[0].x * normal.x + firstPoints[0].y * normal.y + firstPoints[0].z * normal.z;
-	if (extent > distance || -extent < distance)
-		return 0;
-
-	for (i = 0; i < 3; i++)
-		firstSides[i] = GetSides(firstPoints[i], high, low);
-	unsigned int sides = firstSides[0] | firstSides[1] | firstSides[2];
-	if (firstSides[0] & firstSides[1] & firstSides[2])
-		return 0;
-
 	Vector4 *polygon = firstPoints;
 	Vector4 *newPolygon = secondPoints;
 	unsigned int *polygonSides = firstSides;
 	unsigned int *newSides = secondSides;
 	int count = 3;
 	unsigned int side = 1;
+	TransformPoint(firstPoints[0], a, m_inverse);
+	TransformPoint(firstPoints[1], b, m_inverse);
+	TransformPoint(firstPoints[2], c, m_inverse);
+
+	// the plane of the triangle has to cross the box
+	Vector3 normal;
+	{
+		Vector3 first(firstPoints[1].x - firstPoints[0].x, firstPoints[1].y - firstPoints[0].y, firstPoints[1].z - firstPoints[0].z);
+		Vector3 second(firstPoints[2].x - firstPoints[0].x, firstPoints[2].y - firstPoints[0].y, firstPoints[2].z - firstPoints[0].z);
+		normal.x = first.y * second.z - first.z * second.y;
+		normal.y = first.z * second.x - first.x * second.z;
+		normal.z = first.x * second.y - first.y * second.x;
+	}
+	Vector3 nearest(GetFarSide(high.x, normal.x), GetFarSide(high.y, normal.y), GetFarSide(high.z, normal.z));
+	float extent = normal.Dot(nearest);
+	float distance = firstPoints[0].x * normal.x + firstPoints[0].y * normal.y + firstPoints[0].z * normal.z;
+	if (extent > distance || -extent < distance)
+		return 0;
+
+	{
+		unsigned int pointSides = 0;
+		if (firstPoints[0].x > high.x)
+			pointSides |= 1;
+		else if (firstPoints[0].x < low.x)
+			pointSides |= 8;
+		if (firstPoints[0].y > high.y)
+			pointSides |= 2;
+		else if (firstPoints[0].y < low.y)
+			pointSides |= 0x10;
+		if (firstPoints[0].z > high.z)
+			pointSides |= 4;
+		else if (firstPoints[0].z < low.z)
+			pointSides |= 0x20;
+		firstSides[0] = pointSides;
+	}
+	{
+		unsigned int pointSides = 0;
+		if (firstPoints[1].x > high.x)
+			pointSides |= 1;
+		else if (firstPoints[1].x < low.x)
+			pointSides |= 8;
+		if (firstPoints[1].y > high.y)
+			pointSides |= 2;
+		else if (firstPoints[1].y < low.y)
+			pointSides |= 0x10;
+		if (firstPoints[1].z > high.z)
+			pointSides |= 4;
+		else if (firstPoints[1].z < low.z)
+			pointSides |= 0x20;
+		firstSides[1] = pointSides;
+	}
+	{
+		unsigned int pointSides = 0;
+		if (firstPoints[2].x > high.x)
+			pointSides |= 1;
+		else if (firstPoints[2].x < low.x)
+			pointSides |= 8;
+		if (firstPoints[2].y > high.y)
+			pointSides |= 2;
+		else if (firstPoints[2].y < low.y)
+			pointSides |= 0x10;
+		if (firstPoints[2].z > high.z)
+			pointSides |= 4;
+		else if (firstPoints[2].z < low.z)
+			pointSides |= 0x20;
+		firstSides[2] = pointSides;
+	}
+	unsigned int sides = firstSides[0] | firstSides[1] | firstSides[2];
+	if (firstSides[0] & firstSides[1] & firstSides[2])
+		return 0;
+
+	int i;
 	for (i = 0; i < 3; i++, side <<= 1)
 	{
 		if (sides & side)
 		{
-			count = CutPolygon(polygon, polygonSides, count, newPolygon, newSides, &sides, i, high[i], side, high, low);
+			int newCount = 0;
+			sides = 0;
+			for (int j = 0; j < count; j++)
+			{
+				int next = j + 1;
+				if (next == count)
+					next = 0;
+				if ((polygonSides[j] & side) != (polygonSides[next] & side))
+				{
+					const Vector4 &start = polygon[j];
+					const Vector4 &end = polygon[next];
+					float share = ((&high.x)[i] - (&start.x)[i]) / ((&end.x)[i] - (&start.x)[i]);
+					Vector4 &point = newPolygon[newCount];
+					point.x = (end.x - start.x) * share + start.x;
+					point.y = (end.y - start.y) * share + start.y;
+					point.z = (end.z - start.z) * share + start.z;
+					float x = point.x;
+					float y = point.y;
+					float z = point.z;
+					unsigned int pointSides = 0x40;
+					if (x > high.x)
+						pointSides |= 1;
+					else if (x < low.x)
+						pointSides |= 8;
+					if (y > high.y)
+						pointSides |= 2;
+					else if (y < low.y)
+						pointSides |= 0x10;
+					if (z > high.z)
+						pointSides |= 4;
+					else if (z < low.z)
+						pointSides |= 0x20;
+					newSides[newCount] = pointSides;
+					sides |= pointSides;
+					newCount++;
+					if (polygonSides[j] & side)
+					{
+						newPolygon[newCount] = end;
+						newSides[newCount] = polygonSides[next];
+						sides |= polygonSides[next];
+						newCount++;
+					}
+				}
+				else if (!(polygonSides[j] & side))
+				{
+					newPolygon[newCount] = polygon[next];
+					newSides[newCount] = polygonSides[next];
+					sides |= polygonSides[next];
+					newCount++;
+				}
+			}
+			count = newCount;
 			std::swap(polygon, newPolygon);
 			std::swap(polygonSides, newSides);
 		}
@@ -384,7 +548,58 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	{
 		if (sides & side)
 		{
-			count = CutPolygon(polygon, polygonSides, count, newPolygon, newSides, &sides, i, low[i], side, high, low);
+			int newCount = 0;
+			sides = 0;
+			for (int j = 0; j < count; j++)
+			{
+				int next = j + 1;
+				if (next == count)
+					next = 0;
+				if ((polygonSides[j] & side) != (polygonSides[next] & side))
+				{
+					const Vector4 &start = polygon[j];
+					const Vector4 &end = polygon[next];
+					float share = (-(&high.x)[i] - (&start.x)[i]) / ((&end.x)[i] - (&start.x)[i]);
+					Vector4 &point = newPolygon[newCount];
+					point.x = (end.x - start.x) * share + start.x;
+					point.y = (end.y - start.y) * share + start.y;
+					point.z = (end.z - start.z) * share + start.z;
+					float x = point.x;
+					float y = point.y;
+					float z = point.z;
+					unsigned int pointSides = 0x40;
+					if (x > high.x)
+						pointSides |= 1;
+					else if (x < low.x)
+						pointSides |= 8;
+					if (y > high.y)
+						pointSides |= 2;
+					else if (y < low.y)
+						pointSides |= 0x10;
+					if (z > high.z)
+						pointSides |= 4;
+					else if (z < low.z)
+						pointSides |= 0x20;
+					newSides[newCount] = pointSides;
+					sides |= pointSides;
+					newCount++;
+					if (polygonSides[j] & side)
+					{
+						newPolygon[newCount] = end;
+						newSides[newCount] = polygonSides[next];
+						sides |= polygonSides[next];
+						newCount++;
+					}
+				}
+				else if (!(polygonSides[j] & side))
+				{
+					newPolygon[newCount] = polygon[next];
+					newSides[newCount] = polygonSides[next];
+					sides |= polygonSides[next];
+					newCount++;
+				}
+			}
+			count = newCount;
 			std::swap(polygon, newPolygon);
 			std::swap(polygonSides, newSides);
 		}
@@ -392,7 +607,13 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 	if (count == 0)
 		return 0;
 
-	SetCross(normal, Vector3(corners[1].x - corners[0].x, corners[1].y - corners[0].y, corners[1].z - corners[0].z), Vector3(corners[2].x - corners[0].x, corners[2].y - corners[0].y, corners[2].z - corners[0].z));
+	{
+		Vector3 first(b.x - a.x, b.y - a.y, b.z - a.z);
+		Vector3 second(c.x - a.x, c.y - a.y, c.z - a.z);
+		normal.x = first.y * second.z - first.z * second.y;
+		normal.y = first.z * second.x - first.x * second.z;
+		normal.z = first.x * second.y - first.y * second.x;
+	}
 	float scale = 1.0f / count;
 	Vector3 center(0.0f, 0.0f, 0.0f);
 	for (i = 0; i < count; i++)
@@ -421,10 +642,21 @@ int CollisionQuery::CollideTriangle(const TrackTriangle *triangle)
 		Vector3 place(way.x * 0.75f + center.x, way.y * 0.75f + center.y, way.z * 0.75f + center.z);
 		TransformPoint(contact.m_point, place, m_matrix);
 		contact.m_unk24 = place;
-		float depthX = high[0] - fabsf(place.x);
-		float depthY = high[1] - fabsf(place.y);
-		float depthZ = high[2] - fabsf(place.z);
-		contact.m_depth = std::min(std::min(depthZ, depthY), depthX);
+		float depthX = high.x - fabsf(place.x);
+		float depthY = high.y - fabsf(place.y);
+		float depthZ = high.z - fabsf(place.z);
+		__asm
+		{
+			fld depthX
+			fld depthY
+			fld depthZ
+			fcomi st, st(1)
+			fcmovnb st, st(1)
+			fcomi st, st(2)
+			fcmovnb st, st(2)
+			fstp contact.m_depth
+			fcompp
+		}
 		*m_contacts++ = contact;
 	}
 	m_numFree -= numContacts;

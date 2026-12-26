@@ -1058,8 +1058,8 @@ void Car::UpdateWheelAxes(float time)
 	float health1 = m_wheels[1].m_unk178;
 	float camber0 = front.m_camberAngle;
 	float camber1 = front.m_camberAngle;
-	float angle0 = (health0 + 1.0f) * 0.5f * steering - (1.0f - health0) * 0.25f;
-	float angle1 = (health1 + 1.0f) * 0.5f * steering + (1.0f - health1) * 0.25f;
+	float angle0 = ((health0 + 1.0f) * 0.5f) * steering - (1.0f - health0) * 0.25f;
+	float angle1 = ((health1 + 1.0f) * 0.5f) * steering + (1.0f - health1) * 0.25f;
 	if (IsNegative(steering))
 	{
 		angle0 *= m_unk78;
@@ -1088,18 +1088,26 @@ void Car::UpdateWheelAxes(float time)
 	Matrix &matrix0 = m_wheels[0].m_matrix;
 	float sine = cosf(angle0 - 1.57079637f);
 	float cosine = cosf(angle0);
-	*(Vector3 *)matrix0.m[2] = Vector3(sine, 0.0f, cosine);
+	matrix0.m[2][0] = sine;
+	matrix0.m[2][1] = 0.0f;
+	matrix0.m[2][2] = cosine;
 	float tilt = cosf(camber0 - 1.57079637f);
-	*(Vector3 *)matrix0.m[1] = Vector3(tilt * cosine, cosf(camber0), -(tilt * sine));
+	matrix0.m[1][0] = tilt * cosine;
+	matrix0.m[1][1] = cosf(camber0);
+	matrix0.m[1][2] = -(tilt * sine);
 	SetCross(*(Vector3 *)matrix0.m[0], *(Vector3 *)matrix0.m[1], *(Vector3 *)matrix0.m[2]);
 
 	Matrix &matrix1 = m_wheels[1].m_matrix;
 	sine = cosf(angle1 - 1.57079637f);
 	cosine = cosf(angle1);
-	*(Vector3 *)matrix1.m[2] = Vector3(sine, 0.0f, cosine);
+	matrix1.m[2][0] = sine;
+	matrix1.m[2][1] = 0.0f;
+	matrix1.m[2][2] = cosine;
 	camber1 = -camber1;
 	tilt = cosf(camber1 - 1.57079637f);
-	*(Vector3 *)matrix1.m[1] = Vector3(tilt * cosine, cosf(camber1), -(tilt * sine));
+	matrix1.m[1][0] = tilt * cosine;
+	matrix1.m[1][1] = cosf(camber1);
+	matrix1.m[1][2] = -(tilt * sine);
 	SetCross(*(Vector3 *)matrix1.m[0], *(Vector3 *)matrix1.m[1], *(Vector3 *)matrix1.m[2]);
 
 	Matrix &matrix2 = m_wheels[2].m_matrix;
@@ -1409,7 +1417,7 @@ void Car::Unk4189d0()
 		if (lengthSquared >= 0.001f)
 		{
 			Vector3 right = Vector3(x, 0.0f, z) * (1.0f / sqrtf(lengthSquared));
-			float force = -(right.Dot(m_body.m_speed) * (slideControl / count)) * m_mass * onGround;
+			float force = -(right.Dot(m_body.m_speed) * (slideControl / count) * m_mass) * onGround;
 			m_body.m_force += right * force;
 		}
 
@@ -1419,20 +1427,20 @@ void Car::Unk4189d0()
 		{
 			float turn = m_body.m_unk120.Dot(*(const Vector3 *)m_body.m_matrix.m[1]);
 			float angle = m_steering * m_unk78;
-			float part = 1.0f / ((underSteer / count * m_steerBalanceRate.y + speed * m_steerBalanceRate.z) * speed + m_steerBalanceRate.x);
+			float part = 1.0f / (((underSteer / count) * m_steerBalanceRate.y + speed * m_steerBalanceRate.z) * speed + m_steerBalanceRate.x);
 			if (part > 1.0f)
 				part = 1.0f;
 			Vector3 up = *(const Vector3 *)m_body.m_matrix.m[1];
 			float faster = speed - m_steerBalanceFactor.x;
 			float factor = (faster * m_steerBalanceFactor.z + m_steerBalanceFactor.y) * faster;
-			float torque = factor * (part * angle * forwardSpeed - turn) * front * grip * m_unk12C0 * m_body.m_inertia.y;
-			m_body.AddTorque(up * torque);
+			float torque = factor * (part * angle * forwardSpeed - turn) * front * grip;
+			m_body.AddTorque(up * (torque * m_unk12C0 * m_body.m_inertia.y));
 		}
-		m_body.m_force += m_body.m_speed * -(slowDown * m_mass / count);
+		m_body.m_force += m_body.m_speed * -((slowDown * m_mass) / count);
 		if (m_brake > 0.05f && m_body.m_speed.LengthSquared() > 1.0f)
 		{
 			Vector3 direction = m_body.m_speed;
-			Normalize(direction);
+			direction *= 1.0f / direction.Length();
 			m_body.m_force += direction * (m_brakePower * m_brake * onGround * m_mass * -9.81f);
 		}
 	}
@@ -1627,7 +1635,8 @@ void Car::Unk41a040()
 		if (suspension.m_length < suspension.m_bumperStart)
 			force += (suspension.m_bumperStart - suspension.m_length) * suspension.m_bumperConst;
 		float inverseMass = 1.0f / wheel.m_mass;
-		float change = (weight - force) * inverseMass * m_unk12BC;
+		float acceleration = (weight - force) * inverseMass;
+		float change = acceleration * m_unk12BC;
 		float newSpeed = (change + speed) / (inverseMass * damp * m_unk12BC + 1.0f);
 		float newY = (change * 0.5f + speed) * m_unk12BC + y;
 		float ground = wheel.m_unk130.y - length;
@@ -2050,8 +2059,11 @@ void Car::LoadTextures(const String &directory)
 	m_litTexture = textures->Load("lights_glowlit.tga", 2, 0x100);
 	Texture *damagedWindows = textures->Load("windows_damaged.tga", 2, 0x41);
 	CarWindow *window = m_windows;
-	for (int i = 0; i < 4; i++, window++)
+	for (int i = 4; i != 0; i--)
+	{
 		window->m_brokenTexture = damagedWindows;
+		window++;
+	}
 	m_shadowMaterial.m_texture = textures->Load("shadow.tga", 2, 0x46);
 	m_shadowMaterial.m_unk14 = 6;
 	m_shadowMaterial.m_flags = 0x4E;
@@ -2116,8 +2128,9 @@ void Car::Unk41e540(RaceTrack *track)
 	{
 		for (int i = 0; i < (int)m_unk36B4.GetCount(); i++)
 		{
-			m_unk36B4[i]->m_flags |= 0x30;
-			m_unk36B4[i]->m_unk4 = (int)scene->m_unk4;
+			Material *material = m_unk36B4[i];
+			material->m_flags |= 0x30;
+			material->m_unk4 = (int)scene->m_unk4;
 		}
 	}
 	const Vector4 &color = scene->m_skidMarkColor;
@@ -2418,8 +2431,8 @@ void Car::ReadState(const CarState *state)
 void Car::CheckReset(float time)
 {
 	int numContacts = m_contacts.GetCount();
-	int numWheels = 0;
 	int numForbidden = 0;
+	int numWheels = 0;
 	for (int i = 0; i < 4; i++)
 	{
 		if (m_wheels[i].m_unk170)

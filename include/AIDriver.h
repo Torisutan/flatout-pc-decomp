@@ -234,22 +234,6 @@ public:
 			m_modeTime = 0;
 		}
 	}
-	// name: inferred - steers from the direction of the car to the given one, expanded in 0x408450 and 0x408b80
-	void SteerTo(const Vector3 &direction)
-	{
-		Vector3 side;
-		SetCross(side, m_motion.m_unkC, direction);
-		m_behaviour.m_unk4 = side.Length() * 3.0f;
-		if (side.y < 0.0f)
-			m_behaviour.m_unk4 = -m_behaviour.m_unk4;
-	}
-	// name: inferred - direction to the target without height, expanded in 0x408450 and 0x408b80
-	Vector3 GetTargetDirection() const
-	{
-		Vector3 direction(m_unk4D8.x - m_motion.m_position.x, 0.0f, m_unk4D8.z - m_motion.m_position.z);
-		direction *= 1.0f / sqrtf(direction.x * direction.x + direction.z * direction.z);
-		return direction;
-	}
 	void Update(int time);				// 0x00407980
 	void UpdateMode0();					// 0x00407be0
 	void UpdateMode2();					// 0x00407e00

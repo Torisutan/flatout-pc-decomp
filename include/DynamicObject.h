@@ -410,7 +410,7 @@ struct NodePlace
 {
 	NodePlace *m_next;		// +0x00
 	NodePlace *m_previous;	// +0x04
-	ObjectNode *m_node;		// +0x08
+	SceneNode *m_node;		// +0x08
 	unsigned int m_index;	// +0x0C, leaf of the tree or NO_LEAF
 	Vector3 m_center;		// +0x10
 	float m_radius;			// +0x1C
@@ -433,30 +433,6 @@ struct Plane
 	Vector3 m_normal;	// +0x0
 	float m_distance;	// +0xC
 };
-
-// name: inferred - cuts off what lies outside of a plane, expanded in 0x473d20. Returns the number of points that are left
-inline int ClipPolygon(const Vector3 *points, int count, const Plane &plane, Vector3 *result)
-{
-	int numResults = 0;
-	float distance = plane.m_normal.Dot(points[0]);
-	int isInside = distance < plane.m_distance;
-	for (int i = 0; i < count; i++)
-	{
-		if (isInside)
-			result[numResults++] = points[i];
-		const Vector3 &next = points[i + 1 == count ? 0 : i + 1];
-		float nextDistance = plane.m_normal.Dot(next);
-		int isNextInside = nextDistance < plane.m_distance;
-		if (isInside != isNextInside)
-		{
-			float part = (plane.m_distance - distance) / (nextDistance - distance);
-			result[numResults++] = points[i] + (next - points[i]) * part;
-		}
-		distance = nextDistance;
-		isInside = isNextInside;
-	}
-	return numResults;
-}
 
 // name: inferred - box around the nodes of one place and those next to it, 0x4d1400 computes it
 struct NodeBox
@@ -526,7 +502,7 @@ struct Frustum
 	void SetPlanes(const Matrix &matrix);	// 0x004f3170
 
 	// name: inferred - false when the box is completely outside of one plane, else the planes that cut it; expanded twice in
-	// 0x4c11c0, 0x4c15a0 and 0x4c1980
+	// 0x4c11c0, 0x4c15a0 and 0x4c1980, once in 0x4761c0, which does not use the planes that cut it
 	// evidence: 0x004c11c0 and 0x004c15a0 expand it, far above the size the compiler expands
 	__forceinline bool TestBox(const Vector3 &center, const Vector3 &halfSize, unsigned int planes, unsigned int &crossed) const
 	{
@@ -562,22 +538,6 @@ struct Frustum
 					return false;
 				if (distance <= radius)
 					crossed |= plane;
-			}
-		}
-		return true;
-	}
-
-	// name: inferred - false when the box is outside of one of the planes, expanded in 0x4761c0
-	bool IsVisible(const Vector3 &center, const Vector3 &halfSize, unsigned int planes) const
-	{
-		int i = 0;
-		for (unsigned int plane = 1; plane <= planes; plane += plane, i++)
-		{
-			if (planes & plane)
-			{
-				float distance = m_planes[i].GetDistance(center);
-				if (distance < -m_absolutePlanes[i].m_normal.Dot(halfSize))
-					return false;
 			}
 		}
 		return true;
