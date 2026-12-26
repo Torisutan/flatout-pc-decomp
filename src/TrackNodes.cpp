@@ -69,6 +69,12 @@ TrackPart::TrackPart()
 	m_type = 11;
 }
 
+// FOLDED: FLATOUT 0x004f3450 ??1TrackPart@@UAE@XZ
+// name: inferred - destructor. 0x4cd650, which deletes an array of them without optimization, calls the copy of ~DrawnObject for each
+TrackPart::~TrackPart()
+{
+}
+
 // FUNCTION: FLATOUT 0x004f9440
 // name: inferred - see DrawnObject::Draw. The distance is that of the near or the far side of the box
 void TrackPart::Draw(const CameraView *view, int a, DrawList *lists)

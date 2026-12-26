@@ -119,14 +119,13 @@ void Joint::SetAnchors(const Vector3 &position, Vector4 *anchors) const
 	offset.y = point.y - body->m_matrix.m[3][1];
 	offset.z = point.z - body->m_matrix.m[3][2];
 	RotateInverse(anchors[0], body->m_matrix, offset);
-	body = m_links[1].m_body;
-	if (body)
+	if (m_links[1].m_body)
 	{
-		offset.x = point.x - body->m_matrix.m[3][0];
-		offset.y = point.y - body->m_matrix.m[3][1];
-		offset.z = point.z - body->m_matrix.m[3][2];
-		offset.w = -body->m_matrix.m[3][3];
-		RotateInverse(anchors[1], body->m_matrix, offset);
+		offset.x = point.x - m_links[1].m_body->m_matrix.m[3][0];
+		offset.y = point.y - m_links[1].m_body->m_matrix.m[3][1];
+		offset.z = point.z - m_links[1].m_body->m_matrix.m[3][2];
+		offset.w = -m_links[1].m_body->m_matrix.m[3][3];
+		RotateInverse(anchors[1], m_links[1].m_body->m_matrix, offset);
 	}
 	else
 	{
@@ -203,15 +202,13 @@ void HingeJoint::SetAnchor(const Vector3 &position)
 }
 
 // FUNCTION: FLATOUT 0x004acc10
-// name: sdk - ODE 0.5 "setAxes", the axis of the hinge in both bodies. The original has inline assembly for the products, so this stays OPEN
+// name: sdk - ODE 0.5 "setAxes", the axis of the hinge in both bodies.
 // origin: ODE 0.5 ode/src/joint.cpp setAxes, changed: a member of the hinge, the axis is a vector, no test for the first body
 void HingeJoint::SetAxis(const Vector3 &axis)
 {
 	Vector4 q(axis.x, axis.y, axis.z, 0.0f);
-	float scale = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z);
-	q.x *= scale;
-	q.y *= scale;
-	q.z *= scale;
+	Vector3 &direction = *(Vector3 *)&q;
+	direction *= 1.0f / direction.Length();
 	RotateInverse(m_axis, m_links[0].m_body->m_matrix, q);
 	if (m_links[1].m_body)
 		RotateInverse(m_secondAxis, m_links[1].m_body->m_matrix, q);
@@ -306,8 +303,7 @@ void HingeJoint::GetRows(JointRows *rows)
 	J1a[4 * JointRows::ROW_SIZE + 2] = q.z;
 
 	Vector4 secondAxis;
-	RigidBody *body = m_links[1].m_body;
-	if (body)
+	if (m_links[1].m_body)
 	{
 		float *J2a = rows->m_J2a;
 		J2a[3 * JointRows::ROW_SIZE + 0] = -p.x;
@@ -316,7 +312,7 @@ void HingeJoint::GetRows(JointRows *rows)
 		J2a[4 * JointRows::ROW_SIZE + 0] = -q.x;
 		J2a[4 * JointRows::ROW_SIZE + 1] = -q.y;
 		J2a[4 * JointRows::ROW_SIZE + 2] = -q.z;
-		Rotate(secondAxis, m_secondAxis, body->m_matrix);
+		Rotate(secondAxis, m_secondAxis, m_links[1].m_body->m_matrix);
 	}
 	else
 		secondAxis = m_secondAxis;

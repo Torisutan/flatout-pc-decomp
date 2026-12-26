@@ -78,6 +78,23 @@ def folded(raw, n, facts):
     m = FOLDED.match(raw[n - 2]) if n > 1 else None; t = NAME.match(raw[n - 1]) if m else None
     return bool(t and t.group(1) == 'inferred' and t.group(2) and (not facts['functions'] or int(m.group(1), 16) in facts['functions']))
 
+def struct_of(code, n):
+    """Name of the struct or class that starts last in front of line n."""
+    return next((m.group(1) for m in (re.match(r'(?:struct|class)\s+(\w+)\s*(?::|$)', l) for l in reversed(code[:n])) if m), None)
+
+def vector(rel, raw, code, n):
+    """Since 2026-12-26: the constructors, operator= and Set of Vector4 and the empty constructor of Vector3, below a comment that names the loader."""
+    s = struct_of(code, n); c = code[n].strip()
+    ok = s == 'Vector4' and re.match(r'__forceinline (?:Vector4\(|Vector4 &operator=\(|void Set\()', c) or s == 'Vector3' and c == '__forceinline Vector3() {}'
+    return bool(rel == 'include/VectorMath.h' and ok and any(re.match(r'\s*// evidence: .*0x4ca150', l) for l in raw[max(0, n - 12):n]))
+
+def loader(rel, raw, n):
+    """Since 2026-12-26: optimization is off for 0x4ca150 alone, the line stands directly in front of its marker and the other one directly behind it."""
+    if rel != 'src/TrackLoader.cpp': return False
+    if raw[n].strip() == '#pragma optimize("", off)': return n > 0 and raw[n - 1].startswith('// evidence: ') and raw[n + 1:n + 2] == ['// FUNCTION: FLATOUT 0x004ca150']
+    m = [x.group(1) for x in (MARK.match(l) for l in raw[:n]) if x]
+    return raw[n].strip() == '#pragma optimize("", on)' and raw[n - 1] == '}' and bool(m) and m[-1].lower() == '004ca150' and sum(l == '}' for l in raw[max(i for i, l in enumerate(raw[:n]) if MARK.match(l)):n]) == 1
+
 def forced(rel, raw, code, n, facts):
     """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe (one for ONE_PLACE)."""
     m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(?:Race::)?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
@@ -107,10 +124,11 @@ def check(rel, text, facts, seen, unknowns=None):
                     v = int(m.group(0), 16)
                     if v & (v - 1) == 0 or v % 0x100000 == 0: continue      # flag bit or whole-MB size
                 if k == 'ASM' and assembly(rel, raw, code, n): continue
+                if k == 'STEER' and loader(rel, raw, n): continue
                 add(n, k); break
         for k, p in COMMENT.items():
             if re.search(p, r, re.I if k == 'EXCUSE' else 0): add(n, k)
-        if re.search(r'\b__forceinline\b', c) and not forced(rel, raw, code, n, facts): add(n, 'STEER')
+        if re.search(r'\b__forceinline\b', c) and not forced(rel, raw, code, n, facts) and not vector(rel, raw, code, n): add(n, 'STEER')
         if re.search(NEEDS_EVIDENCE, c) and not re.search(r'//\s*evidence:\s*\S{3}', r + '\n' + (raw[n - 1] if n else '')): add(n, 'EVIDENCE')
         if rel.endswith(('.cpp', '.c')) and re.match(r'\s*extern\b(?!\s*"C")', c): add(n, 'EXTERN')
         if any(DECL.match(re.split(r'[;{}]', c[:m.start()].replace('->', '.'))[-1].strip()) for m in re.finditer(r'\bm_(?:unk|pad)\w*\s*(?:\[[^\]]*\])?\s*;', c)):
@@ -231,6 +249,14 @@ def selftest(facts):
     for rel, t, want in (('include/VectorTools.h', H, 0), ('include/Other.h', H, 1), ('include/VectorTools.h', H.replace('SetCross', 'Scale'), 1), ('include/VectorTools.h', H.split('\n', 1)[1], 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'ASM']
         if bool(g) != bool(want): fail += 1; print('ASSEMBLY HELPER', rel, t, g)
+    P = '// evidence: x\n#pragma optimize("", off)\n// FUNCTION: FLATOUT 0x004ca150\n// name: inferred - x\nvoid Foo()\n{\n}\n#pragma optimize("", on)\n'
+    W = 'struct Vector4\n{\n\t// evidence: 0x4ca150\n\t__forceinline Vector4() {}\n};\n'
+    for rel, t, want in (('src/TrackLoader.cpp', P, 0), ('src/Car.cpp', P, 1), ('src/TrackLoader.cpp', P.replace('4ca150', '4ca110'), 1), ('src/TrackLoader.cpp', P.replace('// evidence: x\n', ''), 1),
+                         ('src/TrackLoader.cpp', P.replace('"", off', '"g", off'), 1), ('src/TrackLoader.cpp', P.replace('}\n#', '}\nvoid Bar()\n{\n}\n#'), 1),
+                         ('include/VectorMath.h', W, 0), ('include/Other.h', W, 1), ('include/VectorMath.h', W.replace('// evidence: 0x4ca150', ''), 1), ('include/VectorMath.h', W.replace('Vector4() {}', 'void Clear() {}'), 1),
+                         ('include/VectorMath.h', W.replace('Vector4', 'Vector3'), 0), ('include/VectorMath.h', W.replace('Vector4() {}', 'Vector3(float x) {}').replace('Vector4', 'Vector3'), 1)):
+        g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
+        if bool(g) != bool(want): fail += 1; print('LOADER OR VECTOR', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others
         if excused(('src/t.cpp', 1, k, ''), [{'kind': k, 'file': 'src/t.cpp', 'text': 'x'}], 'x') != (k == 'STEER'): fail += 1; print('RULING LOGIC', k)
     print('selftest: %d bad samples, %d good samples, %d failures' % (len(cases), len(goods), fail)); return fail

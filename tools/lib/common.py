@@ -32,11 +32,9 @@ ALIAS = {'LuaState': '', 'LuaTable': '', 'GameScript': '/Ow', 'MenuSceneScript':
 # Only functions marked inline are expanded in these files: the exe calls their short functions, /O2 alone expands them. Measured 2026-12-24 over the whole tree, see
 # docs/FACTS.md.
 OB1 = ('ForceEffects', 'Joint', 'BodyRecord', 'CollisionSpace', 'PhysicsWorld', 'TrackCollision', 'StateMachine', 'LuaState', 'LinearSolver', 'IslandStep', 'LcpSolver')
-OD = ('TrackLoader',)     # without optimization, 2026-12-25: 0x4ca150 is the only game function the exe has that way, see docs/FACTS.md
 def cflags(path):
     """Compiler switches for one source file."""
     f = os.path.splitext(os.path.basename(path))[0]
-    if f in OD: return [x for x in CFLAGS if x != '/O2'] + ['/Od']
     a = ALIAS.get(f, '/Oa'); return CFLAGS + ([a] if a else []) + (['/Ob1'] if f in OB1 else [])
 cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32); cs.detail = True
 

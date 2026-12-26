@@ -1,6 +1,5 @@
 // Loader of the track, "geometry/track_geom.w32".
-// File name: inferred. A file of its own because the original has this function without optimization (OD in tools/lib/common.py): the array destructors
-// that only it uses are not optimized either (0x4cd650, 0x4cd6d0, 0x4cd740), those that other files share are (0x4c47c0, 0x4c4860, 0x4c4910).
+// File name: inferred. The function is not optimized, nor are the array destructors that only it uses (0x4cd650, 0x4cd6d0, 0x4cd740).
 #include "TrackObject.h"
 #include <malloc.h>
 #include <stdio.h>
@@ -27,6 +26,8 @@
 // INSTANCE: FLATOUT 0x00409bb0 ??0LuaStackGuard@@QAE@ABVLuaState@@@Z
 // INSTANCE: FLATOUT 0x00411540 ??2@YAPAXIPAX@Z
 
+// evidence: only this function has every value in its own place of the frame. string::at 0x4cd7b0, which the compiler makes at the end of the file, is optimized again
+#pragma optimize("", off)
 // FUNCTION: FLATOUT 0x004ca150
 // name: inferred - reads "geometry/track_geom.w32": materials, buffers, parts, trees, models, and makes the objects a car can push away. The file is laid
 // out like the models in ModelFile.cpp up to the parts.
@@ -602,3 +603,4 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 		numSmashObjects += g_unk6BD9E0[number];
 	}
 }
+#pragma optimize("", on)

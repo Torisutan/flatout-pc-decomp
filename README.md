@@ -23,22 +23,22 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **46.19 %** of game code bytes `##############................`  
-Byte-identical: **82.55 %** of game functions `#########################.....`
+Byte-identical: **46.24 %** of game code bytes `##############................`  
+Byte-identical: **82.72 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,417 (82.55 %) | 450,001 (46.19 %) |
+| Byte-identical with the original | 2,418 (82.72 %) | 450,355 (46.24 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 506 | 523,861 |
-| Not yet written | 5 | 316 |
-| **Game code total** | **2,928** | **974,178** |
+| Written, not yet byte-identical | 505 | 523,507 |
+| Not yet written | 0 | 0 |
+| **Game code total** | **2,923** | **973,862** |
 
 Library code (C runtime, Lua, DirectX, FMOD, zlib, STL, unchanged functions of the Open Dynamics Engine) is excluded from the totals.
 
-Copy protection is excluded as well since 24 December 2026: 237 functions with 40,999 bytes that no C++ source can give, since 25 December 2026 including 42 functions that only these use. They are not matched. This raised the percentage without new code.
+Copy protection is excluded as well since 24 December 2026: 238 functions with 41,062 bytes that no C++ source can give, since 25 December 2026 including 42 functions that only these use. They are not matched. This raised the percentage without new code.
 
-Functions that nobody wrote are excluded as well once they are proved identical: 209 made by the compiler (deleting destructors, implicit constructors and the like) and 225 from
+Functions that nobody wrote are excluded as well once they are proved identical: 212 made by the compiler (deleting destructors, implicit constructors and the like) and 226 from
 templates of the C++ library. They are compared too, but are no progress. The total therefore shrinks a little as more of them are found.
 Functions made from templates of the game itself count (115 so far, row `templates` below). *This way of counting is new since 23 December 2026: it raised the figure by about*
 *six percentage points of functions without new code.*
@@ -138,7 +138,7 @@ Bugbear changed much of this code.
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
 | `src/IslandStep.cpp` | 2/5 | 13.4 % |
-| `src/Joint.cpp` | 16/31 | 26.6 % |
+| `src/Joint.cpp` | 17/31 | 30.2 % |
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |

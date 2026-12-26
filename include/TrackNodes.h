@@ -33,6 +33,7 @@ class TrackPart : public DrawnObject
 {
 public:
 	TrackPart();
+	~TrackPart();		// 0x004f3450, joined with the one of DrawnObject
 	void Draw(const CameraView *view, int a, DrawList *lists);	// 0x004f9440
 
 	int m_type;			// +0x04, 11

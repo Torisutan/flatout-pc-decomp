@@ -426,7 +426,8 @@ void DynamicObject::Unk28()
 	m_unkA8.Clear();
 	m_unkC0.Clear();
 	const RigidBody &carBody = m_car->m_body;
-	Vector3 distance = *(const Vector3 *)m_node->m_worldMatrix.m[3] - *(const Vector3 *)carBody.m_matrix.m[3];
+	Vector3 distance;
+	distance.SetDifference(*(const Vector3 *)m_node->m_worldMatrix.m[3], *(const Vector3 *)carBody.m_matrix.m[3]);
 	SetCross(m_unkB4, carBody.m_unk120, distance);
 	m_unkB4 += carBody.m_speed;
 }

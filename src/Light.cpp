@@ -62,6 +62,12 @@ Tree::Tree()
 	m_leafColors = NULL;
 }
 
+// FOLDED: FLATOUT 0x004f3450 ??1Tree@@UAE@XZ
+// name: inferred - destructor. 0x4cd6d0, which deletes an array of them without optimization, calls the copy of ~DrawnObject for each
+Tree::~Tree()
+{
+}
+
 // FUNCTION: FLATOUT 0x004f3460
 // name: inferred - the argument is the track detail of the settings
 void Tree::SetDetail(int detail)

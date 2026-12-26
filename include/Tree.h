@@ -39,6 +39,7 @@ class Tree : public DrawnObject
 {
 public:
 	Tree();
+	~Tree();		// 0x004f3450, joined with the one of DrawnObject
 	void Draw(const CameraView *view, int a, DrawList *lists);		// 0x004f3550
 	void DrawFar(const CameraView *view, DrawList *lists) const;	// 0x004f3730
 	static void SetDetail(int detail);	// 0x004f3460

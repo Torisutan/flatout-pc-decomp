@@ -2577,19 +2577,19 @@
   "kind": "compiler",
   "name": "??_ETrackPart@@UAEPAXI@Z",
   "size": 102,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004cd6c0": {
   "kind": "compiler",
   "name": "??0TreePicture@@QAE@XZ",
   "size": 14,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004cd6d0": {
   "kind": "compiler",
   "name": "??_ETree@@UAEPAXI@Z",
   "size": 102,
-  "status": "CANDIDATE"
+  "status": "MATCHED"
  },
  "0x004cd740": {
   "kind": "compiler",
@@ -2601,7 +2601,7 @@
   "kind": "library",
   "name": "?at@?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@@@std@@QAEAADI@Z",
   "size": 35,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ce6c0": {
   "kind": "compiler",

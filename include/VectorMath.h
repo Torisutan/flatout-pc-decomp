@@ -45,7 +45,8 @@ struct Vector2
 // name: inferred - three consecutive floats, used everywhere as positions and directions
 struct Vector3
 {
-	Vector3() {}
+	// evidence: the constructor of TreePicture 0x4cd6c0 has nothing in it, although the loader 0x4ca150 around it is not optimized and calls plain inline functions
+	__forceinline Vector3() {}
 	Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 	explicit Vector3(const float *v) : x(v[0]), y(v[1]), z(v[2]) {}
 	// name: inferred - all three the same, z is stored first. Expanded in 0x406420, where the vector of the manoeuvre is cleared before the next member is constructed
@@ -89,16 +90,17 @@ struct Vector3
 __declspec(align(16))
 struct Vector4
 {
-	Vector4() {}
-	Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
-	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
-	Vector4 &operator=(const Vector4 &v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }	// expanded four times in 0x4efaf0
+	// evidence: the loader 0x4ca150 is not optimized and calls plain inline functions, but these are expanded in it
+	__forceinline Vector4() {}
+	__forceinline Vector4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+	__forceinline Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+	__forceinline Vector4 &operator=(const Vector4 &v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }	// expanded four times in 0x4efaf0
 	// name: inferred - expanded five times in 0x4b9250, one part after the other. The last part is set again behind it
-	Vector4 &operator=(const Vector3 &v) { x = v.x; y = v.y; z = v.z; w = 0.0f; return *this; }
+	__forceinline Vector4 &operator=(const Vector3 &v) { x = v.x; y = v.y; z = v.z; w = 0.0f; return *this; }
 
 	// name: inferred - expanded in 0x4efbf0 and 0x4f3320
-	void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
-	void Set(const float *v) { x = v[0]; y = v[1]; z = v[2]; w = v[3]; }	// name: inferred - expanded four times in 0x4686f0
+	__forceinline void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+	__forceinline void Set(const float *v) { x = v[0]; y = v[1]; z = v[2]; w = v[3]; }	// name: inferred - expanded four times in 0x4686f0
 	void Clear() { x = y = z = w = 0.0f; }	// name: inferred - expanded five times in 0x4b8a10
 
 	float x;	// +0x0

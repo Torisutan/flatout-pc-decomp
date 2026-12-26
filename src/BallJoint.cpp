@@ -16,10 +16,8 @@ void BallJoint::GetSize(JointSize *size)
 	Rotate(m_axes[0], m_unkF0[0], m_links[0].m_body->m_matrix);
 	Rotate(m_axes[2], m_unkF0[2], m_links[1].m_body->m_matrix);
 	SetCross(m_axes[1], m_axes[2], m_axes[0]);
-	float scale = 1.0f / sqrtf(Dot(m_axes[1], m_axes[1]));
-	m_axes[1].x *= scale;
-	m_axes[1].y *= scale;
-	m_axes[1].z *= scale;
+	Vector3 &middle = *(Vector3 *)&m_axes[1];
+	middle *= 1.0f / middle.Length();
 
 	Vector4 first;
 	Vector4 second;
