@@ -488,3 +488,10 @@ void MenuScene::StartFadeOn()
 	m_fadeTime = (1.0f - m_fade) * 0.3f;
 	m_fading = 1;
 }
+
+// FOLDED: FLATOUT 0x00618e80 ?MakeMenuMaterial@@YAPAVMaterial@@PBUMaterialRecord@@PAX@Z
+// name: inferred - the scene of the menu gets this address as the function that makes materials, it makes none
+Material *MakeMenuMaterial(const MaterialRecord *record, void *object)
+{
+	return NULL;
+}

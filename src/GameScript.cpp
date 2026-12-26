@@ -777,3 +777,10 @@ bool LuaValue::IsTable() const
 {
 	return lua_type(m_state, m_index) == LUA_TTABLE;
 }
+
+// FOLDED: FLATOUT 0x00618e80 ?SetCarController@@YAHPAUlua_State@@@Z
+// name: inferred - registered for the scripts as "SetCarController" with this address, does nothing
+int SetCarController(lua_State *L)
+{
+	return 0;
+}

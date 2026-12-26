@@ -48,7 +48,7 @@ FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'
           ('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'Add'), ('include/RingBuffer.h', 'AddFirst'), ('include/Array.h', 'Array'), ('include/StringStream.h', 'FromString'),
           ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
           ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate'),
-          ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/Car.h', 'GetSpeedAt'), ('include/CollisionQuery.h', 'AddSphere'),
+          ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/Car.h', 'GetSpeedAt'), ('include/Car.h', 'GetRelSpeedAt'), ('include/CollisionQuery.h', 'AddSphere'),
           ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')} | ASSEMBLY_HELPERS
 # 2026-12-24: the exe uses these only once, so the comment names one function
 ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
@@ -226,6 +226,8 @@ def selftest(facts):
                          ('include/Car.h', F.replace('unsigned long GetRandom()', 'void AddForceAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
                          ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetSpeedAt(RigidBody &body)'), 0),
                          ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetSpeedAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetRelSpeedAt(RigidBody &body)'), 0),
+                         ('include/Car.h', F.replace('unsigned long GetRandom()', 'void GetRelSpeedAt(RigidBody &body)').replace(' and 0x00405e80', ''), 1),
                          ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)'), 0),
                          ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void AddSphere(Vector3 &low)').replace(' and 0x00405e80', ''), 1),
                          ('include/Sound.h', F.replace('unsigned long GetRandom()', 'int PlaySample(unsigned int sample, int volume)'), 0),

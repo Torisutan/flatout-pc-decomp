@@ -1215,3 +1215,21 @@ Arguments44A6D0::Arguments44A6D0(int *a, int *b)
 {
 	PackArguments(m_unk0, g_unk695888, g_unk695898, 0x442852C1, 0x442852C5, 0x442040CD, a, b);
 }
+
+// FOLDED: FLATOUT 0x00448f60 ?Unk18@Player@@UAEXPAVPhysicsWorld@@H@Z
+// name: inferred - does nothing here, the vtable of Player has this address in the slot at 0x18
+void Player::Unk18(PhysicsWorld *world, int b)
+{
+}
+
+// FOLDED: FLATOUT 0x00448f60 ?Unk1C@Player@@UAEXPAVPhysicsWorld@@H@Z
+// name: inferred - does nothing here, the vtable of Player has this address in the slot at 0x1C
+void Player::Unk1C(PhysicsWorld *world, int b)
+{
+}
+
+// FOLDED: FLATOUT 0x00448f60 ?Unk20@Player@@UAEXPAVPhysicsWorld@@H@Z
+// name: inferred - does nothing here, the vtable of Player has this address in the slot at 0x20
+void Player::Unk20(PhysicsWorld *world, int b)
+{
+}

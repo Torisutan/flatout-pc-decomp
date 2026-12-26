@@ -1435,13 +1435,9 @@ void Car::Unk4189d0()
 	Rotate(rearAxis, *(const Vector3 *)m_wheels[3].m_matrix.m[0], body.m_matrix);
 	Vector3 arm;
 	Vector3 placeSpeed;
-	Rotate(arm, frontPlace, body.m_matrix);
-	SetCross(placeSpeed, body.m_unk120, arm);
-	placeSpeed += body.m_speed;
+	GetRelSpeedAt(placeSpeed, body, frontPlace);
 	float frontSlide = placeSpeed.Dot(frontAxis);
-	Rotate(arm, rearPlace, body.m_matrix);
-	SetCross(placeSpeed, body.m_unk120, arm);
-	placeSpeed += body.m_speed;
+	GetRelSpeedAt(placeSpeed, body, rearPlace);
 	float rearSlide = placeSpeed.Dot(rearAxis);
 	if (speed > m_steerBalanceFactor.x)
 	{

@@ -17170,5 +17170,11 @@
   "name": "Texture::Clear",
   "size": 30,
   "status": "MATCHED"
+ },
+ "0x00618e80": {
+  "file": "src/LuaMath.cpp",
+  "name": "math_randomseed",
+  "size": 3,
+  "status": "MATCHED"
  }
 }

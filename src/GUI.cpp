@@ -1452,3 +1452,10 @@ const luaL_reg g_guiFunctions[] =
 	{ "CheckControllerDisconnect", CheckControllerDisconnect },
 	{ NULL, NULL }
 };
+
+// FOLDED: FLATOUT 0x00618e80 ?SetMenuController@@YAHPAUlua_State@@@Z
+// name: inferred - registered for the scripts as "SetMenuController" with this address, does nothing
+int SetMenuController(lua_State *L)
+{
+	return 0;
+}

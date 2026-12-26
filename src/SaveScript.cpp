@@ -338,3 +338,10 @@ int ResetSaveState(lua_State *L)
 	g_game->m_saveState = SAVESTATE_NONE;
 	return 0;
 }
+
+// FOLDED: FLATOUT 0x00618e80 ?LaunchDashboard@@YAHPAUlua_State@@@Z
+// name: inferred - registered for the scripts as "LaunchDashboard" with this address, does nothing on the PC
+int LaunchDashboard(lua_State *L)
+{
+	return 0;
+}

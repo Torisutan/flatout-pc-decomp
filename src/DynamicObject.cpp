@@ -260,11 +260,8 @@ void DynamicObject::Unk20(PhysicsWorld *world, float time)
 	// speed of the joint and the force that its change puts on the object
 	Vector3 torque;
 	torque.Clear();
-	Vector3 arm;
-	Rotate(arm, joint.m_position, carBody.m_matrix);
 	Vector3 speed;
-	SetCross(speed, carBody.m_unk120, arm);
-	speed += carBody.m_speed;
+	GetRelSpeedAt(speed, carBody, joint.m_position);
 	Vector3 force;
 	force.SetDifference(speed, m_unkB4);
 	force *= m_body.m_mass / time;

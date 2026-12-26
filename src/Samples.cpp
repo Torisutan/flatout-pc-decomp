@@ -138,3 +138,15 @@ unsigned int LoadSample(const char *name, int flags)
 	sample.m_bankIndex = index;
 	return g_numSamples;
 }
+
+// FOLDED: FLATOUT 0x0044b5a0 ?UnkCallback1@@YAXXZ
+// name: inferred - does nothing, its address is stored in 0x006c007c
+void UnkCallback1()
+{
+}
+
+// FOLDED: FLATOUT 0x0044b5a0 ?UnkCallback2@@YAXXZ
+// name: inferred - does nothing, its address is stored in 0x006c0080
+void UnkCallback2()
+{
+}

@@ -1726,3 +1726,9 @@ void RenderDevice::DeleteShaders()
 		delete m_shaders[i];
 	m_shaders.Clear();
 }
+
+// FOLDED: FLATOUT 0x005df660 ?Unk84@RenderDevice@@UAEXH@Z
+// name: inferred - does nothing here, the vtable of RenderDevice has this address in the slot at 0x84
+void RenderDevice::Unk84(int a)
+{
+}

@@ -168,3 +168,10 @@ int RunThreads(lua_State *L)
 	g_scriptHost->RunThreads();
 	return 0;
 }
+
+// FOLDED: FLATOUT 0x00618e80 ?LogScript@@YAHPAUlua_State@@@Z
+// name: inferred - registered for the scripts as "LOG" with this address, does nothing
+int LogScript(lua_State *L)
+{
+	return 0;
+}

@@ -272,3 +272,10 @@ int luaopen_math(lua_State *L)
 	lua_settable(L, LUA_GLOBALSINDEX);
 	return 1;
 }
+
+// FUNCTION: FLATOUT 0x00618e80
+// name: sdk - Lua 5.0.2 lmathlib.c "math_randomseed", registered as "randomseed"; it does nothing here, Lua calls srand
+int math_randomseed(lua_State *L)
+{
+	return 0;
+}

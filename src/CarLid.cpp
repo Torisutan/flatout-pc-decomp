@@ -127,11 +127,8 @@ void CarLid::Unk20(PhysicsWorld *world, float time)
 		Vector3 direction;
 		Rotate(direction, m_direction, carBody.m_matrix);
 		float wind = direction.Dot(carBody.m_speed);
-		Vector3 arm;
-		Rotate(arm, m_startPosition, carBody.m_matrix);
 		Vector3 speed;
-		SetCross(speed, carBody.m_unk120, arm);
-		speed += carBody.m_speed;
+		GetRelSpeedAt(speed, carBody, m_startPosition);
 		Vector3 acceleration = (speed - m_previousSpeed) * (1.0f / time);
 		m_previousSpeed = speed;
 		float push = normal.Dot(acceleration);
@@ -243,10 +240,7 @@ void CarLid::Unk24(const Array<Contact> &contacts)
 			if (m_unk10 == 0 && m_damage > m_unlockMomentum.x)
 			{
 				const RigidBody &carBody = m_car->m_body;
-				Vector3 arm;
-				Rotate(arm, m_startPosition, carBody.m_matrix);
-				SetCross(m_previousSpeed, carBody.m_unk120, arm);
-				m_previousSpeed += carBody.m_speed;
+				GetRelSpeedAt(m_previousSpeed, carBody, m_startPosition);
 				m_unk10 = 1;
 			}
 		}

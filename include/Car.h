@@ -95,6 +95,16 @@ __forceinline void GetSpeedAt(Vector3 &result, const RigidBody &body, const Vect
 	result += body.m_speed;
 }
 
+// name: inferred - speed of a point whose place is given in the space of the body, the job of dBodyGetRelPointVel in ODE 0.5
+// evidence: 0x00427e90 and 0x0042d3d0 expand it, as a plain inline function the compiler calls it. Only likely: a plain form that matches replaces it
+__forceinline void GetRelSpeedAt(Vector3 &result, const RigidBody &body, const Vector3 &place)
+{
+	Vector3 arm;
+	Rotate(arm, place, body.m_matrix);
+	SetCross(result, body.m_unk120, arm);
+	result += body.m_speed;
+}
+
 // name: inferred - expanded in 0x42ebd0 and 0x42ec60
 inline void GetTranslation(const Matrix &matrix, Vector3 &position)
 {
