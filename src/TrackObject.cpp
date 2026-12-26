@@ -233,11 +233,8 @@ void TrackObject::Init(const char *name, LuaState *lua, const LuaValue &script, 
 		break;
 	}
 	// no moment is less than a tenth of the largest one
-	float lowest = inertia.z;
-	if (lowest < inertia.y)
-		lowest = inertia.y;
-	if (lowest < inertia.x)
-		lowest = inertia.x;
+	float lowest = inertia.z >= inertia.y ? inertia.z : inertia.y;
+	lowest = lowest >= inertia.x ? lowest : inertia.x;
 	lowest *= 0.1f;
 	if (lowest > inertia.x)
 		inertia.x = lowest;
@@ -495,20 +492,14 @@ TrackObject *TrackObjects::Create(const char *name, LuaState *lua, TrackModel *n
 	case 3:
 		{
 			JointTrackObject *jointObject = new JointTrackObject;
-			object = jointObject;
 			m_jointObjects.Add(jointObject);
+			object = jointObject;
 		}
 		break;
 	}
 	object->Init(name, lua, script, node, dummyName, matrix, dummies, dummyCount);
 	if (group != -1)
-	{
-		BodyGroup *bodies = &m_groups[group];
-		RigidBody *body = &object->m_body;
-		bodies->m_bodies[bodies->m_count] = body;
-		bodies->m_count++;
-		body->m_group = bodies;
-	}
+		m_groups[group].Add(&object->m_body);
 	m_objects.Add(object);
 	return object;
 }

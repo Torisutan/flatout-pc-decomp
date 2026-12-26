@@ -41,11 +41,8 @@ void BodyRecord::Unk4adb40(RigidBody *body, TrackCollision *track, float a, int 
 		|| fabsf(box.m_center.z - m_box.m_center.z) > m_box.m_halfSize.z - box.m_halfSize.z)
 	{
 		Vector3 size = box.m_halfSize;
-		float largest = size.z;
-		if (largest < size.y)
-			largest = size.y;
-		if (largest < size.x)
-			largest = size.x;
+		float largest = size.z >= size.y ? size.z : size.y;
+		largest = largest >= size.x ? largest : size.x;
 		float margin = largest + 3.0f;
 		box.m_halfSize.x += margin;
 		box.m_halfSize.y += margin;

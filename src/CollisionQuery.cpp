@@ -250,17 +250,17 @@ bool CollisionQuery::OverlapsTriangle(const TrackTriangle *triangle) const
 	a = points[0]->m_position.x * m_inverse.m[0][0] + points[0]->m_position.y * m_inverse.m[1][0] + points[0]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
 	b = points[1]->m_position.x * m_inverse.m[0][0] + points[1]->m_position.y * m_inverse.m[1][0] + points[1]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
 	c = points[2]->m_position.x * m_inverse.m[0][0] + points[2]->m_position.y * m_inverse.m[1][0] + points[2]->m_position.z * m_inverse.m[2][0] + m_inverse.m[3][0];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.x || std::max(std::max(a, b), c) < -m_box.m_halfSize.x)
+	if (std::min(std::min(a, b), c) > m_box.m_halfSize.x || std::max(b, std::max(c, a)) < -m_box.m_halfSize.x)
 		return false;
 	a = points[0]->m_position.x * m_inverse.m[0][1] + points[0]->m_position.y * m_inverse.m[1][1] + points[0]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
 	b = points[1]->m_position.x * m_inverse.m[0][1] + points[1]->m_position.y * m_inverse.m[1][1] + points[1]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
 	c = points[2]->m_position.x * m_inverse.m[0][1] + points[2]->m_position.y * m_inverse.m[1][1] + points[2]->m_position.z * m_inverse.m[2][1] + m_inverse.m[3][1];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.y || std::max(std::max(a, b), c) < -m_box.m_halfSize.y)
+	if (std::min(std::min(a, b), c) > m_box.m_halfSize.y || std::max(b, std::max(c, a)) < -m_box.m_halfSize.y)
 		return false;
 	a = points[0]->m_position.x * m_inverse.m[0][2] + points[0]->m_position.y * m_inverse.m[1][2] + points[0]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
 	b = points[1]->m_position.x * m_inverse.m[0][2] + points[1]->m_position.y * m_inverse.m[1][2] + points[1]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
 	c = points[2]->m_position.x * m_inverse.m[0][2] + points[2]->m_position.y * m_inverse.m[1][2] + points[2]->m_position.z * m_inverse.m[2][2] + m_inverse.m[3][2];
-	if (std::min(std::min(a, b), c) > m_box.m_halfSize.z || std::max(std::max(a, b), c) < -m_box.m_halfSize.z)
+	if (std::min(std::min(a, b), c) > m_box.m_halfSize.z || std::max(b, std::max(c, a)) < -m_box.m_halfSize.z)
 		return false;
 	return true;
 }

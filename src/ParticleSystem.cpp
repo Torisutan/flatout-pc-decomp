@@ -2231,7 +2231,7 @@ void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView 
 					if (length > 0.0001f)
 						side *= 1.0f / sqrtf(length);
 					else
-						side = Vector3(1.0f, 0.0f, 0.0f);
+						side = Vector3(0.0f, 1.0f, 0.0f);
 					side *= size;
 					pair[0].m_position = current + side;
 					pair[1].m_position = current - side;

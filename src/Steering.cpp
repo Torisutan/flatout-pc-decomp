@@ -426,85 +426,66 @@ void Steering::Unk40aef0(const AIDriver *driver)
 			continue;
 		if (gap < 1.0f && gap >= -0.3f)
 		{
-			float value = 1.0f;
-			if (gap >= 0.0f)
-				value -= gap;
+			float value = gap < 0.0f ? 1.0f : 1.0f - gap;
 			if (value > m_unk3DC)
 				m_unk3DC = value;
 		}
 		if (speed > 0.0f && gap > 0.2f)
 			continue;
 		float range = front - otherBack;
-		if (range + 1.0f <= distance || distance <= -3.5f)
-			continue;
-		if (distance > 0.0f)
+		if (distance < range + 1.0f && distance > -3.5f)
 		{
-			float limit = front;
-			if (other->m_unk328 == 1)
-				limit = front * 0.0f;
-			if (distance <= limit)
+			bool isInWay;
+			if (distance > 0.0f)
 			{
+				float limit = front;
+				if (other->m_unk328 == 1)
+					limit = front * 0.0f;
 				int curve = otherPosition.m_section->m_unk88;
-				if (curve < 0)
+				isInWay = distance > limit || curve == 0 || (curve < 0 ? otherPosition.m_side < position.m_side : otherPosition.m_side > position.m_side);
+			}
+			else
+			{
+				float limit = otherFront;
+				if (other->m_unk328 == 1)
+					limit = otherFront - back * 0.0f;
+				int curve = position.m_section->m_unk88;
+				isInWay = -limit < distance && curve != 0 && (curve < 0 ? otherPosition.m_side < position.m_side : otherPosition.m_side > position.m_side);
+			}
+			if (isInWay)
+			{
+				const Vector3 &otherDirection = other->m_motion.m_unk24;
+				float sameWay = driver->m_motion.m_unk24.Dot(otherDirection);
+				float closeness = 1.0f - fabsf(distance) / range;
+				if (closeness > 1.0f)
+					closeness = 1.0f;
+				if (sameWay >= 0.0f)
 				{
-					if (otherPosition.m_side >= position.m_side)
-						continue;
+					float otherSideSpeed = other->m_unk3E4 - driver->m_unk3E4;
+					Vector3 cross;
+					if (otherPosition.m_side < position.m_side)
+					{
+						SetCross(cross, direction1, otherDirection);
+						if (closeness > m_unk3A8)
+							m_unk3A8 = closeness;
+						if (cross.y > 0.0f && otherSideSpeed > -1.0f)
+						{
+							direction1 = otherDirection;
+							m_unk3A0 = 1;
+						}
+					}
+					else
+					{
+						SetCross(cross, direction2, otherDirection);
+						if (closeness > m_unk3AC)
+							m_unk3AC = closeness;
+						if (cross.y < 0.0f && otherSideSpeed < 0.5f)
+						{
+							direction2 = otherDirection;
+							m_unk3A4 = 1;
+						}
+					}
 				}
-				else if (curve > 0)
-				{
-					if (otherPosition.m_side <= position.m_side)
-						continue;
-				}
-			}
-		}
-		else
-		{
-			int curve = position.m_section->m_unk88;
-			if (!curve)
-				continue;
-			float limit = otherFront;
-			if (other->m_unk328 == 1)
-				limit = otherFront - back * 0.0f;
-			if (-limit >= distance)
-				continue;
-			if (curve < 0)
-			{
-				if (otherPosition.m_side >= position.m_side)
-					continue;
-			}
-			else if (otherPosition.m_side <= position.m_side)
-				continue;
-		}
-
-		const Vector3 &otherDirection = other->m_motion.m_unk24;
-		float sameWay = driver->m_motion.m_unk24.Dot(otherDirection);
-		float closeness = 1.0f - fabsf(distance) / range;
-		if (closeness > 1.0f)
-			closeness = 1.0f;
-		if (sameWay < 0.0f)
-			continue;
-		float otherSideSpeed = other->m_unk3E4 - driver->m_unk3E4;
-		Vector3 cross;
-		if (otherPosition.m_side < position.m_side)
-		{
-			SetCross(cross, direction1, otherDirection);
-			if (closeness > m_unk3A8)
-				m_unk3A8 = closeness;
-			if (cross.y > 0.0f && otherSideSpeed > -1.0f)
-			{
-				direction1 = otherDirection;
-				m_unk3A0 = 1;
-			}
-		}
-		else
-		{
-			SetCross(cross, direction2, otherDirection);
-			if (closeness > m_unk3AC)
-				m_unk3AC = closeness;
-			if (cross.y < 0.0f && otherSideSpeed < 0.5f)
-			{
-				direction2 = otherDirection;
-				m_unk3A4 = 1;
 			}
 		}
 	}

@@ -69,6 +69,7 @@ struct BodyGroup
 
 	BodyGroup() { m_count = 0; }	// 0x4ca150 hands the array 0x00461680, the constructor of ModelBuffer with equal code
 	~BodyGroup() {}	// evidence: 0x4c9100 frees the array 4 bytes in front of it, so there is a destructor
+	void Add(RigidBody *body);
 	void Dissolve();
 	void Connect();
 };
@@ -267,6 +268,14 @@ public:
 	float m_startWakeupVelocity;	// +0x1D8
 	int m_unk1DC;				// +0x1DC
 };
+
+// name: inferred - expanded in 0x4c95e0, the body goes to the end of its group
+inline void BodyGroup::Add(RigidBody *body)
+{
+	m_bodies[m_count] = body;
+	m_count++;
+	body->m_group = this;
+}
 
 // name: inferred - inlined in 0x4288f0 and 0x428c00
 inline void SetTranslation(Matrix &matrix, const Vector3 &position)

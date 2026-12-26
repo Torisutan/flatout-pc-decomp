@@ -350,7 +350,7 @@ void Ragdoll::Load(const char *fileName)
 		inertia.y = (xx + zz) * factor;
 		inertia.z = (xx + yy) * factor;
 		// a thin body would turn too easily about its long axis
-		float smallest = Maximum(Maximum(inertia.x, inertia.y), inertia.z) * 0.1f;
+		float smallest = Maximum(Maximum(inertia.z, inertia.y), inertia.x) * 0.1f;
 		if (inertia.x < smallest)
 			inertia.x = smallest;
 		if (inertia.y < smallest)

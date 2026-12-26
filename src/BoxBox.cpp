@@ -332,7 +332,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	}
 
 	const float *facingRow = second->m_matrix.m[facing];
-	float side = (&turned.x)[facing] < 0.0f ? (&bSize.x)[facing] : -(&bSize.x)[facing];
+	float side = (&turned.x)[facing] >= 0.0f ? -(&bSize.x)[facing] : (&bSize.x)[facing];
 	Vector4 center;
 	center.x = pb.x - pa.x + side * facingRow[0];
 	center.y = pb.y - pa.y + side * facingRow[1];

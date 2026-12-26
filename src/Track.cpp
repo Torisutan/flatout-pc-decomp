@@ -141,7 +141,12 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 	Vector3 leftOffset = leftPoint - leftStart;
 	Vector3 rightOffset = rightPoint - rightStart;
 	Vector3 middleOffset = middlePoint - middleStart;
-	if (fabsf(leftOffset.Dot(leftNormal)) < 1.0f && fabsf(rightOffset.Dot(rightNormal)) < 1.0f && fabsf(middleOffset.Dot(middleNormal)) < 1.5f)
+	if (fabsf(leftOffset.Dot(leftNormal)) >= 1.0f || fabsf(rightOffset.Dot(rightNormal)) >= 1.0f || fabsf(middleOffset.Dot(middleNormal)) >= 1.5f)
+	{
+		AddSections(depth - 1, middle1, middleHalf, left1, leftHalf, right1, rightHalf);
+		AddSections(depth - 1, middleHalf, middle2, leftHalf, left2, rightHalf, right2);
+	}
+	else
 	{
 		Vector3 middle = m_raceLine->GetPointAt(middle2);
 		Segment segment;
@@ -158,11 +163,6 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 		section->m_unk44 = closest;
 		section->m_left = leftEnd;
 		section->m_right = rightEnd;
-	}
-	else
-	{
-		AddSections(depth - 1, middle1, middleHalf, left1, leftHalf, right1, rightHalf);
-		AddSections(depth - 1, middleHalf, middle2, leftHalf, left2, rightHalf, right2);
 	}
 }
 

@@ -1131,9 +1131,14 @@ bool CameraTracker3::Update(float time, CameraView *view)
 				share = 1.0f;
 			center = carPosition + (driverPosition - carPosition) * cosf(share * HALF_PI - HALF_PI);
 		}
-		x = driverPosition.x - carPosition.x;
-		z = driverPosition.z - carPosition.z;
-		if (z * z + x * x <= 1.0f)
+		float differenceX = driverPosition.x - carPosition.x;
+		float differenceZ = driverPosition.z - carPosition.z;
+		if (differenceZ * differenceZ + differenceX * differenceX > 1.0f)
+		{
+			x = differenceX;
+			z = differenceZ;
+		}
+		else
 		{
 			x = carMatrix.m[2][0];
 			z = carMatrix.m[2][2];

@@ -113,9 +113,9 @@ float TrackSection::GetCurveRadius(int *direction, float distance) const
 	}
 	float half = (c + b + a) * 0.5f;
 	float area = sqrtf((half - c) * (half - b) * (half - a) * half);
-	if (area < 0.001f)
-		return 1000000.0f;
-	return c * b * a / (area * 4.0f);
+	if (area >= 0.001f)
+		return c * b * a / (area * 4.0f);
+	return 1000000.0f;
 }
 
 // FUNCTION: FLATOUT 0x0040a220
