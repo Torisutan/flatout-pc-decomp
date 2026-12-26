@@ -288,7 +288,7 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 	}
 
 	bool hitFriction = false;
-	for (i = m_nC; i < m_n; i++)
+	for (i = m_nub; i < m_n; i++)
 	{
 		if (!hitFriction && findex[i] >= 0)
 		{

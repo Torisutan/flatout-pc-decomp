@@ -6,9 +6,6 @@
 // name: inferred - constructor
 TrackModel::TrackModel()
 {
-	m_flags = 0;
-	m_place = NULL;
-	m_unkC = 0;
 	m_unk4 = 6;
 	m_matrix = NULL;
 	m_state = 0;

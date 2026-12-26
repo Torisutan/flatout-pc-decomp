@@ -299,7 +299,13 @@ public:
 class SceneNode : public DrawnObject
 {
 public:
-	SceneNode() {}
+	// name: inferred - expanded in 0x4f9280, where these three are cleared in front of the table of the class; Dummy sets them again itself
+	SceneNode()
+	{
+		m_flags = 0;
+		m_place = NULL;
+		m_unkC = 0;
+	}
 	virtual ~SceneNode();		// 0x004ef4e0
 
 	int m_unk4;					// +0x04, 1 for a node with models

@@ -55,7 +55,7 @@ void DriverList::Load(RaceTrack *track)
 	{
 		float left = m_sections[0].m_left.Length();
 		float right = m_sections[0].m_right.Length();
-		m_unk9C14 = right > left ? right : left;
+		m_unk9C14 = left > right ? left : right;
 	}
 }
 

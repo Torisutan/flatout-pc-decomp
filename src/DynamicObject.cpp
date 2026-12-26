@@ -213,31 +213,34 @@ void DynamicObject::CollectContacts(Array<Contact> &result, const Array<Contact>
 	matrix.SetProduct(m_car->m_rootNode->m_worldMatrix, inverse);
 	for (; contact != contacts.m_end; contact++)
 	{
-		if (contact->m_strength < m_crashMomentum.x)
-			continue;
-		Contact moved;
-		TransformPoint(moved.m_position, matrix, contact->m_position);
-		float radius = m_crashVolume.y;
-		if (contact->m_strength <= m_crashMomentum.y)
-			radius = (m_crashVolume.y - m_crashVolume.x) * (contact->m_strength - m_crashMomentum.x) / (m_crashMomentum.y - m_crashMomentum.x) + m_crashVolume.x;
-
-		// distance from the box of the body
-		float distance = 0.0f;
-		float x = fabsf(m_body.m_box.m_center.x - moved.m_position.x) - m_body.m_box.m_halfSize.x;
-		if (x > 0.0f)
-			distance = x * x;
-		float y = fabsf(m_body.m_box.m_center.y - moved.m_position.y) - m_body.m_box.m_halfSize.y;
-		if (y > 0.0f)
-			distance += y * y;
-		float z = fabsf(m_body.m_box.m_center.z - moved.m_position.z) - m_body.m_box.m_halfSize.z;
-		if (z > 0.0f)
-			distance += z * z;
-		if (distance < radius * radius)
+		if (contact->m_strength >= m_crashMomentum.x)
 		{
-			Rotate(moved.m_normal, matrix, contact->m_normal);
-			moved.m_strength = contact->m_strength;
-			moved.m_otherBody = contact->m_otherBody;
-			result.Add(moved);
+			Contact moved;
+			TransformPoint(moved.m_position, matrix, contact->m_position);
+			float radius;
+			if (contact->m_strength > m_crashMomentum.y)
+				radius = m_crashVolume.y;
+			else
+				radius = (m_crashVolume.y - m_crashVolume.x) * (contact->m_strength - m_crashMomentum.x) / (m_crashMomentum.y - m_crashMomentum.x) + m_crashVolume.x;
+
+			// distance from the box of the body
+			float distance = 0.0f;
+			float x = fabsf(m_body.m_box.m_center.x - moved.m_position.x) - m_body.m_box.m_halfSize.x;
+			if (x > 0.0f)
+				distance = x * x;
+			float y = fabsf(m_body.m_box.m_center.y - moved.m_position.y) - m_body.m_box.m_halfSize.y;
+			if (y > 0.0f)
+				distance += y * y;
+			float z = fabsf(m_body.m_box.m_center.z - moved.m_position.z) - m_body.m_box.m_halfSize.z;
+			if (z > 0.0f)
+				distance += z * z;
+			if (distance < radius * radius)
+			{
+				Rotate(moved.m_normal, matrix, contact->m_normal);
+				moved.m_strength = contact->m_strength;
+				moved.m_otherBody = contact->m_otherBody;
+				result.Add(moved);
+			}
 		}
 	}
 }

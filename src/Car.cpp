@@ -1621,7 +1621,7 @@ void Car::Unk41a040()
 		float ground = wheel.m_unk130.y - length;
 		float groundSpeed = (ground - y) * m_unk12C0;
 		suspension.m_bumperDepth = 0.0f;
-		if (ground >= newY && !isInAir)
+		if (!(ground < newY) && !isInAir)
 		{
 			if (wheel.m_unk130.y - suspension.m_minLength < ground)
 			{
@@ -1986,19 +1986,20 @@ void Car::Unk42f190()
 			if (i < 2 && fabsf(wheel.m_unk1C0) < 0.8f)
 				slide *= 0.4f;
 			float spin = fabsf(wheel.m_unk1C8);
-			if (slide > values[1] || spin > values[3])
+			if (slide <= values[1] && spin <= values[3])
+				m_skidMarks[i].End();
+			else
 			{
 				float strength = (slide - values[1]) * values[2];
 				float spinStrength = (spin - values[3]) * values[4];
-				if (strength <= spinStrength)
-					strength = spinStrength;
+				strength = strength > spinStrength ? strength : spinStrength;
 				if (strength > 1.0f)
 					strength = 1.0f;
 				m_skidMarks[i].Unk4c1f50(&point, m_groundNormals[i], m_rootNode->m_matrix, strength, values[0], kind - 1);
-				continue;
 			}
 		}
-		m_skidMarks[i].End();
+		else
+			m_skidMarks[i].End();
 	}
 }
 

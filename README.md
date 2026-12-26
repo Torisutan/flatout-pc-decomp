@@ -24,13 +24,13 @@ The project is at an early stage. The source does not link to a playable game.
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
 Byte-identical: **45.45 %** of game code bytes `##############................`  
-Byte-identical: **81.52 %** of game functions `########################......`
+Byte-identical: **81.56 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,387 (81.52 %) | 442,754 (45.45 %) |
+| Byte-identical with the original | 2,388 (81.56 %) | 442,797 (45.45 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 525 | 523,958 |
+| Written, not yet byte-identical | 524 | 523,915 |
 | Not yet written | 16 | 7,466 |
 | **Game code total** | **2,928** | **974,178** |
 
@@ -229,7 +229,7 @@ Bugbear changed much of this code.
 | `src/TrackCollision.cpp` | 5/9 | 15.6 % |
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |
 | `src/TrackMap.cpp` | 2/6 | 20.0 % |
-| `src/TrackNodes.cpp` | 4/6 | 61.1 % |
+| `src/TrackNodes.cpp` | 5/6 | 68.2 % |
 | `src/TrackObject.cpp` | 35/54 | 16.5 % |
 | `src/TrackSection.cpp` | 5/6 | 62.8 % |
 | `src/VectorMath.cpp` | 7/16 | 40.5 % |
