@@ -112,6 +112,8 @@ struct DrawList
 	~DrawList() { free(m_begin); }		// 0x004f37e0
 
 	unsigned int GetCount() const { return m_end - m_begin; }
+	// name: inferred - expanded in 0x4f3fa0: as a member, not as two pointers compared in the function, the whole frame there falls into place
+	bool IsEmpty() const { return m_begin == m_end; }
 
 	void Allocate(int count)
 	{

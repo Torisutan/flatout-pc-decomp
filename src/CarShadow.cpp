@@ -386,7 +386,9 @@ void CarShadow::UpdateSimple()
 	}
 	else
 	{
-		forward = Vector3(Negate(back.x), Negate(back.y), Negate(back.z));
+		forward.x = Negate(back.x);
+		forward.y = Negate(back.y);
+		forward.z = Negate(back.z);
 		Normalize(forward);
 		SetCross(side, forward, up);
 	}
@@ -421,16 +423,12 @@ void CarShadow::UpdateSimple()
 	const Scene *scene = g_scene;
 	const TrackCollision *track = scene->m_collision;
 	CenterBox box;
-	box.m_center.x = g_shadowCenter.x;
-	box.m_center.y = g_shadowCenter.y - 5.0f;
-	box.m_center.z = g_shadowCenter.z;
-	Vector3 size;
-	size.x = (fabsf(side.x) + fabsf(forward.x)) * m_halfWidth;
-	size.y = 5.0f;
-	size.z = (fabsf(side.z) + fabsf(forward.z)) * m_halfHeight;
-	size.x += 2.5f;
-	size.z += 2.5f;
-	box.m_halfSize = size;
+	box.m_center = Vector3(g_shadowCenter.x, g_shadowCenter.y - 5.0f, g_shadowCenter.z);
+	width = (fabsf(side.x) + fabsf(forward.x)) * m_halfWidth;
+	height = (fabsf(side.z) + fabsf(forward.z)) * m_halfHeight;
+	width += 2.5f;
+	height += 2.5f;
+	box.m_halfSize = Vector3(width, 5.0f, height);
 	CollisionQuery query;
 	const TrackTriangle *triangles[MAX_SHADOW_VERTICES / 3];
 	int count = query.FindTriangles(track, NULL, box, triangles, scene->m_surfaces, m_unk38, MAX_SHADOW_VERTICES / 3);

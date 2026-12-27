@@ -2014,19 +2014,21 @@ void Car::Unk42f190()
 		{
 			Vector3 point;
 			TransformPoint(point, *(const Vector3 *)wheel.m_matrix.m[3], m_rootNode->m_matrix);
-			point += m_groundNormals[i] * (s_skidMarkHeight - m_axleTires[i >> 1].m_radius);
+			point.AddScaled(m_groundNormals[i], s_skidMarkHeight - m_axleTires[i >> 1].m_radius);
 			const float *values = g_scene->m_unkCA4[kind - 1];
 			float slide = fabsf(wheel.m_unk1C4);
 			if (i < 2 && fabsf(wheel.m_unk1C0) < 0.8f)
 				slide *= 0.4f;
 			float spin = fabsf(wheel.m_unk1C8);
-			if (slide <= values[1] && spin <= values[3])
+			float slideLimit = values[1];
+			float spinLimit = values[3];
+			if (slide <= slideLimit && spin <= spinLimit)
 				m_skidMarks[i].End();
 			else
 			{
-				float strength = (slide - values[1]) * values[2];
-				float spinStrength = (spin - values[3]) * values[4];
-				strength = strength > spinStrength ? strength : spinStrength;
+				slide = (slide - slideLimit) * values[2];
+				spin = (spin - spinLimit) * values[4];
+				float strength = slide > spin ? slide : spin;
 				if (strength > 1.0f)
 					strength = 1.0f;
 				m_skidMarks[i].Unk4c1f50(&point, m_groundNormals[i], m_rootNode->m_matrix, strength, values[0], kind - 1);
@@ -2231,13 +2233,14 @@ void Car::WriteState(CarState *state)
 			state->m_throttle = (unsigned char)LIMIT_TO_BITS(m_unk1E44 * 255.0f, 255.0f);
 		else
 			state->m_throttle = (unsigned char)LIMIT_TO_BITS(m_throttle * 255.0f, 255.0f);
+		unsigned char *bytes = state->m_rotation;
 		if (m_unk1E34)
 		{
 			Quaternion rotation;
 			m_releaseMatrix.GetRotation(rotation);
-			unsigned char *bytes = state->m_rotation;
 			Vector3 axis(rotation.x, rotation.y, rotation.z);
-			Normalize(axis);
+			float scale = 1.0f / axis.Length();
+			axis *= scale;
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			state->m_brake = (unsigned char)LIMIT_TO_BITS(m_releaseStrength * 255.0f, 255.0f);
@@ -2259,9 +2262,9 @@ void Car::WriteState(CarState *state)
 			SET_BITS(state->m_angularSpeed, 0, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.x, -20.0f, 20.0f) * 16383.0f, 16383.0f))
 			SET_BITS(state->m_angularSpeed, 14, 12, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.y, -20.0f, 20.0f) * 4095.0f, 4095.0f))
 			SET_BITS(state->m_angularSpeed, 26, 14, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_unk120.z, -20.0f, 20.0f) * 16383.0f, 16383.0f))
-			unsigned char *bytes = state->m_rotation;
 			Vector3 axis(m_body.m_rotation.x, m_body.m_rotation.y, m_body.m_rotation.z);
-			Normalize(axis);
+			float scale = 1.0f / axis.Length();
+			axis *= scale;
 			((PackedDirection *)bytes)->Pack(axis);
 			SET_BITS(bytes, 24, 16, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_rotation.w, -1.0f, 1.0f) * 65535.0f, 65535.0f))
 			SET_BITS(state->m_position, 0, 24, LIMIT_TO_BITS(RANGE_TO_UNIT(m_body.m_matrix.m[3][0], -1000.0f, 1000.0f) * 16777215.0f, 16777215.0f))

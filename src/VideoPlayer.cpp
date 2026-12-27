@@ -71,9 +71,10 @@ bool RiffFile::FindChunk(RiffChunk *parent, unsigned int id, bool list, RiffChun
 {
 	if (!parent)
 		parent = &m_root;
-	while (parent->m_next < parent->GetEnd())
+	int position;
+	while ((position = parent->m_next) < parent->GetEnd())
 	{
-		RiffHeader *header = ReadHeader(parent->m_next);
+		RiffHeader *header = ReadHeader(position);
 		if (list)
 		{
 			if (header->m_id == FOURCC_LIST)

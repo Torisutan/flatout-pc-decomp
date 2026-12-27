@@ -537,8 +537,11 @@ int Ragdoll::Touches(RigidBody *body)
 void ApplyRagdollForces(float time, void *object)
 {
 	RigidBody *body = (RigidBody *)object;
-	Vector3 force(body->m_force.x, body->m_force.y + body->m_mass * -9.81f, body->m_force.z);
-	body->m_force = force;
+	Vector3 gravity(0.0f, body->m_mass * -9.81f, 0.0f);
+	Vector3 force;
+	body->m_force.x = force.x = body->m_force.x + gravity.x;
+	body->m_force.y = force.y = body->m_force.y + gravity.y;
+	body->m_force.z = force.z = body->m_force.z + gravity.z;
 	float speedSquared = body->m_speed.LengthSquared();
 	if (speedSquared > 1.0f)
 	{
@@ -552,7 +555,7 @@ void ApplyRagdollForces(float time, void *object)
 		area += (body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f) * (x * x);
 		float drag = -(area * speedSquared * 0.30125f);
 		direction *= drag;
-		body->m_force = force + direction;
+		body->m_force.SetSum(force, direction);
 	}
 }
 
@@ -657,9 +660,9 @@ void Ragdoll::SetPose(const Matrix &matrix, float position)
 {
 	if (!m_isActive)
 		return;
+	m_node->m_worldMatrix = matrix;
+	m_node->m_matrix = matrix;
 	ObjectNode *node = m_node;
-	node->m_worldMatrix = matrix;
-	node->m_matrix = matrix;
 	AddFlaggedNode(node);
 	m_state.m_unk0 = true;
 	node->m_flags |= 0x200;

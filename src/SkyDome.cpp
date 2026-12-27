@@ -237,8 +237,8 @@ void SkyDome::BuildClouds()
 {
 	int layers = m_numCloudLayers;
 	int size = m_cloudGridSize;
-	float width = m_cloudSize;
 	float curvature = m_cloudCurvature;
+	float width = m_cloudSize;
 	float altitude = m_cloudAltitude;
 	float tiling = m_cloudTiling;
 	int numVertices = size * size;
@@ -279,7 +279,7 @@ void SkyDome::BuildClouds()
 				color.y = 1.0f;
 			if (color.z > 1.0f)
 				color.z = 1.0f;
-			Vector3 shadow = Vector3(ambient, ambient, ambient) * 0.5f;
+			Vector3 shadow = Vector3(1.0f, 1.0f, 1.0f) * (ambient * 0.5f);
 			if (shadow.x > 1.0f)
 				shadow.x = 1.0f;
 			if (shadow.y > 1.0f)

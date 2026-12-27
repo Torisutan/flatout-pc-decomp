@@ -383,9 +383,9 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 		float factor = 1.0f / sqrtf(x * x + z * z + 1.0f);
 		normal = Vector3(x, 1.0f, z);
 		normal *= factor;
-		Vector3 smooth = view * share;
-		normal = smooth + normal * (1.0f - share);
-		Normalize(normal);
+		normal = normal * (1.0f - share) + view * share;
+		float length = normal.Length();
+		normal *= 1.0f / length;
 	}
 
 	// share of the mirrored light for the refractive index of water
@@ -406,7 +406,8 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 
 	float intensity = m_sunIntensity;
 	Vector3 middle = view + light;
-	Normalize(middle);
+	float length = middle.Length();
+	middle *= 1.0f / length;
 	float shine = middle.Dot(normal);
 	if (shine < 0.0f)
 		shine = 0.0f;
@@ -423,12 +424,12 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 		float clear = m_waterBackground.x + (m_waterBackground.y - m_waterBackground.x) * depth;
 		Vector3 water = m_waterColorMin * depth + m_waterColorMax * (1.0f - depth);
 		float rest = 1.0f - mirrored;
-		background = water * ((1.0f - clear) * rest);
+		background.SetScaled(water, (1.0f - clear) * rest);
 		alpha = 1.0f - clear * rest;
 	}
 
 	// darker and clearer close to the horizon, the height of the edge varies
-	float edge = (cosf(view.z * 6.28f) + sinf(view.x * 12.34f)) * 0.02f + 0.085f;
+	float edge = (sinf(view.x * 12.34f) + cosf(view.z * 6.28f)) * 0.02f + 0.085f;
 	if (view.y < edge)
 	{
 		float fade = view.y / edge;
@@ -436,20 +437,18 @@ Color Scene::GetWaterColor(const Vector3 &direction, const Vector3 &light)
 		color *= fade;
 	}
 
-	color += background;
-	color.x = Maximum(color.x, 0.0f);
-	color.y = Maximum(color.y, 0.0f);
-	color.z = Maximum(color.z, 0.0f);
-	color.x = Minimum(color.x, 1.0f);
-	color.y = Minimum(color.y, 1.0f);
-	color.z = Minimum(color.z, 1.0f);
-	color *= 255.0f;
-	Color result;
-	result.m_value = (unsigned int)(alpha * 255.0f);
-	result.m_value = (result.m_value << 8) | ((unsigned int)color.x & 0xFF);
-	result.m_value = (result.m_value << 8) | ((unsigned int)color.y & 0xFF);
-	result.m_value = (result.m_value << 8) | ((unsigned int)color.z & 0xFF);
-	return result;
+	Vector3 sum = background + color;
+	// each limit goes into a vector of its own (0x4bb6be to 0x4bb769)
+	Vector3 positive;
+	positive.x = Maximum(sum.x, 0.0f);
+	positive.y = Maximum(sum.y, 0.0f);
+	positive.z = Maximum(sum.z, 0.0f);
+	Vector3 limited;
+	limited.x = Minimum(positive.x, 1.0f);
+	limited.y = Minimum(positive.y, 1.0f);
+	limited.z = Minimum(positive.z, 1.0f);
+	limited *= 255.0f;
+	return PackColor((unsigned int)(alpha * 255.0f), (unsigned int)limited.x & 0xFF, (unsigned int)limited.y & 0xFF, (unsigned int)limited.z & 0xFF);
 }
 
 // FUNCTION: FLATOUT 0x004bb7f0

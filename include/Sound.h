@@ -130,31 +130,29 @@ inline int StartSample(unsigned int sample)
 // evidence: 0x0040fdf0 and 0x004104a0 expand it, there is no copy of its own that is called. Only likely: a plain form that matches replaces it
 __forceinline int PlaySample(unsigned int sample, int volume)
 {
-	if (sample <= g_numSamples)
+	if (sample > g_numSamples)
+		return 0;
+	FSOUND_SAMPLE *data = g_samples[sample].m_sample;
+	if (!data)
+		return 0;
+	int channel;
+	if (volume == -1)
 	{
-		FSOUND_SAMPLE *data = g_samples[sample].m_sample;
-		if (data)
+		channel = FSOUND_PlaySound(FSOUND_FREE, data);
+		printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
+	}
+	else
+	{
+		channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
+		if (channel != -1)
 		{
-			int channel;
-			if (volume == -1)
-			{
-				channel = FSOUND_PlaySound(FSOUND_FREE, data);
-				printf("** PlaySound: %s -> channel %d\n", g_samples[sample].m_name, channel);
-			}
-			else
-			{
-				channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
-				if (channel != -1)
-				{
-					FSOUND_SetVolume(channel, volume);
-					FSOUND_SetPaused(channel, false);
-				}
-			}
-			if (channel != -1)
-				return channel;
+			FSOUND_SetVolume(channel, volume);
+			FSOUND_SetPaused(channel, false);
 		}
 	}
-	return 0;
+	if (channel == -1)
+		return 0;
+	return channel;
 }
 
 // name: inferred - the same with a start position, inlined in 0x4107c0 with a random one

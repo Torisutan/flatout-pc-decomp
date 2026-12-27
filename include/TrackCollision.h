@@ -76,6 +76,17 @@ struct TrackTriangle
 		points[2] = (const TrackVertex *)(vertices + (high >> 8 << 2));
 	}
 
+	// name: inferred - the same for three pointers, expanded in 0x469f80, 0x46e0c0 and 0x479820: they have no array
+	void GetPoints(const unsigned char *vertices, const TrackVertex *&a, const TrackVertex *&b, const TrackVertex *&c) const
+	{
+		unsigned int low = m_index0;
+		unsigned int middle = m_indices[0];
+		unsigned int high = m_indices[1];
+		a = (const TrackVertex *)(vertices + (((middle & 0xFFFF) << 8 | low) << 2));
+		b = (const TrackVertex *)(vertices + (((high & 0xFF) << 16 | middle >> 16) << 2));
+		c = (const TrackVertex *)(vertices + (high >> 8 << 2));
+	}
+
 	unsigned char m_flags;		// +0x0, categories
 	unsigned short m_extremes;	// +0x1, name: inferred - bits 6 to 10 and 11 to 15 say which vertices are the highest and the lowest, see g_extremeVertices
 	unsigned char m_index0;		// +0x3, lowest byte of the first index

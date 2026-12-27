@@ -663,10 +663,11 @@ inline float DegreesToRadians(float degrees)
 }
 
 // name: inferred - angle at which the picture of a frame from its "VirtualDistance" is seen from another distance, four times in 0x4826a0
-inline float GetViewAngle(float fov, float virtualDistance, float distance)
+inline float GetViewAngle(const ZoomFrame2 &frame, float distance)
 {
-	fov = DegreesToRadians(fov);
-	return atanf(tanf(fov * 0.5f) * virtualDistance / distance);
+	float fov = DegreesToRadians(frame.m_fov);
+	float size = tanf(fov * 0.5f) * frame.m_virtualDistance;
+	return atanf(size / distance);
 }
 
 // name: inferred - expanded in 0x4829a0

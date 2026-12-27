@@ -39,6 +39,12 @@ inline bool IsPositiveGreater(const float &a, const float &b)
 	return *(const int *)&a > *(const int *)&b;
 }
 
+// name: inferred - the same test the other way round, expanded in 0x469f80, 0x46e0c0 and 0x479820 for the age of a particle (0x46e1f5 compares the time with the life)
+inline bool IsPositiveLess(const float &a, const float &b)
+{
+	return *(const int *)&a < *(const int *)&b;
+}
+
 // name: inferred - looks at the sign bit only, expanded in 0x44a0b0, 0x491b10, 0x417bd0 and 0x408eb0
 inline unsigned int IsNegative(const float &value)
 {

@@ -393,7 +393,7 @@
   "file": "src/AIDriver.cpp",
   "name": "AIDriver::Unk408b80",
   "size": 815,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00408eb0": {
   "file": "src/AIDriver.cpp",
@@ -621,7 +621,7 @@
   "file": "src/EngineSound.cpp",
   "name": "EngineSound::PlayGearSound",
   "size": 358,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0040ff60": {
   "file": "src/EngineSound.cpp",
@@ -1593,13 +1593,13 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk42efe0",
   "size": 278,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042f100": {
   "file": "src/Car.cpp",
   "name": "Car::Unk42f100",
   "size": 133,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042f190": {
   "file": "src/Car.cpp",
@@ -1905,7 +1905,7 @@
   "file": "src/Gearbox.cpp",
   "name": "Gearbox::ChangeToGear",
   "size": 72,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00433a10": {
   "file": "src/Gearbox.cpp",
@@ -3429,7 +3429,7 @@
   "file": "src/Player.cpp",
   "name": "Player::UnkC",
   "size": 293,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00449a50": {
   "file": "src/Player.cpp",
@@ -3459,7 +3459,7 @@
   "file": "src/Player.cpp",
   "name": "Player::WriteCarMessage",
   "size": 255,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044a5f0": {
   "file": "src/Player.cpp",
@@ -5517,7 +5517,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "DebrisParticleSystem::Unk18",
   "size": 290,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046c850": {
   "file": "src/ParticleSystem.cpp",
@@ -5577,7 +5577,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "DirtParticleSystem::AddFromWheel",
   "size": 1039,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046ec70": {
   "file": "src/ParticleSystem.cpp",
@@ -5613,7 +5613,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "WaterParticleSystem::AddDrops",
   "size": 1302,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0046f7a0": {
   "file": "src/ParticleSystem.cpp",
@@ -5679,7 +5679,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "ExhaustParticleSystem::Unk18",
   "size": 465,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00473670": {
   "file": "src/CarShadow.cpp",
@@ -5769,7 +5769,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "ParticleRenderer::Add",
   "size": 307,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00475fa0": {
   "file": "src/ParticleSystem.cpp",
@@ -5919,7 +5919,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "SurfaceParticleSystem::AddFromWheel",
   "size": 1007,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047a340": {
   "file": "src/VideoPlayer.cpp",
@@ -5943,7 +5943,7 @@
   "file": "src/VideoPlayer.cpp",
   "name": "RiffFile::FindChunk",
   "size": 278,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047a5c0": {
   "file": "src/VideoPlayer.cpp",
@@ -6207,7 +6207,7 @@
   "file": "src/Camera.cpp",
   "name": "Camera::Update",
   "size": 342,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047f1d0": {
   "file": "src/Camera.cpp",
@@ -6825,7 +6825,7 @@
   "file": "src/RaceScreens.cpp",
   "name": "RaceScreen::RaceScreen",
   "size": 156,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00486f30": {
   "file": "src/RaceScreens.cpp",
@@ -10503,7 +10503,7 @@
   "file": "src/ActiveNodes.cpp",
   "name": "ActiveNodes::ActiveNodes",
   "size": 188,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c0e50": {
   "file": "src/ActiveNodes.cpp",
@@ -14607,13 +14607,13 @@
   "file": "src/Camera.cpp",
   "name": "CameraView::CameraView",
   "size": 95,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f3030": {
   "file": "src/Camera.cpp",
   "name": "CameraView::ResetMatrices",
   "size": 165,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f30e0": {
   "file": "src/Camera.cpp",
@@ -14685,7 +14685,7 @@
   "file": "src/Light.cpp",
   "name": "DrawLists::DrawTransparent",
   "size": 744,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f4290": {
   "file": "src/Light.cpp",
@@ -14727,13 +14727,13 @@
   "file": "src/Light.cpp",
   "name": "DrawLists::DrawWithMaterials",
   "size": 552,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f5f80": {
   "file": "src/Light.cpp",
   "name": "DrawLists::DrawWithTextures",
   "size": 576,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f61c0": {
   "file": "src/Light.cpp",
@@ -14913,7 +14913,7 @@
   "file": "src/Bfs.cpp",
   "name": "BfsManager::LoadPage",
   "size": 224,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f9aa0": {
   "file": "src/Bfs.cpp",

@@ -482,7 +482,6 @@ float GetGroundHeight(const Vector3 &position)
 {
 	Segment line;
 	TrackHit hit;
-	float fraction = 1.0f;
 	Vector3 start = position;
 	start.y += 200.0f;
 	line.m_start = start;
@@ -490,14 +489,16 @@ float GetGroundHeight(const Vector3 &position)
 	Vector3 high(start.x + 0.6f, start.y, start.z + 0.6f);
 	Vector3 low(start.x - 0.6f, -200.0f, start.z - 0.6f);
 	CenterBox box;
-	box.m_halfSize = high - low;
+	box.m_halfSize.SetDifference(high, low);
 	box.m_halfSize *= 0.5f;
-	box.m_center = low + high;
+	box.m_center.SetSum(low, high);
 	box.m_center *= 0.5f;
 	CollisionQuery query;
 	const TrackTriangle *triangles[128];
-	int count = query.FindTriangles(g_race->m_world.m_track, NULL, box, triangles, g_race->m_world.m_surfaces, 2, 128);
-	if (count && g_race->m_world.m_track->SweepSphere(&hit, line, 0.1f, triangles, count, &fraction, false))
+	float fraction = 1.0f;
+	Race *race = g_race;
+	int count = query.FindTriangles(race->m_world.m_track, NULL, box, triangles, race->m_world.m_surfaces, 2, 128);
+	if (count && race->m_world.m_track->SweepSphere(&hit, line, 0.1f, triangles, count, &fraction, false))
 		return hit.m_position.y;
 	return 0.0f;
 }

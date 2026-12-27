@@ -179,17 +179,18 @@ void BfsManager::LoadPage(BfsArchive *archive, unsigned int page)
 	m_page = m_nextPage;
 	m_nextPage = old;
 	unsigned int next = page + 1;
+	BfsArchive *nextArchive = archive;
 	if (archive == m_readAhead.m_afterArchive && page == m_readAhead.m_afterPage)
 	{
-		archive = m_readAhead.m_archive;
+		nextArchive = m_readAhead.m_archive;
 		next = m_readAhead.m_page;
 		m_readAhead.m_afterArchive = NULL;
 		m_readAhead.m_wait = false;
 	}
-	if (next * m_pageSize < archive->m_size)
+	if (next * m_pageSize < nextArchive->m_size)
 	{
-		StartRead(archive, m_nextPage.m_data, next * m_pageSize, m_pageSize);
-		m_nextPage.m_archive = archive;
+		StartRead(nextArchive, m_nextPage.m_data, next * m_pageSize, m_pageSize);
+		m_nextPage.m_archive = nextArchive;
 		m_nextPage.m_page = next;
 	}
 }

@@ -152,35 +152,40 @@ void Player::Free()
 // The original has inline assembly for the turned vector, written in C++, stays OPEN
 void Player::Unk447ba0()
 {
-	m_motion.m_position = *(const Vector3 *)m_car->m_body.m_matrix.m[3];
-	m_motion.m_position.y = 0.0f;
+	Vector3 position = *(const Vector3 *)m_car->m_body.m_matrix.m[3];
+	position.y = 0.0f;
+	m_motion.m_position = position;
 
 	const Matrix &matrix = m_car->m_body.m_matrix;
-	float x = matrix.m[2][0];
+	Vector3 direction;
+	direction.x = matrix.m[2][0];
 	float height = fabsf(matrix.m[2][1]);
-	float z = matrix.m[2][2];
+	direction.z = matrix.m[2][2];
 	if (height >= 0.99f)
 	{
 		// the car stands on its nose or its tail
-		if (*(const int *)&matrix.m[2][1] < 0)
+		if (IsNegative(matrix.m[2][1]))
 		{
-			x = matrix.m[1][0];
-			z = matrix.m[1][2];
+			direction.x = matrix.m[1][0];
+			direction.z = matrix.m[1][2];
 		}
 		else
 		{
-			x = -matrix.m[1][0];
-			z = -matrix.m[1][2];
+			direction.x = -matrix.m[1][0];
+			direction.z = -matrix.m[1][2];
 		}
 	}
-	float scale = 1.0f / sqrtf(x * x + z * z);
-	m_motion.m_unkC.x = x * scale;
-	m_motion.m_unkC.y = 0.0f * scale;
-	m_motion.m_unkC.z = z * scale;
-	m_motion.m_unk18 = Vector3(m_motion.m_unkC.z, 0.0f, -m_motion.m_unkC.x);
+	direction.y = 0.0f;
+	float scale = 1.0f / sqrtf(direction.x * direction.x + direction.z * direction.z);
+	direction *= scale;
+	m_motion.m_unkC = direction;
+	m_motion.m_unk18.x = direction.z;
+	m_motion.m_unk18.y = 0.0f;
+	m_motion.m_unk18.z = -direction.x;
 
 	Vector3 speed = m_car->m_body.m_speed;
-	Vector3 change = (speed - m_motion.m_unk3C) * 75.0f;
+	Vector3 change = speed - m_motion.m_unk3C;
+	change *= 75.0f;
 	m_motion.m_unk48 *= 0.25f;
 	m_motion.m_unk48 += change;
 	m_motion.m_unk3C = speed;
@@ -206,8 +211,10 @@ void Player::Unk447ba0()
 		sum.z = right.m[2][2] + left.m[2][2];
 		Vector3 front;
 		Rotate(front, sum, matrix);
+		front.y = 0.0f;
 		scale = 1.0f / sqrtf(front.x * front.x + front.z * front.z);
-		m_motion.m_unk30 = Vector3(front.x * scale, 0.0f * scale, front.z * scale);
+		front *= scale;
+		m_motion.m_unk30 = front;
 	}
 }
 
@@ -265,9 +272,7 @@ void Player::Unk448050()
 	}
 
 	const Vector3 &position = *(const Vector3 *)m_car->m_body.m_matrix.m[3];
-	TrackSection *start = m_trackPosition.m_section;
-	if (!start)
-		start = m_trackPosition.m_unk8;
+	TrackSection *start = m_trackPosition.m_section ? m_trackPosition.m_section : m_trackPosition.m_unk8;
 	TrackSection *section = g_driverList->FindSection(position, start, 50.0f);
 	if (section != m_trackPosition.m_section)
 	{
@@ -296,10 +301,10 @@ void Player::Unk448050()
 	m_trackPosition.m_side = left / (left + right);
 
 	m_trackPosition.m_unk24 = m_trackPosition.m_unk10 * section->m_length;
-	m_unk1C = m_trackPosition.m_unk28 = m_trackPosition.m_unk24 + section->m_distance;
+	m_trackPosition.m_unk28 = m_unk1C = m_trackPosition.m_unk24 + section->m_distance;
 	float distance = m_unk1C - track->m_checkpoints[track->m_numCheckpoints - 1].m_distance;
-	float length = g_driverList->m_length;
 	m_unk3E8 = distance;
+	float length = g_driverList->m_length;
 	if (distance > length)
 		m_unk3E8 = distance - length;
 	else if (distance < 0.0f)
@@ -838,13 +843,12 @@ int Player::Unk34(int a)
 // name: inferred - slot 3 of the vtable, the driver starts again
 void Player::UnkC()
 {
-	Car *car = m_car;
-	car->Reset();
-	car->m_throttle = 0.0f;
-	car->SetBrake(1.0f);
-	car->m_unk12B4 = 0.0f;
-	car->m_steering = 0.0f;
-	car->m_unk12B0 = 0.0f;
+	m_car->Reset();
+	m_car->m_throttle = 0.0f;
+	m_car->SetBrake(1.0f);
+	m_car->m_unk12B4 = 0.0f;
+	m_car->m_steering = 0.0f;
+	m_car->m_unk12B0 = 0.0f;
 	Unk449c40();
 	m_unk35C = 0;
 	m_unk374 = 0;
@@ -885,13 +889,12 @@ void Player::UnkC()
 // name: inferred - slot 2 of the vtable, the same before a race with the parts of the things that can be smashed
 void Player::Unk8()
 {
-	Car *car = m_car;
-	car->Reset();
-	car->m_throttle = 0.0f;
-	car->SetBrake(1.0f);
-	car->m_unk12B4 = 0.0f;
-	car->m_steering = 0.0f;
-	car->m_unk12B0 = 0.0f;
+	m_car->Reset();
+	m_car->m_throttle = 0.0f;
+	m_car->SetBrake(1.0f);
+	m_car->m_unk12B4 = 0.0f;
+	m_car->m_steering = 0.0f;
+	m_car->m_unk12B0 = 0.0f;
 	Unk449c40();
 	int count = 0;
 	for (int i = 0; i < 10; i++)
@@ -1069,28 +1072,27 @@ void Player::UpdateCar(float time)
 		m_car->m_throttle = 0.0f;
 		return;
 	}
-	Car *car = m_car;
-	car->m_steering = m_steering;
-	car->m_unk12B4 = m_unk494;
-	car->m_unk12B0 = m_unk498;
+	m_car->m_steering = m_steering;
+	m_car->m_unk12B4 = m_unk494;
+	m_car->m_unk12B0 = m_unk498;
 	float brake;
 	if (m_unk4A0 & 1)
 		brake = 1.0f;
 	else
 		brake = m_brake;
-	Gearbox *gearbox = &car->m_performance.m_gearbox;
+	Gearbox *gearbox = &m_car->m_performance.m_gearbox;
 	int gear = gearbox->m_gear;
 	if (m_unk4A0 & 2)
 	{
 		if (gear)
 			gearbox->ShiftGear(0);
-		car->m_throttle = m_throttle;
 		m_unk4A4 = 0.0f;
 		m_unk4A8 = 0.0f;
-		car->SetBrake(brake);
+		m_car->m_throttle = m_throttle;
+		m_car->SetBrake(brake);
 		if (g_game->m_eventType == EVENTTYPE_RACE)
 		{
-			float difference = car->m_performance.m_engine.m_rpm - gearbox->m_unk98[1] * 1.25f;
+			float difference = m_car->m_performance.m_engine.m_rpm - gearbox->m_unk98[1] * 1.25f;
 			if (difference < 0.0f)
 				difference *= -2.0f;
 			if (difference >= 2000.0f)
@@ -1102,14 +1104,14 @@ void Player::UpdateCar(float time)
 	}
 	if (g_race->m_unk1E24C < m_unk330)
 	{
-		car->m_throttle = m_brake;
-		car->SetBrake(m_throttle);
+		m_car->m_throttle = m_brake;
+		m_car->SetBrake(m_throttle);
 		return;
 	}
 	if (m_unk2B4 == 0 && m_unk2B8 == 0)
 	{
-		car->m_throttle = m_throttle;
-		car->SetBrake(brake);
+		m_car->m_throttle = m_throttle;
+		m_car->SetBrake(brake);
 		if (m_shift)
 		{
 			int nextGear = gearbox->m_nextGear + m_shift;
@@ -1126,28 +1128,28 @@ void Player::UpdateCar(float time)
 		m_unk330 = 0;
 		gearbox->ShiftGear(1);
 		m_unk4A8 = 1.2f;
-		car->m_throttle = m_throttle;
-		car->SetBrake(brake);
+		m_car->m_throttle = m_throttle;
+		m_car->SetBrake(brake);
 		return;
 	}
 	m_unk4A4 -= time;
 	m_unk4A8 -= time;
 	if (m_unk4AC == 0)
 	{
-		if (m_brake > 0.5f && car->m_body.m_speed.z * car->m_body.m_matrix.m[2][2] + car->m_body.m_speed.y * car->m_body.m_matrix.m[2][1]
-			+ car->m_body.m_speed.x * car->m_body.m_matrix.m[2][0] < 1.5f)
+		if (m_brake > 0.5f && m_car->m_body.m_speed.z * m_car->m_body.m_matrix.m[2][2] + m_car->m_body.m_speed.y * m_car->m_body.m_matrix.m[2][1]
+			+ m_car->m_body.m_speed.x * m_car->m_body.m_matrix.m[2][0] < 1.5f)
 		{
 			m_unk4A4 = 0.0f;
 			m_unk4A8 = 0.0f;
 			m_unk4AC = 1;
 			gearbox->ShiftGear(-1);
-			car->m_throttle = m_brake;
-			car->SetBrake(m_throttle);
+			m_car->m_throttle = m_brake;
+			m_car->SetBrake(m_throttle);
 		}
 		else
 		{
-			car->m_throttle = m_throttle;
-			car->SetBrake(brake);
+			m_car->m_throttle = m_throttle;
+			m_car->SetBrake(brake);
 			int bestGear = gearbox->GetGearForSpeed();
 			if (bestGear != gear)
 			{
@@ -1169,8 +1171,8 @@ void Player::UpdateCar(float time)
 	}
 	else
 	{
-		car->m_throttle = m_brake;
-		car->SetBrake(m_throttle);
+		m_car->m_throttle = m_brake;
+		m_car->SetBrake(m_throttle);
 		if (m_brake <= 0.1f)
 			m_unk4AC = 0;
 	}
@@ -1184,19 +1186,16 @@ void Player::UpdateCar(float time)
 // name: inferred - fills the message that goes to the machines of the other players
 void Player::WriteCarMessage()
 {
-	CarMessageBuffer *buffer = m_carMessage;
-	if (buffer)
+	if (m_carMessage)
 	{
-		CarMessage *message = buffer->Lock();
-		Car *car = m_car;
-		CarState *state = &message->m_state;
-		car->WriteState(state);
+		CarMessage *message = m_carMessage->Lock();
+		m_car->WriteState(&message->m_state);
 		SetBits<0, 8>(message->m_unk31, LIMIT_TO_BITS(RANGE_TO_UNIT(m_unk4B8, -3.0f, 3.0f) * 255.0f, 255.0f));
-		state->m_isDriving = !car->m_ragdoll.m_isSimulated;
-		state->m_time = m_unk370 + m_unk36C;
+		message->m_state.m_isDriving = !m_car->m_ragdoll.m_isSimulated;
+		message->m_state.m_time = m_unk370 + m_unk36C;
 		message->m_player = m_index - 1;
-		LeaveCriticalSection(&buffer->m_lock);
-		buffer->m_isNew = true;
+		LeaveCriticalSection(&m_carMessage->m_lock);
+		m_carMessage->m_isNew = true;
 	}
 }
 

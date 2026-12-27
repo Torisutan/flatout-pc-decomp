@@ -204,7 +204,7 @@ void DrawLists::Clear()
 // name: inferred - sorts by distance, color, vertices and material, so that the material changes as seldom as possible
 void DrawLists::DrawLayer(int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_place = this;
 	m_entries.Clear();
@@ -278,7 +278,7 @@ void DrawLists::DrawLayer(int layer)
 // name: inferred - the same as 0x4f38c0, the material is changed while it draws (0x4f6da0)
 void DrawLists::DrawLayer2(int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_place = this;
 	m_entries.Clear();
@@ -352,7 +352,7 @@ void DrawLists::DrawLayer2(int layer)
 // name: inferred - from far to near, but the materials of a shader stay together; 0x4f6ed0 draws them
 void DrawLists::DrawTransparent(int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	RenderDevice *device = g_renderDevice;
 	unsigned int count = m_lists[layer].GetCount();
@@ -417,7 +417,7 @@ void DrawLists::DrawTransparent(int layer)
 // name: inferred - from far to near
 void DrawLists::DrawFarToNear(int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_place = this;
 	m_entries.Clear();
@@ -461,7 +461,7 @@ void DrawLists::DrawFarToNear(int layer)
 // TransformPoint, written in C++, stays OPEN
 void DrawLists::DrawLeaves(int layer, Material *material)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	RenderDevice *device = g_renderDevice;
 	SetCross(g_treeSide, Vector3(0.0f, 1.0f, 0.0f), *(const Vector3 *)device->GetUnk6C5130()->m[2]);
@@ -624,7 +624,7 @@ void DrawLists::DrawLeaves(int layer, Material *material)
 // The original has inline assembly in SetCross, written in C++, stays OPEN
 void DrawLists::DrawFarTrees(int layer, Material *material)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	RenderDevice *device = g_renderDevice;
 	SetCross(g_treeSide, Vector3(0.0f, 1.0f, 0.0f), *(const Vector3 *)device->GetUnk6C5130()->m[2]);
@@ -753,7 +753,7 @@ void DrawLists::DrawFarTrees(int layer, Material *material)
 // name: inferred - everything with the same material and without a matrix
 void DrawLists::DrawWithMaterial(int layer, Material *material)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_place = this;
 	m_entries.Clear();
@@ -783,7 +783,7 @@ void DrawLists::DrawWithMaterial(int layer, Material *material)
 // name: inferred - everything with the same material in two passes, the first one from far to near with other values of the material
 void DrawLists::DrawTransparentWithMaterial(Material *material, int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_place = this;
 	m_entries.Clear();
@@ -829,7 +829,7 @@ void DrawLists::DrawTransparentWithMaterial(Material *material, int layer)
 // name: inferred - the same as 0x4f38c0 for parts with bones
 void DrawLists::DrawSkins(int layer)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	m_entries.Clear();
 	unsigned int count = m_lists[layer].GetCount();
@@ -902,7 +902,7 @@ void DrawLists::DrawSkins(int layer)
 // name: inferred - one of four materials in place of that of the part, selected by its type
 void DrawLists::DrawWithMaterials(int layer, Material *materials)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	unsigned int count = m_lists[layer].GetCount();
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
@@ -961,7 +961,7 @@ void DrawLists::DrawWithMaterials(int layer, Material *materials)
 // name: inferred - one of two materials with the texture of the part
 void DrawLists::DrawWithTextures(int layer, Material *materials)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	unsigned int count = m_lists[layer].GetCount();
 	DrawEntry **entries = (DrawEntry **)_alloca(count * sizeof(DrawEntry *));
@@ -1026,7 +1026,7 @@ void DrawLists::DrawWithTextures(int layer, Material *materials)
 // The original has inline assembly in SetCross, written in C++, stays OPEN
 void DrawLists::DrawFarTreeShapes(int layer, Material *material)
 {
-	if (m_lists[layer].m_begin == m_lists[layer].m_end)
+	if (m_lists[layer].IsEmpty())
 		return;
 	RenderDevice *device = g_renderDevice;
 	SetCross(g_treeSide, Vector3(0.0f, 1.0f, 0.0f), *(const Vector3 *)device->GetUnk6C5130()->m[2]);

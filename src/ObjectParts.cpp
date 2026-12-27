@@ -273,17 +273,19 @@ int ObjectPart::Damage(const Array<Contact> &contacts)
 			radius = m_minRadius;
 		else if (radius > m_maxRadius)
 			radius = m_maxRadius;
-		range->m_outerSquare = radius * radius;
+		float outer = radius * radius;
 		radius *= 0.25f;
-		range->m_innerSquare = radius * radius;
-		range->m_scale = 1.0f / (range->m_outerSquare - range->m_innerSquare);
+		float inner = radius * radius;
+		range->m_outerSquare = outer;
+		range->m_innerSquare = inner;
+		range->m_scale = 1.0f / (outer - inner);
 	}
 	PartPoint *point = m_points;
-	int hasColor = m_shape->m_format & 0x40;
-	PartVertex *vertex = (PartVertex *)m_shape->m_memory;
 	unsigned int stride = m_shape->m_vertexSize / sizeof(float);
+	PartVertex *vertex = (PartVertex *)m_shape->m_memory;
+	int hasColor = m_shape->m_format & 0x40;
 	int changed = 0;
-	for (int i = 0; i < m_numPoints; i++, point++)
+	for (int i = m_numPoints; i > 0; i--, point++)
 	{
 		Vector3 position = point->GetPosition();
 		Vector3 way = point->GetWay();

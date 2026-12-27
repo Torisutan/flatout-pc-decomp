@@ -731,7 +731,7 @@ void AIDriver::Unk408b80()
 	}
 	if (count == 2)
 	{
-		direction = m_steering.m_unk3BC + m_steering.m_unk3B0;
+		direction.SetSum(m_steering.m_unk3B0, m_steering.m_unk3BC);
 		Normalize(direction);
 	}
 	Vector3 turn;

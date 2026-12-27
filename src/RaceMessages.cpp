@@ -125,9 +125,10 @@ void RaceMessages::Update(int time)
 		if (node->m_numFrames > m_frame || node->m_lost)
 			continue;
 		complete = false;
-		if (m_nodes[i]->m_relay != -1)
+		int connection = m_nodes[i]->m_relay;
+		if (connection != -1)
 		{
-			int relay = FindNode(m_nodes[i]->m_relay);
+			int relay = FindNode(connection);
 			const RaceNodeState &state = m_nodes[relay]->m_states[i];
 			if ((state.m_disconnected && state.m_frame <= m_frame) || m_nodes[relay]->IsDisconnected())
 				m_nodes[i]->SetRelay(-1);

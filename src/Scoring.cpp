@@ -212,12 +212,10 @@ void LocalDriverResult::Update(Player *player, RaceTrack *track, int time)
 	time -= time % 10;
 	m_time = time;
 	bool passed = false;
-	const float *place = player->m_car->m_body.m_matrix.m[3];
-	float x = place[0];
-	float z = place[2];
-	Vector3 position(x, 0.0f, z);
+	Vector3 place = *(const Vector3 *)player->m_car->m_body.m_matrix.m[3];
+	Vector3 position(place.x, 0.0f, place.z);
 	const RaceCheckpoint &checkpoint = track->m_checkpoints[m_numLaps % track->m_numCheckpoints];
-	Vector3 offset = Vector3(x, 0.0f, z) - checkpoint.m_position;
+	Vector3 offset = Vector3(place.x, 0.0f, place.z) - checkpoint.m_position;
 	if (offset.Dot(offset) <= checkpoint.m_radius * checkpoint.m_radius)
 	{
 		float distance = (position - checkpoint.m_position).Dot(checkpoint.m_normal);

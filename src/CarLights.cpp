@@ -199,11 +199,13 @@ void DrawLamps(const CameraView *view)
 			matrix.m[3][2] - view->m_worldMatrix.m[3][2]);
 		if (direction.Dot(*(const Vector3 *)view->m_worldMatrix.m[2]) <= view->m_nearClipping)
 			continue;
-		Normalize(direction);
+		float scale = 1.0f / direction.Length();
+		direction *= scale;
 		float cosine = ((const Vector3 *)matrix.m[2])->Dot(Vector3(-direction.x, -direction.y, -direction.z));
 		if (cosine <= 0.0f)
 			continue;
-		int shade = (int)(((lamp->m_maxAlpha - lamp->m_minAlpha) * FastPower(cosine, lamp->m_sharpness) + lamp->m_minAlpha) * lamp->m_brightness * 255.0f);
+		float power = FastPower(cosine, lamp->m_sharpness);
+		int shade = (int)(((lamp->m_maxAlpha - lamp->m_minAlpha) * power + lamp->m_minAlpha) * lamp->m_brightness * 255.0f);
 		if (!shade)
 			continue;
 		if (shade > 255)
@@ -230,12 +232,13 @@ void DrawLamps(const CameraView *view)
 	if (!numDrawn)
 		return;
 
+	RenderDevice *device = g_renderDevice;
 	g_lampDrawCall.m_material = &g_lampMaterial;
-	g_lampDrawCall.m_numVertices = numDrawn * 4;
 	g_lampDrawCall.m_numPrimitives = numDrawn * 2;
+	g_lampDrawCall.m_numVertices = numDrawn * 4;
 	g_lampDrawCall.m_numIndices = numDrawn * 6;
-	g_lampDrawCall.m_indexBuffer = g_renderDevice->GetQuadIndices();
-	g_lampDrawCall.m_vertexBuffer = g_renderDevice->GetDynamicVertexBuffer(g_lampDrawCall.m_format, g_lampDrawCall.m_vertexSize);
+	g_lampDrawCall.m_indexBuffer = device->GetQuadIndices();
+	g_lampDrawCall.m_vertexBuffer = device->GetDynamicVertexBuffer(g_lampDrawCall.m_format, g_lampDrawCall.m_vertexSize);
 	int size = g_lampDrawCall.m_numVertices * sizeof(SpriteVertex);
 	if (!g_lampDrawCall.m_vertexBuffer)
 		return;
@@ -246,7 +249,7 @@ void DrawLamps(const CameraView *view)
 	g_lampDrawCall.m_firstVertex = g_lampDrawCall.m_vertexBuffer->m_firstVertex;
 	g_lampDrawCall.m_unk20 = 0;
 	g_lampDrawCall.m_vertexBuffer->Unlock();
-	RenderDevice *device = g_renderDevice;
+	device = g_renderDevice;
 	device->ResetWorldMatrix();
 	int numPasses = device->BeginMaterial(&g_lampMaterial);
 	for (int pass = 0; pass < numPasses; pass++)

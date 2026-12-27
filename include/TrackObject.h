@@ -178,11 +178,15 @@ extern DrawCall g_wireDrawCall;	// 0x00695020
 // name: inferred - lower and upper point of the strip at one place of a wire, four times in 0x4d2e90
 inline void SetWireVertices(SpriteVertex *vertices, const Vector4 &point, float u)
 {
-	vertices[0].m_position = Vector3(point.x, point.y - 0.05f, point.z);
+	vertices[0].m_position.x = point.x;
+	vertices[0].m_position.y = point.y - 0.05f;
+	vertices[0].m_position.z = point.z;
 	vertices[0].m_color = 0xFFFFFFFF;
 	vertices[0].m_u = u;
 	vertices[0].m_v = 1.0f;
-	vertices[1].m_position = Vector3(point.x, point.y + 0.05f, point.z);
+	vertices[1].m_position.x = point.x;
+	vertices[1].m_position.y = point.y + 0.05f;
+	vertices[1].m_position.z = point.z;
 	vertices[1].m_color = 0xFFFFFFFF;
 	vertices[1].m_u = u;
 	vertices[1].m_v = 0.0f;

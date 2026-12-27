@@ -167,6 +167,13 @@ public:
 extern RaceScreens *g_raceScreens;	// 0x006c5230
 extern unsigned int g_numRaceScreensUsers;	// 0x006c524c, name: inferred - see g_numScriptHostUsers
 
+// name: inferred - expanded in 0x4875e0 and 0x487940. Written out there, 0x4f3030 no longer gets the view in ebx as in the exe
+inline void ResetRaceView()
+{
+	if (g_raceScreens->m_player->m_unk378)
+		g_raceScreens->m_view->ResetMatrices();
+}
+
 // name: inferred - make the object unless it exists, and delete it with the last call. Expanded in 0x43e8c0, three and two times
 inline void CreateRaceScreens()
 {

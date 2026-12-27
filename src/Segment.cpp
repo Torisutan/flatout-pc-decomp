@@ -24,18 +24,40 @@ float GetSquaredDistance(const Vector3 &edge0, const Vector3 &edge1, const Vecto
 	{
 		if (s < 0.0f)
 		{
-			if (t < 0.0f && b0 < 0.0f)
+			if (t < 0.0f)
 			{
-				t = 0.0f;
-				if (-b0 >= a00)
+				if (b0 < 0.0f)
 				{
-					s = 1.0f;
-					square = a00 + 2.0f * b0 + c;
+					t = 0.0f;
+					if (-b0 >= a00)
+					{
+						s = 1.0f;
+						square = a00 + 2.0f * b0 + c;
+					}
+					else
+					{
+						s = -b0 / a00;
+						square = b0 * s + c;
+					}
 				}
 				else
 				{
-					s = -b0 / a00;
-					square = b0 * s + c;
+					s = 0.0f;
+					if (b1 >= 0.0f)
+					{
+						t = 0.0f;
+						square = c;
+					}
+					else if (-b1 >= a11)
+					{
+						t = 1.0f;
+						square = a11 + 2.0f * b1 + c;
+					}
+					else
+					{
+						t = -b1 / a11;
+						square = b1 * t + c;
+					}
 				}
 			}
 			else

@@ -765,16 +765,16 @@ float CameraZoom2::GetFov(float value)
 		segment.Clear();
 		if (m_frame != 0)
 		{
-			segment.SetBefore(GetViewAngle((*m_frames)[m_frame - 1].m_fov, (*m_frames)[m_frame - 1].m_virtualDistance, value));
+			segment.SetBefore(GetViewAngle((*m_frames)[m_frame - 1], value));
 		}
-		segment.SetStart(GetViewAngle((*m_frames)[m_frame].m_fov, (*m_frames)[m_frame].m_virtualDistance, value));
+		segment.SetStart(GetViewAngle((*m_frames)[m_frame], value));
 		if (m_frame + 1 < m_frames->GetCount())
 		{
-			segment.SetEnd(GetViewAngle((*m_frames)[m_frame + 1].m_fov, (*m_frames)[m_frame + 1].m_virtualDistance, value));
+			segment.SetEnd(GetViewAngle((*m_frames)[m_frame + 1], value));
 		}
 		if (m_frame + 2 < m_frames->GetCount())
 		{
-			segment.SetAfter(GetViewAngle((*m_frames)[m_frame + 2].m_fov, (*m_frames)[m_frame + 2].m_virtualDistance, value));
+			segment.SetAfter(GetViewAngle((*m_frames)[m_frame + 2], value));
 		}
 	}
 	else
@@ -866,8 +866,7 @@ CameraTracker *CameraTracker2::Clone()
 // name: inferred - puts the view at a position and turns it to the target. The original has inline assembly for the cross products, stays OPEN
 void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, CameraView *view)
 {
-	if (g_raceScreens->m_player->m_unk378)
-		g_raceScreens->m_view->ResetMatrices();
+	ResetRaceView();
 	Vector3 direction;
 	direction.x = target.x - position.x;
 	direction.y = target.y - position.y;
@@ -929,8 +928,7 @@ bool CameraTracker1::Update(float time, CameraView *view)
 			}
 			if (matrix.m[1][1] < 0.0f)
 				matrix.m[3][1] -= matrix.m[1][1] * 0.3f;
-			if (g_raceScreens->m_player->m_unk378)
-				g_raceScreens->m_view->ResetMatrices();
+			ResetRaceView();
 		}
 		view->m_matrix = matrix;
 		view->m_fov = m_camera->m_zoom->GetFov(0.0f);
@@ -1024,12 +1022,15 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	else
 		m_unk14.y = 2.0f * PI - fmodf(m_unk14.y, 2.0f * PI);
 
-	Vector3 buffer;
 	Vector3 offset;
 	if (isReversed)
+	{
+		Vector3 buffer;
 		offset = m_camera->m_position->GetOffset(buffer);
+	}
 	else
 	{
+		Vector3 buffer;
 		const Vector3 &reversed = m_camera->m_position->GetOffset(buffer);
 		offset = Vector3(-reversed.x, -reversed.y, -reversed.z);
 		offset.y = -offset.y;
@@ -1061,7 +1062,7 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	if (g_race->m_world.m_track->CastRay(ray, start, direction, &wall, 2, NULL))
 	{
 		m_unk20 = wall.m_distance * 0.99f;
-		position = start + direction * m_unk20;
+		position.SetScaledSum(direction, m_unk20, start);
 		offset.x = position.x - matrix.m[3][0];
 		offset.y = position.y - matrix.m[3][1];
 		offset.z = position.z - matrix.m[3][2];
@@ -1107,12 +1108,11 @@ bool CameraTracker2::Update(float time, CameraView *view)
 			}
 		}
 		m_unk8.y += (wanted - m_unk8.y) * speed;
+		offset.y = m_unk8.y;
 	}
-	offset.y = m_unk8.y;
-	position.x = matrix.m[3][0] + offset.x;
-	position.y = matrix.m[3][1] + offset.y;
-	position.z = matrix.m[3][2] + offset.z;
-	SetView(position, target, view);
+	else
+		offset.y = m_unk8.y;
+	SetView(Vector3(matrix.m[3][0] + offset.x, matrix.m[3][1] + offset.y, matrix.m[3][2] + offset.z), target, view);
 	return true;
 }
 
@@ -1310,10 +1310,11 @@ bool CameraTracker3::Update(float time, CameraView *view)
 			}
 		}
 		m_unk8.y += (wanted - m_unk8.y) * speed;
+		offset.y = m_unk8.y;
 	}
-	offset.y = m_unk8.y;
-	position = center + offset;
-	SetView(position, target, view);
+	else
+		offset.y = m_unk8.y;
+	SetView(center + offset, target, view);
 	return true;
 }
 

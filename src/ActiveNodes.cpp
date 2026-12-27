@@ -12,13 +12,6 @@ VisibleSector **g_visibleSectors;
 // name: inferred - constructor
 ActiveNodes::ActiveNodes()
 {
-	m_plantTree.m_nodes = NULL;
-	m_plantTree.m_boxes = NULL;
-	m_plantTree.m_numBoxes = 0;
-	m_sectors.m_sectors = NULL;
-	m_sectors.m_groups = NULL;
-	m_sectors.m_numSectors = 0;
-	m_sectors.m_numGroups = 0;
 	Vector3 boxMin(-512.0f, -50.0f, -512.0f);
 	Vector3 boxMax(512.0f, 150.0f, 512.0f);
 	m_list.Init(boxMin, boxMax, 8.0f);

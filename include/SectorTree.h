@@ -64,6 +64,14 @@ struct SectorGroup
 // name: string - the file is "geometry/track_bvh.gen" (0x4bc4b0)
 struct SectorTree
 {
+	// evidence: 0x004c0d70 clears these members in front of its own constants, before the calls of its body
+	SectorTree()
+	{
+		m_sectors = NULL;
+		m_groups = NULL;
+		m_numSectors = 0;
+		m_numGroups = 0;
+	}
 	void Load(const char *name);	// 0x004d1620
 
 	SectorBox *m_sectors;		// +0x0
@@ -82,6 +90,13 @@ union TreeNode
 // name: string - the file is "geometry/plant_vdb.gen" (0x4bc860), the sectors that hold the plants
 struct PlantTree
 {
+	// evidence: 0x004c0d70 clears these members in front of its own constants, before the calls of its body
+	PlantTree()
+	{
+		m_nodes = NULL;
+		m_boxes = NULL;
+		m_numBoxes = 0;
+	}
 	void Load(const char *name);	// 0x004d19b0
 
 	TreeNode *m_nodes;			// +0x00, the children of node n are 2 * n and 2 * n + 1, the first one is 1

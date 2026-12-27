@@ -90,6 +90,7 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	camera->m_worldMatrix.SetIdentity();
 	m_spline.SetNumPoints(3);
 	m_newSpline.SetNumPoints(3);
+	CameraView *view = m_camera;
 	m_unk1EEC = 0;
 	m_setPositionOffset = 0;
 	m_setTargetOffset = 0;
@@ -103,7 +104,6 @@ void MenuScene::Load(GUI *gui, LoadingScreen *loadingScreen)
 	m_cameraPositionOffset = Vector3(1.0f, 1.0f, 1.0f);
 	m_setSmoke = 0;
 	m_resetCar = 0;
-	CameraView *view = m_camera;
 	view->m_nearClipping = 1.0f;
 	view->m_farClipping = 500.0f;
 	view->m_fov = 77.4f * 0.017453292f;

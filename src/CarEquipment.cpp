@@ -244,7 +244,9 @@ void Car::Unk42e020()
 	if (m_suspension[0])
 	{
 		Matrix &matrix = m_suspension[0]->m_matrix;
-		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+		matrix.m[2][0] = 0.0f;
+		matrix.m[2][1] = 0.0f;
+		matrix.m[2][2] = 1.0f;
 		float height1 = m_wheels[0].m_matrix.m[3][1];
 		float height2 = m_wheels[1].m_matrix.m[3][1];
 		matrix.m[3][1] = (height1 + height2) * 0.5f;
@@ -259,7 +261,9 @@ void Car::Unk42e020()
 	if (m_suspension[1])
 	{
 		Matrix &matrix = m_suspension[1]->m_matrix;
-		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
+		matrix.m[2][0] = 0.0f;
+		matrix.m[2][1] = 0.0f;
+		matrix.m[2][2] = 1.0f;
 		float height1 = m_wheels[3].m_matrix.m[3][1];
 		float height2 = m_wheels[2].m_matrix.m[3][1];
 		matrix.m[3][1] = (height1 + height2) * 0.5f;
@@ -279,12 +283,14 @@ void Car::Unk42e020()
 		float angle = ((unsigned int)g_race->m_unk1E24C & 0xFF) * (2.0f * 3.14159265f / 255.0f);
 		float s = sinf(angle);
 		float c = cosf(angle);
-		Vector4 right(c, s, 0.0f, 0.0f);
-		Vector4 up(-s, c, 0.0f, 0.0f);
-		Vector4 forward(0.0f, 0.0f, 1.0f, 0.0f);
-		*(Vector4 *)node->m_matrix.m[0] = right;
-		*(Vector4 *)node->m_matrix.m[1] = up;
-		*(Vector4 *)node->m_matrix.m[2] = forward;
+		Matrix rotation;
+		rotation.SetIdentity();
+		rotation.m[0][0] = c;
+		rotation.m[0][1] = s;
+		rotation.m[1][0] = -s;
+		rotation.m[1][1] = c;
+		for (int i = 0; i < 3; i++)
+			*(Vector4 *)node->m_matrix.m[i] = *(const Vector4 *)rotation.m[i];
 	}
 }
 

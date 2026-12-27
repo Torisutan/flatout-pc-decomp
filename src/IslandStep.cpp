@@ -202,15 +202,13 @@ void PhysicsWorld::StepIsland(PointerList<RigidBody *> &bodies, PointerList<Join
 {
 	m_stepSeconds = m_seconds;
 	m_unk1E130 = m_unk1E124;
-	RigidBody **bodyList = bodies.Begin();
 	int numBodies = bodies.GetCount();
-	Joint **jointList = joints.Begin();
 	int numJoints = joints.GetCount();
 	Matrix *inverseInertias = (Matrix *)_alloca(numBodies * sizeof(Matrix));
 	int i;
 	for (i = 0; i < numBodies; i++)
 	{
-		RigidBody *body = bodyList[i];
+		RigidBody *body = bodies.Begin()[i];
 		Matrix inertia;
 		body->m_unk12C = i;
 		GetWorldInertia(body->m_inertia, body->m_inverseInertia, body->m_matrix, inertia, inverseInertias[i]);
@@ -218,7 +216,7 @@ void PhysicsWorld::StepIsland(PointerList<RigidBody *> &bodies, PointerList<Join
 	}
 	for (i = 0; i < numJoints; i++)
 	{
-		Joint *joint = jointList[i];
+		Joint *joint = joints.Begin()[i];
 		if (!(joint->m_flags & 4))
 			continue;
 		RigidBody *pair[2];
@@ -232,7 +230,7 @@ void PhysicsWorld::StepIsland(PointerList<RigidBody *> &bodies, PointerList<Join
 	}
 	for (i = 0; i < numBodies; i++)
 	{
-		RigidBody *body = bodyList[i];
+		RigidBody *body = bodies.Begin()[i];
 		body->Unk4abfd0(m_stepSeconds, inverseInertias[i]);
 		body->m_unk12C = 1;
 	}

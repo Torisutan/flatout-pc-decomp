@@ -61,14 +61,14 @@ void ObjectState::FindShadow(const TrackCollision *collision, const Image *shado
 		v = a->m_v * w + b->m_v * hit.m_u + c->m_v * hit.m_v;
 	}
 
-	int maxX = shadowMap->m_width - 1;
-	int maxY = shadowMap->m_height - 1;
-	unsigned int x = (unsigned int)((u * shadowMap->m_width - 0.5f) * 65536.0f) & ((maxX << 16) | 0xFFFF);
-	unsigned int y = (unsigned int)((v * shadowMap->m_height - 0.5f) * 65536.0f) & ((maxY << 16) | 0xFFFF);
-	int x0 = (x >> 16) & maxX;
-	int y0 = (y >> 16) & maxY;
-	int x1 = (x0 + 1) & maxX;
-	int y1 = (y0 + 1) & maxY;
+	int width = shadowMap->m_width;
+	unsigned int x = (unsigned int)((u * width - 0.5f) * 65536.0f) & (((width - 1) << 16) | 0xFFFF);
+	int x0 = (x >> 16) & (width - 1);
+	int height = shadowMap->m_height;
+	unsigned int y = (unsigned int)((v * height - 0.5f) * 65536.0f) & (((height - 1) << 16) | 0xFFFF);
+	int y0 = (y >> 16) & (height - 1);
+	int x1 = (x0 + 1) & (width - 1);
+	int y1 = (y0 + 1) & (height - 1);
 	const unsigned char *line0 = shadowMap->m_pixels + y0 * shadowMap->m_pitch;
 	const unsigned char *line1 = shadowMap->m_pixels + y1 * shadowMap->m_pitch;
 	unsigned int a = line0[x0];
@@ -727,28 +727,32 @@ Arguments4CDCC0::Arguments4CDCC0(int *a, int *b)
 // The original has inline assembly for the ends in the world, written in C++, stays OPEN
 void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Material *material)
 {
+	Wire *visible[256];		// their number is not checked
+	int numWires = 0;
 	Matrix matrix;
-	matrix.SetInverseColumn(0, view->m_worldMatrix);
-	matrix.SetInverseColumn(1, view->m_worldMatrix);
-	matrix.SetInverseColumn(2, view->m_worldMatrix);
+	const Matrix &camera = view->m_worldMatrix;
+	matrix.SetInverseColumn(0, camera);
+	matrix.SetInverseColumn(1, camera);
+	matrix.SetInverseColumn(2, camera);
 	matrix.SetLastColumn();
 	Matrix projection;
 	view->m_volume.GetProjection(projection);
 	matrix *= projection;
 	Frustum frustum;
 	frustum.SetPlanes(matrix);
-	Wire *visible[256];		// their number is not checked
-	int numWires = 0;
 	for (Wire **p = wires.Begin(); p != wires.End(); p++)
 	{
 		Wire *wire = *p;
-		unsigned int plane;
-		for (plane = 0; plane < 6; plane++)
+		bool isVisible = true;
+		for (unsigned int plane = 0; plane < 6; plane++)
 		{
 			if (frustum.m_planes[plane].GetDistance(wire->m_center) < -wire->m_radius)
+			{
+				isVisible = false;
 				break;
+			}
 		}
-		if (plane == 6)
+		if (isVisible)
 			visible[numWires++] = wire;
 	}
 	if (numWires == 0)
@@ -759,17 +763,18 @@ void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Materia
 	IndexBuffer *indexBuffer = device->GetDynamicIndexBuffer();
 	if (!vertexBuffer || !indexBuffer)
 		return;
-	int numIndices = numWires * 36 + numWires * 2 - 2;
 	g_wireDrawCall.m_material = material;
+	int numVertices = numWires * 36;
+	int numIndices = numVertices + numWires * 2 - 2;
 	g_wireDrawCall.m_unk8 = 0;
 	g_wireDrawCall.m_format = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 	g_wireDrawCall.m_vertexSize = sizeof(SpriteVertex);
 	g_wireDrawCall.m_primitiveType = D3DPT_TRIANGLESTRIP;
-	g_wireDrawCall.m_vertexBuffer = vertexBuffer;
 	g_wireDrawCall.m_indexBuffer = indexBuffer;
-	g_wireDrawCall.m_numVertices = numWires * 36;
-	g_wireDrawCall.m_numPrimitives = numIndices - 2;
+	g_wireDrawCall.m_vertexBuffer = vertexBuffer;
+	g_wireDrawCall.m_numVertices = numVertices;
 	g_wireDrawCall.m_numIndices = numIndices;
+	g_wireDrawCall.m_numPrimitives = numIndices - 2;
 	WORD *indices = (WORD *)indexBuffer->Lock(numIndices * sizeof(WORD));
 	if (!indices)
 		return;
@@ -785,8 +790,9 @@ void DrawWires(const PointerList<Wire *> &wires, const CameraView *view, Materia
 		}
 		for (int j = 0; j < 18; j++)
 		{
-			*indices++ = index++;
-			*indices++ = index++;
+			indices[0] = index++;
+			indices[1] = index++;
+			indices += 2;
 		}
 	}
 	g_wireDrawCall.m_firstIndex = indexBuffer->m_firstIndex;
