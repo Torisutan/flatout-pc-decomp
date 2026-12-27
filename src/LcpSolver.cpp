@@ -103,14 +103,16 @@ void LcpSolver::TransferToC(int i)
 // origin: ODE 0.5 ode/src/lcp.cpp dLCP::transfer_i_from_N_to_C, changed: rows of 8 floats, scaling, copy and dot product in one loop
 void LcpSolver::TransferFromNToC(int i)
 {
-	if (m_nC > 0)
+	int nC = m_nC;
+	if (nC > 0)
 	{
 		int j;
 		const float *aptr = m_A + i * SOLVER_ROW;
+		// evidence: copied as whole numbers, see 0x4b7100
 		for (j = 0; j < m_nub; j++)
-			m_Dell[j] = aptr[j];
-		for (j = m_nub; j < m_nC; j++)
-			m_Dell[j] = aptr[m_C[j]];
+			*(int *)&m_Dell[j] = *(const int *)&aptr[j];
+		for (j = m_nub; j < nC; j++)
+			*(int *)&m_Dell[j] = *(const int *)&aptr[m_C[j]];
 		SolveL(m_L, m_Dell, m_nC);
 		float *l = m_L + m_nC * SOLVER_ROW;
 		float sum = 0.0f;
@@ -170,15 +172,16 @@ void LcpSolver::SolveRow(int i)
 	{
 		int j;
 		const float *aptr = m_A + i * SOLVER_ROW;
+		// evidence: copied as whole numbers, here and in 0x4b71e0 - the exe takes one value per step in loops that only copy, and unrolls loops with products
 		for (j = 0; j < m_nub; j++)
-			m_Dell[j] = aptr[j];
+			*(int *)&m_Dell[j] = *(const int *)&aptr[j];
 		for (j = m_nub; j < m_nC; j++)
-			m_Dell[j] = aptr[m_C[j]];
+			*(int *)&m_Dell[j] = *(const int *)&aptr[m_C[j]];
 		SolveL(m_L, m_Dell, m_nC);
-		float *ell = m_ell;
+		int n = m_nC;
 		const float *d = m_d;
 		const float *Dell = m_Dell;
-		int n = m_nC;
+		float *ell = m_ell;
 		__asm
 		{
 			mov ecx, n
@@ -212,34 +215,37 @@ void LcpSolver::SolveRow(int i)
 
 // FUNCTION: FLATOUT 0x004b71e0
 // name: inferred - the rest of dLCP::solve1 together with the changes of w in N and in row i.
-// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: also computes the changes of w, own code for no, one and two rows in C. The original has inline assembly
-// for the products of the last case, stays OPEN
+// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: also computes the changes of w, own code for no, one and two rows in C, the products in assembly
 void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 {
-	int j, k;
-	float sum;
+	// evidence: values that are only copied are copied as whole numbers, see 0x4b7100. The sign is turned as a whole number as well (0x4b7405)
+	int j;
 	const float *row = m_A + i * SOLVER_ROW;
-	float *deltaW = m_deltaW + m_nC;
-	const float *aptr = row + m_nC;
+	float *deltaW;
+	const float *aptr;
 	switch (m_nC)
 	{
 	case 0:
+		aptr = m_A + (i * SOLVER_ROW + m_nC);
+		deltaW = m_deltaW + m_nC;
 		if (direction > 0)
 		{
 			for (j = 0; j < m_nN; j++)
-				deltaW[j] = aptr[j];
+				*(int *)&deltaW[j] = *(const int *)&aptr[j];
 			m_deltaW[i] = m_A[i * SOLVER_ROW + i];
 		}
 		else
 		{
 			for (j = 0; j < m_nN; j++)
-				deltaW[j] = -aptr[j];
-			m_deltaW[i] = -m_A[i * SOLVER_ROW + i];
+				SetNegative(deltaW[j], aptr[j]);
+			SetNegative(m_deltaW[i], m_A[i * SOLVER_ROW + i]);
 		}
 		break;
 	case 1:
 		m_Dell[0] = row[m_C[0]];
 		m_ell[0] = m_Dell[0] * m_d[0];
+		aptr = m_A + (i * SOLVER_ROW + m_nC);
+		deltaW = m_deltaW + m_nC;
 		if (direction > 0)
 		{
 			deltaX[m_C[0]] = -m_ell[0];
@@ -264,10 +270,12 @@ void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 		// The exe takes the product from the second value (0x4b76d3), not from the first one as the solution would need. The rows of A below start one too
 		// early, and for a positive direction the second product is missing (0x4b7770). Kept, because the physics of the exe runs with it
 		m_tmp[1] -= m_L[SOLVER_ROW] * m_tmp[1];
+		aptr = m_A + (i * SOLVER_ROW + m_nC);
+		deltaW = m_deltaW + m_nC;
 		if (direction > 0)
 		{
-			deltaX[m_C[0]] = -m_tmp[0];
-			deltaX[m_C[1]] = -m_tmp[1];
+			SetNegative(deltaX[m_C[0]], m_tmp[0]);
+			SetNegative(deltaX[m_C[1]], m_tmp[1]);
 			for (j = 0; j < m_nN; j++)
 				deltaW[j] = m_A[(j + 1) * SOLVER_ROW] * m_deltaX[0] + aptr[j];
 			m_deltaW[i] = row[0] * m_deltaX[0] + row[1] * m_deltaX[1] + m_A[i * SOLVER_ROW + i];
@@ -282,47 +290,45 @@ void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 		}
 		break;
 	default:
+	{
+		int nC = m_nC;
+		const int *C = m_C;
+		float *ell = m_ell;
+		float *Dell = m_Dell;
+		const float *d = m_d;
+		int nN = m_nN;
 		for (j = 0; j < m_nub; j++)
-			m_Dell[j] = row[j];
-		for (j = m_nub; j < m_nC; j++)
-			m_Dell[j] = row[m_C[j]];
-		SolveL(m_L, m_Dell, m_nC);
-		for (j = 0; j < m_nC; j++)
-			m_tmp[j] = m_ell[j] = m_Dell[j] * m_d[j];
-		SolveLTransposed(m_L, m_tmp, m_nC);
+			*(int *)&Dell[j] = *(const int *)&row[j];
+		for (j = m_nub; j < nC; j++)
+			*(int *)&Dell[j] = *(const int *)&row[C[j]];
+		SolveL(m_L, Dell, nC);
+		for (j = 0; j < nC; j++)
+			m_tmp[j] = ell[j] = Dell[j] * d[j];
+		SolveLTransposed(m_L, m_tmp, nC);
+		aptr = m_A + (i * SOLVER_ROW + nC);
+		deltaW = m_deltaW + nC;
 		if (direction > 0)
 		{
-			for (j = 0; j < m_nC; j++)
-				deltaX[m_C[j]] = -m_tmp[j];
-			for (j = 0; j < m_nN; j++)
+			for (j = 0; j < nC; j++)
+				SetNegative(deltaX[C[j]], m_tmp[j]);
+			for (j = 0; j < nN; j++)
 			{
-				sum = 0.0f;
-				for (k = 0; k < m_nC; k++)
-					sum += m_A[(m_nC + j) * SOLVER_ROW + k] * m_deltaX[k];
-				deltaW[j] = sum + aptr[j];
+				deltaW[j] = GetDotProduct(m_A + (nC + j) * SOLVER_ROW, m_deltaX, nC) + aptr[j];
 			}
-			sum = 0.0f;
-			for (k = 0; k < m_nC; k++)
-				sum += row[k] * m_deltaX[k];
-			m_deltaW[i] = sum + m_A[i * SOLVER_ROW + i];
+			m_deltaW[i] = GetDotProduct(row, m_deltaX, nC) + m_A[i * SOLVER_ROW + i];
 		}
 		else
 		{
-			for (j = 0; j < m_nC; j++)
-				deltaX[m_C[j]] = m_tmp[j];
-			for (j = 0; j < m_nN; j++)
+			for (j = 0; j < nC; j++)
+				*(int *)&deltaX[C[j]] = *(const int *)&m_tmp[j];
+			for (j = 0; j < nN; j++)
 			{
-				sum = 0.0f;
-				for (k = 0; k < m_nC; k++)
-					sum += m_A[(m_nC + j) * SOLVER_ROW + k] * m_deltaX[k];
-				deltaW[j] = sum - aptr[j];
+				deltaW[j] = GetDotProduct(m_A + (nC + j) * SOLVER_ROW, m_deltaX, nC) - aptr[j];
 			}
-			sum = 0.0f;
-			for (k = 0; k < m_nC; k++)
-				sum += row[k] * m_deltaX[k];
-			m_deltaW[i] = sum - m_A[i * SOLVER_ROW + i];
+			m_deltaW[i] = GetDotProduct(row, m_deltaX, nC) - m_A[i * SOLVER_ROW + i];
 		}
 		break;
+	}
 	}
 }
 
@@ -335,23 +341,34 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 	bool solved = true;
 	int i;
 	int k;
-	m_L = buffer;
-	m_d = buffer + SOLVER_ROW * SOLVER_ROW;
-	m_deltaX = m_d + SOLVER_ROW;
-	m_deltaW = m_deltaX + SOLVER_ROW;
-	m_Dell = m_deltaW + SOLVER_ROW;
-	m_ell = m_Dell + SOLVER_ROW;
-	m_p = (int *)(m_ell + SOLVER_ROW);
-	m_C = m_p + SOLVER_ROW;
-	m_unk48 = (float *)(m_C + SOLVER_ROW);
-	m_unk4C = m_unk48 + SOLVER_ROW;
+	float *L = buffer;
+	float *d = L + SOLVER_ROW * SOLVER_ROW;
+	float *deltaX = d + SOLVER_ROW;
+	float *deltaW = deltaX + SOLVER_ROW;
+	float *Dell = deltaW + SOLVER_ROW;
+	float *ell = Dell + SOLVER_ROW;
+	int *p = (int *)(ell + SOLVER_ROW);
+	int *C = p + SOLVER_ROW;
+	m_L = L;
+	m_d = d;
+	m_deltaX = deltaX;
+	m_deltaW = deltaW;
+	m_Dell = Dell;
+	m_ell = ell;
+	m_p = p;
+	m_C = C;
+	float *tmp = (float *)(C + SOLVER_ROW);
+	m_unk48 = tmp;
+	m_unk4C = tmp + SOLVER_ROW;
 	m_unk50 = m_unk4C + SOLVER_ROW;
-	m_state = (bool *)(m_unk50 + SOLVER_ROW);
+	bool *state = (bool *)(m_unk50 + SOLVER_ROW);
+	m_state = state;
 	if (nub >= n)
 	{
 		FactorLDLT(A, w, n);
 		SolveLDLT(A, w, b, n);
-		memcpy(x, b, SOLVER_ROW * sizeof(float));
+		for (k = 0; k < SOLVER_ROW; k++)
+			x[k] = b[k];
 		memset(w, 0, SOLVER_ROW * sizeof(float));
 		return true;
 	}
@@ -366,23 +383,23 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 	m_hi = hi;
 	m_w = w;
 	m_findex = findex;
-	m_tmp = m_deltaW;
+	m_tmp = deltaW;
 	m_x = x;
 	memset(x, 0, SOLVER_ROW * sizeof(float));
 	for (k = 0; k < n; k++)
-		m_p[k] = k;
+		p[k] = k;
 	if (nub > 0)
 	{
 		for (k = 0; k < m_nub; k++)
-			memcpy(m_L + k * SOLVER_ROW, A + k * SOLVER_ROW, (k + 1) * sizeof(float));
-		FactorLDLT(m_L, m_d, nub);
+			memcpy(L + k * SOLVER_ROW, A + k * SOLVER_ROW, (k + 1) * sizeof(float));
+		FactorLDLT(L, d, nub);
 		for (k = 0; k < m_nub; k++)
-			w[k] = 0.0f;
-		for (k = 0; k < m_nub; k++)
+		{
 			x[k] = b[k];
-		for (k = 0; k < m_nub; k++)
-			m_C[k] = k;
-		SolveLDLT(m_L, m_d, x, nub);
+			w[k] = 0.0f;
+			C[k] = k;
+		}
+		SolveLDLT(L, d, x, nub);
 		m_nC = m_nub;
 	}
 
@@ -392,10 +409,10 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 		if (!hitFriction && findex[i] >= 0)
 		{
 			for (k = 0; k < m_n; k++)
-				m_deltaW[m_p[k]] = x[k];
+				deltaW[p[k]] = x[k];
 			for (k = i; k < m_n; k++)
 			{
-				float limit = m_deltaW[findex[k]];
+				float limit = deltaW[findex[k]];
 				if (limit == 0.0f)
 				{
 					hi[k] = 0.0f;
@@ -418,12 +435,12 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 		if (IsZero(lo[i]) && !IsBelowZero(w[i]))
 		{
 			m_nN++;
-			m_state[i] = false;
+			state[i] = false;
 		}
 		else if (IsZero(hi[i]) && !IsAboveZero(w[i]))
 		{
 			m_nN++;
-			m_state[i] = true;
+			state[i] = true;
 		}
 		else if (IsZero(w[i]))
 		{
@@ -449,11 +466,11 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 					direction = -1;
 					sign = -1.0f;
 				}
-				Unk4b71e0(m_deltaX, i, direction);
+				Unk4b71e0(deltaX, i, direction);
 
 				command = 1;
 				int si = 0;
-				float s = -w[i] / m_deltaW[i];
+				float s = -w[i] / deltaW[i];
 				if (direction > 0)
 				{
 					if (!IsInfinite(hi[i]))
@@ -479,36 +496,36 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 				for (k = 0; k < m_nN; k++)
 				{
 					int row = m_nC + k;
-					if (IsZero(lo[row]) && IsZero(hi[row]))
+					if (AreZero(lo[row], hi[row]))
 						continue;
-					if ((!m_state[row] && IsBelowZero(m_deltaW[row]) && s * m_deltaW[row] < -w[row])
-						|| (m_state[row] && IsAboveZero(m_deltaW[row]) && s * m_deltaW[row] > -w[row]))
+					if ((!state[row] && IsBelowZero(deltaW[row]) && s * deltaW[row] < -w[row])
+						|| (state[row] && IsAboveZero(deltaW[row]) && s * deltaW[row] > -w[row]))
 					{
 						command = 4;
 						si = row;
-						s = -w[row] / m_deltaW[row];
+						s = -w[row] / deltaW[row];
 					}
 				}
 				for (k = m_nub; k < m_nC; k++)
 				{
-					if (IsBelowZero(m_deltaX[k]) && lo[k] > g_minusInfinity.m_value)
+					if (IsBelowZero(deltaX[k]) && lo[k] > g_minusInfinity.m_value)
 					{
 						float step = lo[k] - x[k];
-						if (step > s * m_deltaX[k])
+						if (step > s * deltaX[k])
 						{
 							command = 5;
 							si = k;
-							s = step / m_deltaX[k];
+							s = step / deltaX[k];
 						}
 					}
-					else if (IsAboveZero(m_deltaX[k]) && hi[k] < g_infinity.m_value)
+					else if (IsAboveZero(deltaX[k]) && hi[k] < g_infinity.m_value)
 					{
 						float step = hi[k] - x[k];
-						if (step < s * m_deltaX[k])
+						if (step < s * deltaX[k])
 						{
 							command = 6;
 							si = k;
-							s = step / m_deltaX[k];
+							s = step / deltaX[k];
 						}
 					}
 				}
@@ -524,12 +541,14 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 					break;
 				}
 
-				for (k = 0; k < m_nC; k++)
-					x[k] += s * m_deltaX[k];
+				int number = m_nC;
+				for (k = 0; k < number; k++)
+					x[k] += s * deltaX[k];
 				x[i] += s * sign;
-				for (k = 0; k < m_nN; k++)
-					w[m_nC + k] += s * m_deltaW[m_nC + k];
-				w[i] += s * m_deltaW[i];
+				number = m_nN;
+				for (k = 0; k < number; k++)
+					w[m_nC + k] += s * deltaW[m_nC + k];
+				w[i] += s * deltaW[i];
 
 				switch (command)
 				{
@@ -539,12 +558,12 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 					break;
 				case 2:
 					x[i] = lo[i];
-					m_state[i] = false;
+					state[i] = false;
 					m_nN++;
 					break;
 				case 3:
 					x[i] = hi[i];
-					m_state[i] = true;
+					state[i] = true;
 					m_nN++;
 					break;
 				case 4:
@@ -553,14 +572,16 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 					break;
 				case 5:
 					x[si] = lo[si];
-					m_state[si] = false;
+					state[si] = false;
 					TransferFromCToN(si);
 					break;
 				case 6:
 					x[si] = hi[si];
-					m_state[si] = true;
+					state[si] = true;
 					TransferFromCToN(si);
 					break;
+				default:
+					__assume(0);	// evidence: 0x4b83e4 jumps through the table without a check
 				}
 			} while (command > 3);
 			if (!solved)
@@ -568,16 +589,17 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 		}
 	}
 
-	memcpy(m_unk48, x, SOLVER_ROW * sizeof(float));
+	for (k = 0; k < SOLVER_ROW; k++)
+		tmp[k] = x[k];
 	for (k = 0; k < m_n; k++)
-		x[m_p[k]] = m_unk48[k];
+		x[p[k]] = tmp[k];
 	return solved;
 }
 
 // FUNCTION: FLATOUT 0x004b85f0
 // name: inferred - takes a row out of the factorization of the rows in C
 // origin: ODE 0.5 ode/src/matrix.cpp dLDLTRemove and dRemoveRowCol, changed: member with the row alone, rows of 8 floats, the work space lies in the buffer
-// of the solver. The original has inline assembly for the dot product, stays OPEN
+// of the solver, the dot product in assembly
 void LcpSolver::RemoveRow(int r)
 {
 	int n = m_nC;
@@ -594,24 +616,26 @@ void LcpSolver::RemoveRow(int r)
 	else
 	{
 		float *l = m_L + r * SOLVER_ROW;
+		float *diagonal = l + r;
 		for (i = 0; i < r; i++)
 			m_unk4C[i] = l[i] / m_d[i];
 		for (i = 0; i < n - r; i++)
 		{
-			float sum = 0.0f;
-			for (int k = 0; k < r; k++)
-				sum += l[i * SOLVER_ROW + k] * m_unk4C[k];
-			m_unk48[i] = sum - GetElement(m_A, m_C[r + i], m_C[r]);
+			m_unk48[i] = GetDotProduct(l, m_unk4C, r) - GetElement(m_A, m_C[r + i], m_C[r]);
+			l += SOLVER_ROW;
 		}
 		m_unk48[0] += 1.0f;
-		LDLTAddTL(l + r, m_d + r, m_unk48, n - r, m_unk4C);
+		LDLTAddTL(diagonal, m_d + r, m_unk48, n - r, m_unk4C);
 	}
 	if (r < n - 1)
 	{
-		for (i = 0; i < r; i++)
-			memmove(m_L + i * SOLVER_ROW + r, m_L + i * SOLVER_ROW + r + 1, (n - r - 1) * sizeof(float));
-		for (i = r; i < n - 1; i++)
-			memcpy(m_L + i * SOLVER_ROW, m_L + (i + 1) * SOLVER_ROW, r * sizeof(float));
+		if (r > 0)
+		{
+			for (i = 0; i < r; i++)
+				memmove(m_L + i * SOLVER_ROW + r, m_L + i * SOLVER_ROW + r + 1, (n - r - 1) * sizeof(float));
+			for (i = r; i < n - 1; i++)
+				memcpy(m_L + i * SOLVER_ROW, m_L + i * SOLVER_ROW + SOLVER_ROW, r * sizeof(float));
+		}
 		for (i = r; i < n - 1; i++)
 			memcpy(m_L + i * SOLVER_ROW + r, m_L + (i + 1) * SOLVER_ROW + r + 1, (n - r - 1) * sizeof(float));
 		memmove(m_d + r, m_d + r + 1, (n - r - 1) * sizeof(float));

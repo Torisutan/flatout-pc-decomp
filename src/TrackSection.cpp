@@ -76,8 +76,7 @@ Vector3 TrackSection::GetPoint(float t, float side) const
 }
 
 // FUNCTION: FLATOUT 0x00409fa0
-// name: inferred - radius of the circle through the start of the next section and the points of the line at this distance ahead of it and behind it.
-// The original has inline assembly for the cross product, written in C++, stays OPEN
+// name: inferred - radius of the circle through the start of the next section and the points of the line at this distance ahead of it and behind it
 float TrackSection::GetCurveRadius(int *direction, float distance) const
 {
 	const TrackSection *section = m_next;

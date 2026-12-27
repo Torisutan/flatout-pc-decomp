@@ -1327,8 +1327,7 @@ void RenderDevice::SetWorldMatrix(const Matrix &matrix)
 }
 
 // FUNCTION: FLATOUT 0x00507820
-// name: inferred - keeps the place of the camera, its inverse for the drawing and a level direction to its side.
-// The original has inline assembly for the cross product, written in C++, stays OPEN
+// name: inferred - keeps the place of the camera, its inverse for the drawing and a level direction to its side
 void RenderDevice::SetCameraMatrix(const Matrix &camera)
 {
 	Vector3 up(0.0f, 1.0f, 0.0f);

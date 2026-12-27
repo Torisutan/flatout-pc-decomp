@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **47.79 %** of game code bytes `##############................`  
-Byte-identical: **83.89 %** of game functions `#########################.....`
+Byte-identical: **47.81 %** of game code bytes `##############................`  
+Byte-identical: **83.92 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,452 (83.89 %) | 465,415 (47.79 %) |
+| Byte-identical with the original | 2,453 (83.92 %) | 465,629 (47.81 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 471 | 508,447 |
+| Written, not yet byte-identical | 470 | 508,233 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -70,6 +70,7 @@ Bugbear changed much of this code.
 | `include/Controller.h` | 1/1 | 100.0 % |
 | `include/Font.h` | 1/2 | 35.8 % |
 | `include/ForceFeedback.h` | 3/3 | 100.0 % |
+| `include/LinearSolver.h` | 1/1 | 100.0 % |
 | `include/LuaTable.h` | 13/13 | 100.0 % |
 | `include/Material.h` | 1/1 | 100.0 % |
 | `include/Network.h` | 1/1 | 100.0 % |
@@ -141,10 +142,10 @@ Bugbear changed much of this code.
 | `src/Joint.cpp` | 23/31 | 50.1 % |
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
-| `src/LcpSolver.cpp` | 2/8 | 7.6 % |
+| `src/LcpSolver.cpp` | 3/8 | 10.4 % |
 | `src/Light.cpp` | 17/23 | 56.8 % |
 | `src/LineBatch.cpp` | 7/7 | 100.0 % |
-| `src/LinearSolver.cpp` | 4/7 | 61.1 % |
+| `src/LinearSolver.cpp` | 3/6 | 59.5 % |
 | `src/LoadingScreen.cpp` | 5/6 | 58.3 % |
 | `src/LodSet.cpp` | 2/2 | 100.0 % |
 | `src/LuaMath.cpp` | 1/1 | 100.0 % |

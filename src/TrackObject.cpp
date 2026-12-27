@@ -1138,9 +1138,7 @@ void Wire::Update(float time)
 		Vector3 step(point.x - previous.x, point.y - previous.y, point.z - previous.z);
 		step *= 0.99f;
 		step.y += gravity;
-		m_points[i].x += step.x;
-		m_points[i].y += step.y;
-		m_points[i].z += step.z;
+		*(Vector3 *)&m_points[i] += step;
 		m_previous[i] = point;
 	}
 
@@ -1157,12 +1155,13 @@ void Wire::Update(float time)
 	Vector4 end;
 	TransformPoint(start, m_ends[0], m_bodies[0]->m_matrix);
 	TransformPoint(end, m_ends[1], m_bodies[1]->m_matrix);
-	float square = m_segmentLength * m_segmentLength;
+	float segmentLength = m_segmentLength;
+	float square = segmentLength * segmentLength;
 	for (int i = 0; i < 16; i++)
 	{
 		Vector3 d(m_points[0].x - start.x, m_points[0].y - start.y, m_points[0].z - start.z);
 		float length = d.Length();
-		float factor = -((length - m_segmentLength) / length);
+		float factor = -((length - segmentLength) / length);
 		m_points[0].x += d.x * factor;
 		m_points[0].y += d.y * factor;
 		m_points[0].z += d.z * factor;
@@ -1181,7 +1180,7 @@ void Wire::Update(float time)
 		}
 		d = Vector3(m_points[15].x - end.x, m_points[15].y - end.y, m_points[15].z - end.z);
 		length = d.Length();
-		factor = -((length - m_segmentLength) / length);
+		factor = -((length - segmentLength) / length);
 		m_points[15].x += d.x * factor;
 		m_points[15].y += d.y * factor;
 		m_points[15].z += d.z * factor;

@@ -50,15 +50,7 @@ public:
 
 	// name: inferred - place for a new particle, the last one is used again when all are taken. Expanded in 0x46e820 and 0x479f50
 	T *Add() { return m_count < (unsigned int)m_capacity - 1 ? &m_particles[m_count++] : &m_particles[m_capacity - 1]; }
-	// The particle is copied as one block, as in Remove. 0x46e820 and 0x470030 have the copy once for each branch,
-	// 0x46f7a0, 0x46f280 and 0x46abe0 choose the place first and copy once
-	void Add(const T &particle)
-	{
-		if (m_count < (unsigned int)m_capacity - 1)
-			memcpy(&m_particles[m_count++], &particle, sizeof(T));
-		else
-			memcpy(&m_particles[m_capacity - 1], &particle, sizeof(T));
-	}
+	// The caller copies the particle there as one block, as in Remove. The compiler makes the copy once for each branch in 0x46e820, 0x470030 and 0x4705c0
 
 	T *m_particles;		// +0x00
 	int m_count;		// +0x04

@@ -516,7 +516,7 @@ void ContactJoint::GetRows(JointRows *rows)
 	if (m_flags & 2)
 	{
 		body = m_links[0].m_body;
-		float outgoing = body->m_speed.Dot(*(const Vector3 *)rows->m_J1l) + body->m_unk120.Dot(*(const Vector3 *)rows->m_J1a);
+		float outgoing = (*(const Vector3 *)rows->m_J1l).Dot(body->m_speed) + body->m_unk120.Dot(*(const Vector3 *)rows->m_J1a);
 		body = m_links[1].m_body;
 		if (body)
 			outgoing += body->m_speed.Dot(*(const Vector3 *)rows->m_J2l) + body->m_unk120.Dot(*(const Vector3 *)rows->m_J2a);
@@ -554,8 +554,8 @@ void ContactJoint::GetRows(JointRows *rows)
 			rows->m_J2l[2 * JointRows::ROW_SIZE + 2] = -t2.z;
 			SetCross(*(Vector3 *)&rows->m_J2a[2 * JointRows::ROW_SIZE], c2, *(const Vector3 *)&rows->m_J2l[2 * JointRows::ROW_SIZE]);
 		}
-		rows->m_lo[1] = -m_friction;
-		rows->m_lo[2] = -m_friction;
+		SetNegative(rows->m_lo[1], m_friction);
+		SetNegative(rows->m_lo[2], m_friction);
 		rows->m_hi[1] = m_friction;
 		rows->m_hi[2] = m_friction;
 		rows->m_findex[1] = 0;

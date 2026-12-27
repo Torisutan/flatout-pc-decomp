@@ -421,7 +421,7 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 			particle.m_angleSpeed = particle.m_angle;
 			particle.m_position = velocity * g_particleRenderer.m_unk20 + point;
 			particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
-			m_unk64.Add(particle);
+			memcpy(m_unk64.Add(), &particle, sizeof(particle));
 		}
 	}
 
@@ -431,19 +431,16 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 		Vector3 point = place;
 		float distance = GetSigned(GetRandomFloat()) * g_sparkRandomPos;
 		Vector3 offset(distance, distance, distance);
-		offset -= direction * offset.Dot(direction);
-		point += offset;
+		point += GetAlong(offset, direction);
 		Vector3 random(GetSigned(GetRandomFloat()), GetSigned(GetRandomFloat()), GetSigned(GetRandomFloat()));
-		Vector3 velocity(random.x * g_sparkNormalVelocityMul.x, random.y * g_sparkNormalVelocityMul.y, random.z * g_sparkNormalVelocityMul.z);
-		velocity -= direction * velocity.Dot(direction);
+		Vector3 velocity = GetAlong(Vector3(random.x * g_sparkNormalVelocityMul.x, random.y * g_sparkNormalVelocityMul.y, random.z * g_sparkNormalVelocityMul.z), direction);
 		factor = GetRandomFloat();
-		velocity.y += GetInRange(g_sparkUpVelocity, factor);
+		velocity.y += factor * (g_sparkUpVelocity.y - g_sparkUpVelocity.x) + g_sparkUpVelocity.x;
 		factor = GetRandomFloat();
 		float backwards = GetInRange(g_sparkBackwards, factor);
 		Vector3 back(-carSpeed.x, -carSpeed.y, -carSpeed.z);
 		Normalize(back);
-		back -= direction * back.Dot(direction);
-		velocity += back * backwards;
+		velocity += GetAlong(back, direction) * backwards;
 
 		Spark spark;
 		spark.m_position = point;
@@ -456,7 +453,7 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 		factor = GetRandomFloat();
 		spark.m_size = GetInRange(g_sparkSize, factor);
 		spark.m_color.m_value = (int)((GetRandomFloat() * 0.5f + 0.5f) * 255.0f) << 24 | 0xFFFFFF;
-		g_sparks.Add(spark);
+		memcpy(g_sparks.Add(), &spark, sizeof(spark));
 	}
 
 	for (i = 0; i < numHits; i++)
@@ -480,7 +477,7 @@ void DebrisParticleSystem::ThrowSplinters(Car *car, const Vector3 &position, con
 		factor = GetRandomFloat();
 		spark.m_size = GetInRange(g_sparkSize, factor);
 		spark.m_color.m_value = (int)((GetRandomFloat() * 0.5f + 0.5f) * 255.0f) << 24 | 0xFFFFFF;
-		g_sparks.Add(spark);
+		memcpy(g_sparks.Add(), &spark, sizeof(spark));
 	}
 }
 
@@ -656,7 +653,7 @@ void DebrisParticleSystem::AddGlass(int window, Car *car)
 		piece.m_angleSpeed.x = GetSigned(GetRandomFloat()) * g_glassAngleSpeed.x;
 		piece.m_angleSpeed.y = GetSigned(GetRandomFloat()) * g_glassAngleSpeed.y;
 		piece.m_angleSpeed.z = GetSigned(GetRandomFloat()) * g_glassAngleSpeed.z;
-		g_glassPieces.Add(piece);
+		memcpy(g_glassPieces.Add(), &piece, sizeof(piece));
 	}
 }
 
@@ -1262,7 +1259,7 @@ void WaterParticleSystem::AddSplash(Car *car, int a, const Contact &contact)
 	particle.m_position = velocity * g_particleRenderer.m_unk20 + position;
 	particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
 	particle.m_size = (1.0f - g_particleRenderer.m_unk24) * particle.m_grow + size;
-	m_particles.Add(particle);
+	memcpy(m_particles.Add(), &particle, sizeof(particle));
 }
 
 // FUNCTION: FLATOUT 0x004705c0
@@ -1353,7 +1350,7 @@ void WaterParticleSystem::Unk4705c0(CarWheel *wheel, Car *car)
 	particle.m_position = position;
 	position -= velocity * g_particleRenderer.m_stepTime;
 	particle.m_velocity = particle.m_position - position;
-	m_particles.Add(particle);
+	memcpy(m_particles.Add(), &particle, sizeof(particle));
 	m_position = position;
 }
 
@@ -1673,8 +1670,10 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 		color.m_blue = (unsigned char)((m_color & 0xFF) * b);
 		particle->m_color.m_value = color.m_value;
 		particle->m_color.m_alpha = (unsigned char)((strength + 1.0f) * 0.5f * fade * 255.0f);
-		particle->m_size = (GetRandomFloat() + 1.0f) * 0.2f;
-		particle->m_grow = (GetRandomFloat() + 1.0f) * 0.2f * stepTime;
+		factor = GetRandomFloat();
+		particle->m_size = factor * 0.2f + 0.2f;
+		factor = GetRandomFloat();
+		particle->m_grow = (factor * 0.2f + 0.2f) * stepTime;
 		particle->m_angle = (float)(GetRandomInt() & 0x3FF);
 		particle->m_angleSpeed = GetSigned(GetRandomFloat()) * stepTime * 512.0f;
 		position += velocity * time;
@@ -1790,15 +1789,17 @@ void ParticleRenderer::Add(ParticleSystem *system)
 	system->m_numDrawn = 0;
 	system->m_unk50 = 999999999.0f;
 	system->m_unk44 = 2;
-	for (ParticleSystem **other = m_unk4.Begin(); other != m_unk4.End(); other++)
+	ParticleSystem **other;
+	ParticleSystem **end = m_unk4.End();
+	for (other = m_unk4.Begin(); other != end; other++)
 	{
 		if ((*other)->m_type > system->m_type)
-		{
-			m_unk4.Insert(other, system);
-			return;
-		}
+			break;
 	}
-	m_unk4.Add(system);
+	if (other != end)
+		m_unk4.Insert(other, system);
+	else
+		m_unk4.Add(system);
 }
 
 // FUNCTION: FLATOUT 0x00475fa0
@@ -2663,7 +2664,7 @@ void DirtParticleSystem::AddFromWheel(Car *car, int type, CarWheel *wheel)
 	particle.m_size = (1.0f - g_particleRenderer.m_unk24) * particle.m_grow + size;
 	particle.m_position = velocity * g_particleRenderer.m_unk20 + position;
 	particle.m_velocity = velocity * g_particleRenderer.m_stepTime;
-	m_particles.Add(particle);
+	memcpy(m_particles.Add(), &particle, sizeof(particle));
 }
 
 // FUNCTION: FLATOUT 0x00479f50

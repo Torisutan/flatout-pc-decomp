@@ -223,11 +223,11 @@ void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Mat
 	vertex[2].m_v = vertex[3].m_v = m_length * 2.0f + vertex[0].m_v;
 
 	SkidSegment &segment = m_segments[m_lastSegment];
-	int i = 2;
+	int start = 2;
 	int numVertices = 4;
 	if (isNew)
 	{
-		i = 1;
+		start = 1;
 		if (isStart)
 		{
 			vertex[0].m_position = vertex[2].m_position;
@@ -237,8 +237,8 @@ void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Mat
 		segment.m_min = vertex[0].m_position;
 		segment.m_max = vertex[0].m_position;
 	}
-	vertex += i;
-	for (; i < numVertices; i++, vertex++)
+	vertex += start;
+	for (int i = start; i < numVertices; i++, vertex++)
 	{
 		const Vector3 &place = vertex->m_position;
 		if (place.x < segment.m_min.x)

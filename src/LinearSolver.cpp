@@ -113,139 +113,138 @@ void SolveLTransposed(const float *L, float *b, int n)
 	}
 }
 
-// FUNCTION: FLATOUT 0x00502f00
-// name: sdk - ODE 0.5 "dSolveLDLT"
-// origin: ODE 0.5 ode/src/matrix.cpp dSolveLDLT, changed: rows of 8 floats, the product with d in assembly, two at a time
-// evidence: inline assembly - n and b are read from the frame again although registers hold them, a frame that nothing else needs, the FPU code is ordered by hand
-void SolveLDLT(const float *L, const float *d, float *b, int n)
-{
-	SolveL(L, b, n);
-	__asm
-	{
-		mov ecx, n
-		mov eax, b
-		mov edx, d
-		xor esi, esi
-		sub ecx, 2
-		jb last
-	nextPair:
-		fld dword ptr [eax + esi]
-		fmul dword ptr [edx + esi]
-		fld dword ptr [eax + esi + 4]
-		fmul dword ptr [edx + esi + 4]
-		fxch st(1)
-		fstp dword ptr [eax + esi]
-		fstp dword ptr [eax + esi + 4]
-		add esi, 8
-		sub ecx, 2
-		jae nextPair
-	last:
-		cmp ecx, -2
-		je done
-		fld dword ptr [eax + esi]
-		fmul dword ptr [edx + esi]
-		fstp dword ptr [eax + esi]
-	done:
-	}
-	SolveLTransposed(L, b, n);
-}
-
 // FUNCTION: FLATOUT 0x00502f70
 // name: inferred - forward substitution of one row in FactorLDLT, n is 0, 2 or 4
+// origin: ODE 0.5 ode/src/fastldlt.c dSolveL1_1, changed: rows of 8 floats, n is at most 4, so no loops
 static void SolveRow(const float *L, float *b, int n)
 {
+	float z11, z21, p1, p2, q1, m11, m21;
 	if (n >= 2)
 	{
-		float b1 = b[1] - L[SOLVER_ROW] * b[0];
-		b[1] = b1;
+		z21 = b[1] - L[SOLVER_ROW] * b[0];
+		b[1] = z21;
 		if (n == 4)
 		{
-			float b0 = b[0];
-			float z2 = L[2 * SOLVER_ROW] * b0;
-			float z3 = L[3 * SOLVER_ROW] * b0;
-			z2 += L[2 * SOLVER_ROW + 1] * b1;
-			float b2 = b[2] - z2;
-			b[2] = b2;
-			z3 += L[3 * SOLVER_ROW + 1] * b1;
-			b[3] = b[3] - z3 - L[3 * SOLVER_ROW + 2] * b2;
+			p1 = L[2 * SOLVER_ROW];
+			q1 = b[0];
+			m11 = p1 * q1;
+			p2 = L[3 * SOLVER_ROW];
+			m21 = p2 * q1;
+			z11 = m11;
+			z21 = m21;
+			p1 = L[2 * SOLVER_ROW + 1];
+			q1 = b[1];
+			m11 = p1 * q1;
+			p2 = L[3 * SOLVER_ROW + 1];
+			m21 = p2 * q1;
+			z11 += m11;
+			z21 += m21;
+			z11 = b[2] - z11;
+			b[2] = z11;
+			p1 = L[3 * SOLVER_ROW + 2];
+			z21 = b[3] - z21 - p1 * z11;
+			b[3] = z21;
 		}
 	}
 }
 
 // FUNCTION: FLATOUT 0x00502fd0
 // name: inferred - forward substitution of two rows in FactorLDLT, n is 0, 2 or 4
+// origin: ODE 0.5 ode/src/fastldlt.c dSolveL1_2, changed: rows of 8 floats, n is at most 4, so no loops
 static void SolveTwoRows(const float *L, float *b, int n)
 {
+	float z11, z12, z21, z22, p1, p2, q1, q2, m11, m12, m21, m22;
 	if (n >= 2)
 	{
-		float l = L[SOLVER_ROW];
-		float b1 = b[1] - l * b[0];
-		b[1] = b1;
-		float c1 = b[SOLVER_ROW + 1] - l * b[SOLVER_ROW];
-		b[SOLVER_ROW + 1] = c1;
+		p1 = L[SOLVER_ROW];
+		z21 = b[1] - p1 * b[0];
+		b[1] = z21;
+		z22 = b[SOLVER_ROW + 1] - p1 * b[SOLVER_ROW];
+		b[SOLVER_ROW + 1] = z22;
 		if (n == 4)
 		{
-			float l2 = L[2 * SOLVER_ROW];
-			float b0 = b[0];
-			float c0 = b[SOLVER_ROW];
-			float l3 = L[3 * SOLVER_ROW];
-			float zb2 = l2 * b0;
-			float zc2 = l2 * c0;
-			float zb3 = l3 * b0;
-			float zc3 = l3 * c0;
-			l2 = L[2 * SOLVER_ROW + 1];
-			l3 = L[3 * SOLVER_ROW + 1];
-			zb2 += l2 * b1;
-			float b2 = b[2] - zb2;
-			b[2] = b2;
-			zc2 += l2 * c1;
-			float c2 = b[SOLVER_ROW + 2] - zc2;
-			b[SOLVER_ROW + 2] = c2;
-			zb3 += l3 * b1;
-			zc3 += l3 * c1;
-			l3 = L[3 * SOLVER_ROW + 2];
-			b[3] = b[3] - zb3 - l3 * b2;
-			b[SOLVER_ROW + 3] = b[SOLVER_ROW + 3] - zc3 - l3 * c2;
+			p1 = L[2 * SOLVER_ROW];
+			q1 = b[0];
+			m11 = p1 * q1;
+			q2 = b[SOLVER_ROW];
+			m12 = p1 * q2;
+			p2 = L[3 * SOLVER_ROW];
+			m21 = p2 * q1;
+			m22 = p2 * q2;
+			z11 = m11;
+			z12 = m12;
+			z21 = m21;
+			z22 = m22;
+			p1 = L[2 * SOLVER_ROW + 1];
+			q1 = b[1];
+			m11 = p1 * q1;
+			q2 = b[SOLVER_ROW + 1];
+			m12 = p1 * q2;
+			p2 = L[3 * SOLVER_ROW + 1];
+			m21 = p2 * q1;
+			m22 = p2 * q2;
+			z11 += m11;
+			z12 += m12;
+			z21 += m21;
+			z22 += m22;
+			z11 = b[2] - z11;
+			b[2] = z11;
+			z12 = b[SOLVER_ROW + 2] - z12;
+			b[SOLVER_ROW + 2] = z12;
+			p1 = L[3 * SOLVER_ROW + 2];
+			z21 = b[3] - z21 - p1 * z11;
+			b[3] = z21;
+			z22 = b[SOLVER_ROW + 3] - z22 - p1 * z12;
+			b[SOLVER_ROW + 3] = z22;
 		}
 	}
 }
 
 // FUNCTION: FLATOUT 0x005030c0
 // name: inferred - A = L D L^T two rows at a time, d receives 1 / D
+// origin: ODE 0.5 ode/src/fastldlt.c dFactorLDLT, changed: rows of 8 floats, at most 6 rows, so the scaling is one plain loop
 void FactorLDLT(float *A, float *d, int n)
 {
 	if (n < 1)
 		return;
 	int i;
+	float dd, p1, p2, q1, q2, z11, m11, z21, m21, z22, m22;
 	for (i = 0; i <= n - 2; i += 2)
 	{
 		float *l = A + i * SOLVER_ROW;
 		SolveTwoRows(A, l, i);
-		float z11 = 0.0f;
-		float z21 = 0.0f;
-		float z22 = 0.0f;
+		z11 = 0.0f;
+		z21 = 0.0f;
+		z22 = 0.0f;
 		float *p = d;
 		for (int j = i; j > 0; j--)
 		{
-			float p1 = l[0];
-			float p2 = l[SOLVER_ROW];
-			float dd = *p;
-			float q1 = p1 * dd;
-			float q2 = p2 * dd;
+			p1 = l[0];
+			p2 = l[SOLVER_ROW];
+			dd = p[0];
+			q1 = p1 * dd;
+			q2 = p2 * dd;
 			l[0] = q1;
 			l[SOLVER_ROW] = q2;
-			z11 += p1 * q1;
-			z21 += p2 * q1;
-			z22 += p2 * q2;
+			m11 = p1 * q1;
+			m21 = p2 * q1;
+			m22 = p2 * q2;
+			z11 += m11;
+			z21 += m21;
+			z22 += m22;
 			l++;
 			p++;
 		}
+		z11 = l[0] - z11;
 		z21 = l[SOLVER_ROW] - z21;
 		z22 = l[SOLVER_ROW + 1] - z22;
-		d[i] = 1.0f / (l[0] - z11);
-		float q = z21 * d[i];
-		d[i + 1] = 1.0f / (z22 - z21 * q);
-		l[SOLVER_ROW] = q;
+		p = d + i;
+		p[0] = 1.0f / z11;
+		q1 = z21;
+		q2 = q1 * p[0];
+		z21 = q2;
+		p[1] = 1.0f / (z22 - q1 * q2);
+		l[SOLVER_ROW] = z21;
 	}
 	if (n & 1)
 	{
