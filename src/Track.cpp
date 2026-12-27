@@ -194,8 +194,7 @@ void DriverList::BuildSections()
 	float lastPosition = 0.0f;
 	float lastLeft = 0.0f;
 	float lastRight = 0.0f;
-	int i;
-	for (i = 0; i < count; i++)
+	for (int i = 0; i < count; i++)
 	{
 		float position = i * (1.0f / count);
 		if (i == 0)
@@ -204,8 +203,8 @@ void DriverList::BuildSections()
 		{
 			Vector3 point = m_raceLine->GetPointAt(position);
 			Vector3 closest;
-			float left = m_leftBorder->GetClosestPoint(point, closest, lastLeft, lastLeft + step * 2.0f);
-			float right = m_rightBorder->GetClosestPoint(point, closest, lastRight, lastRight + step * 2.0f);
+			float left = m_leftBorder->GetClosestPoint(point, closest, lastLeft, step * 2.0f + lastLeft);
+			float right = m_rightBorder->GetClosestPoint(point, closest, lastRight, step * 2.0f + lastRight);
 			if (left < lastLeft + smallest)
 				left = lastLeft + smallest;
 			if (right < lastRight + smallest)
@@ -220,7 +219,7 @@ void DriverList::BuildSections()
 	Vector3 up(0.0f, 1.0f, 0.0f);
 	float distance = 0.0f;
 	int numSections = m_numSections;
-	for (i = 0; i < numSections; i++)
+	for (int i = 0; i < numSections; i++)
 	{
 		TrackSection *section = &m_sections[i];
 		if (i == 0)
@@ -251,20 +250,20 @@ void DriverList::BuildSections()
 		Vector3 across;
 		across.SetDifference(section->m_left, section->m_right);
 		SetCross(section->m_unk8, up, leftDirection);
-		Normalize(section->m_unk8);
+		section->m_unk8 *= 1.0f / GetLength(section->m_unk8);
 		SetCross(section->m_unk14, rightDirection, up);
-		Normalize(section->m_unk14);
+		section->m_unk14 *= 1.0f / GetLength(section->m_unk14);
 		SetCross(section->m_unk20, up, across);
-		Normalize(section->m_unk20);
+		section->m_unk20 *= 1.0f / GetLength(section->m_unk20);
 		section->m_unk50.SetDifference(section->m_next->m_unk44, section->m_unk44);
-		Normalize(section->m_unk50);
+		section->m_unk50 *= 1.0f / GetLength(section->m_unk50);
 		SetCross(section->m_unk5C, up, section->m_unk50);
 		distance += section->m_length;
 	}
 	m_length = distance;
 
 	// a driver should stay 1.8 metres away from the borders, but not farther than the line itself
-	for (i = 0; i < numSections; i++)
+	for (int i = 0; i < numSections; i++)
 	{
 		TrackSection *section = &m_sections[i];
 		float width = GetDistance(section->m_right, section->m_left);

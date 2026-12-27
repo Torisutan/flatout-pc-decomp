@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **47.81 %** of game code bytes `##############................`  
-Byte-identical: **83.92 %** of game functions `#########################.....`
+Byte-identical: **47.96 %** of game code bytes `##############................`  
+Byte-identical: **83.99 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,453 (83.92 %) | 465,629 (47.81 %) |
+| Byte-identical with the original | 2,455 (83.99 %) | 467,061 (47.96 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 470 | 508,233 |
+| Written, not yet byte-identical | 468 | 506,801 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -91,7 +91,7 @@ Bugbear changed much of this code.
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
 | `src/Camera.cpp` | 56/72 | 40.7 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
-| `src/Car.cpp` | 33/60 | 22.2 % |
+| `src/Car.cpp` | 34/60 | 23.9 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
 | `src/CarEquipment.cpp` | 11/16 | 52.2 % |
 | `src/CarLid.cpp` | 4/8 | 32.6 % |
@@ -100,7 +100,7 @@ Bugbear changed much of this code.
 | `src/CarPerformance.cpp` | 8/9 | 73.4 % |
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
-| `src/CollisionQuery.cpp` | 1/11 | 5.7 % |
+| `src/CollisionQuery.cpp` | 2/11 | 10.0 % |
 | `src/CollisionSound.cpp` | 6/8 | 32.9 % |
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |

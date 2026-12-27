@@ -861,7 +861,7 @@
   "file": "src/Car.cpp",
   "name": "Car::Unk4133b0",
   "size": 916,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00413750": {
   "file": "src/Car.cpp",
@@ -9591,7 +9591,7 @@
   "file": "src/CollisionQuery.cpp",
   "name": "TrackCollision::TestSphere",
   "size": 516,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004aa7f0": {
   "file": "src/CollisionSpace.cpp",

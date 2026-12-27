@@ -45,11 +45,13 @@ void Car::Unk413260()
 
 // FUNCTION: FLATOUT 0x004133b0
 // name: inferred - smooths the acceleration of the car and of the place of the driver, 0 while the car stands.
-// The original has inline assembly for the place and the cross product, written in C++, stays OPEN
 void Car::Unk4133b0()
 {
 	float strength = 0.0f;
-	float speedSquared = m_body.m_speed.LengthSquared();
+	// name: inferred - a copy of the speed: the exe loads x, y and z once, in front of the three squares (0x4133b3). A helper that takes its vector
+	// by value gives the same bytes, so the form is not proven
+	Vector3 current = m_body.m_speed;
+	float speedSquared = current.LengthSquared();
 	if (speedSquared > 0.1f * 0.1f)
 	{
 		if (speedSquared > 0.25f)
@@ -79,8 +81,7 @@ void Car::Unk4133b0()
 }
 
 // FUNCTION: FLATOUT 0x00413750
-// name: inferred - turns the steering wheel with a small tremble, smooths the push on the driver and moves the wipers.
-// The original has inline assembly for the cross products and the place of the wipers, written in C++, stays OPEN
+// name: inferred - turns the steering wheel with a small tremble, smooths the push on the driver and moves the wipers
 void Car::Unk413750(float time)
 {
 	static float s_tremble = m_wheelDisplacement;	// 0x006c6044
@@ -123,6 +124,8 @@ void Car::Unk413750(float time)
 
 	float keepFast = FastPower(0.000001f, time);
 	float keepSlow = FastPower(0.00002f, time);
+	float addFast = 1.0f - keepFast;
+	float addSlow = 1.0f - keepSlow;
 	Vector3 push = m_unk1300;
 	float size = push.LengthSquared();
 	if (size > 14.0f * 14.0f)
@@ -135,9 +138,15 @@ void Car::Unk413750(float time)
 		push *= (sqrtf(size) - 2.0f) * (1.0f / 12.0f);
 	}
 	Vector3 local;
-	RotateInverse(local, m_body.m_matrix, push);
-	m_unk2768 = m_unk2768 * keepFast + local * (1.0f - keepFast);
-	m_unk2774 = m_unk2774 * keepSlow + local * (1.0f - keepSlow);
+	local.x = push.Dot(*(const Vector3 *)m_body.m_matrix.m[0]);
+	local.y = push.Dot(*(const Vector3 *)m_body.m_matrix.m[1]);
+	local.z = push.Dot(*(const Vector3 *)m_body.m_matrix.m[2]);
+	m_unk2768.x = m_unk2768.x * keepFast + local.x * addFast;
+	m_unk2768.y = m_unk2768.y * keepFast + local.y * addFast;
+	m_unk2768.z = m_unk2768.z * keepFast + local.z * addFast;
+	m_unk2774.x = m_unk2774.x * keepSlow + local.x * addSlow;
+	m_unk2774.y = m_unk2774.y * keepSlow + local.y * addSlow;
+	m_unk2774.z = m_unk2774.z * keepSlow + local.z * addSlow;
 
 	m_wiperTime = fmodf(m_wiperTime + time, 2.0f);
 	float position = m_wiperTime;
@@ -1549,7 +1558,8 @@ void Car::Unk419b80()
 				if (damp > limit)
 					damp = limit;
 			}
-			force = force + damp + rollForces[i];
+			force += damp;
+			force += rollForces[i];
 			if (IsNegative(force))
 				force = 0.0f;
 			Vector3 axis;

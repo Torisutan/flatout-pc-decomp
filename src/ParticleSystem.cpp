@@ -2545,9 +2545,8 @@ bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Ca
 	Vector3 local(wheel->m_matrix.m[3][0], wheel->m_matrix.m[3][1] - wheel->m_radius, wheel->m_matrix.m[3][2]);
 	local.x += (GetRandomFloat() * 2.0f - 1.0f) * 0.05f;
 	const Matrix &matrix = car->m_body.m_matrix;
-	Vector3 point(local.x * matrix.m[0][0] + local.y * matrix.m[1][0] + local.z * matrix.m[2][0] + matrix.m[3][0],
-		local.x * matrix.m[0][1] + local.y * matrix.m[1][1] + local.z * matrix.m[2][1] + matrix.m[3][1],
-		local.x * matrix.m[0][2] + local.y * matrix.m[1][2] + local.z * matrix.m[2][2] + matrix.m[3][2]);
+	Vector3 point;
+	TransformPoint(point, local, matrix);
 
 	float factor = GetRandomFloat();
 	float turn = GetInRange(type.m_rotVelInit, factor);
@@ -2556,7 +2555,8 @@ bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Ca
 	Vector3 arm(point.x - matrix.m[3][0], point.y - matrix.m[3][1], point.z - matrix.m[3][2]);
 	Vector3 turning;
 	SetCross(turning, car->m_body.m_unk120, arm);
-	Vector3 result = car->m_body.m_speed * linear + turning * turn;
+	Vector3 result(car->m_body.m_speed.x * linear + turning.x * turn, car->m_body.m_speed.y * linear + turning.y * turn,
+		car->m_body.m_speed.z * linear + turning.z * turn);
 	factor = GetRandomFloat();
 	float up = GetInRange(type.m_velAddY, factor);
 	factor = GetRandomFloat();
@@ -2583,35 +2583,46 @@ bool EmitWheelParticle(const ParticleType &type, int detail, CarWheel *wheel, Ca
 			forwardGain = wheel->m_unk160 > 0.0f ? &type.m_velGainLonIn : &type.m_velGainLonOut;
 		else
 			forwardGain = wheel->m_unk160 > 0.0f ? &type.m_velGainLonOut : &type.m_velGainLonIn;
+		side = wheel->m_unk164;
 		factor = GetRandomFloat();
-		side = wheel->m_unk164 * GetInRange(*sideGain, factor);
+		side *= GetInRange(*sideGain, factor);
+		forward = wheel->m_unk160;
 		factor = GetRandomFloat();
-		forward = -(wheel->m_unk160 * GetInRange(*forwardGain, factor));
+		forward = -(forward * GetInRange(*forwardGain, factor));
+		float added;	// our form: the exe works this value out first and adds it to side or forward behind that (0x478c91, 0x478ee3)
 		switch (index)
 		{
 		case 0:
 			factor = GetRandomFloat();
-			side += GetInRange(type.m_velAddXL, factor);
+			added = GetInRange(type.m_velAddXL, factor);
+			side += added;
 			factor = GetRandomFloat();
-			forward += GetInRange(type.m_velAddZF, factor);
+			added = GetInRange(type.m_velAddZF, factor);
+			forward += added;
 			break;
 		case 1:
 			factor = GetRandomFloat();
-			side += GetInRange(type.m_velAddXR, factor);
+			added = GetInRange(type.m_velAddXR, factor);
+			side += added;
 			factor = GetRandomFloat();
-			forward += GetInRange(type.m_velAddZF, factor);
+			added = GetInRange(type.m_velAddZF, factor);
+			forward += added;
 			break;
 		case 2:
 			factor = GetRandomFloat();
-			side += GetInRange(type.m_velAddXR, factor);
+			added = GetInRange(type.m_velAddXR, factor);
+			side += added;
 			factor = GetRandomFloat();
-			forward += GetInRange(type.m_velAddZR, factor);
+			added = GetInRange(type.m_velAddZR, factor);
+			forward += added;
 			break;
 		case 3:
 			factor = GetRandomFloat();
-			side += GetInRange(type.m_velAddXL, factor);
+			added = GetInRange(type.m_velAddXL, factor);
+			side += added;
 			factor = GetRandomFloat();
-			forward += GetInRange(type.m_velAddZR, factor);
+			added = GetInRange(type.m_velAddZR, factor);
+			forward += added;
 			break;
 		}
 	}

@@ -150,9 +150,9 @@ void Scene::Load(const char *stage, const char *surfaces, const char *tireDynami
 	Vector3 &direction = *(Vector3 *)m_lightMatrix.m[2];
 	Vector3 sunPosition = lighting.GetVector3("SunPosition");
 	direction = Vector3(-sunPosition.x, -sunPosition.y, -sunPosition.z);
-	Normalize(direction);
+	direction *= 1.0f / GetLength(direction);
 	SetCross(right, up, direction);
-	Normalize(right);
+	right *= 1.0f / GetLength(right);
 	SetCross(up, direction, right);
 	Vector3 sunDirection = lighting.GetVector3("SunPosition");
 	Normalize(sunDirection);

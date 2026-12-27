@@ -4,7 +4,7 @@
 // FUNCTION: FLATOUT 0x00501210
 // name: inferred - squared distance of a point from a triangle, given as a corner and two edges, and the nearest point of it.
 // The seven regions around the triangle are those of the published method "Distance Between Point and Triangle in 3D" (D. Eberly)
-float GetSquaredDistance(const Vector3 &point, const Vector3 &corner, const Vector3 &edge0, const Vector3 &edge1, Vector3 *closest)
+float GetSquaredDistance(const Vector3 &edge0, const Vector3 &edge1, const Vector3 &corner, const Vector3 &point, Vector3 *closest)
 {
 	Vector3 difference = corner - point;
 	float a00 = edge0.LengthSquared();

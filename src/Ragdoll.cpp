@@ -537,7 +537,7 @@ int Ragdoll::Touches(RigidBody *body)
 void ApplyRagdollForces(float time, void *object)
 {
 	RigidBody *body = (RigidBody *)object;
-	Vector3 force = body->m_force + Vector3(0.0f, body->m_mass * -9.81f, 0.0f);
+	Vector3 force(body->m_force.x, body->m_force.y + body->m_mass * -9.81f, body->m_force.z);
 	body->m_force = force;
 	float speedSquared = body->m_speed.LengthSquared();
 	if (speedSquared > 1.0f)
@@ -547,11 +547,12 @@ void ApplyRagdollForces(float time, void *object)
 		float x = body->m_matrix.m[0][0] * direction.x + body->m_matrix.m[0][1] * direction.y + body->m_matrix.m[0][2] * direction.z;
 		float y = body->m_matrix.m[1][0] * direction.x + body->m_matrix.m[1][1] * direction.y + body->m_matrix.m[1][2] * direction.z;
 		float z = body->m_matrix.m[2][0] * direction.x + body->m_matrix.m[2][1] * direction.y + body->m_matrix.m[2][2] * direction.z;
-		float area = body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f * z * z;
-		area += body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f * y * y;
-		area += body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f * x * x;
+		float area = (body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f) * (z * z);
+		area += (body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f) * (y * y);
+		area += (body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f) * (x * x);
 		float drag = -(area * speedSquared * 0.30125f);
-		body->m_force = force + direction * drag;
+		direction *= drag;
+		body->m_force = force + direction;
 	}
 }
 

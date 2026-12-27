@@ -14,6 +14,7 @@
 #include "Scoring.h"
 #include "TrackNodes.h"
 #include "Tree.h"
+#include "VectorTools.h"
 
 // functions the compiler made for the arrays of the loader, not optimized like the loader itself
 // INSTANCE: FLATOUT 0x004cd650 ??_ETrackPart@@UAEPAXI@Z
@@ -476,7 +477,7 @@ void TrackObjects::Load(ActiveNodes *nodes, const char *stage, const char *objec
 		model.m_bounds.m_min.SetDifference(box[0], box[1]);
 		model.m_bounds.m_max.SetSum(box[0], box[1]);
 		model.m_bounds.m_center = box[0];
-		model.m_bounds.m_radius = box[1].Length();
+		model.m_bounds.m_radius = GetLength(box[1]);
 		int numUsed;
 		file.Read(&numUsed, sizeof(numUsed));
 		for (int j = 0; j < numUsed; j++)

@@ -7,6 +7,7 @@
 #include "Memory.h"
 #include "RenderDevice.h"
 #include "Texture.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00460060
 // name: inferred - constructor, 0x460260 calls it for both models
@@ -464,7 +465,7 @@ void MenuCar::CreateModel()
 		model.m_model.m_bounds.m_min.SetDifference(box[0], box[1]);
 		model.m_model.m_bounds.m_max.SetSum(box[0], box[1]);
 		model.m_model.m_bounds.m_center = box[0];
-		model.m_model.m_bounds.m_radius = box[1].Length();
+		model.m_model.m_bounds.m_radius = GetLength(box[1]);
 		model.m_model.m_parts.Clear();
 		for (int m = 0; m < numUsed; m++)
 		{

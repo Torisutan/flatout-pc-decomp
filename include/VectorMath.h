@@ -82,6 +82,8 @@ struct Vector3
 
 	float LengthSquared() const { return Dot(*this); }
 	float Length() const { return sqrtf(Dot(*this)); }
+	// name: inferred - a component by its number, 0x4ca150 takes the six factors of a squared length this way (0x4cc87c to 0x4cc8ee)
+	float operator[](int i) const { return (&x)[i]; }
 
 	float x;	// +0x0
 	float y;	// +0x4

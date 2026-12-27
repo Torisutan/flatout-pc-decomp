@@ -870,7 +870,7 @@ bool TrackCollision::TestSphere(TrackHit *hit, const Vector3 &position, float ra
 		edge1.SetDifference(points[1]->m_position, points[0]->m_position);
 		Vector3 edge2;
 		edge2.SetDifference(points[2]->m_position, points[0]->m_position);
-		if (GetSquaredDistance(position, points[0]->m_position, edge1, edge2, &hit->m_position) <= radiusSquared)
+		if (GetSquaredDistance(edge1, edge2, points[0]->m_position, position, &hit->m_position) <= radiusSquared)
 		{
 			SetCross(hit->m_unk18, edge1, edge2);
 			Normalize(hit->m_unk18);

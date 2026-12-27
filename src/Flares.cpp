@@ -194,9 +194,9 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	Vector3 &forward = *(Vector3 *)matrix.m[2];
 	forward = m_direction;
 	Vector3 vertical(0.0f, 1.0f, 0.0f);
-	forward *= 1.0f / forward.Length();
+	forward *= 1.0f / GetLength(forward);
 	SetCross(side, vertical, forward);
-	side *= 1.0f / side.Length();
+	side *= 1.0f / GetLength(side);
 	SetCross(up, forward, side);
 	*(Vector3 *)matrix.m[3] = *(const Vector3 *)view->m_worldMatrix.m[3];
 	m_view.m_worldMatrix = matrix;

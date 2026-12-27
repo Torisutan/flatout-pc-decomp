@@ -4,6 +4,7 @@
 #include "Protection.h"
 #include "Ragdoll.h"
 #include "RenderDevice.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x004c31c0
 // name: inferred - reads characters up to a zero or the end of the file, second copy of 0x4237c0
@@ -221,7 +222,7 @@ void ModelFile::Load(const char *name)
 		model.m_bounds.m_min.SetDifference(box[0], box[1]);
 		model.m_bounds.m_max.SetSum(box[0], box[1]);
 		model.m_bounds.m_center = box[0];
-		model.m_bounds.m_radius = box[1].Length();
+		model.m_bounds.m_radius = GetLength(box[1]);
 		int numUsed;
 		file.Read(&numUsed, sizeof(numUsed));
 		for (int n = 0; n < numUsed; n++)
