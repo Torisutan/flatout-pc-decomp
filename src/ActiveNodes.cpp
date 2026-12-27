@@ -493,6 +493,14 @@ void NodeList::Add(SceneNode *node, float maxDistance)
 	Insert(place);
 }
 
+// EXPANDED: FLATOUT 0x004d0fa0 0x004d1160
+// name: inferred - keeps a number between two limits, twice in both functions, the upper limit first
+inline int Clamp(int value, int low, int high)
+{
+	int result = value < high ? value : high;
+	return result < low ? low : result;
+}
+
 // FUNCTION: FLATOUT 0x004d0fa0
 // name: inferred - puts a place into the leaf for its center
 void NodeList::Insert(NodePlace *place)
@@ -502,13 +510,9 @@ void NodeList::Insert(NodePlace *place)
 	int x = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
 	int z = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
 	int last = m_unk28 - 1;
-	x = x < last ? x : last;
-	x = x < 0 ? 0 : x;
-	z = z < last ? z : last;
-	z = z < 0 ? 0 : z;
-	x &= 0xFF;
-	z &= 0xFF;
-	int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
+	int column = Clamp(x, 0, last) & 0xFF;
+	int row = Clamp(z, 0, last) & 0xFF;
+	int index = ((row >> 1) << m_numLevels) | (((column & ~1) | (row & 1)) << 1) | (column & 1);
 	NodeBox &leaf = m_leaves[index];
 	place->m_index = index;
 	place->m_next = (NodePlace *)(leaf.m_nodes & ~3);
@@ -546,8 +550,7 @@ void NodeList::Remove(NodePlace *place)
 }
 
 // FUNCTION: FLATOUT 0x004d1160
-// name: inferred - takes the new center of the node over and puts the place into the leaf for it.
-// The original has inline assembly for the moved point, written in C++, stays OPEN
+// name: inferred - takes the new center of the node over and puts the place into the leaf for it
 void NodeList::Move(NodePlace *place)
 {
 	const SceneNode *node = place->m_node;
@@ -566,17 +569,13 @@ void NodeList::Move(NodePlace *place)
 		return;
 	m_changed[old >> 5] |= 1 << (old & 31);
 
-	int column = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
-	int row = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
+	int x = FloatToInt((place->m_center.x - m_min.x) * m_unk3C.x);
+	int z = FloatToInt((place->m_center.z - m_min.z) * m_unk3C.z);
 	int last = m_unk28 - 1;
-	int x = column < last ? column : last;
-	x = x < 0 ? 0 : x;
-	int z = row < last ? row : last;
-	z = z < 0 ? 0 : z;
-	x &= 0xFF;
-	z &= 0xFF;
+	int column = Clamp(x, 0, last) & 0xFF;
+	int row = Clamp(z, 0, last) & 0xFF;
 	// two leaves in a row and the two behind them have numbers one after the other
-	int index = ((z >> 1) << m_numLevels) | (((x & ~1) | (z & 1)) << 1) | (x & 1);
+	int index = ((row >> 1) << m_numLevels) | (((column & ~1) | (row & 1)) << 1) | (column & 1);
 	if (index != old)
 	{
 		m_changed[index >> 5] |= 1 << (index & 31);

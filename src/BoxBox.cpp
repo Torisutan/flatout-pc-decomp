@@ -138,7 +138,7 @@ void CullPoints(int n, const float p[], int m, int i0, int iret[])
 // name: inferred - contacts of two boxes, does the job of dBoxBox. It takes four arguments off the stack itself, so it is a member like Overlaps 0x4b4740
 // origin: ODE 0.5 ode/src/collision_std.cpp dBoxBox, changed: the boxes have a centre of their own in the body, half sizes, four floats for every vector and no
 // fudge factor in the tests, an axis along an edge must be 1% better than the best one along a face, codes of the edges leave room for a shift, the depth of a point is measured from
-// the face, contacts are the struct of the world. The original has inline assembly for the products of vectors and matrices, stays OPEN
+// the face, contacts are the struct of the world. dLineClosestApproach stands in the function, it looks for parallel edges first. The original has inline assembly for the products of vectors and matrices, stays OPEN
 int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts) const
 {
 	Vector4 aCenter(m_center.x, m_center.y, m_center.z, 0.0f);
@@ -217,9 +217,7 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	{
 		float scale = 1.0f / edgeLength;
 		Rotate(normal, edgeNormal, a->m_matrix);
-		normal.x *= scale;
-		normal.y *= scale;
-		normal.z *= scale;
+		normal *= scale;
 	}
 	if (isInverted)
 	{
@@ -229,31 +227,52 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	}
 	float depth = -best;
 
+	const Matrix &aMatrix = a->m_matrix;
+	const Matrix &bMatrix = b->m_matrix;
 	if (code > 6)
 	{
 		Vector4 corner;
 		Vector4 aPoint;
 		Vector4 bPoint;
-		corner.x = Dot(normal, a->m_matrix.m[0]) > 0.0f ? aSize.x : -aSize.x;
-		corner.y = Dot(normal, a->m_matrix.m[1]) > 0.0f ? aSize.y : -aSize.y;
-		corner.z = Dot(normal, a->m_matrix.m[2]) > 0.0f ? aSize.z : -aSize.z;
-		Rotate(aPoint, corner, a->m_matrix);
+		corner.x = Dot(normal, aMatrix.m[0]) > 0.0f ? aSize.x : -aSize.x;
+		corner.y = Dot(normal, aMatrix.m[1]) > 0.0f ? aSize.y : -aSize.y;
+		corner.z = Dot(normal, aMatrix.m[2]) > 0.0f ? aSize.z : -aSize.z;
+		Rotate(aPoint, corner, aMatrix);
 		aPoint.x += pa.x;
 		aPoint.y += pa.y;
 		aPoint.z += pa.z;
-		corner.x = Dot(normal, b->m_matrix.m[0]) < 0.0f ? bSize.x : -bSize.x;
-		corner.y = Dot(normal, b->m_matrix.m[1]) < 0.0f ? bSize.y : -bSize.y;
-		corner.z = Dot(normal, b->m_matrix.m[2]) < 0.0f ? bSize.z : -bSize.z;
-		Rotate(bPoint, corner, b->m_matrix);
+		corner.x = Dot(normal, bMatrix.m[0]) < 0.0f ? bSize.x : -bSize.x;
+		corner.y = Dot(normal, bMatrix.m[1]) < 0.0f ? bSize.y : -bSize.y;
+		corner.z = Dot(normal, bMatrix.m[2]) < 0.0f ? bSize.z : -bSize.z;
+		Rotate(bPoint, corner, bMatrix);
 		bPoint.x += pb.x;
 		bPoint.y += pb.y;
 		bPoint.z += pb.z;
 
-		const float *aEdge = a->m_matrix.m[(code - 8) >> 2];
-		const float *bEdge = b->m_matrix.m[code & 3];
+		const float *aEdge = aMatrix.m[(code - 8) >> 2];
+		const float *bEdge = bMatrix.m[code & 3];
 		float alpha;
 		float beta;
-		GetClosestPoints(aPoint, aEdge, bPoint, bEdge, &alpha, &beta);
+		// the places nearest to each other on both edges, dLineClosestApproach of ODE
+		float uaub = Dot(bEdge, aEdge);
+		float d = 1.0f - uaub * uaub;
+		if (d <= 0.0001f)
+		{
+			alpha = 0.0f;
+			beta = 0.0f;
+		}
+		else
+		{
+			Vector4 difference;
+			difference.x = bPoint.x - aPoint.x;
+			difference.y = bPoint.y - aPoint.y;
+			difference.z = bPoint.z - aPoint.z;
+			d = 1.0f / d;
+			float q1 = Dot(difference, aEdge);
+			float q2 = -Dot(difference, bEdge);
+			alpha = (q1 + uaub * q2) * d;
+			beta = (uaub * q1 + q2) * d;
+		}
 		aPoint.x += alpha * aEdge[0];
 		aPoint.y += alpha * aEdge[1];
 		aPoint.z += alpha * aEdge[2];
@@ -261,28 +280,29 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 		bPoint.y += beta * bEdge[1];
 		bPoint.z += beta * bEdge[2];
 		contacts[0].m_depth = depth;
-		contacts[0].m_point = Vector3((aPoint.x + bPoint.x) * 0.5f, (aPoint.y + bPoint.y) * 0.5f, (aPoint.z + bPoint.z) * 0.5f);
+		Vector3 sum(aPoint.x + bPoint.x, aPoint.y + bPoint.y, aPoint.z + bPoint.z);
+		contacts[0].m_point = sum * 0.5f;
 		contacts[0].m_normal = Vector3(-normal.x, -normal.y, -normal.z);
 		return 1;
 	}
 
-	const RigidBody *first;
-	const RigidBody *second;
+	const Matrix *first;
+	const Matrix *second;
 	Vector4 firstNormal;
 	if (code <= 3)
 	{
-		first = a;
-		second = b;
+		first = &aMatrix;
+		second = &bMatrix;
 		firstNormal = Vector4(normal.x, normal.y, normal.z, 0.0f);
 	}
 	else
 	{
-		first = b;
-		second = a;
-		Vector4 swapped = pa;
-		pa = pb;
-		pb = swapped;
-		swapped = aSize;
+		first = &bMatrix;
+		second = &aMatrix;
+		Vector3 center(pa.x, pa.y, pa.z);
+		pa = Vector3(pb.x, pb.y, pb.z);
+		pb = center;
+		Vector4 swapped = aSize;
 		aSize = bSize;
 		bSize = swapped;
 		firstNormal.x = -normal.x;
@@ -292,50 +312,37 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 
 	Vector4 turned;
 	Vector4 size;
-	RotateInverse(turned, second->m_matrix, firstNormal);
+	RotateInverse(turned, *second, firstNormal);
 	size.x = fabsf(turned.x);
 	size.y = fabsf(turned.y);
 	size.z = fabsf(turned.z);
-	int facing;
-	int a1;
-	int a2;
+	int a1 = 0;
+	int a2 = 1;
+	int facing = 2;
 	if (size.y > size.x)
 	{
 		if (size.y > size.z)
 		{
-			a1 = 0;
 			facing = 1;
 			a2 = 2;
 		}
-		else
-		{
-			a1 = 0;
-			a2 = 1;
-			facing = 2;
-		}
 	}
-	else
+	else if (size.x > size.z)
 	{
-		if (size.x > size.z)
-		{
-			facing = 0;
-			a1 = 1;
-			a2 = 2;
-		}
-		else
-		{
-			a1 = 0;
-			a2 = 1;
-			facing = 2;
-		}
+		facing = 0;
+		a1 = 1;
+		a2 = 2;
 	}
 
-	const float *facingRow = second->m_matrix.m[facing];
-	float side = (&turned.x)[facing] >= 0.0f ? -(&bSize.x)[facing] : (&bSize.x)[facing];
 	Vector4 center;
-	center.x = pb.x - pa.x + side * facingRow[0];
-	center.y = pb.y - pa.y + side * facingRow[1];
-	center.z = pb.z - pa.z + side * facingRow[2];
+	center.x = pb.x - pa.x;
+	center.y = pb.y - pa.y;
+	center.z = pb.z - pa.z;
+	float side = (&turned.x)[facing] >= 0.0f ? -(&bSize.x)[facing] : (&bSize.x)[facing];
+	const float *facingRow = second->m[facing];
+	center.x += side * facingRow[0];
+	center.y += side * facingRow[1];
+	center.z += side * facingRow[2];
 
 	int codeN = code <= 3 ? code - 1 : code - 4;
 	int code1;
@@ -356,17 +363,13 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 		code2 = 1;
 	}
 
-	const float *row1 = first->m_matrix.m[code1];
-	const float *row2 = first->m_matrix.m[code2];
-	const float *axis1 = second->m_matrix.m[a1];
-	const float *axis2 = second->m_matrix.m[a2];
 	float quad[8];
-	float c1 = Dot(center, row1);
-	float c2 = Dot(center, row2);
-	float m11 = Dot(row1, axis1);
-	float m12 = Dot(row1, axis2);
-	float m21 = Dot(row2, axis1);
-	float m22 = Dot(row2, axis2);
+	float c1 = Dot(center, first->m[code1]);
+	float c2 = Dot(center, first->m[code2]);
+	float m11 = Dot(first->m[code1], second->m[a1]);
+	float m12 = Dot(first->m[code1], second->m[a2]);
+	float m21 = Dot(first->m[code2], second->m[a1]);
+	float m22 = Dot(first->m[code2], second->m[a2]);
 	{
 		float k1 = m11 * (&bSize.x)[a1];
 		float k2 = m21 * (&bSize.x)[a1];
@@ -397,19 +400,30 @@ int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, Contact
 	m12 *= det;
 	m21 *= det;
 	m22 *= det;
+	const float *axis1 = second->m[a1];
+	const float *axis2 = second->m[a2];
 	int count = 0;
 	int j;
 	for (j = 0; j < n; j++)
 	{
 		float k1 = m22 * (ret[j * 2] - c1) - m12 * (ret[j * 2 + 1] - c2);
 		float k2 = m11 * (ret[j * 2 + 1] - c2) - m21 * (ret[j * 2] - c1);
-		points[count].x = center.x + k1 * axis1[0];
-		points[count].y = center.y + k1 * axis1[1];
-		points[count].z = center.z + k1 * axis1[2];
-		points[count].x += k2 * axis2[0];
-		points[count].y += k2 * axis2[1];
-		points[count].z += k2 * axis2[2];
-		depths[count] = (&aSize.x)[codeN] - Dot(firstNormal, &points[count].x);
+		{
+			PolygonPoint &point = points[count];
+			point.x = center.x + k1 * axis1[0];
+			point.y = center.y + k1 * axis1[1];
+			point.z = center.z + k1 * axis1[2];
+		}
+		{
+			PolygonPoint &point = points[count];
+			point.x += k2 * axis2[0];
+			point.y += k2 * axis2[1];
+			point.z += k2 * axis2[2];
+		}
+		{
+			PolygonPoint &point = points[count];
+			depths[count] = (&aSize.x)[codeN] - (firstNormal.z * point.z + firstNormal.y * point.y + firstNormal.x * point.x);
+		}
 		if (depths[count] >= 0.0f)
 		{
 			ret[count * 2] = ret[j * 2];

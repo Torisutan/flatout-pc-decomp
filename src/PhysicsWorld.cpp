@@ -1,5 +1,6 @@
 // Rigid bodies and the world that moves them.
 // File name: inferred (functions 0x4ab9d0..0x4b5570, between BodyRecord, Joint and CollisionSpace; the objects of the scene are in DynamicObject.cpp).
+// Contains code from the Open Dynamics Engine, Copyright (c) 2001-2004 Russell L. Smith, see docs/licenses/ODE-BSD.txt
 #include "DynamicObject.h"
 #include "IslandStep.h"
 #include "VectorTools.h"
@@ -72,8 +73,7 @@ float g_lowestTurn[3] = { -20.0f, -20.0f, -20.0f };
 float g_highestTurn[3] = { 20.0f, 20.0f, 20.0f };
 
 // FUNCTION: FLATOUT 0x004abfd0
-// name: inferred - turns force and torque into speed, moves and turns the body and slows it down a little. The original has inline assembly for the
-// torque that goes through the matrix, written in C++, stays OPEN
+// name: inferred - turns force and torque into speed, moves and turns the body and slows it down a little.
 void RigidBody::Unk4abfd0(float time, const Matrix &inverseInertia)
 {
 	float factor = time * m_inverseMass;
@@ -91,19 +91,30 @@ void RigidBody::Unk4abfd0(float time, const Matrix &inverseInertia)
 }
 
 // FUNCTION: FLATOUT 0x004aba80
-// name: inferred - the same step for a body outside the solver, which works out its moment of inertia in the world itself. The original has inline
-// assembly for the products of vector and matrix, written in C++, stays OPEN
+// name: inferred - the same step for a body outside the solver, which works out its moment of inertia in the world itself. The exe has the text of
+// 0x4b6000 and 0x4b60d0 in it, without a call
+// origin: ODE 0.5 ode/src/stepfast.cpp dInternalStepIslandFast, changed: one body, 4x4 matrices, both products in assembly
 void RigidBody::Unk4aba80(float time)
 {
 	Matrix inertia;
 	Matrix inverseInertia;
-	GetWorldInertia(m_inertia, m_inverseInertia, m_matrix, inertia, inverseInertia);
-	AddGyroTorque(m_unk140, m_unk120, inertia);
+	Matrix scaled;
+	ScaleRow(scaled.m[0], m_matrix.m[0], m_inertia.x);
+	ScaleRow(scaled.m[1], m_matrix.m[1], m_inertia.y);
+	ScaleRow(scaled.m[2], m_matrix.m[2], m_inertia.z);
+	inertia.SetTransposedProduct(m_matrix, scaled);
+	ScaleRow(scaled.m[0], m_matrix.m[0], m_inverseInertia.x);
+	ScaleRow(scaled.m[1], m_matrix.m[1], m_inverseInertia.y);
+	ScaleRow(scaled.m[2], m_matrix.m[2], m_inverseInertia.z);
+	inverseInertia.SetTransposedProduct(m_matrix, scaled);
+	Vector3 momentum;
+	RotateInverse(momentum, inertia, m_unk120);
+	SubtractCross(m_unk140, m_unk120, momentum);
 	m_force *= time * m_inverseMass;
 	m_unk140 *= time;
 	Vector3 turn;
 	RotateInverse(turn, inverseInertia, m_unk140);
-	m_speed += m_force;
+	m_speed.SetSum(m_force, m_speed);
 	m_unk120 += turn;
 	LimitTurn();
 	Advance(time);

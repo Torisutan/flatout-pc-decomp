@@ -113,74 +113,75 @@ void CarLid::SetNormal(const Vector3 &normal)
 
 // FUNCTION: FLATOUT 0x0042cc70
 // name: inferred - ninth virtual function, the wind and the change of speed at the lid open it against a spring and its weight.
-// The original has inline assembly for the turned vectors and the cross product, written in C++, stays OPEN
 void CarLid::Unk20(PhysicsWorld *world, float time)
 {
-	if (m_unk10 != 1)
+	if (m_unk10 == 1)
 	{
-		m_openTime = 0.0f;
-		return;
-	}
-	if (m_unk3D0)
-	{
-		const RigidBody &carBody = m_car->m_body;
-		Vector3 normal;
-		Rotate(normal, m_normal, carBody.m_matrix);
-		Vector3 direction;
-		Rotate(direction, m_direction, carBody.m_matrix);
-		float wind = direction.Dot(carBody.m_speed);
-		Vector3 speed;
-		GetRelSpeedAt(speed, carBody, m_startPosition);
-		Vector3 acceleration = (speed - m_previousSpeed) * (1.0f / time);
-		m_previousSpeed = speed;
-		float push = normal.Dot(acceleration);
-		float weight = fabsf(wind) * wind * 0.001f + normal.y;
-		float previousPosition = m_position;
-		float distance = m_position - m_restPosition;
-		float force;
-		if (distance > 0.0f)
-			force = 0.0f;
-		else
-			force = -(distance * m_springRate) - m_openingSpeed * m_damping;
-		force = force - push * 0.375f - weight * 9.81f;
-		m_position += time * m_openingSpeed;
-		if (m_position < m_minPosition)
+		if (m_unk3D0)
 		{
-			m_position = m_minPosition;
-			if (previousPosition > m_minPosition)
-				m_openingSpeed *= -0.5f;
+			const RigidBody &carBody = m_car->m_body;
+			Vector3 normal;
+			Rotate(normal, m_normal, carBody.m_matrix);
+			Vector3 direction;
+			Rotate(direction, m_direction, carBody.m_matrix);
+			float wind = direction.Dot(carBody.m_speed);
+			Vector3 speed;
+			GetRelSpeedAt(speed, carBody, m_startPosition);
+			Vector3 acceleration = (speed - m_previousSpeed) * (1.0f / time);
+			m_previousSpeed = speed;
+			float push = normal.Dot(acceleration);
+			float weight = fabsf(wind) * wind * 0.001f + normal.y;
+			float previousPosition = m_position;
+			float distance = m_position - m_restPosition;
+			float force;
+			if (distance > 0.0f)
+				force = 0.0f;
 			else
+				force = -(distance * m_springRate) - m_openingSpeed * m_damping;
+			force = force - push * 0.375f - weight * 9.81f;
+			m_position += time * m_openingSpeed;
+			if (m_position < m_minPosition)
+			{
+				m_position = m_minPosition;
+				if (previousPosition > m_minPosition)
+					m_openingSpeed *= -0.5f;
+				else
+					m_openingSpeed = 0.0f;
+			}
+			if (m_position > m_maxPosition)
+			{
+				m_position = m_maxPosition;
 				m_openingSpeed = 0.0f;
+			}
+			m_openingSpeed += force * time;
 		}
-		if (m_position > m_maxPosition)
-		{
-			m_position = m_maxPosition;
-			m_openingSpeed = 0.0f;
-		}
-		m_openingSpeed += force * time;
-	}
 
-	float opening = m_position / m_maxPosition;
-	if (opening > 0.99f)
-		m_openTime += time;
+		Matrix rotation;
+		rotation.SetIdentity();
+		float opening = m_position / m_maxPosition;
+		if (opening > 0.99f)
+			m_openTime += time;
+		else
+			m_openTime = 0.0f;
+		float angle = opening * m_maxAngle;
+		float s = cosf(angle - 1.57079633f);
+		float c = cosf(angle);
+		if (m_isFront)
+			s = -s;
+		rotation.m[1][0] = 0.0f;
+		rotation.m[1][1] = c;
+		rotation.m[1][2] = s;
+		rotation.m[2][0] = 0.0f;
+		rotation.m[2][1] = -s;
+		rotation.m[2][2] = c;
+		m_node->m_matrix.SetRotationProduct(m_startMatrix, rotation);
+		Vector3 place;
+		Rotate(place, m_unk3B8, m_node->m_matrix);
+		place += m_unk34C;
+		SetTranslation(m_node->m_matrix, place);
+	}
 	else
 		m_openTime = 0.0f;
-	float angle = opening * m_maxAngle;
-	float s = cosf(angle - 1.57079633f);
-	float c = cosf(angle);
-	if (m_isFront)
-		s = -s;
-	Matrix rotation;
-	rotation.SetIdentity();
-	rotation.m[1][1] = c;
-	rotation.m[1][2] = s;
-	rotation.m[2][1] = -s;
-	rotation.m[2][2] = c;
-	m_node->m_matrix.SetRotationProduct(m_startMatrix, rotation);
-	Vector3 place;
-	Rotate(place, m_unk3B8, m_node->m_matrix);
-	place += m_unk34C;
-	SetTranslation(m_node->m_matrix, place);
 }
 
 // FUNCTION: FLATOUT 0x0042d1b0
@@ -211,7 +212,6 @@ void CarLid::Unk42d1b0()
 
 // FUNCTION: FLATOUT 0x0042d3d0
 // name: inferred - tenth virtual function, enough damage lets the lid move, more of it tears it off.
-// The original has inline assembly for the turned vector and the cross products, written in C++, stays OPEN
 void CarLid::Unk24(const Array<Contact> &contacts)
 {
 	if (m_unk10 < 2 && contacts.GetCount())

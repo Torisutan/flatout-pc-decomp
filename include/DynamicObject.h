@@ -94,35 +94,37 @@ public:
 	// evidence: 0x004aba80 and 0x004abfd0 expand it, far above the limit of the compiler. Only likely: a plain form that matches replaces it
 	__forceinline void LimitTurn()
 	{
-		float x = m_unk120.x > g_lowestTurn[0] ? m_unk120.x : g_lowestTurn[0];
-		float y = m_unk120.y > g_lowestTurn[1] ? m_unk120.y : g_lowestTurn[1];
-		float z = m_unk120.z > g_lowestTurn[2] ? m_unk120.z : g_lowestTurn[2];
-		m_unk120.x = x < g_highestTurn[0] ? x : g_highestTurn[0];
-		m_unk120.y = y < g_highestTurn[1] ? y : g_highestTurn[1];
-		m_unk120.z = z < g_highestTurn[2] ? z : g_highestTurn[2];
+		Vector3 &turn = m_unk120;
+		float x = turn.x > g_lowestTurn[0] ? turn.x : g_lowestTurn[0];
+		float y = turn.y > g_lowestTurn[1] ? turn.y : g_lowestTurn[1];
+		float z = turn.z > g_lowestTurn[2] ? turn.z : g_lowestTurn[2];
+		turn.x = x < g_highestTurn[0] ? x : g_highestTurn[0];
+		turn.y = y < g_highestTurn[1] ? y : g_highestTurn[1];
+		turn.z = z < g_highestTurn[2] ? z : g_highestTurn[2];
 	}
 	// name: inferred - moves and turns the body by its speed
 	// evidence: 0x004aba80 and 0x004abfd0 expand it, far above the limit of the compiler. Only likely: a plain form that matches replaces it
 	__forceinline void Advance(float time)
 	{
+		float half = time * 0.5f;
 		m_matrix.m[3][0] += time * m_speed.x;
 		m_matrix.m[3][1] += time * m_speed.y;
 		m_matrix.m[3][2] += time * m_speed.z;
+		const Vector3 &turn = m_unk120;
+		float x = turn.x;
+		float y = turn.y;
+		float z = turn.z;
 		Quaternion &q = m_rotation;
-		float half = time * 0.5f;
-		float w = (-(m_unk120.x * q.x) - m_unk120.y * q.y - m_unk120.z * q.z) * half;
-		float x = (m_unk120.y * q.z + m_unk120.x * q.w - m_unk120.z * q.y) * half;
-		float y = (m_unk120.y * q.w - m_unk120.x * q.z + m_unk120.z * q.x) * half;
-		float z = (m_unk120.x * q.y - m_unk120.y * q.x + m_unk120.z * q.w) * half;
-		q.x += x;
-		q.y += y;
-		q.z += z;
-		q.w += w;
-		float scale = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-		q.x *= scale;
-		q.y *= scale;
-		q.z *= scale;
-		q.w *= scale;
+		Quaternion change;
+		change.w = (-(x * q.x) - y * q.y - z * q.z) * half;
+		change.x = (y * q.z + x * q.w - z * q.y) * half;
+		change.y = (y * q.w - x * q.z + z * q.x) * half;
+		change.z = (x * q.y - y * q.x + z * q.w) * half;
+		q.x += change.x;
+		q.y += change.y;
+		q.z += change.z;
+		q.w += change.w;
+		m_rotation.Normalize();
 		m_matrix.SetFromQuaternion(q);
 		m_flags |= 0x10;
 	}

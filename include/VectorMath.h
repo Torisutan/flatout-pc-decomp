@@ -114,6 +114,16 @@ struct Vector4
 // name: inferred - the scalar part is the last float, see 0x501bf0
 struct Quaternion
 {
+	// name: inferred - expanded in 0x4aba80 and 0x4abfd0
+	void Normalize()
+	{
+		float scale = 1.0f / sqrtf(x * x + y * y + z * z + w * w);
+		x *= scale;
+		y *= scale;
+		z *= scale;
+		w *= scale;
+	}
+
 	float x;	// +0x0
 	float y;	// +0x4
 	float z;	// +0x8

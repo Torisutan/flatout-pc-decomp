@@ -215,7 +215,6 @@ void AIDriver::Unk38(RaceLoop *loop)
 // FUNCTION: FLATOUT 0x00407030
 // name: inferred - puts the car back on the track where no other car is near. With 0 as argument it returns 0 while the car is from 30 behind to 200 ahead
 // of the first local player, or would come between 10 behind and 150 ahead.
-// The original has inline assembly for the products, written in C++, stays OPEN
 int AIDriver::Unk34(int a)
 {
 	float lead = m_trackPosition.m_unk28 - g_race->GetLocalPlayer(0)->m_trackPosition.m_unk28;
@@ -296,11 +295,13 @@ int AIDriver::Unk34(int a)
 			{
 				Vector3 position;
 				position.SetScaledSum(section->m_unk50, 0.2f, section->m_unk44);
-				position.y = GetGroundHeight(position) + 0.4f;
+				Vector3 point = position;
+				position.y = GetGroundHeight(point) + 0.4f;
 				Matrix matrix;
 				matrix.SetIdentity();
 				*(Vector3 *)matrix.m[2] = section->m_unk50;
-				*(Vector3 *)matrix.m[0] = Vector3(matrix.m[2][2], 0.0f, -matrix.m[2][0]);
+				matrix.m[0][0] = matrix.m[2][2];
+				matrix.m[0][2] = -matrix.m[2][0];
 				SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
 				matrix.SetPosition(position);
 				if (g_scene->m_physics->IsOccupied(box, matrix, 29, m_car->m_body.m_shape.m_group))
@@ -315,11 +316,13 @@ int AIDriver::Unk34(int a)
 			return 0;
 		Vector3 position;
 		position.SetScaledSum(section->m_unk50, 0.2f, section->m_unk44);
-		position.y = GetGroundHeight(position) + 0.5f;
+		Vector3 point = position;
+		position.y = GetGroundHeight(point) + 0.5f;
 		Matrix matrix;
 		matrix.SetIdentity();
 		*(Vector3 *)matrix.m[2] = section->m_unk50;
-		*(Vector3 *)matrix.m[0] = Vector3(matrix.m[2][2], 0.0f, -matrix.m[2][0]);
+		matrix.m[0][0] = matrix.m[2][2];
+		matrix.m[0][2] = -matrix.m[2][0];
 		SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
 		m_car->Unk41ab90(position, matrix);
 		m_trackPosition.m_section = section;

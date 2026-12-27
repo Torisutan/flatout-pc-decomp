@@ -560,12 +560,12 @@ void AIManoeuvre::UpdateState4()
 }
 
 // FUNCTION: FLATOUT 0x00405400
-// name: inferred - aims 5 metres ahead at the point of the manoeuvre and leads around the other cars on the way. The original has inline assembly for the
-// cross products, written in C++, stays OPEN
+// name: inferred - aims 5 metres ahead at the point of the manoeuvre and leads around the other cars on the way
 void AIManoeuvre::Unk405400()
 {
 	const Vector3 &position = m_driver->m_motion.m_position;
-	Vector3 direction = m_unk60[0].m_position - position;
+	Vector3 direction;
+	direction.SetDifference(m_unk60[0].m_position, position);
 	float distance = direction.Length();
 	if (distance < 1.0f)
 		return;
@@ -574,24 +574,26 @@ void AIManoeuvre::Unk405400()
 	away.Clear();
 	Vector3 around;
 	around.Clear();
-	distance = Minimum(distance, 20.0f);
-	int count = g_race->GetNumPlayers();
+	float range = Minimum(distance, 20.0f);
+	Race *race = g_race;
+	int count = race->GetNumPlayers();
 	for (int i = 0; i < count; i++)
 	{
-		const Player *other = g_race->GetPlayer(i);
+		const Player *other = race->GetPlayer(i);
 		if (other == m_driver || other == m_unk50)
 			continue;
-		Vector3 d = position - other->m_motion.m_position;
+		Vector3 d;
+		d.SetDifference(position, other->m_motion.m_position);
 		if (d.Dot(direction) >= 1.0f)
 			continue;
 		float length = d.Length();
-		if (length < 1.0f || length > distance)
+		if (length < 1.0f || length > range)
 			continue;
 		d *= 1.0f / length;
 		Vector3 side;
 		side.Clear();
 		length -= 2.5f;
-		if (length < 0.1f)
+		if (0.1f > length)
 			length = 0.1f;
 		float cosine = d.Dot(direction);
 		if (-cosine >= 0.95f)
@@ -607,12 +609,12 @@ void AIManoeuvre::Unk405400()
 			else
 				SetCross(side, Vector3(0.0f, 1.0f, 0.0f), d);
 		}
-		float weight = Minimum(1.0f / length - 1.0f / distance, 1.0f);
-		away += d * weight;
-		around += side * weight;
+		float weight = Minimum(1.0f / length - 1.0f / range, 1.0f);
+		away.SetScaledSum(d, weight, away);
+		around.SetScaledSum(side, weight, around);
 	}
-	direction += away;
-	direction += around;
+	direction.SetSum(direction, away);
+	direction.SetSum(direction, around);
 	m_unk54.SetScaledSum(direction, 5.0f, position);
 }
 

@@ -537,12 +537,11 @@ void DrawParticleStrips(const CameraView *view)
 			if (distance.LengthSquared() < 2500.0f)
 			{
 				float share = age / spark->m_life;
-				Vector3 gravity(0.0f, g_sparkGravity, 0.0f);
 				strip->m_size = spark->m_size;
-				strip->m_velocity = gravity * age + spark->m_velocity;
-				strip->m_position = spark->m_velocity * age + spark->m_position + gravity * 0.5f * (age * age);
+				strip->m_velocity = Vector3(0.0f, g_sparkGravity, 0.0f) * age + spark->m_velocity;
+				strip->m_position = spark->m_velocity * age + spark->m_position + Vector3(0.0f, g_sparkGravity, 0.0f) * 0.5f * (age * age);
 				strip->m_age = age;
-				strip->m_gravity = gravity;
+				strip->m_gravity = Vector3(0.0f, g_sparkGravity, 0.0f);
 				unsigned char alpha = spark->m_color.m_alpha;
 				strip->m_color = (alpha - (int)((share * share) * alpha)) << 24 | (spark->m_color.m_value & 0xFFFFFF);
 				strip->m_unk2C = spark->m_unkC;
@@ -2036,12 +2035,10 @@ void ParticleRenderer::DrawSprites(const CameraView *view)
 			{
 				const ParticleSprite *sprite = sprites[first + i];
 				SpriteVertex vertices[4];
-				float cosine = g_particleTurns[sprite->m_angle].x * sprite->m_size;
-				Vector3 right = g_particleViewX * cosine;
-				float sine = g_particleTurns[sprite->m_angle].y * sprite->m_size;
-				right.AddScaled(g_particleViewY, sine);
-				Vector3 up = g_particleViewX * -sine;
-				up.AddScaled(g_particleViewY, cosine);
+				Vector3 right = g_particleViewX * (g_particleTurns[sprite->m_angle].x * sprite->m_size);
+				right.AddScaled(g_particleViewY, g_particleTurns[sprite->m_angle].y * sprite->m_size);
+				Vector3 up = g_particleViewX * -(g_particleTurns[sprite->m_angle].y * sprite->m_size);
+				up.AddScaled(g_particleViewY, g_particleTurns[sprite->m_angle].x * sprite->m_size);
 				Vector3 sum = right + up;
 				Vector3 difference = right - up;
 				vertices[0].m_position = sprite->m_position;
@@ -2139,12 +2136,10 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 			{
 				const ParticleSprite &source = *sprite++;
 				SpriteVertex vertices[4];
-				float cosine = g_particleTurns[source.m_angle].x * source.m_size;
-				Vector3 right = g_particleViewX * cosine;
-				float sine = g_particleTurns[source.m_angle].y * source.m_size;
-				right.AddScaled(g_particleViewY, sine);
-				Vector3 up = g_particleViewX * -sine;
-				up.AddScaled(g_particleViewY, cosine);
+				Vector3 right = g_particleViewX * (g_particleTurns[source.m_angle].x * source.m_size);
+				right.AddScaled(g_particleViewY, g_particleTurns[source.m_angle].y * source.m_size);
+				Vector3 up = g_particleViewX * -(g_particleTurns[source.m_angle].y * source.m_size);
+				up.AddScaled(g_particleViewY, g_particleTurns[source.m_angle].x * source.m_size);
 				Vector3 sum = right + up;
 				Vector3 difference = right - up;
 				vertices[0].m_position = source.m_position;
@@ -2207,35 +2202,38 @@ void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView 
 		{
 			for (int i = 0; i < number; i++)
 			{
-				const ParticleStrip &strip = *strips++;
 				SpriteVertex pair[2];
-				float left = g_particleTexturePlaces[strip.m_unk2C & 31];
-				float right = g_particleTexturePlaces[(strip.m_unk2C >> 16) & 31];
-				pair[0].m_v = g_particleTexturePlaces[(strip.m_unk2C >> 8) & 31];
-				pair[1].m_v = g_particleTexturePlaces[(strip.m_unk2C >> 24) & 31];
-				pair[0].m_color = strip.m_color;
-				pair[1].m_color = strip.m_color;
-				float size = strip.m_size;
-				Vector3 position = strip.m_position;
-				Vector3 velocity = strip.m_velocity;
-				Vector3 fall = strip.m_gravity * 0.5f;
-				Vector3 current;
-				TransformPoint(current, position, matrices[0]);
+				float left = g_particleTexturePlaces[strips->m_unk2C & 31];
+				float right = g_particleTexturePlaces[(strips->m_unk2C >> 16) & 31];
+				pair[0].m_v = g_particleTexturePlaces[(strips->m_unk2C >> 8) & 31];
+				pair[1].m_v = g_particleTexturePlaces[(strips->m_unk2C >> 24) & 31];
+				pair[0].m_color = strips->m_color;
+				pair[1].m_color = strips->m_color;
+				float size = strips->m_size;
+				Vector3 position = strips->m_position;
+				Vector3 velocity = strips->m_velocity;
+				Vector3 gravity = strips->m_gravity;
+				Vector3 start;
+				TransformPoint(start, position, matrices[0]);
+				Vector3 current = start;
 				float age = 0.01f;
-				Vector3 before = position - velocity * age + fall * (age * age);
+				Vector3 before = position - velocity * age + gravity * 0.5f * (age * age);
 				for (int j = 0; j < 6; j++)
 				{
 					Vector3 next;
 					TransformPoint(next, before, matrices[j + 1]);
-					Vector3 side(current.y - next.y, -(current.x - next.x), 0.0f);
+					Vector3 difference = current - next;
+					Vector3 side(difference.y, -difference.x, 0.0f);
 					float length = side.x * side.x + side.y * side.y;
 					if (length > 0.0001f)
 						side *= 1.0f / sqrtf(length);
 					else
 						side = Vector3(0.0f, 1.0f, 0.0f);
 					side *= size;
-					pair[0].m_position = current + side;
-					pair[1].m_position = current - side;
+					pair[0].m_position = current;
+					pair[0].m_position += side;
+					pair[1].m_position = current;
+					pair[1].m_position -= side;
 					pair[0].m_u = (j * (1.0f / 6.0f)) * (right - left) + left;
 					pair[1].m_u = pair[0].m_u;
 					if (j == 0)
@@ -2244,7 +2242,7 @@ void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView 
 					target += 2;
 					if (j == 5)
 						*target++ = pair[1];
-					if (age >= strip.m_age)
+					if (age >= strips->m_age)
 					{
 						if (j < 5)
 						{
@@ -2259,8 +2257,9 @@ void DrawStripVertices(const ParticleStrip *strips, int count, const CameraView 
 					}
 					age += 0.01f;
 					current = next;
-					before = position - velocity * age + fall * (age * age);
+					before = position - velocity * age + gravity * 0.5f * (age * age);
 				}
+				strips++;
 			}
 			g_unk694C38.m_numVertices = number * 14;
 			g_unk694C38.m_numPrimitives = number * 8 - 2;	// evidence: 0x4778aa, although the strips have 14 vertices each

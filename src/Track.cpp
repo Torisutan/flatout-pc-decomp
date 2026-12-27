@@ -87,7 +87,7 @@ void DriverList::Free()
 
 // FUNCTION: FLATOUT 0x004012f0
 // name: inferred - adds the section at the end of a piece of the three lines. When one of the lines leaves the straight way by more than a metre, the piece
-// is cut in halves first, at most as often as the depth says. The original has inline assembly for the cross products, written in C++, stays OPEN
+// is cut in halves first, at most as often as the depth says.
 void DriverList::AddSections(int depth, float middle1, float middle2, float left1, float left2, float right1, float right2)
 {
 	if (depth == 0)
@@ -184,11 +184,11 @@ void DriverList::AddSections(int depth, float middle1, float middle2, float left
 
 // FUNCTION: FLATOUT 0x00401b80
 // name: inferred - makes the sections from the three lines, one for every 20 metres and more in curves, then links them and works out what the drivers need.
-// The original has inline assembly for the cross products, written in C++, stays OPEN
 void DriverList::BuildSections()
 {
-	float inverseLength = 1.0f / m_raceLine->m_length;
-	int count = (int)(m_raceLine->m_length * 0.05f);
+	float length = m_raceLine->m_length;
+	int count = (int)(length * 0.05f);
+	float inverseLength = 1.0f / length;
 	float smallest = inverseLength * 0.001f;
 	float step = inverseLength * 20.0f;
 	float lastPosition = 0.0f;
@@ -219,38 +219,44 @@ void DriverList::BuildSections()
 
 	Vector3 up(0.0f, 1.0f, 0.0f);
 	float distance = 0.0f;
-	for (i = 0; i < m_numSections; i++)
+	int numSections = m_numSections;
+	for (i = 0; i < numSections; i++)
 	{
 		TrackSection *section = &m_sections[i];
 		if (i == 0)
-			section->m_previous = &m_sections[m_numSections - 1];
+			section->m_previous = &m_sections[numSections - 1];
 		else
 			section->m_previous = &m_sections[i - 1];
-		if (i == m_numSections - 1)
+		if (i == numSections - 1)
 			section->m_next = &m_sections[0];
 		else
 			section->m_next = &m_sections[i + 1];
 		const TrackSection *next = section->m_next;
+		Vector3 middle;
+		middle.SetSum(section->m_left, section->m_right);
+		Vector3 nextMiddle;
+		nextMiddle.SetSum(next->m_left, next->m_right);
+		middle *= 0.5f;
+		nextMiddle *= 0.5f;
 		section->m_unk80 = -1.0f;
 		section->m_distance = distance;
-		Vector3 middle = (section->m_left + section->m_right) * 0.5f;
-		Vector3 nextMiddle = (next->m_left + next->m_right) * 0.5f;
-		Vector3 way;
-		way.SetDifference(middle, nextMiddle);
-		section->m_length = way.Length();
+		section->m_length = GetDistance(nextMiddle, middle);
 		section->m_unk78 = GetDistance(section->m_right, section->m_left);
 		section->m_unk98 = i;
 
-		Vector3 leftDirection = next->m_left - section->m_left;
-		Vector3 rightDirection = next->m_right - section->m_right;
-		Vector3 across = section->m_left - section->m_right;
+		Vector3 leftDirection;
+		leftDirection.SetDifference(next->m_left, section->m_left);
+		Vector3 rightDirection;
+		rightDirection.SetDifference(next->m_right, section->m_right);
+		Vector3 across;
+		across.SetDifference(section->m_left, section->m_right);
 		SetCross(section->m_unk8, up, leftDirection);
 		Normalize(section->m_unk8);
 		SetCross(section->m_unk14, rightDirection, up);
 		Normalize(section->m_unk14);
 		SetCross(section->m_unk20, up, across);
 		Normalize(section->m_unk20);
-		section->m_unk50 = section->m_next->m_unk44 - section->m_unk44;
+		section->m_unk50.SetDifference(section->m_next->m_unk44, section->m_unk44);
 		Normalize(section->m_unk50);
 		SetCross(section->m_unk5C, up, section->m_unk50);
 		distance += section->m_length;
@@ -258,7 +264,7 @@ void DriverList::BuildSections()
 	m_length = distance;
 
 	// a driver should stay 1.8 metres away from the borders, but not farther than the line itself
-	for (i = 0; i < m_numSections; i++)
+	for (i = 0; i < numSections; i++)
 	{
 		TrackSection *section = &m_sections[i];
 		float width = GetDistance(section->m_right, section->m_left);

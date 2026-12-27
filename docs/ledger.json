@@ -15,7 +15,7 @@
   "file": "src/Track.cpp",
   "name": "DriverList::Load",
   "size": 142,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00401260": {
   "file": "src/Track.cpp",
@@ -537,7 +537,7 @@
   "file": "src/CollisionSound.cpp",
   "name": "LoadCollisionSounds",
   "size": 2617,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0040d050": {
   "file": "src/CollisionSound.cpp",
@@ -7413,7 +7413,7 @@
   "file": "src/NetworkPlayer.cpp",
   "name": "NetworkPlayer::Unk10",
   "size": 179,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00491a80": {
   "file": "src/NetworkPlayer.cpp",
@@ -11121,7 +11121,7 @@
   "file": "src/ActiveNodes.cpp",
   "name": "NodeList::Insert",
   "size": 305,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d10e0": {
   "file": "src/ActiveNodes.cpp",
@@ -11133,7 +11133,7 @@
   "file": "src/ActiveNodes.cpp",
   "name": "NodeList::Move",
   "size": 664,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d1400": {
   "file": "src/ActiveNodes.cpp",
@@ -14703,7 +14703,7 @@
   "file": "src/Light.cpp",
   "name": "DrawLists::DrawFarTrees",
   "size": 2745,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f5680": {
   "file": "src/Light.cpp",

@@ -149,7 +149,7 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 }
 
 // FUNCTION: FLATOUT 0x004b30c0
-// name: inferred - finds the nearest triangle on the line. The original has inline assembly for the cross products, written in C++, stays OPEN
+// name: inferred - finds the nearest triangle on the line. The cross products are the assembly helper
 int TrackCollision::CastRay(Ray &ray, const Vector3 &start, const TrackCollisionNode *const *nodes, const Vector3 &direction, RayHit *hit, int flags, const TrackTriangle **cached) const
 {
 	const TrackTriangle *triangles = m_triangles;
@@ -209,7 +209,7 @@ int TrackCollision::CastRay(Ray &ray, const Vector3 &start, const TrackCollision
 				second.SetDifference(points[2]->m_position, corner);
 				Vector3 side;
 				SetCross(side, ray.m_direction, second);
-				float determinant = first.Dot(side);
+				float determinant = first.y * side.y + first.x * side.x + first.z * side.z;
 				float u;
 				float v;
 				float distance;

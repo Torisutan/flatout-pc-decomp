@@ -9,7 +9,7 @@
 // FUNCTION: FLATOUT 0x005037c0
 // name: sdk - ODE 0.5 "amotorGetInfo1", first function, three rows and one for each axis that is at a limit or driven. With inline assembly for the turned vectors, OPEN
 // origin: ODE 0.5 ode/src/joint.cpp amotorGetInfo1, amotorComputeGlobalAxes and amotorComputeEulerAngles, changed: always the mode with Euler angles, both bodies
-// are always there, the three rows of the ball joint are counted too
+// are always there, the three rows of the ball joint are counted too, axes 0 and 2 change places in the scalar product of the second angle (order of the loads)
 void BallJoint::GetSize(JointSize *size)
 {
 	int numRows = 3;
@@ -28,7 +28,7 @@ void BallJoint::GetSize(JointSize *size)
 	SetCross(cross, m_axes[0], first);
 	angles[0] = -atan2f(Dot(m_axes[2], cross), Dot(m_axes[2], first));
 	SetCross(cross, m_axes[0], m_axes[1]);
-	angles[1] = -atan2f(Dot(m_axes[2], m_axes[0]), Dot(m_axes[2], cross));
+	angles[1] = -atan2f(Dot(m_axes[0], m_axes[2]), Dot(m_axes[2], cross));
 	SetCross(cross, m_axes[1], m_axes[2]);
 	angles[2] = -atan2f(Dot(second, m_axes[1]), Dot(second, cross));
 	for (int i = 0; i < 3; i++)

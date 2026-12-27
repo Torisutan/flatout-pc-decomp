@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **47.53 %** of game code bytes `##############................`  
-Byte-identical: **83.72 %** of game functions `#########################.....`
+Byte-identical: **47.68 %** of game code bytes `##############................`  
+Byte-identical: **83.85 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,447 (83.72 %) | 462,871 (47.53 %) |
+| Byte-identical with the original | 2,451 (83.85 %) | 464,289 (47.68 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 476 | 510,991 |
+| Written, not yet byte-identical | 472 | 509,573 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -80,7 +80,7 @@ Bugbear changed much of this code.
 | `src/AIDriver.cpp` | 25/29 | 61.4 % |
 | `src/AILine.cpp` | 1/3 | 6.2 % |
 | `src/AIManoeuvre.cpp` | 18/22 | 69.9 % |
-| `src/ActiveNodes.cpp` | 7/17 | 16.2 % |
+| `src/ActiveNodes.cpp` | 9/17 | 30.1 % |
 | `src/BallJoint.cpp` | 0/2 | 0.0 % |
 | `src/BaseLibrary.cpp` | 9/9 | 100.0 % |
 | `src/Bfs.cpp` | 48/49 | 96.3 % |
@@ -100,7 +100,7 @@ Bugbear changed much of this code.
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 1/11 | 5.7 % |
-| `src/CollisionSound.cpp` | 7/8 | 75.1 % |
+| `src/CollisionSound.cpp` | 6/8 | 32.9 % |
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
@@ -142,7 +142,7 @@ Bugbear changed much of this code.
 | `src/JoystickController.cpp` | 33/36 | 80.0 % |
 | `src/Joysticks.cpp` | 11/13 | 90.2 % |
 | `src/LcpSolver.cpp` | 2/8 | 7.6 % |
-| `src/Light.cpp` | 16/23 | 39.2 % |
+| `src/Light.cpp` | 17/23 | 56.8 % |
 | `src/LineBatch.cpp` | 7/7 | 100.0 % |
 | `src/LinearSolver.cpp` | 4/7 | 61.1 % |
 | `src/LoadingScreen.cpp` | 5/6 | 58.3 % |
@@ -163,7 +163,7 @@ Bugbear changed much of this code.
 | `src/Music.cpp` | 9/9 | 100.0 % |
 | `src/Network.cpp` | 31/37 | 64.6 % |
 | `src/NetworkConnection.cpp` | 19/20 | 75.2 % |
-| `src/NetworkPlayer.cpp` | 11/13 | 73.5 % |
+| `src/NetworkPlayer.cpp` | 12/13 | 82.5 % |
 | `src/NetworkRace.cpp` | 12/14 | 77.6 % |
 | `src/NetworkScoring.cpp` | 39/46 | 47.9 % |
 | `src/NetworkScript.cpp` | 24/24 | 100.0 % |
@@ -224,7 +224,7 @@ Bugbear changed much of this code.
 | `src/SystemLink.cpp` | 17/18 | 90.1 % |
 | `src/Texture.cpp` | 10/11 | 87.8 % |
 | `src/Timer.cpp` | 3/3 | 100.0 % |
-| `src/Track.cpp` | 6/11 | 22.3 % |
+| `src/Track.cpp` | 7/11 | 24.2 % |
 | `src/TrackCameras.cpp` | 30/30 | 100.0 % |
 | `src/TrackCollision.cpp` | 5/9 | 15.6 % |
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |

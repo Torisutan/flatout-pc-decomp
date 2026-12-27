@@ -232,7 +232,6 @@ void MenuScene::Unload()
 
 // FUNCTION: FLATOUT 0x00465a50
 // name: inferred - takes over what the scripts have set while the picture is black, then moves the car, the fade and the camera.
-// Stays open: the exe has the products of vectors and matrices in inline assembly.
 void MenuScene::Update(float frameTime)
 {
 	if (m_fading)
@@ -275,7 +274,7 @@ void MenuScene::Update(float frameTime)
 			m_unk210C = 0;
 		}
 		else
-			m_cameraTargetOffset = (m_moveOffsetEnd - m_moveOffsetStart) * part + m_moveOffsetStart;
+			m_cameraTargetOffset.SetScaledSum(m_moveOffsetEnd - m_moveOffsetStart, part, m_moveOffsetStart);
 	}
 	if (m_setCameraFov && m_fade == 1.0f)
 	{
