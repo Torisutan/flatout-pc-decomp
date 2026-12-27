@@ -138,7 +138,6 @@ void HingedObject::Unk20(PhysicsWorld *world, float time)
 
 // FUNCTION: FLATOUT 0x004176e0
 // name: inferred - tenth virtual function, enough damage hangs the object on its hinge, more of it breaks the hinge.
-// The original has inline assembly for the cross product and the moved point, written in C++, stays OPEN
 void HingedObject::Unk24(const Array<Contact> &contacts)
 {
 	if (m_unk10 <= 1 && contacts.m_end != contacts.m_begin)

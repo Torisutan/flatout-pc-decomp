@@ -20,6 +20,7 @@
 #include "TrackMap.h"
 #include "VectorMath.h"
 #include "Water.h"
+#include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x00468360
 // name: inferred - looks up the bit for the place of the point
@@ -278,22 +279,23 @@ void RaceTrack::LoadCheckpoints()
 			checkpoint.m_position.y = 0.0f;
 			checkpoint.m_left.y = 0.0f;
 			checkpoint.m_right.y = 0.0f;
-			Vector3 side = checkpoint.m_right - checkpoint.m_left;
-			// open: the order of the products looks like inline assembly in the original
-			checkpoint.m_normal = Vector3(side.y * up.z - side.z * up.y, side.z * up.x - side.x * up.z, side.x * up.y - side.y * up.x);
-			checkpoint.m_normal *= 1.0f / checkpoint.m_normal.Length();
-			Vector3 position = checkpoint.m_position;
+			Vector3 side;
+			side.SetDifference(checkpoint.m_right, checkpoint.m_left);
+			SetCross(checkpoint.m_normal, side, up);
+			Normalize(checkpoint.m_normal);
+			Vector3 position(checkpoint.m_position.x, 0.0f, checkpoint.m_position.z);
 			checkpoint.m_radius = side.Length() * 0.5f;
 			TrackSection *section = g_driverList->FindSectionNear(position, NULL);
-			if (section)
+			if (!section)
+				checkpoint.m_distance = 0.0f;
+			else
 			{
-				checkpoint.m_position = checkpoint.m_right + checkpoint.m_left;
+				checkpoint.m_position.SetSum(checkpoint.m_left, checkpoint.m_right);
 				checkpoint.m_position *= 0.5f;
-				checkpoint.m_distance = section->GetPart(position) * section->m_length + section->m_distance;
+				float part = section->GetPart(position);
+				checkpoint.m_distance = part * section->m_length + section->m_distance;
 				checkpoint.m_unk38 = section->m_unk98;
 			}
-			else
-				checkpoint.m_distance = 0.0f;
 		}
 	}
 }

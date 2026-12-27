@@ -183,8 +183,7 @@ void Car::SetUpWheels()
 }
 
 // FUNCTION: FLATOUT 0x0042e020
-// name: inferred - moves the visible parts of the suspension with the wheels and turns a part of the engine.
-// The original has inline assembly for the center of the box and the cross products, written in C++, stays OPEN
+// name: inferred - moves the visible parts of the suspension with the wheels and turns a part of the engine
 void Car::Unk42e020()
 {
 	m_state.m_unk0 = true;
@@ -246,18 +245,30 @@ void Car::Unk42e020()
 	{
 		Matrix &matrix = m_suspension[0]->m_matrix;
 		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
-		matrix.m[3][1] = (m_wheels[0].m_matrix.m[3][1] + m_wheels[1].m_matrix.m[3][1]) * 0.5f;
-		Vector3 axis(m_wheels[1].m_matrix.m[3][0] - m_wheels[0].m_matrix.m[3][0], m_wheels[1].m_matrix.m[3][1] - m_wheels[0].m_matrix.m[3][1], 0.0f);
-		*(Vector3 *)matrix.m[0] = axis * (1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y));
+		float height1 = m_wheels[0].m_matrix.m[3][1];
+		float height2 = m_wheels[1].m_matrix.m[3][1];
+		matrix.m[3][1] = (height1 + height2) * 0.5f;
+		float x = m_wheels[1].m_matrix.m[3][0] - m_wheels[0].m_matrix.m[3][0];
+		float y = height2 - height1;
+		float scale = 1.0f / sqrtf(x * x + y * y);
+		matrix.m[0][0] = x * scale;
+		matrix.m[0][1] = y * scale;
+		matrix.m[0][2] = 0.0f * scale;
 		SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
 	}
 	if (m_suspension[1])
 	{
 		Matrix &matrix = m_suspension[1]->m_matrix;
 		*(Vector3 *)matrix.m[2] = Vector3(0.0f, 0.0f, 1.0f);
-		matrix.m[3][1] = (m_wheels[3].m_matrix.m[3][1] + m_wheels[2].m_matrix.m[3][1]) * 0.5f;
-		Vector3 axis(m_wheels[2].m_matrix.m[3][0] - m_wheels[3].m_matrix.m[3][0], m_wheels[2].m_matrix.m[3][1] - m_wheels[3].m_matrix.m[3][1], 0.0f);
-		*(Vector3 *)matrix.m[0] = axis * (1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y));
+		float height1 = m_wheels[3].m_matrix.m[3][1];
+		float height2 = m_wheels[2].m_matrix.m[3][1];
+		matrix.m[3][1] = (height1 + height2) * 0.5f;
+		float x = m_wheels[2].m_matrix.m[3][0] - m_wheels[3].m_matrix.m[3][0];
+		float y = height2 - height1;
+		float scale = 1.0f / sqrtf(x * x + y * y);
+		matrix.m[0][0] = x * scale;
+		matrix.m[0][1] = y * scale;
+		matrix.m[0][2] = 0.0f * scale;
 		SetCross(*(Vector3 *)matrix.m[1], *(const Vector3 *)matrix.m[2], *(const Vector3 *)matrix.m[0]);
 	}
 	if (m_driveshaft)

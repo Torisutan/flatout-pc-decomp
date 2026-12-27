@@ -110,8 +110,7 @@ void SkidMarks::Fade(int firstVertex)
 }
 
 // FUNCTION: FLATOUT 0x004c1f50
-// name: inferred - makes the mark longer up to the place of the wheel, a new pair of vertices starts after half a metre. No place ends the mark.
-// The original has inline assembly for the cross product, written in C++, stays OPEN
+// name: inferred - makes the mark longer up to the place of the wheel, a new pair of vertices starts after half a metre. No place ends the mark
 void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Matrix &matrix, float strength, float a, int kind)
 {
 	const float places[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };	// name: inferred - the texture has four marks side by side
@@ -200,20 +199,23 @@ void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Mat
 
 	SkidVertex *vertex = &m_vertices[m_segments[m_lastSegment].m_numVertices + m_segments[m_lastSegment].m_firstVertex - 4];
 	Vector3 position = *point;
-	Vector3 center = (vertex[1].m_position + vertex[0].m_position) * 0.5f;
-	Vector3 direction = position - center;
+	Vector3 center;
+	center.SetSum(vertex[1].m_position, vertex[0].m_position);
+	center *= 0.5f;
+	Vector3 direction;
+	direction.SetDifference(position, center);
 	Vector3 side;
 	m_length = direction.Length();
 	if (m_length <= 0.001f)
-		side = Vector3(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]);
+		side = *(const Vector3 *)matrix.m[0];
 	else
 	{
 		direction *= 1.0f / m_length;
 		SetCross(side, normal, direction);
 	}
 	side *= a * m_width;
-	vertex[2].m_position = side + position;
-	vertex[3].m_position = position - side;
+	vertex[2].m_position.SetSum(side, position);
+	vertex[3].m_position.SetDifference(position, side);
 	vertex[2].m_u = places[kind + 1];
 	vertex[3].m_u = places[kind];
 	vertex[2].m_color.m_value = color;
@@ -235,9 +237,10 @@ void SkidMarks::Unk4c1f50(const Vector3 *point, const Vector3 &normal, const Mat
 		segment.m_min = vertex[0].m_position;
 		segment.m_max = vertex[0].m_position;
 	}
-	for (; i < numVertices; i++)
+	vertex += i;
+	for (; i < numVertices; i++, vertex++)
 	{
-		const Vector3 &place = vertex[i].m_position;
+		const Vector3 &place = vertex->m_position;
 		if (place.x < segment.m_min.x)
 			segment.m_min.x = place.x;
 		else if (place.x > segment.m_max.x)

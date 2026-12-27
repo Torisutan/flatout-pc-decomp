@@ -38,7 +38,7 @@ ABSOLUTE = ('ASM', 'BLOB', 'ADDR', 'OFFSET', 'THISCAST', 'VPTR')
 ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x502580: 'src/VectorMath.cpp', 0x502680: 'src/VectorMath.cpp',
             0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
             0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp',
-            0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'src/LinearSolver.cpp',
+            0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'src/LinearSolver.cpp', 0x4b7100: 'src/LcpSolver.cpp',
             0x4a80c0: 'src/CollisionQuery.cpp', 0x4a87d0: 'src/CollisionQuery.cpp'}
 # Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
 ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'SubtractCross', 'TransformPoint', 'Rotate', 'RotateInverse', 'GetLargest')}

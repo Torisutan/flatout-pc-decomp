@@ -162,7 +162,8 @@ void LcpSolver::TransferFromCToN(int i)
 
 // FUNCTION: FLATOUT 0x004b7100
 // name: inferred - solves with row i for the rows of C
-// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: only the first half, the rest is 0x4b71e0. The original has inline assembly for the product, stays OPEN
+// origin: ODE 0.5 ode/src/lcp.cpp dLCP::solve1, changed: only the first half, the rest is 0x4b71e0, the product with d in assembly, two at a time
+// evidence: inline assembly - the count and three pointers are stored in the frame and read back at once, the FPU code is ordered by hand, the same as in 0x502f00
 void LcpSolver::SolveRow(int i)
 {
 	if (m_nC > 0)
@@ -174,8 +175,38 @@ void LcpSolver::SolveRow(int i)
 		for (j = m_nub; j < m_nC; j++)
 			m_Dell[j] = aptr[m_C[j]];
 		SolveL(m_L, m_Dell, m_nC);
-		for (j = 0; j < m_nC; j++)
-			m_ell[j] = m_Dell[j] * m_d[j];
+		float *ell = m_ell;
+		const float *d = m_d;
+		const float *Dell = m_Dell;
+		int n = m_nC;
+		__asm
+		{
+			mov ecx, n
+			mov eax, Dell
+			mov ebx, d
+			xor esi, esi
+			mov edx, ell
+			sub ecx, 2
+			jb last
+		nextPair:
+			fld dword ptr [eax + esi]
+			fmul dword ptr [ebx + esi]
+			fld dword ptr [eax + esi + 4]
+			fmul dword ptr [ebx + esi + 4]
+			fxch st(1)
+			fstp dword ptr [edx + esi]
+			fstp dword ptr [edx + esi + 4]
+			add esi, 8
+			sub ecx, 2
+			jae nextPair
+		last:
+			cmp ecx, -2
+			je done
+			fld dword ptr [eax + esi]
+			fmul dword ptr [ebx + esi]
+			fstp dword ptr [edx + esi]
+		done:
+		}
 	}
 }
 
@@ -298,7 +329,7 @@ void LcpSolver::Unk4b71e0(float *deltaX, int i, int direction)
 // FUNCTION: FLATOUT 0x004b7c00
 // name: sdk - ODE 0.5 "dSolveLCP", false when no step was possible, the rest of x and w is 0 then
 // origin: ODE 0.5 ode/src/lcp.cpp dSolveLCP, changed: rows of 8 floats, the arrays lie in one buffer, the class is filled here, limits are compared as
-// whole numbers, at most 2 * n steps for a row. The original has inline assembly for the product with m_d and counts all steps without using the number
+// whole numbers, at most 2 * n steps for a row. The original counts all steps without using the number
 bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, float *lo, float *hi, int *findex, float *buffer)
 {
 	bool solved = true;
@@ -351,10 +382,7 @@ bool LcpSolver::Solve(int n, int nub, float *A, float *x, float *b, float *w, fl
 			x[k] = b[k];
 		for (k = 0; k < m_nub; k++)
 			m_C[k] = k;
-		SolveL(m_L, x, nub);
-		for (k = 0; k < nub; k++)
-			x[k] *= m_d[k];
-		SolveLTransposed(m_L, x, nub);
+		SolveLDLT(m_L, m_d, x, nub);
 		m_nC = m_nub;
 	}
 

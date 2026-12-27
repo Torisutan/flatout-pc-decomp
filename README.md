@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **47.68 %** of game code bytes `##############................`  
-Byte-identical: **83.85 %** of game functions `#########################.....`
+Byte-identical: **47.79 %** of game code bytes `##############................`  
+Byte-identical: **83.89 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,451 (83.85 %) | 464,289 (47.68 %) |
+| Byte-identical with the original | 2,452 (83.89 %) | 465,415 (47.79 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 472 | 509,573 |
+| Written, not yet byte-identical | 471 | 508,447 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -228,7 +228,7 @@ Bugbear changed much of this code.
 | `src/TrackCameras.cpp` | 30/30 | 100.0 % |
 | `src/TrackCollision.cpp` | 5/9 | 15.6 % |
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |
-| `src/TrackMap.cpp` | 2/6 | 20.0 % |
+| `src/TrackMap.cpp` | 3/6 | 36.6 % |
 | `src/TrackNodes.cpp` | 5/6 | 68.2 % |
 | `src/TrackObject.cpp` | 39/54 | 31.1 % |
 | `src/TrackSection.cpp` | 5/6 | 62.8 % |

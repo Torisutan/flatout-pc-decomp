@@ -526,11 +526,11 @@ Vector3 CameraPosition1::GetPosition()
 	else
 	{
 		float rate = 1.0f / m_time;
-		m_error = 0.0f;
 		float speed = (length - m_length) * rate;
 		m_acceleration = (speed - m_speed) * rate;
 		m_speed = speed;
 		m_length = length;
+		m_error = 0.0f;
 	}
 	return m_spline.GetPoint(position);
 }

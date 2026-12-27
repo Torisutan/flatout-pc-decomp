@@ -225,7 +225,7 @@ void NetworkPlayer::Unk4920a0()
 		Car *car = m_car;
 		car->Unk42c400(true);
 		RaceTrack *track = g_race->m_unk1E248;
-		car->Unk41ab90((const Vector3 &)track->m_startPlaces[m_unk32C - 1].m_position, (const Matrix &)track->m_startPlaces[m_unk32C - 1].m_matrix);
+		car->Unk41ab90(track->m_startPlaces[m_unk32C - 1].m_position, track->m_startPlaces[m_unk32C - 1].m_matrix);
 		m_unk525 = true;
 	}
 	else if (m_unk524)

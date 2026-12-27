@@ -182,8 +182,7 @@ void Car::UpdateLights()
 }
 
 // FUNCTION: FLATOUT 0x004c2c80
-// name: inferred - draws the shine of the lamps of all cars, stronger the straighter a lamp points to the view.
-// The original has inline assembly in TransformPoint, written in C++, stays OPEN
+// name: inferred - draws the shine of the lamps of all cars, stronger the straighter a lamp points to the view
 void DrawLamps(const CameraView *view)
 {
 	SpriteVertex vertices[MAX_LAMPS_DRAWN * 4];
@@ -209,24 +208,23 @@ void DrawLamps(const CameraView *view)
 			continue;
 		if (shade > 255)
 			shade = 255;
-		DWORD color = (((((0xFF << 8) | shade) << 8) | shade) << 8) | shade;
-		SpriteVertex *corners = &vertices[numDrawn * 4];
-		TransformPoint(corners[0].m_position, lamp->m_corners[0], matrix);
-		TransformPoint(corners[1].m_position, lamp->m_corners[1], matrix);
-		TransformPoint(corners[2].m_position, lamp->m_corners[2], matrix);
-		TransformPoint(corners[3].m_position, lamp->m_corners[3], matrix);
-		corners[0].m_color = color;
-		corners[1].m_color = color;
-		corners[2].m_color = color;
-		corners[3].m_color = color;
-		corners[0].m_u = lamp->m_mapping.x;
-		corners[0].m_v = lamp->m_mapping.y;
-		corners[1].m_u = lamp->m_mapping.z;
-		corners[1].m_v = lamp->m_mapping.y;
-		corners[2].m_u = lamp->m_mapping.z;
-		corners[2].m_v = lamp->m_mapping.w;
-		corners[3].m_u = lamp->m_mapping.x;
-		corners[3].m_v = lamp->m_mapping.w;
+		DWORD color = (((((0xFF << 8) | (shade & 0xFF)) << 8) | (shade & 0xFF)) << 8) | (shade & 0xFF);
+		TransformPoint(vertices[numDrawn * 4].m_position, lamp->m_corners[0], matrix);
+		TransformPoint(vertices[numDrawn * 4 + 1].m_position, lamp->m_corners[1], matrix);
+		TransformPoint(vertices[numDrawn * 4 + 2].m_position, lamp->m_corners[2], matrix);
+		TransformPoint(vertices[numDrawn * 4 + 3].m_position, lamp->m_corners[3], matrix);
+		vertices[numDrawn * 4].m_color = color;
+		vertices[numDrawn * 4 + 1].m_color = color;
+		vertices[numDrawn * 4 + 2].m_color = color;
+		vertices[numDrawn * 4 + 3].m_color = color;
+		vertices[numDrawn * 4].m_u = lamp->m_mapping.x;
+		vertices[numDrawn * 4].m_v = lamp->m_mapping.y;
+		vertices[numDrawn * 4 + 1].m_u = lamp->m_mapping.z;
+		vertices[numDrawn * 4 + 1].m_v = lamp->m_mapping.y;
+		vertices[numDrawn * 4 + 2].m_u = lamp->m_mapping.z;
+		vertices[numDrawn * 4 + 2].m_v = lamp->m_mapping.w;
+		vertices[numDrawn * 4 + 3].m_u = lamp->m_mapping.x;
+		vertices[numDrawn * 4 + 3].m_v = lamp->m_mapping.w;
 		numDrawn++;
 	}
 	if (!numDrawn)

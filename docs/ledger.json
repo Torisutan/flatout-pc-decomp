@@ -5463,7 +5463,7 @@
   "file": "src/TrackMap.cpp",
   "name": "RaceTrack::LoadCheckpoints",
   "size": 1126,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00469b10": {
   "file": "src/ParticleSystem.cpp",
@@ -6453,7 +6453,7 @@
   "file": "src/Camera.cpp",
   "name": "CameraPosition1::GetPosition",
   "size": 484,
-  "status": "DIFF"
+  "status": "CANDIDATE"
  },
  "0x00480dc0": {
   "file": "src/Camera.cpp",

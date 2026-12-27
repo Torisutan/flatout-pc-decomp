@@ -309,7 +309,7 @@ float Steering::Unk40aaf0(const AIDriver *driver, float low, float high, float s
 
 // FUNCTION: FLATOUT 0x0040aef0
 // name: inferred - looks at the cars around this one: which sides of the track they take, how soon this car reaches one ahead, and which direction it
-// can keep beside them. The original has inline assembly for the cross products, written in C++, stays OPEN
+// can keep beside them.
 void Steering::Unk40aef0(const AIDriver *driver)
 {
 	m_unk3A0 = 0;
@@ -329,14 +329,14 @@ void Steering::Unk40aef0(const AIDriver *driver)
 		return;
 
 	const RigidBody *body = &driver->m_car->m_body;
-	float front = body->m_box.m_halfSize.z + body->m_box.m_center.z;
+	float front = body->m_box.m_center.z + body->m_box.m_halfSize.z;
 	float back = body->m_box.m_center.z - body->m_box.m_halfSize.z;
 	float length = g_driverList->m_length;
 	float halfLength = length * 0.5f;
 	Vector3 up(0.0f, 1.0f, 0.0f);
 	Vector3 direction2;
 	SetCross(direction2, up, driver->m_motion.m_unkC);
-	Vector3 direction1(-direction2.x, -direction2.y, -direction2.z);
+	Vector3 direction1(Negate(direction2.x), Negate(direction2.y), Negate(direction2.z));
 	float sideSpeed = driver->m_unk3E4 / position.m_section->m_unk78;
 	int isCloseAhead = 0;
 	int isAhead = 0;
@@ -373,7 +373,7 @@ void Steering::Unk40aef0(const AIDriver *driver)
 			{
 				float otherMove = other->m_unk3E4 / otherPosition.m_section->m_unk78 * time;
 				float move = time * sideSpeed;
-				if (move + position.m_unk18 >= otherMove + otherPosition.m_unk14 && move + position.m_unk14 <= otherMove + otherPosition.m_unk18)
+				if (otherMove + otherPosition.m_unk14 <= move + position.m_unk18 && otherMove + otherPosition.m_unk18 >= move + position.m_unk14)
 				{
 					if (otherPosition.m_side < position.m_side)
 					{
@@ -389,7 +389,7 @@ void Steering::Unk40aef0(const AIDriver *driver)
 		}
 
 		const RigidBody *otherBody = &other->m_car->m_body;
-		float otherFront = otherBody->m_box.m_halfSize.z + otherBody->m_box.m_center.z;
+		float otherFront = otherBody->m_box.m_center.z + otherBody->m_box.m_halfSize.z;
 		float otherBack = otherBody->m_box.m_center.z - otherBody->m_box.m_halfSize.z;
 		float gap = distance - front + otherBack;
 		if (gap < -0.1f && distance > -2.0f)
@@ -407,7 +407,8 @@ void Steering::Unk40aef0(const AIDriver *driver)
 		if (distance > -1.5f && distance < 1.5f)
 		{
 			float side = otherPosition.m_side - position.m_side;
-			if (fabsf(otherPosition.m_section->m_unk78 * otherPosition.m_side - position.m_section->m_unk78 * position.m_side) < 6.0f)
+			float width = otherPosition.m_section->m_unk78 * otherPosition.m_side - position.m_section->m_unk78 * position.m_side;
+			if (fabsf(width) < 6.0f)
 			{
 				side = fabsf(side);
 				if (side < nearestSide)
@@ -446,11 +447,15 @@ void Steering::Unk40aef0(const AIDriver *driver)
 			}
 			else
 			{
-				float limit = otherFront;
-				if (other->m_unk328 == 1)
-					limit = otherFront - back * 0.0f;
+				isInWay = false;
 				int curve = position.m_section->m_unk88;
-				isInWay = -limit < distance && curve != 0 && (curve < 0 ? otherPosition.m_side < position.m_side : otherPosition.m_side > position.m_side);
+				if (curve != 0)
+				{
+					float limit = otherFront;
+					if (other->m_unk328 == 1)
+						limit = otherFront - back * 0.0f;
+					isInWay = -limit < distance && (curve < 0 ? otherPosition.m_side < position.m_side : otherPosition.m_side > position.m_side);
+				}
 			}
 			if (isInWay)
 			{
