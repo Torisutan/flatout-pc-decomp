@@ -381,7 +381,7 @@ struct Spark
 	float m_life;		// +0x24
 	float m_size;		// +0x28
 	Color m_color;		// +0x2C
-	int m_unk30[4];		// +0x30
+	Vector4 m_unk30;	// +0x30, never written. Its type follows from 0x46b370, which aligns its stack to 16 for the sparks, and from the 0x40 bytes it copies
 };
 
 // name: inferred - a spark at this moment, 0x4771a0 makes a strip along its way from it

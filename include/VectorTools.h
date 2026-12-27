@@ -576,4 +576,12 @@ inline void Scale(Vector4 &color, float factor)
 	color.w *= factor;
 }
 
+// name: inferred - a times one factor plus b times another, expanded twice in 0x4b6250 for the speed a body gets from its own speed and its force. ODE writes it as a loop there
+inline void SetScaledSum(Vector3 &result, const Vector3 &a, float scaleA, const Vector3 &b, float scaleB)
+{
+	result.x = a.x * scaleA + b.x * scaleB;
+	result.y = a.y * scaleA + b.y * scaleB;
+	result.z = a.z * scaleA + b.z * scaleB;
+}
+
 #endif

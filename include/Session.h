@@ -339,6 +339,13 @@ public:
 	bool IsLocalPlayer(const NetworkId &user) const;	// 0x0049a070
 	int GetNumConnectedPlayers() const;	// 0x004984e0
 	SessionInfo GetSessionInfo() const { return m_info; }
+	// name: inferred - the object of the host holds the start back, expanded in 0x4979a0, which makes a bool of the answer before it tests it
+	bool IsHeldBack() const
+	{
+		if (m_unk10)
+			return !m_unk10->Unk10();
+		return false;
+	}
 	bool HasFreePrivateSlots() const { return m_info.m_maxPrivateSlots - m_info.m_filledPrivateSlots > 0; }
 	bool HasFreePublicSlots() const { return m_info.m_maxPublicSlots - m_info.m_filledPublicSlots > 0; }
 

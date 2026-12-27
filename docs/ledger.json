@@ -1944,13 +1944,13 @@
   "status": "DIFF"
  },
  "0x00433f80": {
-  "file": "src/Replay.cpp",
+  "file": "src/MotionTrack.cpp",
   "name": "MotionTrack::Allocate",
   "size": 70,
   "status": "MATCHED"
  },
  "0x00433fd0": {
-  "file": "src/Replay.cpp",
+  "file": "src/MotionTrack.cpp",
   "name": "MotionTrack::Update",
   "size": 2653,
   "status": "DIFF"
@@ -2970,7 +2970,7 @@
   "status": "MATCHED"
  },
  "0x00443d70": {
-  "file": "src/GameScript.cpp",
+  "file": "src/LuaValue.cpp",
   "name": "LuaValue::IsTable",
   "size": 24,
   "status": "MATCHED"
@@ -4551,7 +4551,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -7239,7 +7239,7 @@
   "file": "src/NetworkRace.cpp",
   "name": "NetworkRace::OnRagdoll",
   "size": 113,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00490be0": {
   "file": "src/NetworkScript.cpp",
@@ -9549,7 +9549,7 @@
   "file": "src/CollisionQuery.cpp",
   "name": "CollisionQuery::FindInTreeTurned",
   "size": 377,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004a80c0": {
   "file": "src/CollisionQuery.cpp",
@@ -16845,13 +16845,13 @@
   "file": "src/DeviceTexture.cpp",
   "name": "DeviceTexture::LoadLevels",
   "size": 1491,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050a5c0": {
   "file": "src/DeviceTexture.cpp",
   "name": "DeviceTexture::LoadLevels",
   "size": 1431,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050ab60": {
   "file": "src/DeviceTexture.cpp",

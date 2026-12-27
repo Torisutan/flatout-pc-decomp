@@ -186,22 +186,24 @@ void CarShadow::UpdateTexture()
 	const ObjectNode *node = m_node;
 	const Vector3 &direction = *(const Vector3 *)m_light.m[2];
 	Plane planes[3];
+	Vector3 point;
 	const Vector3 &axisZ = *(const Vector3 *)node->m_worldMatrix.m[2];
-	if (direction.Dot(axisZ) <= 0.0f)
+	if (m_light.m[2][0] * node->m_worldMatrix.m[2][0] + m_light.m[2][1] * node->m_worldMatrix.m[2][1] + m_light.m[2][2] * node->m_worldMatrix.m[2][2] <= 0.0f)
 	{
 		planes[0].m_normal = axisZ;
-		planes[0].m_distance = planes[0].m_normal.Dot(axisZ * (node->m_boxMax.z - 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisZ * (node->m_boxMax.z - 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
 	else
 	{
 		planes[0].m_normal = Vector3(-axisZ.x, -axisZ.y, -axisZ.z);
-		planes[0].m_distance = planes[0].m_normal.Dot(axisZ * (node->m_boxMin.z + 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisZ * (node->m_boxMin.z + 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
+	planes[0].m_distance = planes[0].m_normal.x * point.x + planes[0].m_normal.y * point.y + planes[0].m_normal.z * point.z;
 	const Vector3 &axisY = *(const Vector3 *)node->m_worldMatrix.m[1];
-	if (direction.Dot(axisY) <= 0.0f)
+	if (m_light.m[2][0] * node->m_worldMatrix.m[1][0] + m_light.m[2][1] * node->m_worldMatrix.m[1][1] + m_light.m[2][2] * node->m_worldMatrix.m[1][2] <= 0.0f)
 	{
 		planes[1].m_normal = axisY;
-		planes[1].m_distance = planes[1].m_normal.Dot(axisY * (node->m_boxMax.y - 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisY * (node->m_boxMax.y - 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
 	else
 	{
@@ -209,19 +211,21 @@ void CarShadow::UpdateTexture()
 		if (ground < low)
 			low = ground;
 		planes[1].m_normal = Vector3(-axisY.x, -axisY.y, -axisY.z);
-		planes[1].m_distance = planes[1].m_normal.Dot(axisY * (low + 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisY * (low + 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
+	planes[1].m_distance = planes[1].m_normal.x * point.x + planes[1].m_normal.y * point.y + planes[1].m_normal.z * point.z;
 	const Vector3 &axisX = *(const Vector3 *)node->m_worldMatrix.m[0];
-	if (direction.Dot(axisX) <= 0.0f)
+	if (m_light.m[2][0] * node->m_worldMatrix.m[0][0] + m_light.m[2][1] * node->m_worldMatrix.m[0][1] + m_light.m[2][2] * node->m_worldMatrix.m[0][2] <= 0.0f)
 	{
 		planes[2].m_normal = axisX;
-		planes[2].m_distance = planes[2].m_normal.Dot(axisX * (node->m_boxMax.x - 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisX * (node->m_boxMax.x - 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
 	else
 	{
 		planes[2].m_normal = Vector3(-axisX.x, -axisX.y, -axisX.z);
-		planes[2].m_distance = planes[2].m_normal.Dot(axisX * (node->m_boxMin.x + 0.01f) + Vector3(node->m_worldMatrix.m[3]));
+		point = axisX * (node->m_boxMin.x + 0.01f) + Vector3(node->m_worldMatrix.m[3]);
 	}
+	planes[2].m_distance = planes[2].m_normal.x * point.x + planes[2].m_normal.y * point.y + planes[2].m_normal.z * point.z;
 
 	Vector3 min = node->m_boxMin;
 	Vector3 max = node->m_boxMax;
@@ -320,7 +324,8 @@ void CarShadow::UpdateTexture()
 				if (isInside != isNextInside)
 				{
 					float part = (limit - distance) / (nextDistance - distance);
-					clipped[numClipped++] = (next - polygon[k]) * part + polygon[k];
+					Vector3 edge = next - polygon[k];
+					clipped[numClipped++].SetScaledSum(edge, part, polygon[k]);
 				}
 				distance = nextDistance;
 				isInside = isNextInside;

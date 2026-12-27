@@ -310,6 +310,8 @@ public:
 		SetSize(numSounds, numVoices);
 		m_minDistance = 5.0f;
 	}
+	// name: inferred - expanded ten times in 0x40ff60, which reads its members from memory again behind each of these stores
+	void SetVolume(int sound, float volume) { m_sounds[sound].m_targetVolume = volume; }
 	// name: inferred - inlined in 0x412dc0
 	void SetPosition(const float *position)
 	{

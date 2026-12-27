@@ -299,8 +299,10 @@ void VirtualKeyboard::DrawKeys()
 					WindowArea textArea = area;
 					textArea.m_position = Vector2(0.0f, 0.0f);
 					font->GetTextSize(key.m_text, &textArea.m_position.x, &textArea.m_position.y, 0);
-					textArea.m_position.x = g_textScaleX * area.m_position.x + (width * g_textScaleX * 0.5f - textArea.m_position.x * 0.5f);
-					textArea.m_position.y = g_textScaleY * area.m_position.y + (g_textScaleY * 26.0f * 0.5f - textArea.m_position.y * 0.5f);
+					float scaledWidth = width * g_textScaleX;
+					textArea.m_position.x = g_textScaleX * area.m_position.x + (scaledWidth * 0.5f - textArea.m_position.x * 0.5f);
+					float scaledHeight = 26.0f * g_textScaleY;
+					textArea.m_position.y = g_textScaleY * area.m_position.y + (scaledHeight * 0.5f - textArea.m_position.y * 0.5f);
 					font->Draw(textArea.m_position.x, textArea.m_position.y, 0, 0, key.m_text);
 				}
 				area.m_position.x += key.m_width * 34.0f;

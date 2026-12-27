@@ -326,45 +326,38 @@ bool CollisionQuery::OverlapsTriangle(const TrackTriangle *triangle) const
 }
 
 // FUNCTION: FLATOUT 0x004a8400
-// name: inferred - a box of the track against the turned box, with the 15 axes that can separate them. The original unpacks the box with
-// inline assembly, so this stays open
+// name: inferred - a box of the track against the turned box, with the 15 axes that can separate them.
 bool CollisionQuery::OverlapsNode(const TrackCollisionNode *node) const
 {
-	Vector3 center;
-	Vector3 halfSize;
-	center.x = node->m_x.m_center * m_track->m_inverseScale.x;
-	center.y = node->m_y.m_center * m_track->m_inverseScale.y;
-	center.z = node->m_z.m_center * m_track->m_inverseScale.z;
-	halfSize.x = node->m_x.m_halfSize * m_track->m_inverseHalfSizeScale.x;
-	halfSize.y = node->m_y.m_halfSize * m_track->m_inverseHalfSizeScale.y;
-	halfSize.z = node->m_z.m_halfSize * m_track->m_inverseHalfSizeScale.z;
+	CenterBox box;
+	GetBox(m_track, &box, &node->m_x);
 	Vector3 delta;
-	delta.x = m_bounds.m_center.x - center.x;
-	delta.y = m_bounds.m_center.y - center.y;
-	delta.z = m_bounds.m_center.z - center.z;
-	if (fabsf(delta.x * m_matrix.m[0][0] + delta.y * m_matrix.m[0][1] + delta.z * m_matrix.m[0][2]) > halfSize.x * m_absolute.m[0][0] + halfSize.y * m_absolute.m[0][1] + halfSize.z * m_absolute.m[0][2] + m_box.m_halfSize.x)
+	delta.x = m_bounds.m_center.x - box.m_center.x;
+	delta.y = m_bounds.m_center.y - box.m_center.y;
+	delta.z = m_bounds.m_center.z - box.m_center.z;
+	if (fabsf(delta.Dot(*(const Vector3 *)m_matrix.m[0])) > box.m_halfSize.Dot(*(const Vector3 *)m_absolute.m[0]) + m_box.m_halfSize.x)
 		return false;
-	if (fabsf(delta.x * m_matrix.m[1][0] + delta.y * m_matrix.m[1][1] + delta.z * m_matrix.m[1][2]) > halfSize.x * m_absolute.m[1][0] + halfSize.y * m_absolute.m[1][1] + halfSize.z * m_absolute.m[1][2] + m_box.m_halfSize.y)
+	if (fabsf(delta.Dot(*(const Vector3 *)m_matrix.m[1])) > box.m_halfSize.Dot(*(const Vector3 *)m_absolute.m[1]) + m_box.m_halfSize.y)
 		return false;
-	if (fabsf(delta.x * m_matrix.m[2][0] + delta.y * m_matrix.m[2][1] + delta.z * m_matrix.m[2][2]) > halfSize.x * m_absolute.m[2][0] + halfSize.y * m_absolute.m[2][1] + halfSize.z * m_absolute.m[2][2] + m_box.m_halfSize.z)
+	if (fabsf(delta.Dot(*(const Vector3 *)m_matrix.m[2])) > box.m_halfSize.Dot(*(const Vector3 *)m_absolute.m[2]) + m_box.m_halfSize.z)
 		return false;
-	if (fabsf(delta.z * m_matrix.m[0][1] - delta.y * m_matrix.m[0][2]) > halfSize.z * m_absolute.m[0][1] + halfSize.y * m_absolute.m[0][2] + m_edgeSizes[0].x)
+	if (fabsf(delta.z * m_matrix.m[0][1] - delta.y * m_matrix.m[0][2]) > box.m_halfSize.z * m_absolute.m[0][1] + box.m_halfSize.y * m_absolute.m[0][2] + m_edgeSizes[0].x)
 		return false;
-	if (fabsf(delta.z * m_matrix.m[1][1] - delta.y * m_matrix.m[1][2]) > halfSize.z * m_absolute.m[1][1] + halfSize.y * m_absolute.m[1][2] + m_edgeSizes[0].y)
+	if (fabsf(delta.z * m_matrix.m[1][1] - delta.y * m_matrix.m[1][2]) > box.m_halfSize.z * m_absolute.m[1][1] + box.m_halfSize.y * m_absolute.m[1][2] + m_edgeSizes[0].y)
 		return false;
-	if (fabsf(delta.z * m_matrix.m[2][1] - delta.y * m_matrix.m[2][2]) > halfSize.z * m_absolute.m[2][1] + halfSize.y * m_absolute.m[2][2] + m_edgeSizes[0].z)
+	if (fabsf(delta.z * m_matrix.m[2][1] - delta.y * m_matrix.m[2][2]) > box.m_halfSize.z * m_absolute.m[2][1] + box.m_halfSize.y * m_absolute.m[2][2] + m_edgeSizes[0].z)
 		return false;
-	if (fabsf(delta.x * m_matrix.m[0][2] - delta.z * m_matrix.m[0][0]) > halfSize.x * m_absolute.m[0][2] + halfSize.z * m_absolute.m[0][0] + m_edgeSizes[1].x)
+	if (fabsf(delta.x * m_matrix.m[0][2] - delta.z * m_matrix.m[0][0]) > box.m_halfSize.x * m_absolute.m[0][2] + box.m_halfSize.z * m_absolute.m[0][0] + m_edgeSizes[1].x)
 		return false;
-	if (fabsf(delta.x * m_matrix.m[1][2] - delta.z * m_matrix.m[1][0]) > halfSize.x * m_absolute.m[1][2] + halfSize.z * m_absolute.m[1][0] + m_edgeSizes[1].y)
+	if (fabsf(delta.x * m_matrix.m[1][2] - delta.z * m_matrix.m[1][0]) > box.m_halfSize.x * m_absolute.m[1][2] + box.m_halfSize.z * m_absolute.m[1][0] + m_edgeSizes[1].y)
 		return false;
-	if (fabsf(delta.x * m_matrix.m[2][2] - delta.z * m_matrix.m[2][0]) > halfSize.x * m_absolute.m[2][2] + halfSize.z * m_absolute.m[2][0] + m_edgeSizes[1].z)
+	if (fabsf(delta.x * m_matrix.m[2][2] - delta.z * m_matrix.m[2][0]) > box.m_halfSize.x * m_absolute.m[2][2] + box.m_halfSize.z * m_absolute.m[2][0] + m_edgeSizes[1].z)
 		return false;
-	if (fabsf(delta.y * m_matrix.m[0][0] - delta.x * m_matrix.m[0][1]) > halfSize.y * m_absolute.m[0][0] + halfSize.x * m_absolute.m[0][1] + m_edgeSizes[2].x)
+	if (fabsf(delta.y * m_matrix.m[0][0] - delta.x * m_matrix.m[0][1]) > box.m_halfSize.y * m_absolute.m[0][0] + box.m_halfSize.x * m_absolute.m[0][1] + m_edgeSizes[2].x)
 		return false;
-	if (fabsf(delta.y * m_matrix.m[1][0] - delta.x * m_matrix.m[1][1]) > halfSize.y * m_absolute.m[1][0] + halfSize.x * m_absolute.m[1][1] + m_edgeSizes[2].y)
+	if (fabsf(delta.y * m_matrix.m[1][0] - delta.x * m_matrix.m[1][1]) > box.m_halfSize.y * m_absolute.m[1][0] + box.m_halfSize.x * m_absolute.m[1][1] + m_edgeSizes[2].y)
 		return false;
-	if (fabsf(delta.y * m_matrix.m[2][0] - delta.x * m_matrix.m[2][1]) > halfSize.y * m_absolute.m[2][0] + halfSize.x * m_absolute.m[2][1] + m_edgeSizes[2].z)
+	if (fabsf(delta.y * m_matrix.m[2][0] - delta.x * m_matrix.m[2][1]) > box.m_halfSize.y * m_absolute.m[2][0] + box.m_halfSize.x * m_absolute.m[2][1] + m_edgeSizes[2].z)
 		return false;
 	return true;
 }
@@ -798,8 +791,9 @@ bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radiu
 		float t = distance / (scale * speed);
 		if (t >= 0.0f && t < best)
 		{
-			Vector3 position = line.m_direction * t + line.m_start;
-			position += normal * -radius;
+			Vector3 position;
+			position.SetScaledSum(line.m_direction, t, line.m_start);
+			position.AddScaled(normal, -radius);
 			if (IsPointInTriangle(points[0]->m_position, points[1]->m_position, points[2]->m_position, position))
 			{
 				best = t;
@@ -823,7 +817,7 @@ bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radiu
 					found = true;
 				}
 				edge.m_start = points[1]->m_position;
-				edge.m_direction = points[2]->m_position - points[1]->m_position;
+				edge.m_direction.SetDifference(points[2]->m_position, points[1]->m_position);
 				if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
 				{
 					hit->m_unk18 = normal;
@@ -832,7 +826,9 @@ bool TrackCollision::SweepSphere(TrackHit *hit, const Segment &line, float radiu
 					found = true;
 				}
 				edge.m_start = points[2]->m_position;
-				edge.m_direction = Vector3(-edge2.x, -edge2.y, -edge2.z);
+				edge.m_direction.x = Negate(edge2.x);
+				edge.m_direction.y = Negate(edge2.y);
+				edge.m_direction.z = Negate(edge2.z);
 				if (SweepSphereAgainstEdge(line, edge, radius, hit->m_position, &best))
 				{
 					hit->m_unk18 = normal;

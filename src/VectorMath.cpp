@@ -12,9 +12,12 @@ int g_nextAxis[3] = { 1, 2, 0 };
 // name: inferred - barycentric coordinates of the point, both not negative and their sum not above 1
 bool IsPointInTriangle(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &point)
 {
-	Vector3 v0 = b - a;
-	Vector3 v1 = c - a;
-	Vector3 v2 = point - a;
+	Vector3 v0;
+	v0.SetDifference(b, a);
+	Vector3 v1;
+	v1.SetDifference(c, a);
+	Vector3 v2;
+	v2.SetDifference(point, a);
 	float dot01 = v0.Dot(v1);
 	float dot11 = v1.Dot(v1);
 	float dot02 = v0.Dot(v2);

@@ -868,8 +868,10 @@ void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, Came
 {
 	if (g_raceScreens->m_player->m_unk378)
 		g_raceScreens->m_view->ResetMatrices();
-	Vector3 direction = target;
-	direction -= position;
+	Vector3 direction;
+	direction.x = target.x - position.x;
+	direction.y = target.y - position.y;
+	direction.z = target.z - position.z;
 	view->m_matrix.SetPosition(position);
 	Vector3 &right = *(Vector3 *)view->m_matrix.m[0];
 	Vector3 &up = *(Vector3 *)view->m_matrix.m[1];
@@ -1046,11 +1048,15 @@ bool CameraTracker2::Update(float time, CameraView *view)
 	Ray ray;
 	Vector3 position(matrix.m[3][0] + offset.x, matrix.m[3][1] + m_unk8.y, matrix.m[3][2] + offset.z);
 	Vector3 start = target;
-	Vector3 direction = position - target;
+	Vector3 direction;
+	direction.x = position.x - target.x;
+	direction.y = position.y - target.y;
+	direction.z = position.z - target.z;
 	ray.m_unk75 = true;
-	ray.m_length = direction.Length();
-	direction *= 1.0f / ray.m_length;
-	ray.m_unk40 = 1.0f / ray.m_length;
+	float length = direction.Length();
+	ray.m_length = length;
+	Normalize(direction);
+	ray.m_unk40 = 1.0f / length;
 	RayHit wall;
 	if (g_race->m_world.m_track->CastRay(ray, start, direction, &wall, 2, NULL))
 	{
@@ -1158,7 +1164,10 @@ bool CameraTracker3::Update(float time, CameraView *view)
 			float share = (elapsed - 0.7f) * (1.0f / 0.3f);
 			if (share > 1.0f)
 				share = 1.0f;
-			target = carPosition + (driverPosition - carPosition) * cosf(share * HALF_PI - HALF_PI);
+			float part = cosf(share * HALF_PI - HALF_PI);
+			Vector3 way;
+			way.SetDifference(driverPosition, carPosition);
+			target.SetScaledSum(way, part, carPosition);
 		}
 		startAngle = m_startAngle;
 		if (elapsed > 0.0f)
@@ -1175,7 +1184,10 @@ bool CameraTracker3::Update(float time, CameraView *view)
 			float share = (elapsed - 0.7f) * 2.0f;
 			if (share > 1.0f)
 				share = 1.0f;
-			center = carPosition + (driverPosition - carPosition) * cosf(share * HALF_PI - HALF_PI);
+			float part = cosf(share * HALF_PI - HALF_PI);
+			Vector3 way;
+			way.SetDifference(driverPosition, carPosition);
+			center.SetScaledSum(way, part, carPosition);
 		}
 		float differenceX = driverPosition.x - carPosition.x;
 		float differenceZ = driverPosition.z - carPosition.z;

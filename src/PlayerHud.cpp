@@ -657,7 +657,10 @@ void Player::DrawGauges()
 		int left = area.m_x < 0 && manyPlayers;
 		int top = area.m_y < 0;
 		if (left)
-			x = scaleX * -11.0f + area.m_x;
+		{
+			x = scaleX * -11.0f;
+			x += area.m_x;
+		}
 		else
 			x = (area.m_x + area.m_width) - scaleX * 126.0f;
 		if (!manyPlayers && top)
@@ -776,12 +779,10 @@ void Player::DrawGauges()
 		else if (*(int *)&value > 0x3f800000)
 			value = 1.0f;
 		PlaceNeedle(vertices, 0.7853982f, 4.712389f, value, g_needleWidth * 0.5f, (g_needleLength - g_needleTail) * scaleX, g_needleTail * scaleX);
-		float needleX = g_needleX * scaleX;
-		float needleY = g_needleY * scaleY;
 		for (int i = 0; i < 4; i++)
 		{
-			vertices[i].x = needleX + vertices[i].x + x;
-			vertices[i].y = y + needleY + vertices[i].y;
+			vertices[i].x = g_needleX * scaleX + vertices[i].x + x;
+			vertices[i].y = y + g_needleY * scaleY + vertices[i].y;
 			vertices[i].z = 1.0f;
 			vertices[i].m_color = 0xFF000000;
 		}

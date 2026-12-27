@@ -769,15 +769,6 @@ Arguments442E10::Arguments442E10(int *a, int *b)
 	PackArguments(m_unk0, g_unk695708, g_unk695718, 0x54804080, 0x54804084, 0x0C884897, a, b);
 }
 
-// FUNCTION: FLATOUT 0x00443d70
-// name: inferred - compares the type with LUA_TTABLE
-// Not inline in LuaTable.h: then the exe would have its copy at Game.cpp, where 0x43efc0 expands it, but it lies behind this file.
-// 0x43efc0 also reads members again after calls, as a function does that expands code from a file without /Oa
-bool LuaValue::IsTable() const
-{
-	return lua_type(m_state, m_index) == LUA_TTABLE;
-}
-
 // FOLDED: FLATOUT 0x00618e80 ?SetCarController@@YAHPAUlua_State@@@Z
 // name: inferred - registered for the scripts as "SetCarController" with this address, does nothing
 int SetCarController(lua_State *L)

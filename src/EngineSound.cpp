@@ -275,19 +275,19 @@ void EngineSound::Unk40ff60(float time)
 	m_idleVolume = (int)((off + on) * idle * 255.0f);
 	if (!m_unk54)
 	{
-		m_bank.m_sounds[0].m_targetVolume = on * low;
-		m_bank.m_sounds[1].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[1].m_volume;
+		m_bank.SetVolume(0, on * low);
+		m_bank.SetVolume(1, m_rpmFaders[2].m_volume * m_loadFaders[1].m_volume);
 		if (m_type == ENGINE_SOUND_SIX_RPM)
 		{
-			m_bank.m_sounds[2].m_targetVolume = m_rpmFaders[3].m_volume * m_loadFaders[1].m_volume;
-			m_bank.m_sounds[3].m_targetVolume = m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume;
-			m_bank.m_sounds[4].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume;
-			m_bank.m_sounds[5].m_targetVolume = m_rpmFaders[3].m_volume * m_loadFaders[0].m_volume;
+			m_bank.SetVolume(2, m_rpmFaders[3].m_volume * m_loadFaders[1].m_volume);
+			m_bank.SetVolume(3, m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume);
+			m_bank.SetVolume(4, m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume);
+			m_bank.SetVolume(5, m_rpmFaders[3].m_volume * m_loadFaders[0].m_volume);
 		}
 		else
 		{
-			m_bank.m_sounds[2].m_targetVolume = m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume;
-			m_bank.m_sounds[3].m_targetVolume = m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume;
+			m_bank.SetVolume(2, m_loadFaders[0].m_volume * m_rpmFaders[1].m_volume);
+			m_bank.SetVolume(3, m_rpmFaders[2].m_volume * m_loadFaders[0].m_volume);
 		}
 		SetChannelVolume(m_unk9FC, m_idleVolume);
 		float idleRpm = m_rpm;
@@ -322,8 +322,8 @@ void EngineSound::Unk40ff60(float time)
 	}
 	else
 	{
-		m_bank.m_sounds[0].m_targetVolume = on;
-		m_bank.m_sounds[1].m_targetVolume = m_loadFaders[0].m_volume;
+		m_bank.SetVolume(0, on);
+		m_bank.SetVolume(1, m_loadFaders[0].m_volume);
 	}
 
 	float bankRpm = m_rpm;

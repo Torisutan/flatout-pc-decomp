@@ -361,8 +361,8 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, File *file)
 {
 	bool loaded = true;
 	int format = FindFileFormat(desc.ddpfPixelFormat);
-	unsigned int height = desc.dwHeight;
 	unsigned int width = desc.dwWidth;
+	unsigned int height = desc.dwHeight;
 	unsigned int pixelSize;
 	switch (format)
 	{
@@ -454,50 +454,27 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, File *file)
 			}
 			if (sameFormat)
 			{
-				HRESULT result = E_FAIL;
 				D3DSURFACE_DESC levelDesc;
-				switch (m_unk8)
+				HRESULT result = GetLevelDesc(level, &levelDesc);
+				if (SUCCEEDED(result))
 				{
-				case TEXTURE_2D:
-					result = ((IDirect3DTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
-					break;
-				case TEXTURE_CUBE:
-					result = ((IDirect3DCubeTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
-					break;
-				}
-				if (SUCCEEDED(result) && width == levelDesc.Width && height == levelDesc.Height)
-				{
-					result = E_FAIL;
-					D3DLOCKED_RECT locked;
-					switch (m_unk8)
+					if (width == levelDesc.Width && height == levelDesc.Height)
 					{
-					case TEXTURE_2D:
-						result = ((IDirect3DTexture9 *)m_texture)->LockRect(level, &locked, NULL, 0);
-						break;
-					case TEXTURE_CUBE:
-						result = ((IDirect3DCubeTexture9 *)m_texture)->LockRect((D3DCUBEMAP_FACES)face, level, &locked, NULL, 0);
-						break;
-					}
-					if (SUCCEEDED(result))
-					{
-						unsigned int numRows = height;
-						if (pixelSize >= 8)
-							numRows = max(1, numRows / 4);
-						unsigned char *row = (unsigned char *)locked.pBits;
-						for (unsigned int i = 0; i < numRows; i++)
+						D3DLOCKED_RECT locked;
+						result = LockLevel(face, level, &locked);
+						if (SUCCEEDED(result))
 						{
-							file->Read(row, pitch);
-							row += locked.Pitch;
+							unsigned int numRows = pixelSize >= 8 ? max(1, height / 4) : height;
+							unsigned char *row = (unsigned char *)locked.pBits;
+							for (unsigned int i = 0; i < numRows; i++)
+							{
+								file->Read(row, pitch);
+								row += locked.Pitch;
+							}
+							UnlockLevel(face, level);
 						}
-						switch (m_unk8)
-						{
-						case TEXTURE_2D:
-							((IDirect3DTexture9 *)m_texture)->UnlockRect(level);
-							break;
-						case TEXTURE_CUBE:
-							((IDirect3DCubeTexture9 *)m_texture)->UnlockRect((D3DCUBEMAP_FACES)face, level);
-							break;
-						}
+						else
+							sameFormat = FALSE;
 					}
 					else
 						sameFormat = FALSE;
@@ -510,17 +487,8 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, File *file)
 				if (!pixels)
 					pixels = malloc(size);
 				file->Read(pixels, size);
-				HRESULT result = E_FAIL;
 				IDirect3DSurface9 *surface = NULL;
-				switch (m_unk8)
-				{
-				case TEXTURE_2D:
-					result = ((IDirect3DTexture9 *)m_texture)->GetSurfaceLevel(level, &surface);
-					break;
-				case TEXTURE_CUBE:
-					result = ((IDirect3DCubeTexture9 *)m_texture)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, &surface);
-					break;
-				}
+				HRESULT result = GetLevelSurface(face, level, &surface);
 				if (FAILED(result))
 				{
 					loaded = false;
@@ -550,8 +518,8 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *
 {
 	bool loaded = true;
 	int format = FindFileFormat(desc.ddpfPixelFormat);
-	unsigned int height = desc.dwHeight;
 	unsigned int width = desc.dwWidth;
+	unsigned int height = desc.dwHeight;
 	unsigned int pixelSize;
 	switch (format)
 	{
@@ -642,51 +610,30 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *
 			}
 			if (sameFormat)
 			{
-				HRESULT result = E_FAIL;
 				D3DSURFACE_DESC levelDesc;
-				switch (m_unk8)
+				HRESULT result = GetLevelDesc(level, &levelDesc);
+				if (SUCCEEDED(result))
 				{
-				case TEXTURE_2D:
-					result = ((IDirect3DTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
-					break;
-				case TEXTURE_CUBE:
-					result = ((IDirect3DCubeTexture9 *)m_texture)->GetLevelDesc(level, &levelDesc);
-					break;
-				}
-				if (SUCCEEDED(result) && width == levelDesc.Width && height == levelDesc.Height)
-				{
-					result = E_FAIL;
-					D3DLOCKED_RECT locked;
-					switch (m_unk8)
+					if (width == levelDesc.Width && height == levelDesc.Height)
 					{
-					case TEXTURE_2D:
-						result = ((IDirect3DTexture9 *)m_texture)->LockRect(level, &locked, NULL, 0);
-						break;
-					case TEXTURE_CUBE:
-						result = ((IDirect3DCubeTexture9 *)m_texture)->LockRect((D3DCUBEMAP_FACES)face, level, &locked, NULL, 0);
-						break;
-					}
-					if (SUCCEEDED(result))
-					{
-						unsigned int numRows = height;
-						if (pixelSize >= 8)
-							numRows = max(1, numRows / 4);
-						unsigned char *row = (unsigned char *)locked.pBits;
-						for (unsigned int i = 0; i < numRows; i++)
+						D3DLOCKED_RECT locked;
+						result = LockLevel(face, level, &locked);
+						if (SUCCEEDED(result))
 						{
-							memcpy(row, data, pitch);
-							data += pitch;
-							row += locked.Pitch;
+							unsigned int numRows = height;
+							if (pixelSize >= 8)
+								numRows = max(1, height / 4);
+							unsigned char *row = (unsigned char *)locked.pBits;
+							for (unsigned int i = 0; i < numRows; i++)
+							{
+								memcpy(row, data, pitch);
+								data += pitch;
+								row += locked.Pitch;
+							}
+							UnlockLevel(face, level);
 						}
-						switch (m_unk8)
-						{
-						case TEXTURE_2D:
-							((IDirect3DTexture9 *)m_texture)->UnlockRect(level);
-							break;
-						case TEXTURE_CUBE:
-							((IDirect3DCubeTexture9 *)m_texture)->UnlockRect((D3DCUBEMAP_FACES)face, level);
-							break;
-						}
+						else
+							sameFormat = FALSE;
 					}
 					else
 						sameFormat = FALSE;
@@ -698,17 +645,8 @@ bool DeviceTexture::LoadLevels(const DDSURFACEDESC2 &desc, const unsigned char *
 			{
 				const unsigned char *pixels = data;
 				data += size;
-				HRESULT result = E_FAIL;
 				IDirect3DSurface9 *surface = NULL;
-				switch (m_unk8)
-				{
-				case TEXTURE_2D:
-					result = ((IDirect3DTexture9 *)m_texture)->GetSurfaceLevel(level, &surface);
-					break;
-				case TEXTURE_CUBE:
-					result = ((IDirect3DCubeTexture9 *)m_texture)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, &surface);
-					break;
-				}
+				HRESULT result = GetLevelSurface(face, level, &surface);
 				if (FAILED(result))
 				{
 					loaded = false;

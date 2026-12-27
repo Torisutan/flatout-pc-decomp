@@ -6,7 +6,10 @@
 // The seven regions around the triangle are those of the published method "Distance Between Point and Triangle in 3D" (D. Eberly)
 float GetSquaredDistance(const Vector3 &edge0, const Vector3 &edge1, const Vector3 &corner, const Vector3 &point, Vector3 *closest)
 {
-	Vector3 difference = corner - point;
+	Vector3 difference;
+	difference.x = corner.x - point.x;
+	difference.y = corner.y - point.y;
+	difference.z = corner.z - point.z;
 	float a00 = edge0.LengthSquared();
 	float a01 = edge0.Dot(edge1);
 	float a11 = edge1.LengthSquared();

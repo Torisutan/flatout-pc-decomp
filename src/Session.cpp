@@ -341,13 +341,15 @@ bool Session::Update()
 				NetworkLock transport(g_network->m_transport);
 				transport->m_raceMessages.Start();
 			}
+			StartRaceMessage message;
 			g_settings.m_numPlayers = m_players.GetCount();
 			g_game->m_currentLevel = m_info.m_stageNr;
 			g_game->m_levelSelected = 1;
 			g_game->m_eventType = m_info.m_eventType;
 			g_game->m_subEventType = m_info.m_subEventType;
 
-			StartRaceMessage message;
+			message.m_unk2 = 0;
+			message.m_unkA = 600;
 			GetSystemTime(&message.m_time);
 			if (m_unk10 && GetSessionInfo().m_ratedGame)
 			{
@@ -373,7 +375,7 @@ bool Session::Update()
 
 	for (i = 0; i < m_players.GetCount(); i++)
 		m_players[i]->Unk1();
-	if (m_raceStarted && m_unk91 && (!m_unk10 || m_unk10->Unk10()))
+	if (m_raceStarted && m_unk91 && !IsHeldBack())
 	{
 		bool running;
 		{

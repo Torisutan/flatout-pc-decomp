@@ -235,9 +235,15 @@ void CarWheel::CalculateTorque()
 
 		// a slow wheel is held against creeping
 		if (fabsf(sideSpeed) <= 0.15f)
-			xForce += sqrtf(sideRate * m_unk180 * xStiffness * (1.0f / 9.81f)) * sideSpeed * -0.3f;
+		{
+			float hold = sqrtf(sideRate * m_unk180 * xStiffness * (1.0f / 9.81f)) * sideSpeed * -0.3f;
+			xForce += hold;
+		}
 		if (rollingSpeed <= 0.15f)
-			zForce += sqrtf(m_unk180 * zStiffness * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
+		{
+			float hold = sqrtf(m_unk180 * zStiffness * m_unk1B4 * (1.0f / 9.81f)) * forwardSpeed * -0.3f;
+			zForce += hold;
+		}
 		m_unk194 = Vector3(xForce, 0.0f, zForce);
 		Vector3 force(side.x * xForce + forward.x * zForce, side.y * xForce + forward.y * zForce, side.z * xForce + forward.z * zForce);
 		AddForceAt(body, force, place);
@@ -247,6 +253,12 @@ void CarWheel::CalculateTorque()
 		m_unk38 = -(zForce * m_unk14C);
 		if (fabsf(m_unk38) > fabsf(limit) && DrivetrainPart::m_parent)
 			m_unk38 = -limit;
+		m_unk3C = -(m_unk1A0.z * m_unk14C);
+		float resistance = m_unk14C * m_unk1AC + m_brakeTorque;
+		if (m_angularVelocity < 0.0f)
+			m_unk3C += resistance;
+		else
+			m_unk3C -= resistance;
 	}
 	else
 	{
@@ -258,13 +270,13 @@ void CarWheel::CalculateTorque()
 		m_unk38 = 0.0f;
 		m_unk1CC = 1.0f;
 		m_unk1A0.z += ((1.0f - m_unk178) * (9.81f * 0.1f) + 9.81f * 0.001f) * m_mass * m_angularVelocity;
+		m_unk3C = -(m_unk1A0.z * m_unk14C);
+		float resistance = m_unk14C * m_unk1AC + m_brakeTorque;
+		if (m_angularVelocity < 0.0f)
+			m_unk3C += resistance;
+		else
+			m_unk3C -= resistance;
 	}
-	m_unk3C = -(m_unk1A0.z * m_unk14C);
-	float resistance = m_unk14C * m_unk1AC + m_brakeTorque;
-	if (m_angularVelocity < 0.0f)
-		m_unk3C += resistance;
-	else
-		m_unk3C -= resistance;
 }
 
 // FUNCTION: FLATOUT 0x00435ab0

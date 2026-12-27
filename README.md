@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **47.96 %** of game code bytes `##############................`  
-Byte-identical: **83.99 %** of game functions `#########################.....`
+Byte-identical: **48.41 %** of game code bytes `###############...............`  
+Byte-identical: **84.16 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,455 (83.99 %) | 467,061 (47.96 %) |
+| Byte-identical with the original | 2,460 (84.16 %) | 471,433 (48.41 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 468 | 506,801 |
+| Written, not yet byte-identical | 463 | 502,429 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -100,7 +100,7 @@ Bugbear changed much of this code.
 | `src/CarPerformance.cpp` | 8/9 | 73.4 % |
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
-| `src/CollisionQuery.cpp` | 2/11 | 10.0 % |
+| `src/CollisionQuery.cpp` | 3/11 | 13.2 % |
 | `src/CollisionSound.cpp` | 6/8 | 32.9 % |
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
@@ -110,7 +110,7 @@ Bugbear changed much of this code.
 | `src/CopyMemory.cpp` | 2/3 | 23.8 % |
 | `src/Credits.cpp` | 1/2 | 31.5 % |
 | `src/DeviceBuffers.cpp` | 12/12 | 100.0 % |
-| `src/DeviceTexture.cpp` | 19/32 | 38.0 % |
+| `src/DeviceTexture.cpp` | 21/32 | 62.6 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
 | `src/DynamicObject.cpp` | 18/25 | 35.3 % |
@@ -127,14 +127,14 @@ Bugbear changed much of this code.
 | `src/FullScreenImage.cpp` | 2/5 | 10.7 % |
 | `src/GUI.cpp` | 63/70 | 69.6 % |
 | `src/Game.cpp` | 15/19 | 53.6 % |
-| `src/GameScript.cpp` | 57/57 | 100.0 % |
+| `src/GameScript.cpp` | 56/56 | 100.0 % |
 | `src/GameSpy.cpp` | 6/6 | 100.0 % |
 | `src/Gearbox.cpp` | 5/7 | 79.5 % |
 | `src/HighScores.cpp` | 6/8 | 25.5 % |
 | `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
+| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -153,6 +153,7 @@ Bugbear changed much of this code.
 | `src/LuaObject.cpp` | 3/3 | 100.0 % |
 | `src/LuaState.cpp` | 4/5 | 87.4 % |
 | `src/LuaTable.cpp` | 16/16 | 100.0 % |
+| `src/LuaValue.cpp` | 1/1 | 100.0 % |
 | `src/Material.cpp` | 3/3 | 100.0 % |
 | `src/Memory.cpp` | 13/16 | 60.9 % |
 | `src/Menu.cpp` | 34/36 | 77.7 % |
@@ -161,11 +162,12 @@ Bugbear changed much of this code.
 | `src/MenuSceneScript.cpp` | 23/24 | 96.0 % |
 | `src/ModelBuffer.cpp` | 1/1 | 100.0 % |
 | `src/ModelFile.cpp` | 3/4 | 6.9 % |
+| `src/MotionTrack.cpp` | 1/2 | 2.6 % |
 | `src/Music.cpp` | 9/9 | 100.0 % |
 | `src/Network.cpp` | 31/37 | 64.6 % |
 | `src/NetworkConnection.cpp` | 19/20 | 75.2 % |
 | `src/NetworkPlayer.cpp` | 12/13 | 82.5 % |
-| `src/NetworkRace.cpp` | 12/14 | 77.6 % |
+| `src/NetworkRace.cpp` | 13/14 | 81.0 % |
 | `src/NetworkScoring.cpp` | 39/46 | 47.9 % |
 | `src/NetworkScript.cpp` | 24/24 | 100.0 % |
 | `src/NetworkTransport.cpp` | 17/19 | 81.2 % |
@@ -192,7 +194,7 @@ Bugbear changed much of this code.
 | `src/Ragdoll.cpp` | 24/31 | 36.6 % |
 | `src/Random.cpp` | 2/2 | 100.0 % |
 | `src/RenderDevice.cpp` | 71/80 | 70.9 % |
-| `src/Replay.cpp` | 4/6 | 17.5 % |
+| `src/Replay.cpp` | 3/4 | 53.4 % |
 | `src/Samples.cpp` | 4/4 | 100.0 % |
 | `src/SaveDevice.cpp` | 19/22 | 73.3 % |
 | `src/SaveFlow.cpp` | 6/12 | 15.6 % |

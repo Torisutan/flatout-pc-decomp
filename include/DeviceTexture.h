@@ -116,6 +116,56 @@ public:
 		}
 	}
 
+	// name: inferred - size and format of a level, whichever of the two kinds the texture is, expanded in 0x509fe0 and 0x50a5c0, which read m_texture again in each case
+	HRESULT GetLevelDesc(unsigned int level, D3DSURFACE_DESC *desc)
+	{
+		switch (m_unk8)
+		{
+		case TEXTURE_2D:
+			return ((IDirect3DTexture9 *)m_texture)->GetLevelDesc(level, desc);
+		case TEXTURE_CUBE:
+			return ((IDirect3DCubeTexture9 *)m_texture)->GetLevelDesc(level, desc);
+		}
+		return E_FAIL;
+	}
+	// name: inferred - locks a level for writing, expanded in 0x509fe0 and 0x50a5c0, which read m_texture again in each case
+	HRESULT LockLevel(unsigned int face, unsigned int level, D3DLOCKED_RECT *locked)
+	{
+		switch (m_unk8)
+		{
+		case TEXTURE_2D:
+			return ((IDirect3DTexture9 *)m_texture)->LockRect(level, locked, NULL, 0);
+		case TEXTURE_CUBE:
+			return ((IDirect3DCubeTexture9 *)m_texture)->LockRect((D3DCUBEMAP_FACES)face, level, locked, NULL, 0);
+		}
+		return E_FAIL;
+	}
+	// name: inferred - the counterpart of LockLevel, expanded in 0x509fe0 and 0x50a5c0, which read m_texture again in each case
+	void UnlockLevel(unsigned int face, unsigned int level)
+	{
+		switch (m_unk8)
+		{
+		case TEXTURE_2D:
+			((IDirect3DTexture9 *)m_texture)->UnlockRect(level);
+			break;
+		case TEXTURE_CUBE:
+			((IDirect3DCubeTexture9 *)m_texture)->UnlockRect((D3DCUBEMAP_FACES)face, level);
+			break;
+		}
+	}
+	// name: inferred - the surface of a level, expanded in 0x509fe0 and 0x50a5c0, which read m_texture again in each case
+	HRESULT GetLevelSurface(unsigned int face, unsigned int level, IDirect3DSurface9 **surface)
+	{
+		switch (m_unk8)
+		{
+		case TEXTURE_2D:
+			return ((IDirect3DTexture9 *)m_texture)->GetSurfaceLevel(level, surface);
+		case TEXTURE_CUBE:
+			return ((IDirect3DCubeTexture9 *)m_texture)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, surface);
+		}
+		return E_FAIL;
+	}
+
 	int m_size;				// +0x4C, bytes of all levels
 	IDirect3DBaseTexture9 *m_texture;	// +0x50, for TEXTURE_SURFACE an IDirect3DSurface9
 	D3DFORMAT m_deviceFormat;	// +0x54

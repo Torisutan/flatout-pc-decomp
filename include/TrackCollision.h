@@ -144,6 +144,57 @@ public:
 	static const unsigned char *s_vertices;	// 0x006bd948, m_vertices of the track that is tested
 };
 
+// name: inferred - the box of a node in units
+// evidence: inline assembly - the same instructions in the same registers in 0x004b2e50 and 0x004a8400: three pointers go through the frame, FPU code paired by hand
+__forceinline void GetBox(const TrackCollision *track, CenterBox *result, const PackedInterval *box)
+{
+	int first;
+	int second;
+	__asm
+	{
+		mov ecx, box
+		mov eax, track
+		movsx ebx, word ptr [ecx]
+		movsx edx, word ptr [ecx + 4]
+		mov first, ebx
+		mov second, edx
+		fild first
+		fild second
+		fxch st(1)
+		movsx ebx, word ptr [ecx + 8]
+		movzx edx, word ptr [ecx + 2]
+		fmul dword ptr [eax]TrackCollision.m_inverseScale.x
+		fxch st(1)
+		fmul dword ptr [eax]TrackCollision.m_inverseScale.y
+		mov first, ebx
+		mov second, edx
+		fild first
+		fild second
+		fxch st(1)
+		movzx ebx, word ptr [ecx + 6]
+		movzx edx, word ptr [ecx + 10]
+		fmul dword ptr [eax]TrackCollision.m_inverseScale.z
+		fxch st(1)
+		fmul dword ptr [eax]TrackCollision.m_inverseHalfSizeScale.x
+		mov first, ebx
+		mov second, edx
+		fild first
+		fild second
+		fxch st(1)
+		fmul dword ptr [eax]TrackCollision.m_inverseHalfSizeScale.y
+		fxch st(1)
+		mov ecx, result
+		fmul dword ptr [eax]TrackCollision.m_inverseHalfSizeScale.z
+		fxch st(5)
+		fstp dword ptr [ecx]
+		fstp dword ptr [ecx + 16]
+		fstp dword ptr [ecx + 12]
+		fstp dword ptr [ecx + 8]
+		fstp dword ptr [ecx + 4]
+		fstp dword ptr [ecx + 20]
+	}
+}
+
 // name: inferred - part of a line from a point in a direction, 0x4b30c0 looks for triangles on it
 struct Ray
 {

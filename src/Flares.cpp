@@ -178,7 +178,7 @@ Flares::~Flares()
 
 // FUNCTION: FLATOUT 0x004c7500
 // name: inferred - purpose only, the name is unknown: draws the scene as shapes into a small texture, seen from the camera to the sun, and that texture point by point into another
-// one: how much of the sun is hidden. The original has inline assembly in SetCross, written in C++, stays OPEN
+// one: how much of the sun is hidden.
 void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *visible)
 {
 	m_unk594 = 0;
@@ -208,11 +208,11 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	if (visible->m_end == visible->m_begin)
 	{
 		device->SetRenderTarget(m_unk590, NULL, 0, 0, 0);
-		device->Clear(Color(255, 255, 255, 255), 1.0f, CLEAR_COLOR);
+		device->Clear(Color(0xFFFFFFFF), 1.0f, CLEAR_COLOR);
 		return;
 	}
 	device->SetRenderTarget(m_unk4F0.m_texture, NULL, 0, 0, 0);
-	device->Clear(Color(255, 255, 255, 255), 1.0f, CLEAR_COLOR);
+	device->Clear(Color(0xFFFFFFFF), 1.0f, CLEAR_COLOR);
 	device->ResetWorldMatrix();
 	device->SetCameraMatrix(m_view.m_worldMatrix);
 	device->SetProjection(m_view.m_volume);
@@ -243,7 +243,7 @@ void Flares::Unk4c7500(const CameraView *view, DrawLists *lists, VisibleList *vi
 	lists->DrawFarTreeShapes(15, objects->m_farTreeMaterials[0]);
 
 	device->SetRenderTarget(m_unk590, NULL, 0, 0, 0);
-	device->Clear(Color(0, 0, 0, 0), 1.0f, CLEAR_COLOR);
+	device->Clear(Color(0), 1.0f, CLEAR_COLOR);
 	device->ResetWorldMatrix();
 	device->SetCameraMatrix(m_view.m_worldMatrix);
 	device->SetProjection(m_view.m_volume);
@@ -294,7 +294,10 @@ void Flares::DrawSun(const CameraView *view)
 	float pixelsPerRadian = PI / 2 / view->m_fov;
 	float size = pixelsPerRadian * width;
 	float halfWidth = size * m_size * 0.5f;
-	float halfHeight = (aspectWidth / aspectHeight / screenWidth * screenHeight * size) * m_size * 0.5f;
+	float aspect = aspectWidth / aspectHeight;
+	float pixelsX = (float)screenWidth;
+	float pixelsY = (float)screenHeight;
+	float halfHeight = (aspect / pixelsX * pixelsY * size) * m_size * 0.5f;
 	float left = centerX - halfWidth;
 	float right = centerX + halfWidth;
 	float top = centerY - halfHeight;
@@ -343,7 +346,10 @@ void Flares::Draw(const CameraView *view)
 	if (m_projected.z <= 0.0f || !m_unk594)
 		return;
 
-	Vector3 direction(m_projected.x, m_projected.y, m_projected.w);
+	Vector3 direction;
+	direction.x = m_projected.x;
+	direction.y = m_projected.y;
+	direction.z = m_projected.w;
 	Normalize(direction);
 	int x, y, width, height;
 	device->GetViewport(&x, &y, &width, &height);

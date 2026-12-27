@@ -134,7 +134,7 @@ void Car::Unk413750(float time)
 		push.Clear();
 	else
 	{
-		push *= 1.0f / sqrtf(size);
+		Normalize(push);
 		push *= (sqrtf(size) - 2.0f) * (1.0f / 12.0f);
 	}
 	Vector3 local;
@@ -448,23 +448,25 @@ void Car::ReleaseRagdoll(const RagdollMessage *message)
 {
 	float time = (m_unk37BC - message->m_time) * 0.001f;
 	Vector3 start;
-	start.z = BitsToUnit<24>(GetBits<40, 24>(message->m_position));
-	start.y = BitsToUnit<16>(GetBits<24, 16>(message->m_position));
-	start.x = BitsToUnit<24>(GetBits<0, 24>(message->m_position));
+	GET_BITS(start.z, message->m_position, 40, 24)
+	GET_BITS(start.y, message->m_position, 24, 16)
+	GET_BITS(start.x, message->m_position, 0, 24)
 	start.x = UnitToRange(start.x, -10000.0f, 10000.0f);
 	start.y = UnitToRange(start.y, -100.0f, 100.0f);
 	start.z = UnitToRange(start.z, -10000.0f, 10000.0f);
 	Vector3 speed;
-	speed.z = BitsToUnit<14>(GetBits<26, 14>(message->m_speed));
-	speed.y = BitsToUnit<12>(GetBits<14, 12>(message->m_speed));
-	speed.x = BitsToUnit<14>(GetBits<0, 14>(message->m_speed));
+	GET_BITS(speed.z, message->m_speed, 26, 14)
+	GET_BITS(speed.y, message->m_speed, 14, 12)
+	GET_BITS(speed.x, message->m_speed, 0, 14)
 	speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
 	speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
 	speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
 	Vector3 position = start + speed * time;
 	Vector3 direction;
-	((const PackedDirection *)message->m_rotation)->Unpack(direction);
-	float w = BitsToUnit<16>(GetBits<24, 16>(message->m_rotation));
+	const unsigned char *packed = message->m_rotation;
+	((const PackedDirection *)packed)->Unpack(direction);
+	float w;
+	GET_BITS(w, packed, 24, 16)
 	w = w * 2.0f - 1.0f;
 	float scale = sqrtf(1.0f - w * w);
 	Quaternion rotation;
@@ -1798,7 +1800,7 @@ void Car::Unk41ab90(const Vector3 &position, const Matrix &matrix)
 	int i;
 	for (i = 0; i < 4; i++)
 	{
-		DrivetrainPart *wheel = &m_wheels[i];
+		CarWheel *wheel = &m_wheels[i];
 		wheel->Reset();
 		m_wheelSuspension[i].m_bumperDepth = 0.0f;
 	}
@@ -1929,7 +1931,7 @@ void Car::Unk41ab90(const Vector3 &position, const Matrix &matrix)
 		m_parts[i]->Reset();
 	for (i = 0; i < 4; i++)
 	{
-		DrivetrainPart *wheel = &m_wheels[i];
+		CarWheel *wheel = &m_wheels[i];
 		wheel->Reset();
 	}
 	engine->Reset();
@@ -2310,7 +2312,8 @@ void Car::ReadState(const CarState *state)
 		Quaternion rotation;
 		Vector3 axis;
 		((const PackedDirection *)state->m_rotation)->Unpack(axis);
-		float w = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
+		float w;
+		GET_BITS(w, state->m_rotation, 24, 16)
 		w = w * 2.0f - 1.0f;
 		float scale = sqrtf(1.0f - w * w);
 		rotation.x = axis.x * scale;
@@ -2320,25 +2323,25 @@ void Car::ReadState(const CarState *state)
 		m_releaseMatrix.SetFromQuaternion(rotation);
 		m_releaseStrength = UnpackUnit(state->m_brake);
 		Vector3 speed;
-		speed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_speed));
-		speed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_speed));
-		speed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_speed));
+		GET_BITS(speed.z, state->m_speed, 26, 14)
+		GET_BITS(speed.y, state->m_speed, 14, 12)
+		GET_BITS(speed.x, state->m_speed, 0, 14)
 		speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
 		speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
 		speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
 		m_releaseSpeed = speed;
 		Vector3 angularSpeed;
-		angularSpeed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed));
-		angularSpeed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed));
-		angularSpeed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed));
+		GET_BITS(angularSpeed.z, state->m_angularSpeed, 26, 14)
+		GET_BITS(angularSpeed.y, state->m_angularSpeed, 14, 12)
+		GET_BITS(angularSpeed.x, state->m_angularSpeed, 0, 14)
 		angularSpeed.x = UnitToRange(angularSpeed.x, -20.0f, 20.0f);
 		angularSpeed.y = UnitToRange(angularSpeed.y, -20.0f, 20.0f);
 		angularSpeed.z = UnitToRange(angularSpeed.z, -20.0f, 20.0f);
 		m_releaseDirection = angularSpeed;
 		Vector3 position;
-		position.z = BitsToUnit<24>(GetBits<40, 24>(state->m_position));
-		position.y = BitsToUnit<16>(GetBits<24, 16>(state->m_position));
-		position.x = BitsToUnit<24>(GetBits<0, 24>(state->m_position));
+		GET_BITS(position.z, state->m_position, 40, 24)
+		GET_BITS(position.y, state->m_position, 24, 16)
+		GET_BITS(position.x, state->m_position, 0, 24)
 		position.x = UnitToRange(position.x, -1000.0f, 1000.0f);
 		position.y = UnitToRange(position.y, -100.0f, 100.0f);
 		position.z = UnitToRange(position.z, -1000.0f, 1000.0f);
@@ -2354,17 +2357,17 @@ void Car::ReadState(const CarState *state)
 	else
 	{
 		Vector3 angularSpeed;
-		angularSpeed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_angularSpeed));
-		angularSpeed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_angularSpeed));
-		angularSpeed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_angularSpeed));
+		GET_BITS(angularSpeed.z, state->m_angularSpeed, 26, 14)
+		GET_BITS(angularSpeed.y, state->m_angularSpeed, 14, 12)
+		GET_BITS(angularSpeed.x, state->m_angularSpeed, 0, 14)
 		angularSpeed.x = UnitToRange(angularSpeed.x, -20.0f, 20.0f);
 		angularSpeed.y = UnitToRange(angularSpeed.y, -20.0f, 20.0f);
 		angularSpeed.z = UnitToRange(angularSpeed.z, -20.0f, 20.0f);
 		m_body.m_unk120 = angularSpeed;
 		Vector3 speed;
-		speed.z = BitsToUnit<14>(GetBits<26, 14>(state->m_speed));
-		speed.y = BitsToUnit<12>(GetBits<14, 12>(state->m_speed));
-		speed.x = BitsToUnit<14>(GetBits<0, 14>(state->m_speed));
+		GET_BITS(speed.z, state->m_speed, 26, 14)
+		GET_BITS(speed.y, state->m_speed, 14, 12)
+		GET_BITS(speed.x, state->m_speed, 0, 14)
 		speed.x = UnitToRange(speed.x, -100.0f, 100.0f);
 		speed.y = UnitToRange(speed.y, -100.0f, 100.0f);
 		speed.z = UnitToRange(speed.z, -100.0f, 100.0f);
@@ -2372,7 +2375,8 @@ void Car::ReadState(const CarState *state)
 		Quaternion rotation;
 		Vector3 axis;
 		((const PackedDirection *)state->m_rotation)->Unpack(axis);
-		float w = BitsToUnit<16>(GetBits<24, 16>(state->m_rotation));
+		float w;
+		GET_BITS(w, state->m_rotation, 24, 16)
 		w = w * 2.0f - 1.0f;
 		float scale = sqrtf(1.0f - w * w);
 		rotation.x = axis.x * scale;
@@ -2381,9 +2385,9 @@ void Car::ReadState(const CarState *state)
 		rotation.w = w;
 		m_body.SetRotation(rotation);
 		Vector3 position;
-		position.z = BitsToUnit<24>(GetBits<40, 24>(state->m_position));
-		position.y = BitsToUnit<16>(GetBits<24, 16>(state->m_position));
-		position.x = BitsToUnit<24>(GetBits<0, 24>(state->m_position));
+		GET_BITS(position.z, state->m_position, 40, 24)
+		GET_BITS(position.y, state->m_position, 24, 16)
+		GET_BITS(position.x, state->m_position, 0, 24)
 		position.x = UnitToRange(position.x, -1000.0f, 1000.0f);
 		position.y = UnitToRange(position.y, -100.0f, 100.0f);
 		position.z = UnitToRange(position.z, -1000.0f, 1000.0f);
@@ -2682,12 +2686,13 @@ Car::Car(Player *player, int flags, LoadingScreen *screen)
 	if (screen)
 		screen->AddProgress(0.05f);
 
-	m_unk1130 = m_mass;
-	m_bodyMass = m_mass + (m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f;
-	float weight = m_mass * 0.25f;
+	float mass = m_mass;
+	m_unk1130 = mass;
+	m_bodyMass = mass + (m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f;
+	float weight = mass * 0.25f;
 	float front = (m_axleTires[0].m_radius - (m_axleTires[0].m_suspensionLift + m_axleSuspension[0].m_restLength - weight / m_axleSuspension[0].m_springRate)) * m_axleTires[0].m_mass;
 	float rear = (m_axleTires[1].m_radius - (m_axleTires[1].m_suspensionLift + m_axleSuspension[1].m_restLength - weight / m_axleSuspension[1].m_springRate)) * m_axleTires[1].m_mass;
-	m_centerOfMass.y = ((front + rear) * 2.0f + m_mass * m_unk1150.y) / ((m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f + m_mass);
+	m_centerOfMass.y = ((front + rear) * 2.0f + mass * m_unk1150.y) / ((m_axleTires[1].m_mass + m_axleTires[0].m_mass) * 2.0f + mass);
 	m_inertia *= m_bodyMass;
 	m_driverPlace -= m_centerOfMass;
 	m_aeroDragPlace -= m_centerOfMass;

@@ -44,6 +44,23 @@ template <int position, int count> inline unsigned int GetBits(const unsigned ch
 	return (value >> (32 - count - (position & 7))) & ((1 << count) - 1);
 }
 
+// name: inferred - reads such a value as 0 to 1, the counterpart of SET_BITS, for 0x415580, 0x429d90 and 0x433fd0.
+// evidence: the four bytes stand in locals of their own, only so the value of 12 bits gets the instructions of the exe (0x415684 to 0x4156b7)
+#define GET_BITS(result, bytes, position, count) \
+	{ \
+		int first = (position); \
+		int length = (count); \
+		int shift = 32 - length - (first & 7); \
+		const unsigned char *p = (bytes) + (first >> 3); \
+		unsigned int b0 = p[0]; \
+		unsigned int b1 = p[1]; \
+		unsigned int b2 = p[2]; \
+		unsigned int b3 = p[3]; \
+		unsigned int bits = (((((b0 << 8) | b1) << 8) | b2) << 8) | b3; \
+		bits = (bits >> shift) & ((1 << length) - 1); \
+		result = bits * (1.0f / ((1 << length) - 1)); \
+	}
+
 // name: inferred - three signs, 11 bits for x and 10 bits for y; z follows from the sum of the three, which is 2046
 struct PackedDirection
 {

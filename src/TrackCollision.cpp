@@ -81,39 +81,33 @@ bool Ray::Test(const TrackTriangle **triangle, RayHit *hit)
 }
 
 // FUNCTION: FLATOUT 0x004b2e50
-// name: inferred - tells whether the ray meets the box of a node before its end. The unpacking of the box is hand scheduled as in 0x4a8400, that is inline
-// assembly in the original, so this stays OPEN
+// name: inferred - tells whether the ray meets the box of a node before its end.
 int Ray::Overlaps(const TrackCollisionNode *node) const
 {
-	Vector3 center;
-	Vector3 halfSize;
-	center.x = node->m_x.m_center * m_collision->m_inverseScale.x;
-	center.y = node->m_y.m_center * m_collision->m_inverseScale.y;
-	center.z = node->m_z.m_center * m_collision->m_inverseScale.z;
-	halfSize.x = node->m_x.m_halfSize * m_collision->m_inverseHalfSizeScale.x;
-	halfSize.y = node->m_y.m_halfSize * m_collision->m_inverseHalfSizeScale.y;
-	halfSize.z = node->m_z.m_halfSize * m_collision->m_inverseHalfSizeScale.z;
-	Vector3 offset = m_start - center;
+	CenterBox box;
+	GetBox(m_collision, &box, &node->m_x);
+	Vector3 offset = m_start - box.m_center;
 
 	// the farthest side of the box that the ray has to cross
-	float distance = 0.0f;
 	int axis = 0;
 	bool isInside = true;
-	if (IsBeyond(halfSize.x, offset.x))
+	float distance = 0.0f;
+	if (IsBeyond(box.m_halfSize.x, offset.x))
 	{
 		isInside = false;
 		if (!HaveDifferentSigns(offset.x, m_direction.x))
 			return 0;
-		distance = (fabsf(offset.x) - halfSize.x) * m_inverse.x;
-		if (distance > m_length)
+		float next = (fabsf(offset.x) - box.m_halfSize.x) * m_inverse.x;
+		if (next > m_length)
 			return 0;
+		distance = next;
 	}
-	if (IsBeyond(halfSize.y, offset.y))
+	if (IsBeyond(box.m_halfSize.y, offset.y))
 	{
 		isInside = false;
 		if (!HaveDifferentSigns(offset.y, m_direction.y))
 			return 0;
-		float next = (fabsf(offset.y) - halfSize.y) * m_inverse.y;
+		float next = (fabsf(offset.y) - box.m_halfSize.y) * m_inverse.y;
 		if (next > distance)
 		{
 			if (next > m_length)
@@ -122,16 +116,16 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 			axis = 1;
 		}
 	}
-	if (IsBeyond(halfSize.z, offset.z))
+	if (IsBeyond(box.m_halfSize.z, offset.z))
 	{
 		if (!HaveDifferentSigns(offset.z, m_direction.z))
 			return 0;
-		float next = (fabsf(offset.z) - halfSize.z) * m_inverse.z;
+		float next = (fabsf(offset.z) - box.m_halfSize.z) * m_inverse.z;
 		if (next > distance)
 		{
 			if (next > m_length)
 				return 0;
-			if (fabsf(next * m_direction.x + offset.x) > halfSize.x || fabsf(next * m_direction.y + offset.y) > halfSize.y)
+			if (fabsf(next * m_direction.x + offset.x) > box.m_halfSize.x || fabsf(next * m_direction.y + offset.y) > box.m_halfSize.y)
 				return 0;
 			return 1;
 		}
@@ -140,10 +134,10 @@ int Ray::Overlaps(const TrackCollisionNode *node) const
 		return 1;
 	if (axis == 0)
 	{
-		if (fabsf(distance * m_direction.y + offset.y) > halfSize.y || fabsf(distance * m_direction.z + offset.z) > halfSize.z)
+		if (fabsf(distance * m_direction.y + offset.y) > box.m_halfSize.y || fabsf(distance * m_direction.z + offset.z) > box.m_halfSize.z)
 			return 0;
 	}
-	else if (fabsf(distance * m_direction.x + offset.x) > halfSize.x || fabsf(distance * m_direction.z + offset.z) > halfSize.z)
+	else if (fabsf(distance * m_direction.x + offset.x) > box.m_halfSize.x || fabsf(distance * m_direction.z + offset.z) > box.m_halfSize.z)
 		return 0;
 	return 1;
 }

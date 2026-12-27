@@ -84,11 +84,7 @@ struct PlayerReadyAnswerMessage : public NetworkMessage
 // name: inferred - the race starts, sent by the host in 0x4979a0
 struct StartRaceMessage : public NetworkMessage
 {
-	StartRaceMessage() : NetworkMessage(0x67, 0x1A)
-	{
-		m_unk2 = 0;
-		m_unkA = 600;
-	}
+	StartRaceMessage() : NetworkMessage(0x67, 0x1A) {}
 
 	__int64 m_unk2;			// +0x02, from the object SessionHelper of the host
 	unsigned short m_unkA;	// +0x0A

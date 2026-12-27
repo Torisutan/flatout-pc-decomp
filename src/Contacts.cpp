@@ -31,12 +31,12 @@ int PhysicsWorld::CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contac
 
 // FUNCTION: FLATOUT 0x004b10e0
 // name: inferred - finds the contacts of all pairs and of the bodies with the track, makes a joint for each and tells the sounds and the damage about
-// them. The original has inline assembly for the cross products and where vectors go through a matrix, written in C++, stays OPEN
+// them
 void PhysicsWorld::Unk4b10e0()
 {
 	ContactPoint *contact = &m_contacts[m_numContacts];
 	int maxContacts = 8;
-	int numPairs = m_pairs.End() - m_pairs.Begin();
+	int numPairs = m_pairs.GetCount();
 	if (numPairs > 96)
 		maxContacts = 1;
 	else if (numPairs > 48)
@@ -135,12 +135,12 @@ void PhysicsWorld::Unk4b10e0()
 					Contact damage;
 					RotateInverse(damage.m_position, b->m_matrix, point.m_point - *(const Vector3 *)b->m_matrix.m[3]);
 					RotateInverse(damage.m_normal, b->m_matrix, point.m_normal);
-					damage.m_normal.x = -damage.m_normal.x;
-					damage.m_normal.y = -damage.m_normal.y;
-					damage.m_normal.z = -damage.m_normal.z;
-					damage.m_unk18.x = -speed.x;
-					damage.m_unk18.y = -speed.y;
-					damage.m_unk18.z = -speed.z;
+					damage.m_normal.x = Negate(damage.m_normal.x);
+					damage.m_normal.y = Negate(damage.m_normal.y);
+					damage.m_normal.z = Negate(damage.m_normal.z);
+					damage.m_unk18.x = Negate(speed.x);
+					damage.m_unk18.y = Negate(speed.y);
+					damage.m_unk18.z = Negate(speed.z);
 					damage.m_strength = -(b->m_mass * a->m_mass / (b->m_mass + a->m_mass) * normalSpeed);
 					damage.m_unk28 = partB;
 					damage.m_unk2C = 0;
@@ -194,6 +194,7 @@ void PhysicsWorld::Unk4b10e0()
 			for (i = 0; i < count; i++)
 				AddContactJoint(body, NULL, &contact[i], flags);
 
+			int soundMask = body->m_flags & 0x400 ? -1 : 0;
 			CollisionContact hardest;
 			hardest.m_force = 0.0f;
 			hardest.m_material2 = 0;
@@ -215,7 +216,7 @@ void PhysicsWorld::Unk4b10e0()
 					damage.m_strength = -(point.m_unk18.Dot(point.m_normal) * body->m_mass);
 					damage.m_unk28 = 1.0f;
 					damage.m_unk2C = point.m_surface;
-					damage.m_unk2E = body->m_flags & 0x400 ? m_surfaces[point.m_surface].m_collisionSound : 0;
+					damage.m_unk2E = m_surfaces[point.m_surface].m_collisionSound & soundMask;
 					damage.m_body = body;
 					damage.m_otherBody = NULL;
 					contacts->Add(damage);

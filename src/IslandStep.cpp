@@ -44,7 +44,7 @@ void MultiplyInverseMass(Vector4 *&result, const Vector4 *&J, int rows, float in
 // FUNCTION: FLATOUT 0x004b6250
 // name: sdk - ODE 0.5 "dInternalStepFast"
 // origin: ODE 0.5 ode/src/stepfast.cpp dInternalStepFast, changed: a member, the joint writes its rows here, the limits of the rows may depend on each
-// other, a joint with limits breaks when the force or the torque is larger. The original has inline assembly for the products with the inertia, stays OPEN
+// other, a joint with limits breaks when the force or the torque is larger.
 void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseInertias)
 {
 	float *memory = (float *)_alloca(360 * sizeof(float));
@@ -65,18 +65,21 @@ void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseI
 	int nub = size.m_unk4;
 	int i;
 	memset(J, 0, MAX_JOINT_ROWS * 2 * SOLVER_ROW * sizeof(float));
+	float worldCfm = m_unk1E134;
+	float minusInfinity = g_minusInfinity.m_value;
+	float infinity = g_infinity.m_value;
 	for (i = 0; i < m; i++)
 	{
 		c[i] = 0.0f;
-		cfm[i] = m_unk1E134;
-		lo[i] = g_minusInfinity.m_value;
-		hi[i] = g_infinity.m_value;
+		cfm[i] = worldCfm;
+		lo[i] = minusInfinity;
+		hi[i] = infinity;
 		findex[i] = -1;
 	}
 
 	JointRows rows;
-	rows.m_fps = m_unk1E124;
 	rows.m_erp = m_unk1E138;
+	rows.m_fps = m_unk1E124;
 	rows.m_J1l = J;
 	rows.m_J1a = J + 4;
 	rows.m_J2l = J + m * SOLVER_ROW;
@@ -104,26 +107,18 @@ void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseI
 		A[i * (SOLVER_ROW + 1)] += fps * cfm[i];
 
 	RigidBody *body = bodies[0];
-	v[0] = fps * body->m_speed.x + body->m_inverseMass * body->m_force.x;
-	v[1] = fps * body->m_speed.y + body->m_inverseMass * body->m_force.y;
-	v[2] = fps * body->m_speed.z + body->m_inverseMass * body->m_force.z;
+	SetScaledSum(*(Vector3 *)v, body->m_speed, fps, body->m_force, body->m_inverseMass);
 	v[3] = 0.0f;
 	RotateInverse(*(Vector3 *)(v + 4), *inverseInertias[0], body->m_unk140);
-	v[4] += fps * bodies[0]->m_unk120.x;
-	v[5] += fps * bodies[0]->m_unk120.y;
-	v[6] += fps * bodies[0]->m_unk120.z;
+	((Vector3 *)(v + 4))->AddScaled(bodies[0]->m_unk120, fps);
 	v[7] = 0.0f;
 	body = bodies[1];
 	if (body)
 	{
-		v[8] = fps * body->m_speed.x + body->m_inverseMass * body->m_force.x;
-		v[9] = fps * body->m_speed.y + body->m_inverseMass * body->m_force.y;
-		v[10] = fps * body->m_speed.z + body->m_inverseMass * body->m_force.z;
+		SetScaledSum(*(Vector3 *)(v + 8), body->m_speed, fps, body->m_force, body->m_inverseMass);
 		v[11] = 0.0f;
 		RotateInverse(*(Vector3 *)(v + 12), *inverseInertias[1], body->m_unk140);
-		v[12] += fps * bodies[1]->m_unk120.x;
-		v[13] += fps * bodies[1]->m_unk120.y;
-		v[14] += fps * bodies[1]->m_unk120.z;
+		((Vector3 *)(v + 12))->AddScaled(bodies[1]->m_unk120, fps);
 		v[15] = 0.0f;
 	}
 
@@ -135,23 +130,23 @@ void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseI
 
 	RigidBody *first = bodies[0];
 	RigidBody *second = bodies[1];
-	Vector4 force[2][2];
-	Multiply1(force[0], (const Vector4 *)rows.m_J1l, c, m);
-	first->m_force.x += force[0][0].x;
-	first->m_force.y += force[0][0].y;
-	first->m_force.z += force[0][0].z;
-	first->m_unk140.x += force[0][1].x;
-	first->m_unk140.y += force[0][1].y;
-	first->m_unk140.z += force[0][1].z;
+	Vector4 force[4];
+	Multiply1(force, (const Vector4 *)rows.m_J1l, c, m);
+	first->m_force.x += force[0].x;
+	first->m_force.y += force[0].y;
+	first->m_force.z += force[0].z;
+	first->m_unk140.x += force[1].x;
+	first->m_unk140.y += force[1].y;
+	first->m_unk140.z += force[1].z;
 	if (second)
 	{
-		Multiply1(force[1], (const Vector4 *)rows.m_J2l, c, m);
-		bodies[1]->m_force.x += force[1][0].x;
-		bodies[1]->m_force.y += force[1][0].y;
-		bodies[1]->m_force.z += force[1][0].z;
-		bodies[1]->m_unk140.x += force[1][1].x;
-		bodies[1]->m_unk140.y += force[1][1].y;
-		bodies[1]->m_unk140.z += force[1][1].z;
+		Multiply1(force + 2, (const Vector4 *)rows.m_J2l, c, m);
+		bodies[1]->m_force.x += force[2].x;
+		bodies[1]->m_force.y += force[2].y;
+		bodies[1]->m_force.z += force[2].z;
+		bodies[1]->m_unk140.x += force[3].x;
+		bodies[1]->m_unk140.y += force[3].y;
+		bodies[1]->m_unk140.z += force[3].z;
 	}
 
 	JointLimits *limits = joint->m_limits;
@@ -161,13 +156,13 @@ void PhysicsWorld::StepJoint(Joint *joint, RigidBody **bodies, Matrix **inverseI
 		if (limits->m_flags & 4)
 		{
 			float limit = GetSquare(limits->m_unk4);
-			if (GetLengthSquared(force[0][0]) > limit || (second && GetLengthSquared(force[1][0]) > limit))
+			if (GetLengthSquared(force[0]) > limit || (second && GetLengthSquared(force[2]) > limit))
 				isBroken = true;
 		}
 		if (!isBroken && (limits->m_flags & 8))
 		{
 			float limit = GetSquare(limits->m_unk8);
-			if (GetLengthSquared(force[0][1]) > limit || (second && GetLengthSquared(force[1][1]) > limit))
+			if (GetLengthSquared(force[1]) > limit || (second && GetLengthSquared(force[3]) > limit))
 				isBroken = true;
 		}
 		if (isBroken)
