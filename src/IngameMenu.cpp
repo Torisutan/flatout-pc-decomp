@@ -2125,7 +2125,8 @@ void IngameMenu::DrawItems(int selected, float x, float y, float spacing)
 	unsigned int green = (unsigned int)(((from >> 8) & 0xFF) * rest + ((to >> 8) & 0xFF) * part);
 	unsigned int blue = (unsigned int)((from & 0xFF) * rest + (to & 0xFF) * part);
 	Color color(red, green, blue, from >> 24);
-	for (int i = 0; i < m_numItems; i++)
+	int numItems = m_numItems;
+	for (int i = 0; i < numItems; i++)
 	{
 		Font *itemFont = g_fontManager->GetFont("Ingame10");
 		itemFont->m_scaleX = g_renderDevice->m_width * (1.0f / 640.0f);

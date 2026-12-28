@@ -154,7 +154,8 @@ void ForceFeedback::StopForce(int joystick, int force)
 				PlayCondition2(joystick, m_condition2[joystick]);
 			if (m_wasPlaying[joystick][FORCE_PERIODIC] == true)
 				PlayPeriodic(joystick, m_periodic[joystick][0], m_periodic[joystick][1], m_periodic[joystick][2]);
-			ZeroMemory(m_wasPlaying[joystick], sizeof(m_wasPlaying[joystick]));
+			for (int i = 0; i < 10; i++)
+				m_wasPlaying[joystick][i] = false;
 		}
 		break;
 	}

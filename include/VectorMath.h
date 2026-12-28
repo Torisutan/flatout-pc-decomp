@@ -63,6 +63,8 @@ struct Vector3
 	Vector3 operator+(const Vector3 &v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
 	Vector3 operator-(const Vector3 &v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
 	Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+	// name: inferred - expanded in 0x42c530, which reads z and y first and x last, as arguments
+	void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
 	// name: inferred - inlined in 0x4288f0 and 0x417180, both store z first
 	void Clear() { x = y = z = 0.0f; }
 	// name: inferred - expanded in 0x4b26d0, which subtracts again right behind it

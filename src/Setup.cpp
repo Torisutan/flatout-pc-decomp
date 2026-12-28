@@ -120,8 +120,9 @@ int CheckDeviceConfig()
 		if (g_deviceConfig.m_language == g_languages[i])
 		{
 			FSOUND_SetOutput(g_deviceConfig.m_soundOutput);
-			if (g_deviceConfig.m_soundDriver >= FSOUND_GetNumDrivers()
-				|| strcmp(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(g_deviceConfig.m_soundDriver)) != 0)
+			bool valid = g_deviceConfig.m_soundDriver < FSOUND_GetNumDrivers()
+				&& strcmp(g_deviceConfig.m_soundDriverName, FSOUND_GetDriverName(g_deviceConfig.m_soundDriver)) == 0;
+			if (!valid)
 			{
 				FSOUND_SetOutput(-1);
 				g_deviceConfig.m_soundOutput = FSOUND_GetOutput();
@@ -543,8 +544,8 @@ void SetDefaultConfig(RenderDevice *adapter)
 
 // FUNCTION: FLATOUT 0x004384b0
 // name: inferred - reads the language settings and device.cfg, shows the dialog when it is needed or asked for, opens the window and
-// the sound output. The exe expands 0x501b90, which has inline assembly for the control word of the FPU, before the calls of SetState
-// and after LoadShaders. Here it is called, so this function stays open.
+// the sound output. 0x501b90, which has inline assembly for the control word of the FPU, is expanded before the calls of SetState and
+// after LoadShaders, here as in the exe. The exe expands the opening and closing of device.cfg as well, here they are calls.
 int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 {
 	m_instance = instance;
@@ -664,7 +665,10 @@ int GameApplication::Start(HINSTANCE instance, int showDialog, int dialogOnly)
 	g_displayAdapter->SetTextureQuality(g_settings.m_textureQuality);
 	SetFloatingPointMode();
 	g_displayAdapter->SetState(6, g_deviceConfig.m_unk90);
-	g_displayAdapter->SetState(5, g_deviceConfig.m_anisotropy > 1 ? 2 : 1);
+	int filter = 1;
+	if (g_deviceConfig.m_anisotropy > 1)
+		filter = 2;
+	g_displayAdapter->SetState(5, filter);
 	g_displayAdapter->SetState(7, g_deviceConfig.m_anisotropy);
 	g_screenScaleX = g_displayAdapter->m_width / 1024.0f;
 	g_screenScaleY = g_displayAdapter->m_height / 768.0f;

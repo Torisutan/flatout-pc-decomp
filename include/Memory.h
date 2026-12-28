@@ -160,14 +160,15 @@ private:
 			size = sizeof(HeapBlock);
 		return size;
 	}
-	HeapBlock *FindFree(unsigned int size)
+	// name: inferred - expanded twice in 0x4d8750, which tests the answer only the first time; the block is NULL when none is large enough
+	bool FindFree(unsigned int size, HeapBlock *&block)
 	{
-		for (HeapBlock *block = m_free; block; block = block->m_next)
+		for (block = m_free; block; block = block->m_next)
 		{
 			if (block->m_size >= size)
-				return block;
+				return true;
 		}
-		return NULL;
+		return false;
 	}
 	void Split(HeapBlock *block, unsigned int used, unsigned int rest)
 	{

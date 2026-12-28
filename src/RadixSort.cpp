@@ -71,29 +71,37 @@ void RadixSort(const float *keys, void **values, unsigned int count, int descend
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = entries[i].m_key;
-		int index = positions[0][key & 0xFF] + 1;
-		positions[0][key & 0xFF] = index;
+		unsigned int byte = key & 0xFF;
+		int index = positions[0][byte] + 1;
+		positions[0][byte] = index;
 		sorted[index].m_key = key;
 		sorted[index].m_value = entries[i].m_value;
 	}
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = sorted[i].m_key;
-		int index = positions[1][(key >> 8) & 0xFF] + 1;
-		positions[1][(key >> 8) & 0xFF] = index;
+		unsigned int byte = (key >> 8) & 0xFF;
+		int index = positions[1][byte] + 1;
+		positions[1][byte] = index;
 		entries[index].m_key = key;
 		entries[index].m_value = sorted[i].m_value;
 	}
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = entries[i].m_key;
-		int index = positions[2][(key >> 16) & 0xFF] + 1;
-		positions[2][(key >> 16) & 0xFF] = index;
+		unsigned int byte = (key >> 16) & 0xFF;
+		int index = positions[2][byte] + 1;
+		positions[2][byte] = index;
 		sorted[index].m_key = key;
 		sorted[index].m_value = entries[i].m_value;
 	}
 	for (i = 0; i < count; i++)
-		values[++positions[3][sorted[i].m_key >> 24]] = sorted[i].m_value;
+	{
+		unsigned int byte = sorted[i].m_key >> 24;
+		int index = positions[3][byte] + 1;
+		positions[3][byte] = index;
+		values[index] = sorted[i].m_value;
+	}
 }
 
 // FUNCTION: FLATOUT 0x004d93e0
@@ -161,27 +169,35 @@ void RadixSort(const unsigned int *keys, void **values, unsigned int count, int 
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = entries[i].m_key;
-		int index = positions[0][key & 0xFF] + 1;
-		positions[0][key & 0xFF] = index;
+		unsigned int byte = key & 0xFF;
+		int index = positions[0][byte] + 1;
+		positions[0][byte] = index;
 		sorted[index].m_key = key;
 		sorted[index].m_value = entries[i].m_value;
 	}
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = sorted[i].m_key;
-		int index = positions[1][(key >> 8) & 0xFF] + 1;
-		positions[1][(key >> 8) & 0xFF] = index;
+		unsigned int byte = (key >> 8) & 0xFF;
+		int index = positions[1][byte] + 1;
+		positions[1][byte] = index;
 		entries[index].m_key = key;
 		entries[index].m_value = sorted[i].m_value;
 	}
 	for (i = 0; i < count; i++)
 	{
 		unsigned int key = entries[i].m_key;
-		int index = positions[2][(key >> 16) & 0xFF] + 1;
-		positions[2][(key >> 16) & 0xFF] = index;
+		unsigned int byte = (key >> 16) & 0xFF;
+		int index = positions[2][byte] + 1;
+		positions[2][byte] = index;
 		sorted[index].m_key = key;
 		sorted[index].m_value = entries[i].m_value;
 	}
 	for (i = 0; i < count; i++)
-		values[++positions[3][sorted[i].m_key >> 24]] = sorted[i].m_value;
+	{
+		unsigned int byte = sorted[i].m_key >> 24;
+		int index = positions[3][byte] + 1;
+		positions[3][byte] = index;
+		values[index] = sorted[i].m_value;
+	}
 }

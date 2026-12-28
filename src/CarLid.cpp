@@ -26,17 +26,9 @@ CarLid::CarLid(Car *car, ObjectNode *node, LuaState *lua, bool isFront)
 	m_normal = Vector3(0.0f, 1.0f, 0.0f);
 	Load(lua);
 	if (m_isFront)
-	{
-		m_unk34C.x = m_startPosition.x;
-		m_unk34C.y = m_startPosition.y;
-		m_unk34C.z = m_startPosition.z + node->m_boxMin.z;
-	}
+		m_unk34C.Set(m_startPosition.x, m_startPosition.y, m_startPosition.z + node->m_boxMin.z);
 	else
-	{
-		m_unk34C.x = m_startPosition.x;
-		m_unk34C.y = m_startPosition.y;
-		m_unk34C.z = m_startPosition.z + node->m_boxMax.z;
-	}
+		m_unk34C.Set(m_startPosition.x, m_startPosition.y, m_startPosition.z + node->m_boxMax.z);
 }
 
 // FUNCTION: FLATOUT 0x0042c680

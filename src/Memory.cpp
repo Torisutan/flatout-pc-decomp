@@ -38,8 +38,8 @@ void *Heap::Alloc(unsigned int size, unsigned int *blockSize)
 	unsigned int needed = GetBlockSize(size);
 	if (needed < sizeof(HeapBlock))
 		needed = sizeof(HeapBlock);
-	HeapBlock *block = FindFree(needed);
-	if (!block)
+	HeapBlock *block;
+	if (!FindFree(needed, block))
 	{
 		unsigned int chunkSize = m_chunkSize;
 		if (!chunkSize)
@@ -49,9 +49,10 @@ void *Heap::Alloc(unsigned int size, unsigned int *blockSize)
 		chunk->m_size = chunkSize;
 		m_chunks = chunk;
 		void *memory = chunk + 1;
-		((unsigned char *)memory)[chunkSize - sizeof(HeapChunk) - 1] = 1;
-		Free(memory, chunkSize - sizeof(HeapChunk) - 1);
-		block = FindFree(needed);
+		unsigned int memorySize = chunkSize - sizeof(HeapChunk);
+		((unsigned char *)memory)[memorySize - 1] = 1;
+		Free(memory, memorySize - 1);
+		FindFree(needed, block);
 	}
 	unsigned int rest = block->m_size - needed;
 	if (rest >= sizeof(HeapBlock))

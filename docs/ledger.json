@@ -561,7 +561,7 @@
   "file": "src/CollisionSound.cpp",
   "name": "PlayCollisionSounds",
   "size": 1541,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0040d930": {
   "file": "src/CollisionSound.cpp",
@@ -1941,7 +1941,7 @@
   "file": "src/Replay.cpp",
   "name": "ControlTrack::Update",
   "size": 528,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00433f80": {
   "file": "src/MotionTrack.cpp",
@@ -11811,7 +11811,7 @@
   "file": "src/Memory.cpp",
   "name": "Heap::Alloc",
   "size": 259,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004d8860": {
   "file": "src/Memory.cpp",
@@ -15375,7 +15375,7 @@
   "file": "src/ForceFeedback.cpp",
   "name": "ForceFeedback::StopCondition2",
   "size": 178,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fcba0": {
   "file": "src/ForceFeedback.cpp",
@@ -15399,7 +15399,7 @@
   "file": "src/ForceFeedback.cpp",
   "name": "ForceFeedback::Pause",
   "size": 442,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004fd1c0": {
   "file": "src/ForceFeedback.cpp",
@@ -16821,7 +16821,7 @@
   "file": "src/DeviceTexture.cpp",
   "name": "DeviceTexture::Create",
   "size": 396,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00509c20": {
   "file": "src/DeviceTexture.cpp",
@@ -16905,7 +16905,7 @@
   "file": "src/DeviceTexture.cpp",
   "name": "RenderDevice::ReloadTexture",
   "size": 931,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050b410": {
   "file": "src/DeviceTexture.cpp",
@@ -16935,7 +16935,7 @@
   "file": "src/DeviceTexture.cpp",
   "name": "RenderDevice::CreateTexture",
   "size": 528,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050bc60": {
   "file": "src/DeviceTexture.cpp",

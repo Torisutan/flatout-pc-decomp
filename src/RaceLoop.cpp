@@ -96,8 +96,9 @@ int RaceLoop::Run(Race *race)
 		}
 	}
 	LoadCollisionSounds("data/sound/collision_sounds.bed");
-	g_scene->m_physics->m_collisionCallback = AddCollisionSound;
-	g_scene->m_physics->m_unk1E148 = 0.5f;
+	PhysicsWorld *physics = g_scene->m_physics;
+	physics->m_collisionCallback = AddCollisionSound;
+	physics->m_unk1E148 = 0.5f;
 	LoadMenuSounds();
 	PlayPlaylist();
 	screen->EndPart();
@@ -106,12 +107,10 @@ int RaceLoop::Run(Race *race)
 	g_controllerManager->ClearInput();
 
 	int result = -1;
-	int values[4];
-	values[0] = 32;
-	values[1] = 32;
-	values[2] = 32;
-	values[3] = 32;
-	g_renderDevice->Unk120(4, values);
+	{
+		int vibration[4] = { 32, 32, 32, 32 };
+		g_renderDevice->Unk120(4, vibration);
+	}
 	if (g_networkScript)
 		g_networkScript->StopUpdateThread();
 	if (g_game->IsTakingTurns())
@@ -138,13 +137,10 @@ int RaceLoop::Run(Race *race)
 		}
 		result = Drive(renderer, result == -255);
 		race->Unk14();
-		if (result == -1)
-		{
-			if (g_game->m_eventType != EVENTTYPE_STUNT)
-				PlayPlaylist();
-		}
-		else if (result != -255)
+		if (result != -1 && result != -255)
 			break;
+		if (result == -1 && g_game->m_eventType != EVENTTYPE_STUNT)
+			PlayPlaylist();
 	}
 
 	CloseMusic();
@@ -152,11 +148,10 @@ int RaceLoop::Run(Race *race)
 	if (g_networkScript)
 		g_networkScript->StartUpdateThread();
 	FreeReplayBuffers();
-	values[0] = 0;
-	values[1] = 0;
-	values[2] = 0;
-	values[3] = 0;
-	g_renderDevice->Unk120(4, values);
+	{
+		int vibration[4] = { 0, 0, 0, 0 };
+		g_renderDevice->Unk120(4, vibration);
+	}
 	FreeCollisionSounds();
 	g_numSamples = 0;
 	FMUSIC_FreeSong(g_sampleBankFile);
@@ -288,9 +283,7 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 	int quit = 0;
 	int blinkTime = 0;
 	race->StartSounds();
-	int channel = 0;
-	if (m_unkC)
-		channel = StartSample(m_unkC->m_sample);
+	int channel = m_unkC ? StartSample(m_unkC->m_sample) : 0;
 	int ambientVolume = g_settings.m_ingameAmbientVolume;
 	if (channel)
 	{
@@ -467,23 +460,14 @@ int RaceLoop::Drive(SceneRenderer *renderer, int isReplay)
 			if (g_scoringManager->IsEveryoneFinished() && menuState != INGAMEMENU_CONNECTION_LOST && menuState != INGAMEMENU_QUIT)
 				isFinished = true;
 			else if (g_game->m_gameMode == GAMEMODE_SINGLEPLAYER)
-			{
-				if (g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsFinished()
-					|| g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsOut())
-					isFinished = true;
-			}
+				isFinished = g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsFinished()
+					|| g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsOut();
 			else if ((g_game->m_gameMode == GAMEMODE_HOST || g_game->m_gameMode == GAMEMODE_JOIN)
 				&& menuState != INGAMEMENU_CONNECTION_LOST && menuState != INGAMEMENU_QUIT)
-			{
-				if (g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsFinished())
-					isFinished = true;
-			}
+				isFinished = g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsFinished();
 			else if (g_game->m_eventType == EVENTTYPE_STUNT)
-			{
-				if (g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsOut()
-					|| g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsFinished())
-					isFinished = true;
-			}
+				isFinished = g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsOut()
+					|| g_scoringManager->GetResult(g_game->m_unk30 + 1)->IsFinished();
 			if (g_game->m_gameMode != GAMEMODE_HOST && g_game->m_gameMode != GAMEMODE_JOIN && g_game->m_eventType == EVENTTYPE_DERBY)
 				isFinished = g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsOut()
 					|| g_scoringManager->GetResult(race->GetLocalPlayer(0)->m_index)->IsFinished();

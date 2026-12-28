@@ -95,14 +95,14 @@ void ControlTrack::Update(Car *car, int time)
 		}
 		if (next > m_last)
 			next = NULL;
-		CarState *frame = m_current;
-		if (frame->m_isInWorld)
+		if (m_current->m_isInWorld)
 		{
 			car->Unk42c400(true);
-			if (frame->m_time == time)
-				car->ReadState(frame);
+			if (m_current->m_time == time)
+				car->ReadState(m_current);
 			else if (next)
 			{
+				const CarState *frame = m_current;
 				float part = (float)(time - frame->m_time) / (next->m_time - frame->m_time);
 				float steering = frame->m_steering * (1.0f / 127.0f);
 				float throttle = UnpackUnit(frame->m_throttle);

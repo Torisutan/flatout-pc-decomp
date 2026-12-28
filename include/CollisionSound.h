@@ -52,16 +52,7 @@ public:
 	explicit CollisionSample(unsigned int sample) : m_sample(sample) {}
 
 	// name: inferred - expanded twice in 0x40d320, starts paused; 0 when there is no channel
-	int Start()
-	{
-		if (m_sample > g_numSamples)
-			return 0;
-		FSOUND_SAMPLE *data = g_samples[m_sample].m_sample;
-		if (!data)
-			return 0;
-		int channel = FSOUND_PlaySoundEx(FSOUND_FREE, data, 0, true);
-		return channel == -1 ? 0 : channel;
-	}
+	int Start() { return StartSample(m_sample); }
 	// name: inferred - inlined in 0x40d050
 	void Release()
 	{
@@ -75,9 +66,7 @@ public:
 // name: inferred - expanded twice in 0x40d320, the sound waits for its position; 0 when there is no sample or no channel
 inline int StartCollisionSample(CollisionSample *sample, int volume, int frequency)
 {
-	if (!sample)
-		return 0;
-	int channel = sample->Start();
+	int channel = sample ? sample->Start() : 0;
 	if (channel)
 	{
 		FSOUND_SetVolume(channel, volume);

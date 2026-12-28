@@ -152,6 +152,8 @@ HRESULT DeviceTexture::Create(int format, unsigned int width, unsigned int heigh
 	{
 		m_numLevels = m_texture->GetLevelCount();
 		int size = 0;
+		unsigned int levelWidth = width;
+		unsigned int levelHeight = height;
 		int pixelSize;
 		switch (m_format)
 		{
@@ -183,18 +185,18 @@ HRESULT DeviceTexture::Create(int format, unsigned int width, unsigned int heigh
 			case 1:
 			case 2:
 			case 4:
-				levelSize = ((pixelSize * width + 3) & ~3) * height;
+				levelSize = ((pixelSize * levelWidth + 3) & ~3) * levelHeight;
 				break;
 			case 8:
 			case 16:
-				levelSize = max(1, width / 4) * max(1, height / 4) * pixelSize;
+				levelSize = max(1, levelWidth / 4) * max(1, levelHeight / 4) * pixelSize;
 				break;
 			}
 			size += levelSize;
-			if (width > 1)
-				width >>= 1;
-			if (height > 1)
-				height >>= 1;
+			if (levelWidth > 1)
+				levelWidth >>= 1;
+			if (levelHeight > 1)
+				levelHeight >>= 1;
 		}
 		g_textureMemory += size;
 		m_size = size;
@@ -852,12 +854,11 @@ Texture *RenderDevice::ReloadTexture(Texture *texture, const char *name, int fla
 			created = deviceTexture->CreateCube(format, width, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
 		else
 			created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || numLevels == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+		int failed = 1;
 		if (SUCCEEDED(created))
-		{
-			created = !deviceTexture->LoadLevels(desc, &file);
-			if (created == S_OK)
-				result = deviceTexture;
-		}
+			failed = !deviceTexture->LoadLevels(desc, &file);
+		if (!failed)
+			result = deviceTexture;
 	}
 	else
 	{
@@ -908,12 +909,11 @@ Texture *RenderDevice::LoadTextureFromMemory(Texture *texture, const void *data,
 		created = deviceTexture->CreateCube(format, width, (flags & TEXTURE_ONE_LEVEL) || desc.dwMipMapCount == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
 	else
 		created = deviceTexture->Create(format, width, height, (flags & TEXTURE_ONE_LEVEL) || desc.dwMipMapCount == 1 ? 1 : 0, 0, D3DPOOL_MANAGED);
+	int failed = 1;
 	if (SUCCEEDED(created))
-	{
-		created = !deviceTexture->LoadLevels(desc, (const unsigned char *)header);
-		if (created == S_OK)
-			result = deviceTexture;
-	}
+		failed = !deviceTexture->LoadLevels(desc, (const unsigned char *)header);
+	if (!failed)
+		result = deviceTexture;
 	int number = 1;
 	for (ListNode<DeviceTexture *> *node = g_deviceTextures.m_next; node != &g_deviceTextures; node = node->m_next)
 	{
