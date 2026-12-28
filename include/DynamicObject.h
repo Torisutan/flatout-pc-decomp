@@ -800,6 +800,7 @@ public:
 
 	void AddContact(RigidBody *body, const Vector3 &point, const Vector3 &normal, float depth, float restitution);
 	int CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts);	// 0x004b1000
+	int CollideBoxes(const CenterBox &aBox, RigidBody *a, const CenterBox &bBox, RigidBody *b, ContactPoint *contacts, int maxContacts);	// 0x004aea90
 	void AddContactJoint(RigidBody *a, RigidBody *b, ContactPoint *contact, unsigned int flags);
 	// name: inferred - a body at rest that was hit hard enough moves from now on, expanded twice in 0x4b10e0
 	void WakeUp(RigidBody *body, const RigidBody *other)

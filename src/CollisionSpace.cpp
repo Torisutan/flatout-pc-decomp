@@ -127,9 +127,9 @@ void CollisionSpace::AddShape(CollisionShape *shape, const CenterBox &box)
 	InsertEnd(&shape->m_ends[0], &shape->m_ends[1], 0);
 	InsertEnd(m_startEnds[1], &shape->m_ends[2], 1);
 	InsertEnd(&shape->m_ends[2], &shape->m_ends[3], 1);
-	int last = shape->m_ends[1].m_value + 8192;
 	m_startEnds[0] = &shape->m_ends[0];
 	m_startEnds[1] = &shape->m_ends[2];
+	int last = shape->m_ends[1].m_value + 8192;
 	ShapeEnd *end;
 	for (end = shape->m_ends[0].m_next; end && end->m_value <= last; end = end->m_next)
 	{

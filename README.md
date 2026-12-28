@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **49.43 %** of game code bytes `###############...............`  
-Byte-identical: **84.95 %** of game functions `#########################.....`
+Byte-identical: **49.52 %** of game code bytes `###############...............`  
+Byte-identical: **85.02 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,483 (84.95 %) | 481,367 (49.43 %) |
+| Byte-identical with the original | 2,485 (85.02 %) | 482,249 (49.52 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 440 | 492,495 |
+| Written, not yet byte-identical | 438 | 491,613 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -105,7 +105,7 @@ Bugbear changed much of this code.
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
-| `src/Contacts.cpp` | 2/6 | 5.8 % |
+| `src/Contacts.cpp` | 3/6 | 8.8 % |
 | `src/Controller.cpp` | 45/45 | 100.0 % |
 | `src/CopyMemory.cpp` | 2/3 | 23.8 % |
 | `src/Credits.cpp` | 1/2 | 31.5 % |
@@ -124,7 +124,7 @@ Bugbear changed much of this code.
 | `src/FontManager.cpp` | 7/7 | 100.0 % |
 | `src/ForceEffects.cpp` | 10/10 | 100.0 % |
 | `src/ForceFeedback.cpp` | 23/25 | 91.8 % |
-| `src/FullScreenImage.cpp` | 2/5 | 10.7 % |
+| `src/FullScreenImage.cpp` | 3/5 | 19.3 % |
 | `src/GUI.cpp` | 63/70 | 69.6 % |
 | `src/Game.cpp` | 15/19 | 53.6 % |
 | `src/GameScript.cpp` | 56/56 | 100.0 % |
@@ -134,7 +134,7 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
+| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -177,7 +177,7 @@ Bugbear changed much of this code.
 | `src/PackedVector.cpp` | 1/2 | 57.7 % |
 | `src/PacketSocket.cpp` | 4/5 | 66.5 % |
 | `src/PacketStatistics.cpp` | 2/2 | 100.0 % |
-| `src/ParticleSystem.cpp` | 37/61 | 22.4 % |
+| `src/ParticleSystem.cpp` | 38/61 | 24.9 % |
 | `src/Phrases.cpp` | 7/9 | 77.6 % |
 | `src/PhysicsWorld.cpp` | 16/21 | 37.3 % |
 | `src/Player.cpp` | 15/22 | 34.7 % |

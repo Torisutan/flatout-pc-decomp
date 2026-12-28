@@ -504,18 +504,18 @@ void DrawLists::DrawLeaves(int layer, Material *material)
 	do
 	{
 		int numTrees = numLeft < MAX_TREES_AT_ONCE ? numLeft : MAX_TREES_AT_ONCE;
-		numLeft -= numTrees;
 		int numVertices = 0;
 		int numIndices = 0;
+		numLeft -= numTrees;
 		for (int j = 0; j < numTrees; j++)
 		{
 			const DrawCall *call = entries[first + j]->m_call;
 			numVertices += call->m_numVertices;
 			numIndices += call->m_numPrimitives * 6;
 		}
+		g_treeDrawCall.m_numIndices = numIndices;
 		g_treeDrawCall.m_numVertices = numVertices;
 		g_treeDrawCall.m_numPrimitives = numVertices / 2;
-		g_treeDrawCall.m_numIndices = numIndices;
 		SpriteVertex *vertices = (SpriteVertex *)buffer->Lock(numVertices * sizeof(SpriteVertex));
 		if (vertices)
 		{
@@ -523,12 +523,12 @@ void DrawLists::DrawLeaves(int layer, Material *material)
 			for (int j = 0; j < numTrees; j++)
 			{
 				const DrawEntry *entry = entries[first + j];
+				const DrawCall *call = entry->m_call;
 				const Tree *tree = (const Tree *)entry->m_place;
 				const Matrix &matrix = tree->m_matrix;
-				const DrawCall *call = entry->m_call;
+				SpriteVertex *corners = vertices;
 				const TreePicture *picture = (const TreePicture *)call->m_memory;
 				DWORD alpha = entry->m_unkC;
-				SpriteVertex *corners = vertices;
 				for (unsigned int k = 0; k < call->m_numPrimitives; k++)
 				{
 					Vector3 position;

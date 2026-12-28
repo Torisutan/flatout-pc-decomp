@@ -135,16 +135,16 @@ void CullPoints(int n, const float p[], int m, int i0, int iret[])
 }
 
 // FUNCTION: FLATOUT 0x004aea90
-// name: inferred - contacts of two boxes, does the job of dBoxBox. It takes four arguments off the stack itself, so it is a member like Overlaps 0x4b4740
+// name: inferred - contacts of two boxes, does the job of dBoxBox. A member of the world that does not use it, see the unread world and the order of the arguments in 0x4b1000
 // origin: ODE 0.5 ode/src/collision_std.cpp dBoxBox, changed: the boxes have a centre of their own in the body, half sizes, four floats for every vector and no
 // fudge factor in the tests, an axis along an edge must be 1% better than the best one along a face, codes of the edges leave room for a shift, the depth of a point is measured from
 // the face, contacts are the struct of the world. dLineClosestApproach stands in the function, it looks for parallel edges first. The original has inline assembly for the products of vectors and matrices, stays OPEN
-int CenterBox::Collide(const CenterBox &box, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts) const
+int PhysicsWorld::CollideBoxes(const CenterBox &aBox, RigidBody *a, const CenterBox &bBox, RigidBody *b, ContactPoint *contacts, int maxContacts)
 {
-	Vector4 aCenter(m_center.x, m_center.y, m_center.z, 0.0f);
-	Vector4 aSize(m_halfSize.x, m_halfSize.y, m_halfSize.z, 0.0f);
-	Vector4 bCenter(box.m_center.x, box.m_center.y, box.m_center.z, 0.0f);
-	Vector4 bSize(box.m_halfSize.x, box.m_halfSize.y, box.m_halfSize.z, 0.0f);
+	Vector4 aCenter(aBox.m_center.x, aBox.m_center.y, aBox.m_center.z, 0.0f);
+	Vector4 aSize(aBox.m_halfSize.x, aBox.m_halfSize.y, aBox.m_halfSize.z, 0.0f);
+	Vector4 bCenter(bBox.m_center.x, bBox.m_center.y, bBox.m_center.z, 0.0f);
+	Vector4 bSize(bBox.m_halfSize.x, bBox.m_halfSize.y, bBox.m_halfSize.z, 0.0f);
 	Vector4 pa;
 	Vector4 pb;
 	TransformPoint(pa, aCenter, a->m_matrix);

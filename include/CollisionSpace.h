@@ -17,7 +17,6 @@ struct CenterBox
 {
 	void SetTransformed(const Matrix &matrix, const Vector3 &center, const Vector3 &halfSize);	// 0x004b45e0
 	bool Overlaps(const Matrix &matrix, const CenterBox &box, const Matrix &boxMatrix) const;	// 0x004b4740
-	int Collide(const CenterBox &box, RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts) const;	// 0x004aea90
 
 	Vector3 m_center;	// +0x00
 	Vector3 m_halfSize;	// +0x0C

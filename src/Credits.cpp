@@ -151,7 +151,7 @@ void GUI::PlayCredits()
 		if (image)
 			image->Draw(1.0f);
 		if (fading == 1)
-			nextImage->Draw((DWORD)(0xFFFFFFFF - (timeLeft * 255 / CREDITS_FADE_TIME << 24) | 0xFFFFFF));
+			nextImage->Draw(Color(0xFFFFFFFF - (timeLeft * 255 / CREDITS_FADE_TIME << 24) | 0xFFFFFF));
 		float y = -(float)((position - floor(position)) * lineHeight);
 		int line = FloatToInt(position);
 		int lastColor = -1;

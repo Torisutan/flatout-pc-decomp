@@ -193,24 +193,23 @@ void FullScreenImage::Draw(float brightness)
 
 // FUNCTION: FLATOUT 0x004f2840
 // name: inferred - the same with a colour, blended when its alpha is less than 255
-void FullScreenImage::Draw(DWORD color)
+void FullScreenImage::Draw(Color color)
 {
 	RenderDevice *device = g_renderDevice;
 	SpriteVertex vertices[4];
-	vertices[0].m_color = color;
-	vertices[1].m_color = color;
-	vertices[2].m_color = color;
-	vertices[3].m_color = color;
+	vertices[0].m_color = color.m_value;
+	vertices[1].m_color = color.m_value;
+	vertices[2].m_color = color.m_value;
+	vertices[3].m_color = color.m_value;
 	vertices[0].m_position.z = 1.0f;
 	vertices[1].m_position.z = 1.0f;
 	vertices[2].m_position.z = 1.0f;
 	vertices[3].m_position.z = 1.0f;
 	device->Unk40();
-	unsigned int alpha = color >> 24;
 	for (int i = 0; i < m_numTiles; i++)
 	{
 		ImageTile *tile = &m_tiles[i];
-		if (alpha < 255)
+		if ((color.m_value >> 24) < 255)
 			tile->m_material.m_unk14 = 1;
 		else
 			tile->m_material.m_unk14 = 0;

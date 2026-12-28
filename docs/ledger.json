@@ -4551,7 +4551,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "MATCHED"
+  "status": "DIFF"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -5817,7 +5817,7 @@
   "file": "src/ParticleSystem.cpp",
   "name": "ParticleRenderer::DrawSprites",
   "size": 1325,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00476cd0": {
   "file": "src/ParticleSystem.cpp",
@@ -9919,7 +9919,7 @@
  },
  "0x004aea90": {
   "file": "src/BoxBox.cpp",
-  "name": "CenterBox::Collide",
+  "name": "PhysicsWorld::CollideBoxes",
   "size": 9573,
   "status": "DIFF"
  },
@@ -9927,7 +9927,7 @@
   "file": "src/Contacts.cpp",
   "name": "PhysicsWorld::CollideBodies",
   "size": 223,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004b10e0": {
   "file": "src/Contacts.cpp",
@@ -14535,7 +14535,7 @@
   "file": "src/FullScreenImage.cpp",
   "name": "FullScreenImage::Draw",
   "size": 294,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004f2970": {
   "file": "src/LineBatch.cpp",

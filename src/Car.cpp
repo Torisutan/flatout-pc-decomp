@@ -2449,8 +2449,8 @@ void Car::ReadState(const CarState *state)
 void Car::CheckReset(float time)
 {
 	int numContacts = m_contacts.GetCount();
-	int numForbidden = 0;
 	int numWheels = 0;
+	int numForbidden = 0;
 	for (int i = 0; i < 4; i++)
 	{
 		if (m_wheels[i].m_unk170)

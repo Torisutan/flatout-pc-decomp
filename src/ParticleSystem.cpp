@@ -141,10 +141,10 @@ void DebrisParticleSystem::Update(float time)
 				if (square > 0.00001f)
 				{
 					float length = sqrtf(square);
-					float inverse = 1.0f / length;
-					Vector3 direction = velocity * inverse;
+					Vector3 direction = velocity;
+					direction *= 1.0f / length;
 					ray.m_length = length;
-					ray.m_unk40 = inverse;
+					ray.m_unk40 = 1.0f / length;
 					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
 					{
 						direction *= hit.m_distance;
@@ -167,7 +167,7 @@ void DebrisParticleSystem::Update(float time)
 						normal *= velocity.Dot(normal) * 1.5f;
 						velocity -= normal;
 						velocity *= 0.7f;
-						particle->m_position.AddScaled(velocity, 1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_position.AddScaled(velocity, 1.0f - hit.m_distance / length + 0.1f);
 						particle->m_velocity = velocity;
 					}
 				}
@@ -226,10 +226,10 @@ void DebrisParticleSystem::Update(float time)
 				if (square > 0.00001f)
 				{
 					float length = sqrtf(square);
-					float inverse = 1.0f / length;
-					Vector3 direction = velocity * inverse;
+					Vector3 direction = velocity;
+					direction *= 1.0f / length;
 					ray.m_length = length;
-					ray.m_unk40 = inverse;
+					ray.m_unk40 = 1.0f / length;
 					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
 					{
 						direction *= hit.m_distance;
@@ -252,7 +252,7 @@ void DebrisParticleSystem::Update(float time)
 						normal *= velocity.Dot(normal) * 1.5f;
 						velocity -= normal;
 						velocity *= 0.7f;
-						particle->m_position.AddScaled(velocity, 1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_position.AddScaled(velocity, 1.0f - hit.m_distance / length + 0.1f);
 						particle->m_velocity = velocity;
 					}
 				}
@@ -905,10 +905,10 @@ void DirtParticleSystem::Update(float time)
 				if (square > 0.00001f)
 				{
 					float length = sqrtf(square);
-					float inverse = 1.0f / length;
-					Vector3 direction = velocity * inverse;
+					Vector3 direction = velocity;
+					direction *= 1.0f / length;
 					ray.m_length = length;
-					ray.m_unk40 = inverse;
+					ray.m_unk40 = 1.0f / length;
 					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
 					{
 						direction *= hit.m_distance;
@@ -931,7 +931,7 @@ void DirtParticleSystem::Update(float time)
 						normal *= velocity.Dot(normal) * 1.5f;
 						velocity -= normal;
 						velocity *= 0.7f;
-						particle->m_position.AddScaled(velocity, 1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_position.AddScaled(velocity, 1.0f - hit.m_distance / length + 0.1f);
 						particle->m_velocity = velocity;
 					}
 				}
@@ -1366,13 +1366,13 @@ void WaterParticleSystem::Unk4705c0(CarWheel *wheel, Car *car)
 	float fadePeak = g_waterFadePeak;
 
 	Vector3 local = *(const Vector3 *)wheel->m_matrix.m[3];
-	local.x += placeX;
 	local.y -= wheel->m_radius * 0.5f;
+	local.x += placeX;
 	local.z += placeZ;
 	Vector3 position;
 	TransformPoint(position, local, car->m_body.m_matrix);
-	Vector3 localVelocity;
-	localVelocity.SetScaled(side, velocityX * strength);
+	side *= velocityX * strength;
+	Vector3 localVelocity = side;
 	localVelocity.y += velocityY * strength;
 	Vector3 velocity;
 	TransformPoint(velocity, localVelocity, turn);
@@ -1590,11 +1590,11 @@ void ExhaustParticleSystem::AddSmoke(Car *car, float load)
 	for (int j = 0; j < iterations; j++)
 	{
 		float spread = speed * 0.01f + load * 0.2f + 0.6f;
-		float x = GetSigned(GetRandomFloat()) * spread;
-		float y = GetSigned(GetRandomFloat()) * spread;
-		float z = GetSigned(GetRandomFloat()) * spread;
 		Vector3 drift;
-		drift.SetScaled(Vector3(x, y, z), g_particleRenderer.m_stepTime);
+		drift.x = GetSigned(GetRandomFloat()) * spread;
+		drift.y = GetSigned(GetRandomFloat()) * spread;
+		drift.z = GetSigned(GetRandomFloat()) * spread;
+		drift *= g_particleRenderer.m_stepTime;
 		for (i = 0; i < numExhausts; i++)
 		{
 			if (GetRandomFloat() >= chance)
@@ -1610,11 +1610,19 @@ void ExhaustParticleSystem::AddSmoke(Car *car, float load)
 			float back = load * 3.0f + 0.2f;
 			float factor = GetRandomFloat();
 			back += factor * (load + 0.2f);
-			velocity -= Vector3(car->m_body.m_matrix.m[2][0] * back, car->m_body.m_matrix.m[2][1] * back, car->m_body.m_matrix.m[2][2] * back);
-			float side = (GetSigned(GetRandomFloat()) * 0.5f) * (load + 1.0f);
-			float up = ((GetRandomFloat() - 0.8f) * 0.5f) * (load + 1.0f);
-			velocity += Vector3(car->m_body.m_matrix.m[0][0] * side, car->m_body.m_matrix.m[0][1] * side, car->m_body.m_matrix.m[0][2] * side);
-			velocity += Vector3(car->m_body.m_matrix.m[1][0] * up, car->m_body.m_matrix.m[1][1] * up, car->m_body.m_matrix.m[1][2] * up);
+			Vector3 backWay;
+			backWay.SetScaled(*(const Vector3 *)car->m_body.m_matrix.m[2], back);
+			velocity -= backWay;
+			float side = GetSigned(GetRandomFloat()) * 0.5f;
+			factor = GetRandomFloat();
+			side *= load + 1.0f;
+			float up = ((factor - 0.8f) * 0.5f) * (load + 1.0f);
+			Vector3 sideWay;
+			sideWay.SetScaled(*(const Vector3 *)car->m_body.m_matrix.m[0], side);
+			velocity += sideWay;
+			Vector3 upWay;
+			upWay.SetScaled(*(const Vector3 *)car->m_body.m_matrix.m[1], up);
+			velocity += upWay;
 			particle->m_drift = drift;
 			particle->m_time = time;
 			factor = GetRandomFloat();
@@ -1668,7 +1676,9 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 	if (car)
 	{
 		const Matrix &body = car->m_body.m_matrix;
-		up = Vector3(body.m[0][1], body.m[1][1], body.m[2][1]);
+		up.x = body.m[0][1];
+		up.y = body.m[1][1];
+		up.z = body.m[2][1];
 		matrix = body;
 		GetRelSpeedAt(speed, car->m_body, smokePosition);
 	}
@@ -1753,14 +1763,14 @@ void ExhaustParticleSystem::AddFire(Car *car, const Vector3 &smokePosition, cons
 			ExhaustParticle *particle = m_fires.Add();
 			particle->m_position = Vector3(0.0f, speedUp, 0.0f) * time + position;
 			particle->m_velocity = up * speedUp;
-			particle->m_unkC = 12 << 24 | 16 << 16 | 8 << 8 | 12;
-			particle->m_color.m_value = color.m_value;
 			factor = GetRandomFloat();
 			particle->m_size = GetInRange(sizes, factor) * heat;
+			particle->m_unkC = 12 << 24 | 16 << 16 | 8 << 8 | 12;
+			particle->m_color.m_value = color.m_value;
 			particle->m_angle = (float)(GetRandomInt() & 0x3FF);
-			particle->m_time = time;
 			factor = GetRandomFloat();
 			particle->m_angleSpeed = GetInRange(g_fireAngleSpeed, factor);
+			particle->m_time = time;
 			factor = GetRandomFloat();
 			particle->m_life = GetInRange(g_fireLife, factor) * lifeScale;
 			particle->m_grow = g_fireGrow / particle->m_life;
@@ -2059,17 +2069,17 @@ void ParticleRenderer::DrawSprites(const CameraView *view)
 			break;
 		(*next)->Draw(63);
 	}
-	int count = g_numParticleSprites;
-	if (count == 0)
+	if (g_numParticleSprites == 0)
 		return;
 
-	ParticleSprite **sprites = (ParticleSprite **)_alloca(count * sizeof(ParticleSprite *));
+	int count = g_numParticleSprites;
+	ParticleSprite **sprites = (ParticleSprite **)_alloca(g_numParticleSprites * sizeof(ParticleSprite *));
 	ParticleSprite *place = g_particleSprites.m_begin;
 	int i;
-	for (i = 0; i < count; i++)
-		sprites[i] = place++;
+	for (i = 0; i < count; i++, place++)
+		sprites[i] = place;
 	RadixSort(g_particleDistances.m_begin, (void **)sprites, count, 1);
-	int rest = count;
+	int rest = g_numParticleSprites;
 	int first = 0;
 	g_displayAdapter->BeginMaterial(g_particleDrawCall.m_material);
 	g_displayAdapter->BeginPass(0);
@@ -2087,17 +2097,20 @@ void ParticleRenderer::DrawSprites(const CameraView *view)
 		SpriteVertex *target = (SpriteVertex *)vertexBuffer->Lock(number * 4 * sizeof(SpriteVertex));
 		if (target)
 		{
+			int index = first;
 			for (i = 0; i < number; i++)
 			{
-				const ParticleSprite *sprite = sprites[first + i];
+				const ParticleSprite *sprite = sprites[index++];
 				SpriteVertex vertices[4];
 				unsigned int angle = sprite->m_angle;
 				Vector3 right = g_particleViewX * (g_particleTurns[angle].x * sprite->m_size);
 				right.AddScaled(g_particleViewY, g_particleTurns[angle].y * sprite->m_size);
 				Vector3 up = g_particleViewX * -(g_particleTurns[angle].y * sprite->m_size);
 				up.AddScaled(g_particleViewY, g_particleTurns[angle].x * sprite->m_size);
-				Vector3 sum = right + up;
-				Vector3 difference = right - up;
+				Vector3 sum;
+				sum.SetSum(right, up);
+				Vector3 difference;
+				difference.SetDifference(right, up);
 				vertices[0].m_position = sprite->m_position;
 				vertices[0].m_position -= difference;
 				vertices[1].m_position = sprite->m_position;
@@ -2199,8 +2212,10 @@ void DrawParticleSprites(int count, const ParticleSprite *sprites)
 				right.AddScaled(g_particleViewY, g_particleTurns[angle].y * source.m_size);
 				Vector3 up = g_particleViewX * -(g_particleTurns[angle].y * source.m_size);
 				up.AddScaled(g_particleViewY, g_particleTurns[angle].x * source.m_size);
-				Vector3 sum = right + up;
-				Vector3 difference = right - up;
+				Vector3 sum;
+				sum.SetSum(right, up);
+				Vector3 difference;
+				difference.SetDifference(right, up);
 				vertices[0].m_position = source.m_position;
 				vertices[0].m_position -= difference;
 				vertices[1].m_position = source.m_position;
@@ -2467,10 +2482,10 @@ void SurfaceParticleSystem::Update(float time)
 				if (square > 0.00001f)
 				{
 					float length = sqrtf(square);
-					float inverse = 1.0f / length;
-					Vector3 direction = velocity * inverse;
+					Vector3 direction = velocity;
+					direction *= 1.0f / length;
 					ray.m_length = length;
-					ray.m_unk40 = inverse;
+					ray.m_unk40 = 1.0f / length;
 					if (track->CastRay(ray, start, record.m_nodes, direction, &hit, 8, NULL))
 					{
 						direction *= hit.m_distance;
@@ -2493,7 +2508,7 @@ void SurfaceParticleSystem::Update(float time)
 						normal *= velocity.Dot(normal) * 1.5f;
 						velocity -= normal;
 						velocity *= 0.7f;
-						particle->m_position.AddScaled(velocity, 1.0f - inverse * hit.m_distance + 0.1f);
+						particle->m_position.AddScaled(velocity, 1.0f - hit.m_distance / length + 0.1f);
 						particle->m_velocity = velocity;
 					}
 				}

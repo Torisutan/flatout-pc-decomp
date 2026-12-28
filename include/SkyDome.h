@@ -100,6 +100,9 @@ struct SkyDomeOwner
 	// name: inferred - with a view volume that reaches 50000 far
 	void Draw(CameraView *view, int time, float aspectRatio, int parts);	// 0x004c8a80
 
+	// name: inferred - expanded in 0x4b9250. Called there in its own text, 0x4d47d0 no longer gets the sky in ebx as in the exe
+	void BuildHorizon(const char *texture, float radius, float height, float bottom) { m_sky->BuildHorizon(texture, radius, height, bottom); }
+
 	SkyDome *m_sky;			// +0x0
 };
 

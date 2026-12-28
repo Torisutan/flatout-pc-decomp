@@ -6,7 +6,7 @@
 #include "VectorTools.h"
 
 // FUNCTION: FLATOUT 0x004b1000
-// name: inferred - contacts between two bodies, a body with flag 0x80 has two boxes. The world is not used, 0x4b10e0 still passes it
+// name: inferred - contacts between two bodies, a body with flag 0x80 has two boxes. The world is only handed on
 int PhysicsWorld::CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contacts, int maxContacts)
 {
 	int numBoxes = 2;
@@ -20,13 +20,13 @@ int PhysicsWorld::CollideBodies(RigidBody *a, RigidBody *b, ContactPoint *contac
 			maxContacts = 4;
 		if (a->m_flags & 0x80)
 		{
-			int count = a->m_boxes[0].Collide(b->m_box, a, b, contacts, maxContacts);
-			return count + a->m_boxes[1].Collide(b->m_box, a, b, contacts + count, maxContacts);
+			int count = CollideBoxes(a->m_boxes[0], a, b->m_box, b, contacts, maxContacts);
+			return count + CollideBoxes(a->m_boxes[1], a, b->m_box, b, contacts + count, maxContacts);
 		}
-		int count = a->m_box.Collide(b->m_boxes[0], a, b, contacts, maxContacts);
-		return count + a->m_box.Collide(b->m_boxes[1], a, b, contacts + count, maxContacts);
+		int count = CollideBoxes(a->m_box, a, b->m_boxes[0], b, contacts, maxContacts);
+		return count + CollideBoxes(a->m_box, a, b->m_boxes[1], b, contacts + count, maxContacts);
 	}
-	return a->m_box.Collide(b->m_box, a, b, contacts, maxContacts);
+	return CollideBoxes(a->m_box, a, b->m_box, b, contacts, maxContacts);
 }
 
 // FUNCTION: FLATOUT 0x004b10e0

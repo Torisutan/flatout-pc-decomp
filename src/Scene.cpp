@@ -312,7 +312,7 @@ void Scene::Load(const char *stage, const char *surfaces, const char *tireDynami
 	TextureManager::SetSharedDirectory(sharedFolder.c_str());
 	if (horizonTexture.length() > 1)
 	{
-		m_sky.m_sky->BuildHorizon(horizonTexture.c_str(), horizonRadius, horizonHeight, horizonBase);
+		m_sky.BuildHorizon(horizonTexture.c_str(), horizonRadius, horizonHeight, horizonBase);
 		if (screen)
 			screen->AddProgress(progress * 0.1f);
 	}
@@ -598,7 +598,11 @@ void Scene::Unk4bb7f0(const char *reflection)
 				Image *image = new Image(name.c_str());
 				image->MakeTrueColor(FORMAT_X8R8G8B8);
 				image->Resize(width, height, -1);
-				RECT rect = { 0, 0, width, height };
+				RECT rect;
+				rect.left = 0;
+				rect.right = width;
+				rect.top = 0;
+				rect.bottom = height;
 				for (unsigned int level = 0; level < m_unk0->m_numLevels; level++)
 					texture->Load(side, level, NULL, image->m_pixels, FORMAT_X8R8G8B8, image->m_pitch, &rect);
 				delete image;
@@ -728,8 +732,9 @@ void Scene::LoadPlants()
 	colors.Close();
 	m_plants.m_plants = plants;
 	int numBoxes = m_nodes.m_plantTree.m_numBoxes;
+	Sector *sector = sectors;
 	for (i = 0; i < numBoxes; i++)
-		m_nodes.m_plantTree.m_boxes[i].m_sector = &sectors[i];
+		m_nodes.m_plantTree.m_boxes[i].m_sector = sector++;
 	m_plants.m_sectors = sectors;
 }
 
