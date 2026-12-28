@@ -164,11 +164,29 @@ void *Heap::Realloc(void *memory, unsigned int oldSize, unsigned int newSize)
 			unsigned int extra = needed - blockSize;
 			unsigned int rest = next->m_size - extra;
 			if (rest >= sizeof(HeapBlock))
-				Split(next, extra, rest);
+			{
+				HeapBlock *tail = (HeapBlock *)((char *)next + extra);
+				HeapBlock *following = next->m_next;
+				HeapBlock *previous = next->m_prev;
+				tail->m_prev = previous;
+				tail->m_next = following;
+				tail->m_size = rest;
+				if (following)
+					following->m_prev = tail;
+				if (previous)
+					previous->m_next = tail;
+				if (m_free == next)
+					m_free = tail;
+			}
 			else
 			{
 				needed = next->m_size + blockSize;
-				Unlink(next);
+				if (next == m_free)
+					m_free = next->m_next;
+				if (next->m_next)
+					next->m_next->m_prev = next->m_prev;
+				if (next->m_prev)
+					next->m_prev->m_next = next->m_next;
 			}
 			bytes[newSize] = (unsigned char)(needed - newSize);
 			return memory;

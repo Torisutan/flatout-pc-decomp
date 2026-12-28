@@ -74,29 +74,71 @@ ProtectedEntry *Get690728();	// 0x004d00f0
 ProtectedEntry *Get68D6A8();	// 0x0050c770
 ProtectedEntry *Get691650();	// 0x0050c780
 
-// name: inferred - expanded in the constructors of the arguments: takes one of four pairs of keys and mixes both arguments with it. In the original inline assembly
-// puts a register (esp or ebp, in others the time counter of the processor) into the variable that chooses the pair; since the value is arbitrary any pair must do. Here in C++ with an
-// address on the stack, so the constructors stay OPEN
-inline void PackArguments(int *packed, const unsigned int *factors, const unsigned int *keys, unsigned int a1, unsigned int a2, unsigned int a3, int *a, int *b)
+// name: inferred - expanded in the constructors of the arguments: takes one of four pairs of keys and mixes both arguments with it. The constructor hands in
+// a register (esp or ebp, in others the time counter of the processor) that chooses the pair; since its value is arbitrary, any pair must do
+inline void PackArguments(int *packed, const unsigned int *factors, const unsigned int *keys, unsigned int a1, unsigned int a2, unsigned int a3, int *a, int *b, unsigned int place)
 {
-	unsigned int place = 0;
-	place = (unsigned int)&place;
 	place &= 3;
 	unsigned int factor = factors[place];
 	packed[0] = keys[place];
-	unsigned int value = factor * factor ^ a1;
-	packed[1] = value;
-	value = value * factor ^ a2;
-	packed[2] = value;
-	value = value * factor ^ a3;
-	packed[3] = value;
-	value = value * factor ^ *a;
-	packed[4] = value;
-	value = value * factor ^ *b;
-	packed[5] = value;
-	packed[6] ^= value * factor;
+	packed[1] = factor * factor ^ a1;
+	packed[2] = packed[1] * factor ^ a2;
+	packed[3] = packed[2] * factor ^ a3;
+	packed[4] = packed[3] * factor ^ *a;
+	packed[5] = packed[4] * factor ^ *b;
+	packed[6] ^= packed[5] * factor;
 	packed[7] ^= packed[6] * factor;
 }
+
+// name: inferred - the keys, a table of factors and one of first values for each constructor. They lie in the part of the exe that can be written
+extern unsigned int g_unk695304[4];	// 0x00695304
+extern unsigned int g_unk695314[4];	// 0x00695314
+extern unsigned int g_unk695444[4];	// 0x00695444
+extern unsigned int g_unk695454[4];	// 0x00695454
+extern unsigned int g_unk695484[4];	// 0x00695484
+extern unsigned int g_unk695494[4];	// 0x00695494
+extern unsigned int g_unk6954C4[4];	// 0x006954c4
+extern unsigned int g_unk6954D4[4];	// 0x006954d4
+extern unsigned int g_unk695508[4];	// 0x00695508
+extern unsigned int g_unk695518[4];	// 0x00695518
+extern unsigned int g_unk695548[4];	// 0x00695548
+extern unsigned int g_unk695558[4];	// 0x00695558
+extern unsigned int g_unk695568[4];	// 0x00695568
+extern unsigned int g_unk695578[4];	// 0x00695578
+extern unsigned int g_unk695588[4];	// 0x00695588
+extern unsigned int g_unk695598[4];	// 0x00695598
+extern unsigned int g_unk6955E8[4];	// 0x006955e8
+extern unsigned int g_unk6955F8[4];	// 0x006955f8
+extern unsigned int g_unk695608[4];	// 0x00695608
+extern unsigned int g_unk695618[4];	// 0x00695618
+extern unsigned int g_unk695628[4];	// 0x00695628
+extern unsigned int g_unk695638[4];	// 0x00695638
+extern unsigned int g_unk695708[4];	// 0x00695708
+extern unsigned int g_unk695718[4];	// 0x00695718
+extern unsigned int g_unk695768[4];	// 0x00695768
+extern unsigned int g_unk695778[4];	// 0x00695778
+extern unsigned int g_unk6957A8[4];	// 0x006957a8
+extern unsigned int g_unk6957B8[4];	// 0x006957b8
+extern unsigned int g_unk695828[4];	// 0x00695828
+extern unsigned int g_unk695838[4];	// 0x00695838
+extern unsigned int g_unk695848[4];	// 0x00695848
+extern unsigned int g_unk695858[4];	// 0x00695858
+extern unsigned int g_unk695888[4];	// 0x00695888
+extern unsigned int g_unk695898[4];	// 0x00695898
+extern unsigned int g_unk6958C8[4];	// 0x006958c8
+extern unsigned int g_unk6958D8[4];	// 0x006958d8
+extern unsigned int g_unk695908[4];	// 0x00695908
+extern unsigned int g_unk695918[4];	// 0x00695918
+extern unsigned int g_unk6959A4[4];	// 0x006959a4
+extern unsigned int g_unk6959B4[4];	// 0x006959b4
+extern unsigned int g_unk695BA4[4];	// 0x00695ba4
+extern unsigned int g_unk695BB4[4];	// 0x00695bb4
+extern unsigned int g_unk695CC4[4];	// 0x00695cc4
+extern unsigned int g_unk695CD4[4];	// 0x00695cd4
+extern unsigned int g_unk695D24[4];	// 0x00695d24
+extern unsigned int g_unk695D34[4];	// 0x00695d34
+extern unsigned int g_unk695ECC[4];	// 0x00695ecc
+extern unsigned int g_unk695EDC[4];	// 0x00695edc
 
 // name: inferred - the arguments of Unk431F80, packed for the protection
 class Material;

@@ -156,7 +156,7 @@ public:
 		}
 	}
 	void SetNumViewports(int count);		// 0x0044aa30
-	void LoadPlayers(RaceTrack *track);		// 0x0044abd0
+	void LoadPlayers(RaceTrack *track, int a);		// 0x0044abd0
 	void Load(LoadingScreen *screen, int a);	// 0x0044ad00, the exe never reads the second argument, the only caller gives 0
 	void PlacePlayer(Player *player, int a);
 	void DrawNames(CameraView *view, Player *player, int maxCount, float maxDistance, float fadeDistance);	// 0x0044cc60

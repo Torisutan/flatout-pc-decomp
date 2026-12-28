@@ -39,7 +39,8 @@ public:
 
 	unsigned int GetCount() const { return m_end - m_begin; }
 	unsigned int GetCapacity() const { return m_storageEnd - m_begin; }
-	T &operator[](unsigned int index) { return m_begin[index]; }
+	// evidence: the loader 0x4ca150 is not optimized and calls plain inline functions, but this is expanded in it, as in 0x4f98d0 and 0x4f9b20
+	__forceinline T &operator[](unsigned int index) { return m_begin[index]; }
 	void Clear() { m_end = m_begin; }
 
 	// name: inferred - never makes the storage smaller, expanded in 0x4f9530 (4 elements) and 0x4fee50 (64 elements)
@@ -81,7 +82,8 @@ public:
 	}
 
 	// name: inferred - expanded in 0x4f9700, 0x4f9aa0 and 0x4ff4f0
-	void Add(const T &element)
+	// evidence: expanded in the loader 0x4ca150 as well, which is not optimized, and in 0x4f9700 and 0x4ff4f0
+	__forceinline void Add(const T &element)
 	{
 		if (m_storageEnd == m_end)
 			Grow();

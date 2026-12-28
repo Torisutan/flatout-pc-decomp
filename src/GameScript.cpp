@@ -695,13 +695,19 @@ int Unk442E80(int a, int b)
 	return Unk443760(a, b);
 }
 
-static const unsigned int g_unk695768[4] = { 0x35DD3DB3, 0x80CFC873, 0x127858B3, 0xCD0382F3 };	// 0x00695768
-static const unsigned int g_unk695778[4] = { 0x35D537F2, 0x8847D032, 0x06D440F2, 0x9D0B9AB2 };	// 0x00695778
+unsigned int g_unk695768[4] = { 0x35DD3DB3, 0x80CFC873, 0x127858B3, 0xCD0382F3 };	// 0x00695768
+unsigned int g_unk695778[4] = { 0x35D537F2, 0x8847D032, 0x06D440F2, 0x9D0B9AB2 };	// 0x00695778
 // FUNCTION: FLATOUT 0x00442f00
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments442CC0::Arguments442CC0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695768, g_unk695778, 0x54804080, 0x54804084, 0x10885203, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695768, g_unk695778, 0x54804080, 0x54804084, 0x10885203, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x00443390
@@ -760,13 +766,19 @@ int Unk4434E0(int a, int b)
 	return Unk443B80(a, b);
 }
 
-static const unsigned int g_unk695708[4] = { 0x4E8490F3, 0x8EC563F3, 0xFD4BFE33, 0x3DE5EDF3 };	// 0x00695708
-static const unsigned int g_unk695718[4] = { 0x022088B2, 0x8A4571B2, 0xADE7AE72, 0x6D61E7B2 };	// 0x00695718
+unsigned int g_unk695708[4] = { 0x4E8490F3, 0x8EC563F3, 0xFD4BFE33, 0x3DE5EDF3 };	// 0x00695708
+unsigned int g_unk695718[4] = { 0x022088B2, 0x8A4571B2, 0xADE7AE72, 0x6D61E7B2 };	// 0x00695718
 // FUNCTION: FLATOUT 0x00443550
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments442E10::Arguments442E10(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695708, g_unk695718, 0x54804080, 0x54804084, 0x0C884897, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695708, g_unk695718, 0x54804080, 0x54804084, 0x0C884897, a, b, place);
 }
 
 // FOLDED: FLATOUT 0x00618e80 ?SetCarController@@YAHPAUlua_State@@@Z

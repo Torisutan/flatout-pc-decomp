@@ -39,7 +39,13 @@ ASSEMBLY = {0x501cd0: 'src/VectorMath.cpp', 0x502470: 'src/VectorMath.cpp', 0x50
             0x502320: 'src/VectorMath.cpp', 0x5023e0: 'src/VectorMath.cpp', 0x502510: 'src/VectorMath.cpp', 0x502600: 'src/VectorMath.cpp',
             0x4d96c0: 'src/CopyMemory.cpp', 0x4d9e30: 'src/CopyMemory.cpp', 0x45ff50: 'src/GUI.cpp',
             0x501b90: 'src/VectorMath.cpp', 0x4a7340: 'src/Startup.cpp', 0x502f00: 'include/LinearSolver.h', 0x4b7100: 'src/LcpSolver.cpp',
-            0x4a80c0: 'src/CollisionQuery.cpp', 0x4a87d0: 'src/CollisionQuery.cpp'}
+            0x4a80c0: 'src/CollisionQuery.cpp', 0x4a87d0: 'src/CollisionQuery.cpp',
+            # 2026-12-28: the 25 functions of the copy protection that store esp or ebp
+            0x41f6e0: 'src/Car.cpp', 0x50c910: 'src/DeviceTexture.cpp', 0x432220: 'src/Engine.cpp', 0x432440: 'src/Engine.cpp', 0x432890: 'src/Engine.cpp',
+            0x442f00: 'src/GameScript.cpp', 0x443550: 'src/GameScript.cpp', 0x446c10: 'src/HighScores.cpp', 0x446e70: 'src/HighScores.cpp', 0x447380: 'src/HighScores.cpp',
+            0x43b770: 'src/Phrases.cpp', 0x43b8f0: 'src/Phrases.cpp', 0x44a750: 'src/Player.cpp', 0x44d2d0: 'src/Race.cpp', 0x44d550: 'src/Race.cpp',
+            0x4be000: 'src/Scene.cpp', 0x4c5f50: 'src/TrackObject.cpp', 0x4cdec0: 'src/TrackObject.cpp', 0x4ce160: 'src/TrackObject.cpp', 0x435ec0: 'src/Wheel.cpp',
+            0x436510: 'src/Wheel.cpp', 0x436690: 'src/Wheel.cpp', 0x436830: 'src/Wheel.cpp', 0x436a40: 'src/Wheel.cpp', 0x436bc0: 'src/Wheel.cpp'}
 # Helpers that the exe only expands, with the same instructions in the same registers at every place. The evidence comment stands directly above.
 ASSEMBLY_HELPERS = {('include/VectorTools.h', n) for n in ('SetCross', 'AddCross', 'SubtractCross', 'TransformPoint', 'Rotate', 'RotateInverse', 'GetLargest')} | {('include/LcpSolver.h', 'GetDotProduct'), ('include/TrackCollision.h', 'GetBox')}
 TAGS = ('script', 'string', 'sdk', 'community', 'inferred')
@@ -51,7 +57,9 @@ FORCED = {('include/Random.h', 'GetRandom'), ('include/Random.h', 'GetRandomInt'
           ('include/DynamicObject.h', 'TestBox'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
           ('include/Curve.h', 'CatmullRom'), ('include/Spline.h', 'CatmullRom'), ('include/Spline.h', 'Interpolate'),
           ('include/DynamicObject.h', 'LimitTurn'), ('include/DynamicObject.h', 'Advance'), ('include/DynamicObject.h', 'SlowDown'), ('include/Car.h', 'AddForceAt'), ('include/Car.h', 'GetSpeedAt'), ('include/Car.h', 'GetRelSpeedAt'), ('include/CollisionQuery.h', 'AddSphere'),
-          ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')} | ASSEMBLY_HELPERS
+          ('include/Sound.h', 'PlaySample'), ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer'),
+          # 2026-12-28
+          ('include/TrackCollision.h', 'Intersect'), ('include/TrackCollision.h', 'IsSolid'), ('include/VectorTools.h', 'GetLength'), ('include/Array.h', 'Add'), ('include/Array.h', 'operator[]')} | ASSEMBLY_HELPERS
 # 2026-12-24: the exe uses these only once, so the comment names one function
 ONE_PLACE = {('include/CommandLine.h', 'ToLowerCase'), ('include/RingBuffer.h', 'AddFirst'), ('include/DynamicObject.h', 'TestSphere'), ('include/Race.h', 'Load'),
              ('include/FloatToInt.h', 'FloatToInt'), ('include/Game.h', 'GetPrize'), ('include/Race.h', 'PlacePlayer')}
@@ -88,6 +96,8 @@ def vector(rel, raw, code, n):
     """Since 2026-12-26: the constructors, operator= and Set of Vector4 and the empty constructor of Vector3, below a comment that names the loader."""
     s = struct_of(code, n); c = code[n].strip()
     ok = s == 'Vector4' and re.match(r'__forceinline (?:Vector4\(|Vector4 &operator=\(|void Set\()', c) or s == 'Vector3' and c == '__forceinline Vector3() {}'
+    # 2026-12-28: these members of Vector3 and Matrix, which the loader writes out as well
+    ok = ok or s == 'Vector3' and re.match(r'__forceinline (?:Vector3 &operator=\(const Vector3 &v\)|void SetDifference\(|void SetSum\(|(?:const )?float &?operator\[\]\()', c) or s == 'Matrix' and c.startswith('__forceinline void SetIdentity()')
     return bool(rel == 'include/VectorMath.h' and ok and any(re.match(r'\s*// evidence: .*0x4ca150', l) for l in raw[max(0, n - 12):n]))
 
 def loader(rel, raw, n):
@@ -99,7 +109,7 @@ def loader(rel, raw, n):
 
 def forced(rel, raw, code, n, facts):
     """Line n uses __forceinline for one of the FORCED helpers, and an evidence comment on it or up to three lines above names two functions of the exe (one for ONE_PLACE)."""
-    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(?:Race::)?(\w+|\boperator=)\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
+    m = re.fullmatch(r'\s*(?:inline\s+)?__forceinline\s+(?:\w+<\w+>)?[\w\s*&]*?(?:Race::)?(\w+|\boperator=|\boperator\[\])\s*\([^()]*\)\s*(?:const)?\s*(?::[^;{}]*)?(?:\{.*)?', code[n].rstrip()); t = '\n'.join(raw[max(0, n - 3):n + 1])
     e = re.search(r'//\s*evidence:(.*)', t, re.S); A = {int(a, 16) for a in re.findall(r'0x[0-9A-Fa-f]{6,8}', e.group(1))} if e else set()
     if m and m.group(1) == 'Array' and 'Array(const Array &' not in code[n]: return False       # of the constructors only the one that copies
     if m and rel == 'include/Race.h' and m.group(1) == 'Load' and 'Load(const LuaValue &' not in code[n]: return False       # HandicapSettings::Load only, not the members of Race
@@ -201,7 +211,7 @@ def selftest(facts):
                          ('include/Memory.h', F.replace('unsigned long GetRandom()', 'Array &operator=(const Array &array)'), 1), ('include/Array.h', F.replace('unsigned long GetRandom()', 'Array &operator+=(const Array &array)'), 1), ('include/Random.h', '#define INLINE __forceinline\n', 1),
                          ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void AddBlock()'), 0), ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'ListNode<T> *TakeNode()'), 0),
                          ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void Add(const T &item)'), 0), ('include/LinkedList.h', F.replace('unsigned long GetRandom()', 'void Remove(const T &item)'), 1),
-                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &item)'), 1),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Reserve(unsigned int count)'), 1),
                          ('include/CommandLine.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)').replace(' and 0x00405e80', ''), 0), ('include/CommandLine.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)').replace('evidence:', ''), 1), ('include/GameString.h', F.replace('unsigned long GetRandom()', 'String ToLowerCase(const String &text)'), 1),
                          ('include/CommandLine.h', F.replace(' and 0x00405e80', ''), 1),
                          ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void Add(const T &value)'), 0), ('include/RingBuffer.h', F.replace('unsigned long GetRandom()', 'void Add(const T &value)').replace(' and 0x00405e80', ''), 1),
@@ -242,7 +252,18 @@ def selftest(facts):
                          ('include/Race.h', F.replace('unsigned long GetRandom()', 'void Race::LoadPlayers(RaceTrack *track)'), 1),
                          ('include/CollisionQuery.h', F.replace('unsigned long GetRandom()', 'void SetLimits(CenterBox &box)'), 1),
                          ('include/DynamicObject.h', F.replace('unsigned long GetRandom()', 'void SetMass(float mass)'), 1),
-                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &element)'), 1)):
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Remove(T *element)'), 1),
+                         ('include/TrackCollision.h', F.replace('unsigned long GetRandom()', 'bool Intersect(const TrackTriangle *triangle, float *u) const'), 0),
+                         ('include/TrackCollision.h', F.replace('unsigned long GetRandom()', 'bool Intersect(const TrackTriangle *triangle, float *u) const').replace(' and 0x00405e80', ''), 1),
+                         ('include/TrackCollision.h', F.replace('unsigned long GetRandom()', 'bool IsSolid(const TrackTriangle *triangle) const'), 0),
+                         ('include/TrackCollision.h', F.replace('unsigned long GetRandom()', 'bool IsSolid(const TrackTriangle *triangle) const').replace(' and 0x00405e80', ''), 1),
+                         ('include/VectorTools.h', F.replace('unsigned long GetRandom()', 'float GetLength(const Vector3 &v)'), 0),
+                         ('include/VectorTools.h', F.replace('unsigned long GetRandom()', 'float GetLength(const Vector3 &v)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &element)'), 0),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'void Add(const T &element)').replace(' and 0x00405e80', ''), 1),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'T &operator[](unsigned int index)'), 0),
+                         ('include/Array.h', F.replace('unsigned long GetRandom()', 'T &operator[](unsigned int index)').replace(' and 0x00405e80', ''), 1),
+                         ('include/TrackCollision.h', F.replace('unsigned long GetRandom()', 'bool Test(const TrackTriangle *triangle) const'), 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('FORCED', rel, t, g)
     A = '// FUNCTION: FLATOUT 0x00502580\n// name: inferred - x\n// evidence: inline assembly - this is stored in the frame and read back\nvoid Foo()\n{\n\t__asm\n\t{\n\t\tmov eax, 1\n\t}\n}\n'
@@ -260,7 +281,14 @@ def selftest(facts):
     for rel, t, want in (('src/TrackLoader.cpp', P, 0), ('src/Car.cpp', P, 1), ('src/TrackLoader.cpp', P.replace('4ca150', '4ca110'), 1), ('src/TrackLoader.cpp', P.replace('// evidence: x\n', ''), 1),
                          ('src/TrackLoader.cpp', P.replace('"", off', '"g", off'), 1), ('src/TrackLoader.cpp', P.replace('}\n#', '}\nvoid Bar()\n{\n}\n#'), 1),
                          ('include/VectorMath.h', W, 0), ('include/Other.h', W, 1), ('include/VectorMath.h', W.replace('// evidence: 0x4ca150', ''), 1), ('include/VectorMath.h', W.replace('Vector4() {}', 'void Clear() {}'), 1),
-                         ('include/VectorMath.h', W.replace('Vector4', 'Vector3'), 0), ('include/VectorMath.h', W.replace('Vector4() {}', 'Vector3(float x) {}').replace('Vector4', 'Vector3'), 1)):
+                         ('include/VectorMath.h', W.replace('Vector4', 'Vector3'), 0), ('include/VectorMath.h', W.replace('Vector4() {}', 'Vector3(float x) {}').replace('Vector4', 'Vector3'), 1),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'Vector3 &operator=(const Vector3 &v)').replace('Vector4', 'Vector3'), 0),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void SetSum(const Vector3 &a, const Vector3 &b) {}').replace('Vector4', 'Vector3'), 0),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void SetDifference(const Vector3 &a, const Vector3 &b) {}').replace('Vector4', 'Vector3'), 0),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void SetScaled(const Vector3 &a, float f) {}').replace('Vector4', 'Vector3'), 1),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void SetIdentity()').replace('Vector4', 'Matrix'), 0),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void Transpose()').replace('Vector4', 'Matrix'), 1),
+                         ('include/VectorMath.h', W.replace('Vector4() {}', 'void SetSum(const Vector3 &a, const Vector3 &b) {}').replace('Vector4', 'Vector2'), 1)):
         g = [x for x in check(rel, t, facts, {}) if x[2] == 'STEER']
         if bool(g) != bool(want): fail += 1; print('LOADER OR VECTOR', rel, t, g)
     for k in ABSOLUTE + ('STEER',):      # a ruling must never excuse an absolute kind, and must still work for the others

@@ -132,11 +132,11 @@ inline WideString::iterator FindWordEnd(WideString::iterator first, WideString::
 		if (character != L" " && character != L"\n")
 			break;
 	}
-	for (; first != last; ++first)
+	for (WideString::iterator end = first; end != last; ++end)
 	{
-		WideString character(first, first + 1);
+		WideString character(end, end + 1);
 		if (character == L" " || character == L"\n")
-			return first;
+			return end;
 	}
 	return last;
 }

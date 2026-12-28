@@ -1233,13 +1233,19 @@ int Unk44A6D0(int a, int b)
 	return Unk447290(a, b);
 }
 
-static const unsigned int g_unk695888[4] = { 0x9C65E529, 0x03029F29, 0x5E0AD929, 0x5C80BD29 };	// 0x00695888
-static const unsigned int g_unk695898[4] = { 0xDCEDAF69, 0x17A6D569, 0x0E8EC369, 0x5CACF769 };	// 0x00695898
+unsigned int g_unk695888[4] = { 0x9C65E529, 0x03029F29, 0x5E0AD929, 0x5C80BD29 };	// 0x00695888
+unsigned int g_unk695898[4] = { 0xDCEDAF69, 0x17A6D569, 0x0E8EC369, 0x5CACF769 };	// 0x00695898
 // FUNCTION: FLATOUT 0x0044a750
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments44A6D0::Arguments44A6D0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695888, g_unk695898, 0x442852C1, 0x442852C5, 0x442040CD, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695888, g_unk695898, 0x442852C1, 0x442852C5, 0x442040CD, a, b, place);
 }
 
 // FOLDED: FLATOUT 0x00448f60 ?Unk18@Player@@UAEXPAVPhysicsWorld@@H@Z

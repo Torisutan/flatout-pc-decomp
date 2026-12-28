@@ -35,42 +35,41 @@ void Differential::Load()
 // name: inferred - gives the torque to both wheels, a wheel can stand still while its brake is stronger
 void Differential::CalculateAcceleration(float torque, float inertia)
 {
-	DrivetrainPart *left = m_children[0];
-	DrivetrainPart *right = m_children[1];
-	float leftInertia = left->m_inertia;
-	float rightInertia = right->m_inertia;
+	DrivetrainPart *left = GetChild(0);
+	DrivetrainPart *right = GetChild(1);
+	float inertias[2] = { left->m_inertia, right->m_inertia };
 	float leftFactor = 1.0f;
 	float rightFactor = 1.0f;
-	float leftValue = static_cast<CarWheel *>(left)->m_unk1CC;
-	float rightValue = static_cast<CarWheel *>(right)->m_unk1CC;
+	CarWheel *leftWheel = static_cast<CarWheel *>(GetChild(0));
+	CarWheel *rightWheel = static_cast<CarWheel *>(GetChild(1));
+	float leftValue = leftWheel->m_unk1CC;
+	float rightValue = rightWheel->m_unk1CC;
 	if (leftValue < 2.0f)
 		leftFactor = leftValue * 0.45f + 0.1f;
 	if (rightValue < 2.0f)
 		rightFactor = rightValue * 0.45f + 0.1f;
-	float leftBrake = left->m_unk3C;
-	float rightBrake = right->m_unk3C;
-	float leftTorque = left->m_unk38 * leftFactor;
-	float rightTorque = right->m_unk38 * rightFactor;
-	float wheelInertia = rightInertia + leftInertia;
+	float torques[2] = { left->m_unk38 * leftFactor, right->m_unk38 * rightFactor };
+	float brakes[2] = { left->m_unk3C, right->m_unk3C };
+	float wheelInertia = inertias[1] + inertias[0];
 	float totalInertia = wheelInertia + inertia;
 	if (!m_unk48)
 	{
 		m_unk44 = 0;
-		float needed = m_angularVelocity / g_scene->m_physics->m_seconds * totalInertia + rightTorque + leftTorque + torque;
-		leftBrake = fabsf(leftBrake);
-		rightBrake = fabsf(rightBrake);
-		if (leftBrake + rightBrake > fabsf(needed))
+		float needed = m_angularVelocity / g_scene->m_physics->m_seconds * totalInertia + torques[1] + torques[0] + torque;
+		float leftHold = fabsf(brakes[0]);
+		float rightHold = fabsf(brakes[1]);
+		if (leftHold + rightHold > fabsf(needed))
 		{
-			float part = -(needed / (leftBrake + rightBrake));
-			leftBrake *= part;
-			rightBrake *= part;
+			float part = -(needed / (leftHold + rightHold));
+			leftHold *= part;
+			rightHold *= part;
 		}
 		else if (needed > 0.0f)
 		{
-			leftBrake = -leftBrake;
-			rightBrake = -rightBrake;
+			leftHold = -leftHold;
+			rightHold = -rightHold;
 		}
-		m_acceleration = ((rightBrake + rightTorque) + (leftBrake + leftTorque) + torque) / totalInertia;
+		m_acceleration = ((rightHold + torques[1]) + (leftHold + torques[0]) + torque) / totalInertia;
 		m_wheelAcceleration[0] = m_acceleration;
 		m_wheelAcceleration[1] = m_acceleration;
 		return;
@@ -81,28 +80,28 @@ void Differential::CalculateAcceleration(float torque, float inertia)
 	switch (m_unk44)
 	{
 	case 0:
-		leftSum = leftBrake + leftTorque;
-		rightSum = rightBrake + rightTorque;
+		leftSum = torques[0] + brakes[0];
+		rightSum = torques[1] + brakes[1];
 		break;
 	case 1:
-		rightSum = rightBrake + rightTorque;
-		leftSum = (rightSum * inertia - rightInertia * torque * 2.0f - (rightInertia * 2.0f + inertia) * coupling) / (rightInertia * 4.0f + inertia);
-		if (fabsf(leftSum - leftTorque) > fabsf(leftBrake))
+		rightSum = torques[1] + brakes[1];
+		leftSum = (rightSum * inertia - inertias[1] * torque * 2.0f - (inertias[1] * 2.0f + inertia) * coupling) / (inertias[1] * 4.0f + inertia);
+		if (fabsf(leftSum - torques[0]) > fabsf(brakes[0]))
 			m_unk44 = 0;
 		break;
 	case 2:
-		leftSum = leftBrake + leftTorque;
-		rightSum = (leftSum * inertia - leftInertia * torque * 2.0f - (leftInertia * 2.0f + inertia) * coupling) / (leftInertia * 4.0f + inertia);
-		if (fabsf(rightSum - rightTorque) > fabsf(rightBrake))
+		leftSum = torques[0] + brakes[0];
+		rightSum = (leftSum * inertia - inertias[0] * torque * 2.0f - (inertias[0] * 2.0f + inertia) * coupling) / (inertias[0] * 4.0f + inertia);
+		if (fabsf(rightSum - torques[1]) > fabsf(brakes[1]))
 			m_unk44 = 0;
 		break;
 	case 3:
 		coupling = 0.0f;
 		leftSum = torque * -0.5f;
 		rightSum = leftSum;
-		if (fabsf(leftSum - leftTorque) > fabsf(leftBrake))
+		if (fabsf(leftSum - torques[0]) > fabsf(brakes[0]))
 			m_unk44 = 2;
-		if (fabsf(rightSum - rightTorque) > fabsf(rightBrake))
+		if (fabsf(rightSum - torques[1]) > fabsf(brakes[1]))
 			m_unk44 ^= 2;
 		break;
 	}

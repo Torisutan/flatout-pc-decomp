@@ -43,7 +43,8 @@ public:
 	}
 
 	// name: inferred - new last item, expanded in 0x4d4d30, 0x4d4e20, 0x4d5290, 0x4d53f0 and 0x4ad6b0
-	void Add(const T &item)
+	// evidence: 0x4176e0 and 0x460980 write it out as well, there is no function of its own
+	__forceinline void Add(const T &item)
 	{
 		ListNode<T> *previous = m_previous;
 		ListNode<T> *node = (ListNode<T> *)g_nodePool.Take();

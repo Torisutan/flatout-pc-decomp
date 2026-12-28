@@ -65,7 +65,7 @@ void Car::UpdateDamage()
 		}
 	}
 	Array<Contact> &contacts = m_allContacts;
-	if (!m_unk3784 || contacts.m_begin == contacts.m_end)
+	if (!m_unk3784 || contacts.m_end == contacts.m_begin)
 		return;
 
 	int canFall = 1;
@@ -173,8 +173,10 @@ void Car::UpdateDamage()
 			if (contact->m_strength > engineLimit)
 			{
 				Vector3 place(0.0f, m_unk330.m_center.y - m_unk330.m_halfSize.y + 0.3f, m_unk330.m_center.z + m_unk330.m_halfSize.z - 0.25f);
-				Vector3 way = contact->m_position - place;
-				float distance = way.LengthSquared();
+				float x = contact->m_position.x - place.x;
+				float y = contact->m_position.y - place.y;
+				float z = contact->m_position.z - place.z;
+				float distance = x * x + y * y + z * z;
 				if (distance < 1.8f * 1.8f)	// evidence: 3.23999977 in the exe, the number 3.24 is 3.24000001
 				{
 					float factor = 1.0f;

@@ -10,7 +10,8 @@ inline Vector3 GetAlong(Vector3 v, Vector3 normal) { return v - normal * v.Dot(n
 
 // name: inferred - a length from the numbered components. 0x4ca150, which is not optimized, shows the text: each factor is taken by its number and
 // kept in a place of its own (0x4cc87c to 0x4cc91a). Expanded in 0x460be0 and 0x4c3290 as well
-inline float GetLength(const Vector3 &v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+// evidence: the loader 0x4ca150 is not optimized and calls plain inline functions, but this is expanded in it, as in 0x460be0 and 0x4c3290
+__forceinline float GetLength(const Vector3 &v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 
 // name: inferred - expanded three times in 0x4b9250
 inline void Normalize(Vector3 &v)

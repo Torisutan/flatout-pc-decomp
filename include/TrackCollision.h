@@ -215,7 +215,8 @@ struct Ray
 	int Overlaps(const TrackCollisionNode *node) const;		// 0x004b2e50
 
 	// name: inferred - where the line meets the plane of a triangle, false beside the triangle. Expanded in 0x4b28e0 and 0x4b3700
-	bool Intersect(const TrackTriangle *triangle, float *u, float *v, float *distance) const
+	// evidence: 0x4b28e0 and 0x4b3700 both write it out, there is no function of its own, and it is longer than what the compiler expands by itself
+	__forceinline bool Intersect(const TrackTriangle *triangle, float *u, float *v, float *distance) const
 	{
 		const TrackVertex *points[3];
 		triangle->GetPoints(m_vertices, points);
@@ -261,7 +262,8 @@ struct Ray
 	}
 
 	// name: inferred - false in a hole of the picture that belongs to the surface: its bit at this place is clear. Expanded in 0x4b28e0 and 0x4b3700
-	bool IsSolid(const TrackTriangle *triangle, float u, float v) const
+	// evidence: 0x4b28e0 and 0x4b3700 both write it out, behind Intersect
+	__forceinline bool IsSolid(const TrackTriangle *triangle, float u, float v) const
 	{
 		if (!(triangle->m_flags & 0x40) || !m_unk70)
 			return true;

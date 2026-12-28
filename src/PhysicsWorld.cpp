@@ -318,8 +318,8 @@ void PhysicsWorld::FindPairs()
 	ShapePair *separate[4096];
 	m_pairs.Clear();
 	m_unkEC.Clear();
-	int numTouched = 0;
 	int numSeparate = 0;
+	int numTouched = 0;
 	for (ListNode<RigidBody *> *node = m_activeBodies.m_next; node != &m_activeBodies; node = node->m_next)
 	{
 		RigidBody *body = node->m_item;
@@ -360,8 +360,9 @@ void PhysicsWorld::FindPairs()
 				separate[numSeparate++] = pair;
 		}
 	}
+	ShapePair **last = &separate[numSeparate - 1];
 	for (int n = numSeparate; n > 0; n--)
-		separate[n - 1]->m_isTested = 0;
+		(*last--)->m_isTested = 0;
 	for (int i = 0; i < numTouched; i++)
 		Activate(touched[i]);
 }

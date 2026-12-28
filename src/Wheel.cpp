@@ -399,13 +399,19 @@ int Unk435E40(int a, int b)
 	return Unk436720(a, b);
 }
 
-static const unsigned int g_unk6955E8[4] = { 0xF18B95E4, 0x772CDCA4, 0x33C22FE4, 0x532CCA64 };	// 0x006955e8
-static const unsigned int g_unk6955F8[4] = { 0xED2FD564, 0x3F88DE24, 0x6F4E2F64, 0x4BA090E4 };	// 0x006955f8
+unsigned int g_unk6955E8[4] = { 0xF18B95E4, 0x772CDCA4, 0x33C22FE4, 0x532CCA64 };	// 0x006955e8
+unsigned int g_unk6955F8[4] = { 0xED2FD564, 0x3F88DE24, 0x6F4E2F64, 0x4BA090E4 };	// 0x006955f8
 // FUNCTION: FLATOUT 0x00435ec0
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores ebp, which this function never sets or saves, so a compiler has no value there to store
 Arguments435C80::Arguments435C80(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk6955E8, g_unk6955F8, 0x4C244241, 0x4C244245, 0x58284A86, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, ebp
+	}
+	PackArguments(m_unk0, g_unk6955E8, g_unk6955F8, 0x4C244241, 0x4C244245, 0x58284A86, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x00436350
@@ -464,45 +470,75 @@ int Unk4364A0(int a, int b)
 	return Unk436C50(a, b);
 }
 
-static const unsigned int g_unk695588[4] = { 0x073A91E4, 0x974968E4, 0xAA5849E4, 0x460AEEE4 };	// 0x00695588
-static const unsigned int g_unk695598[4] = { 0x03BAD164, 0x9F417264, 0xE2580964, 0x4EAEEC64 };	// 0x00695598
+unsigned int g_unk695588[4] = { 0x073A91E4, 0x974968E4, 0xAA5849E4, 0x460AEEE4 };	// 0x00695588
+unsigned int g_unk695598[4] = { 0x03BAD164, 0x9F417264, 0xE2580964, 0x4EAEEC64 };	// 0x00695598
 // FUNCTION: FLATOUT 0x00436510
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores ebp, which this function never sets or saves, so a compiler has no value there to store
 Arguments435DD0::Arguments435DD0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695588, g_unk695598, 0x4C244241, 0x4C244245, 0x188C0212, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, ebp
+	}
+	PackArguments(m_unk0, g_unk695588, g_unk695598, 0x4C244241, 0x4C244245, 0x188C0212, a, b, place);
 }
 
-static const unsigned int g_unk695568[4] = { 0x9B2A36E4, 0xF18B95E4, 0x772CDCA4, 0x33C22FE4 };	// 0x00695568
-static const unsigned int g_unk695578[4] = { 0xC72E3464, 0xED2FD564, 0x3F88DE24, 0x6F4E2F64 };	// 0x00695578
+unsigned int g_unk695568[4] = { 0x9B2A36E4, 0xF18B95E4, 0x772CDCA4, 0x33C22FE4 };	// 0x00695568
+unsigned int g_unk695578[4] = { 0xC72E3464, 0xED2FD564, 0x3F88DE24, 0x6F4E2F64 };	// 0x00695578
 // FUNCTION: FLATOUT 0x00436690
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments435E40::Arguments435E40(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x4C244245, 0x4C244241, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x4C244245, 0x4C244241, a, b, place);
 }
 
-static const unsigned int g_unk695548[4] = { 0xE31DE9A4, 0x7884AE64, 0xE94F6824, 0xA482E6E4 };	// 0x00695548
-static const unsigned int g_unk695558[4] = { 0xFF11E924, 0x6CA4ACE4, 0xE5C372A4, 0xEC26E464 };	// 0x00695558
+unsigned int g_unk695548[4] = { 0xE31DE9A4, 0x7884AE64, 0xE94F6824, 0xA482E6E4 };	// 0x00695548
+unsigned int g_unk695558[4] = { 0xFF11E924, 0x6CA4ACE4, 0xE5C372A4, 0xEC26E464 };	// 0x00695558
 // FUNCTION: FLATOUT 0x00436830
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments436350::Arguments436350(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695548, g_unk695558, 0x4C244241, 0x4C244245, 0x1C24508D, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695548, g_unk695558, 0x4C244241, 0x4C244245, 0x1C24508D, a, b, place);
 }
 
-static const unsigned int g_unk695508[4] = { 0x10D4DF52, 0xADF51912, 0x7F3E3CD2, 0xB34B06D2 };	// 0x00695508
-static const unsigned int g_unk695518[4] = { 0x04549512, 0xBD791B52, 0x33B62C92, 0xFB675692 };	// 0x00695518
+unsigned int g_unk695508[4] = { 0x10D4DF52, 0xADF51912, 0x7F3E3CD2, 0xB34B06D2 };	// 0x00695508
+unsigned int g_unk695518[4] = { 0x04549512, 0xBD791B52, 0x33B62C92, 0xFB675692 };	// 0x00695518
 // FUNCTION: FLATOUT 0x00436a40
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores ebp, which this function never sets or saves, so a compiler has no value there to store
 Arguments436430::Arguments436430(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695508, g_unk695518, 0x188450C1, 0x188450C5, 0x1424408D, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, ebp
+	}
+	PackArguments(m_unk0, g_unk695508, g_unk695518, 0x188450C1, 0x188450C5, 0x1424408D, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x00436bc0
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments4364A0::Arguments4364A0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x58284A82, 0x4C244241, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695568, g_unk695578, 0x4C244241, 0x58284A82, 0x4C244241, a, b, place);
 }

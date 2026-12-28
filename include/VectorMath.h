@@ -53,7 +53,8 @@ struct Vector3
 	explicit Vector3(float value) { x = y = z = value; }
 	Vector3(const Vector3 &v) : x(v.x), y(v.y), z(v.z) {}
 
-	Vector3 &operator=(const Vector3 &v)
+	// evidence: the loader 0x4ca150 is not optimized and calls plain inline functions, but this copy is expanded in it
+	__forceinline Vector3 &operator=(const Vector3 &v)
 	{
 		x = v.x;
 		y = v.y;
@@ -68,9 +69,11 @@ struct Vector3
 	// name: inferred - inlined in 0x4288f0 and 0x417180, both store z first
 	void Clear() { x = y = z = 0.0f; }
 	// name: inferred - expanded in 0x4b26d0, which subtracts again right behind it
-	void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
+	// evidence: expanded in the loader 0x4ca150 as well, which calls plain inline functions
+	__forceinline void SetDifference(const Vector3 &a, const Vector3 &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
 	// name: inferred - expanded in 0x460be0 and 0x4c3290, where the corners of a box are stored without a temporary
-	void SetSum(const Vector3 &a, const Vector3 &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; }
+	// evidence: expanded in the loader 0x4ca150 as well, which calls plain inline functions
+	__forceinline void SetSum(const Vector3 &a, const Vector3 &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; }
 	// name: inferred - a times f stored part by part, expanded twice in 0x434ef0
 	void SetScaled(const Vector3 &a, float f) { x = a.x * f; y = a.y * f; z = a.z * f; }
 	// name: inferred - a times f plus b, expanded in the Draw functions of the particle systems (0x46aa30, 0x46e680, 0x46f0c0, 0x4715b0, 0x479df0)
@@ -143,7 +146,8 @@ struct Matrix
 
 	// evidence: the unit matrix is written as integers. 0x504de0 stores the zeros of SetIdentity from the register that holds the integer 0, and right behind
 	// them the 0.0f of g_projection as a constant. Local unit matrices come from registers in 0x466d30, 0x467260, 0x476d30 and 0x4d4ab0, local floats never do
-	void SetIdentity()	// no standalone copy found, expanded in 0x466d30
+	// evidence: expanded in the loader 0x4ca150 as well, which calls plain inline functions
+	__forceinline void SetIdentity()	// no standalone copy found, expanded in 0x466d30
 	{
 		bits[0][0] = 0x3F800000; bits[0][1] = 0; bits[0][2] = 0; bits[0][3] = 0;
 		bits[1][0] = 0; bits[1][1] = 0x3F800000; bits[1][2] = 0; bits[1][3] = 0;

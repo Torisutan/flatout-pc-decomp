@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **50.83 %** of game code bytes `###############...............`  
-Byte-identical: **85.60 %** of game functions `##########################....`
+Byte-identical: **51.26 %** of game code bytes `###############...............`  
+Byte-identical: **85.77 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,502 (85.60 %) | 495,048 (50.83 %) |
+| Byte-identical with the original | 2,507 (85.77 %) | 499,227 (51.26 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 421 | 478,814 |
+| Written, not yet byte-identical | 416 | 474,635 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -68,7 +68,7 @@ Bugbear changed much of this code.
 |---|---:|---:|
 | `include/Camera.h` | 6/6 | 100.0 % |
 | `include/Controller.h` | 1/1 | 100.0 % |
-| `include/Font.h` | 1/2 | 35.8 % |
+| `include/Font.h` | 2/2 | 100.0 % |
 | `include/ForceFeedback.h` | 3/3 | 100.0 % |
 | `include/LinearSolver.h` | 1/1 | 100.0 % |
 | `include/LuaTable.h` | 13/13 | 100.0 % |
@@ -97,7 +97,7 @@ Bugbear changed much of this code.
 | `src/CarLid.cpp` | 4/8 | 32.6 % |
 | `src/CarLights.cpp` | 3/5 | 18.1 % |
 | `src/CarModel.cpp` | 1/2 | 2.0 % |
-| `src/CarPerformance.cpp` | 8/9 | 73.4 % |
+| `src/CarPerformance.cpp` | 9/9 | 100.0 % |
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 3/11 | 13.2 % |
@@ -134,7 +134,7 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
+| `src/IngameMenu.cpp` | 25/45 | 33.0 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -184,7 +184,7 @@ Bugbear changed much of this code.
 | `src/PlayerHud.cpp` | 8/12 | 32.1 % |
 | `src/PlayerProfile.cpp` | 64/65 | 98.4 % |
 | `src/Protection.cpp` | 32/33 | 95.9 % |
-| `src/Race.cpp` | 20/25 | 42.3 % |
+| `src/Race.cpp` | 21/25 | 60.3 % |
 | `src/RaceLocal.cpp` | 2/2 | 100.0 % |
 | `src/RaceLoop.cpp` | 5/7 | 12.8 % |
 | `src/RaceMessages.cpp` | 21/23 | 68.0 % |
@@ -231,7 +231,7 @@ Bugbear changed much of this code.
 | `src/TrackCameras.cpp` | 30/30 | 100.0 % |
 | `src/TrackCollision.cpp` | 5/9 | 15.6 % |
 | `src/TrackLoader.cpp` | 0/1 | 0.0 % |
-| `src/TrackMap.cpp` | 3/6 | 36.6 % |
+| `src/TrackMap.cpp` | 4/6 | 44.3 % |
 | `src/TrackNodes.cpp` | 5/6 | 68.2 % |
 | `src/TrackObject.cpp` | 39/54 | 31.1 % |
 | `src/TrackSection.cpp` | 5/6 | 62.8 % |

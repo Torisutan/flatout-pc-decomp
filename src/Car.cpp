@@ -1204,13 +1204,19 @@ int Unk41EEC0(int a, int b)
 	return Unk41F770(a, b);
 }
 
-static const unsigned int g_unk695304[4] = { 0xC306FA3B, 0x0B28733B, 0xA9E0D7BB, 0x92EFA0BB };	// 0x00695304
-static const unsigned int g_unk695314[4] = { 0xDF8ABAFE, 0x13A433FE, 0xA148977E, 0xDEE3E07E };	// 0x00695314
+unsigned int g_unk695304[4] = { 0xC306FA3B, 0x0B28733B, 0xA9E0D7BB, 0x92EFA0BB };	// 0x00695304
+unsigned int g_unk695314[4] = { 0xDF8ABAFE, 0x13A433FE, 0xA148977E, 0xDEE3E07E };	// 0x00695314
 // FUNCTION: FLATOUT 0x0041f6e0
-// name: inferred - packs both arguments for the protection; the original reads ebp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores ebp, which this function never sets or saves, so a compiler has no value there to store
 Arguments41EEC0::Arguments41EEC0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695304, g_unk695314, 0x18A04000, 0x18A04004, 0x18A04000, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, ebp
+	}
+	PackArguments(m_unk0, g_unk695304, g_unk695314, 0x18A04000, 0x18A04004, 0x18A04000, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x0042f100

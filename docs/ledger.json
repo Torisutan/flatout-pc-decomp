@@ -1215,7 +1215,7 @@
   "file": "src/Car.cpp",
   "name": "Arguments41EEC0::Arguments41EEC0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00422520": {
   "file": "src/Car.cpp",
@@ -1695,7 +1695,7 @@
   "file": "src/CarPerformance.cpp",
   "name": "Differential::CalculateAcceleration",
   "size": 764,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00430cf0": {
   "file": "src/CarPerformance.cpp",
@@ -1839,7 +1839,7 @@
   "file": "src/Engine.cpp",
   "name": "Arguments431F10::Arguments431F10",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00432430": {
   "file": "src/Protection.cpp",
@@ -1851,7 +1851,7 @@
   "file": "src/Engine.cpp",
   "name": "Arguments431FF0::Arguments431FF0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00432740": {
   "file": "src/Engine.cpp",
@@ -1875,7 +1875,7 @@
   "file": "src/Engine.cpp",
   "name": "Arguments4320D0::Arguments4320D0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00433220": {
   "file": "src/Gearbox.cpp",
@@ -2037,7 +2037,7 @@
   "file": "src/Wheel.cpp",
   "name": "Arguments435C80::Arguments435C80",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436340": {
   "file": "src/Protection.cpp",
@@ -2073,13 +2073,13 @@
   "file": "src/Wheel.cpp",
   "name": "Arguments435DD0::Arguments435DD0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436690": {
   "file": "src/Wheel.cpp",
   "name": "Arguments435E40::Arguments435E40",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436810": {
   "file": "src/Protection.cpp",
@@ -2097,19 +2097,19 @@
   "file": "src/Wheel.cpp",
   "name": "Arguments436350::Arguments436350",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436a40": {
   "file": "src/Wheel.cpp",
   "name": "Arguments436430::Arguments436430",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436bc0": {
   "file": "src/Wheel.cpp",
   "name": "Arguments4364A0::Arguments4364A0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00436d50": {
   "file": "src/Setup.cpp",
@@ -2391,13 +2391,13 @@
   "file": "src/Phrases.cpp",
   "name": "Arguments43B460::Arguments43B460",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043b8f0": {
   "file": "src/Phrases.cpp",
   "name": "Arguments43B4D0::Arguments43B4D0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0043ba10": {
   "file": "src/Inventory.cpp",
@@ -3315,7 +3315,7 @@
   "file": "src/HighScores.cpp",
   "name": "Arguments4469A0::Arguments4469A0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00446d90": {
   "file": "src/HighScores.cpp",
@@ -3333,13 +3333,13 @@
   "file": "src/HighScores.cpp",
   "name": "Arguments446A10::Arguments446A10",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00447380": {
   "file": "src/HighScores.cpp",
   "name": "Arguments446D90::Arguments446D90",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00447680": {
   "file": "src/Player.cpp",
@@ -3483,7 +3483,7 @@
   "file": "src/Player.cpp",
   "name": "Arguments44A6D0::Arguments44A6D0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044a810": {
   "file": "src/Race.cpp",
@@ -3537,7 +3537,7 @@
   "file": "src/Race.cpp",
   "name": "Race::Load",
   "size": 1988,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044b4d0": {
   "file": "src/Race.cpp",
@@ -3621,7 +3621,7 @@
   "file": "src/Race.cpp",
   "name": "Arguments44D260::Arguments44D260",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044d360": {
   "file": "src/Race.cpp",
@@ -3651,7 +3651,7 @@
   "file": "src/Race.cpp",
   "name": "Arguments44D3D0::Arguments44D3D0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0044d760": {
   "file": "src/PlayerProfile.cpp",
@@ -4467,7 +4467,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::Update",
   "size": 428,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045a0c0": {
   "file": "src/IngameMenu.cpp",
@@ -5445,7 +5445,7 @@
   "file": "src/TrackMap.cpp",
   "name": "TrackMap::Load",
   "size": 529,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004686f0": {
   "file": "src/TrackMap.cpp",
@@ -10311,7 +10311,7 @@
   "file": "src/Scene.cpp",
   "name": "Arguments4BD780::Arguments4BD780",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004be500": {
   "file": "src/Ragdoll.cpp",
@@ -10755,7 +10755,7 @@
   "file": "src/TrackObject.cpp",
   "name": "Arguments4C5B50::Arguments4C5B50",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004c6850": {
   "file": "src/Protection.cpp",
@@ -11031,13 +11031,13 @@
   "file": "src/TrackObject.cpp",
   "name": "Arguments4CD9E0::Arguments4CD9E0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ce160": {
   "file": "src/TrackObject.cpp",
   "name": "Arguments4CDCC0::Arguments4CDCC0",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004ce5e0": {
   "file": "src/TrackObject.cpp",
@@ -13245,7 +13245,7 @@
   "file": "include/Font.h",
   "name": "FindWordEnd",
   "size": 470,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e6860": {
   "file": "src/Window.cpp",
@@ -17001,7 +17001,7 @@
   "file": "src/DeviceTexture.cpp",
   "name": "Arguments50C700::Arguments50C700",
   "size": 134,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0050cb00": {
   "file": "src/DisplayModes.cpp",

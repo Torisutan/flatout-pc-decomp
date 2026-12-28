@@ -793,8 +793,8 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 			device->SetMaterial(m_emptyMaterial);
 			device->DrawQuad(quad);
 
-			int lines = 0;
 			const wchar_t *rest = text;
+			int lines = 0;
 			while (*rest)
 			{
 				int length = 0;
@@ -806,7 +806,9 @@ int GUI::ConfirmationDialog(const wchar_t *text)
 					break;
 				rest += length + 1;
 			}
-			float y = (scaleY * 200.0f - lines * font->m_scaleY * font->m_lineHeight) * 0.5f + scaleY * 120.0f;
+			float height = lines * font->m_scaleY;
+			height *= font->m_lineHeight;
+			float y = (scaleY * 200.0f - height) * 0.5f + scaleY * 120.0f;
 			rest = text;
 			while (*rest)
 			{

@@ -244,10 +244,11 @@ void VirtualKeyboard::DrawKeys()
 	font->m_scaleY = g_textScaleY;
 	font->m_flags &= ~3;
 
-	Vector2 origin = m_area.m_position;
+	float originX = m_area.m_position.x;
+	float originY = m_area.m_position.y;
 	Vector2 position = GetScreenPosition();
-	position.x = 215.0f - position.x + origin.x;
-	position.y = 170.0f - position.y + origin.y;
+	position.x = 215.0f - position.x + originX;
+	position.y = 170.0f - position.y + originY;
 	area.m_position.x = position.x;
 	area.m_position.y = position.y;
 	area.m_size.x = m_nameImage->GetWidth();
@@ -255,11 +256,11 @@ void VirtualKeyboard::DrawKeys()
 	m_nameImage->Draw(area, NULL, 1.0f, 1.0f);
 	font->Draw((position.x + 9.0f) * g_textScaleX, (position.y + 2.0f) * g_textScaleY, 0, 0, m_text.c_str());
 
-	area.m_position.y = m_nameImage->GetHeight() + g_textScaleY * 4.0f + origin.y;
+	area.m_position.y = m_nameImage->GetHeight() + g_textScaleY * 4.0f + originY;
 	int previous = 0;
 	for (int row = 0; row < KEYBOARD_ROWS; row++)
 	{
-		area.m_position.x = origin.x;
+		area.m_position.x = originX;
 		for (int column = 0; column < KEYBOARD_COLUMNS; column++)
 		{
 			KeyboardKey key = m_keys[row][column];
@@ -314,7 +315,7 @@ void VirtualKeyboard::DrawKeys()
 
 	if (fmodf(m_time, 2.0f) < 1.0f)
 	{
-		wchar_t text[10];
+		wchar_t text[MAX_KEYBOARD_TEXT + 1];
 		m_text.copy(text, m_length);
 		text[m_length] = 0;
 		float width = 0.0f;

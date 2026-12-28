@@ -847,6 +847,8 @@ int IngameMenu::UpdateStart()
 	Font *font = g_fontManager->GetFont("Ingame10");
 	m_stateChanged = 0;
 	const wchar_t *text = NULL;
+	// evidence: only indirect. With the number in the calls 0x459da0 is expanded here, the exe calls it
+	int symbol = -1;
 	int state = INGAMEMENU_START;
 	g_displayAdapter->Unk40();
 	font->m_color.m_value = 0xFFFFFFFF;
@@ -941,8 +943,8 @@ int IngameMenu::UpdateStart()
 		}
 	}
 
-	float halfWidth = GetSymbolTextWidth(font, text, -1, NULL) * 0.5f;
-	DrawSymbolText(scaleX * 312.0f - halfWidth, scaleY * 272.0f - font->m_lineHeight * font->m_scaleY * 0.5f, font, text, -1, NULL);
+	float halfWidth = GetSymbolTextWidth(font, text, symbol, NULL) * 0.5f;
+	DrawSymbolText(scaleX * 312.0f - halfWidth, scaleY * 272.0f - font->m_lineHeight * font->m_scaleY * 0.5f, font, text, symbol, NULL);
 	font->m_scaleX = oldScaleX;
 	font->m_scaleY = oldScaleY;
 	g_displayAdapter->Unk44();

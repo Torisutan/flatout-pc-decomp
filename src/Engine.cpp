@@ -278,22 +278,34 @@ int Unk4321B0(int a, int b)
 	return Unk432C20(a, b);
 }
 
-static const unsigned int g_unk6954C4[4] = { 0xD1A11A8C, 0x529DFB4C, 0x3B37C80C, 0x787A1FCC };	// 0x006954c4
-static const unsigned int g_unk6954D4[4] = { 0x912D12C8, 0x1A35AB08, 0x3BBFC048, 0x745E5F88 };	// 0x006954d4
+unsigned int g_unk6954C4[4] = { 0xD1A11A8C, 0x529DFB4C, 0x3B37C80C, 0x787A1FCC };	// 0x006954c4
+unsigned int g_unk6954D4[4] = { 0x912D12C8, 0x1A35AB08, 0x3BBFC048, 0x745E5F88 };	// 0x006954d4
 // FUNCTION: FLATOUT 0x00432220
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments431F10::Arguments431F10(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk6954C4, g_unk6954D4, 0x14AC5245, 0x14AC5241, 0x40281AC6, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk6954C4, g_unk6954D4, 0x14AC5245, 0x14AC5241, 0x40281AC6, a, b, place);
 }
 
-static const unsigned int g_unk695484[4] = { 0xDCC4967F, 0x39593DFF, 0x2324A0BF, 0x758D88FF };	// 0x00695484
-static const unsigned int g_unk695494[4] = { 0xCC48C67F, 0x71D56DFF, 0x6720F8BF, 0x618590FF };	// 0x00695494
+unsigned int g_unk695484[4] = { 0xDCC4967F, 0x39593DFF, 0x2324A0BF, 0x758D88FF };	// 0x00695484
+unsigned int g_unk695494[4] = { 0xCC48C67F, 0x71D56DFF, 0x6720F8BF, 0x618590FF };	// 0x00695494
 // FUNCTION: FLATOUT 0x00432440
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments431FF0::Arguments431FF0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695484, g_unk695494, 0x080C1001, 0x080C1005, 0x442C5242, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695484, g_unk695494, 0x080C1001, 0x080C1005, 0x442C5242, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x00432740
@@ -338,11 +350,17 @@ int Unk432820(int a, int b)
 	return Unk432FB0(a, b);
 }
 
-static const unsigned int g_unk695444[4] = { 0x4523FC0C, 0x871FE54C, 0xD7B81D8C, 0x91A730CC };	// 0x00695444
-static const unsigned int g_unk695454[4] = { 0x0D03EC48, 0x9BBFE508, 0xC7345DC8, 0x99273888 };	// 0x00695454
+unsigned int g_unk695444[4] = { 0x4523FC0C, 0x871FE54C, 0xD7B81D8C, 0x91A730CC };	// 0x00695444
+unsigned int g_unk695454[4] = { 0x0D03EC48, 0x9BBFE508, 0xC7345DC8, 0x99273888 };	// 0x00695454
 // FUNCTION: FLATOUT 0x00432890
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments4320D0::Arguments4320D0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695444, g_unk695454, 0x14AC5245, 0x14AC5241, 0x14A40AD2, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695444, g_unk695454, 0x14AC5245, 0x14AC5241, 0x14A40AD2, a, b, place);
 }

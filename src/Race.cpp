@@ -142,7 +142,7 @@ int Race::GetNumPlayers() const
 
 // FUNCTION: FLATOUT 0x0044abd0
 // name: inferred - loads all drivers, the file for the tires is looked up before each
-void Race::LoadPlayers(RaceTrack *track)
+void Race::LoadPlayers(RaceTrack *track, int a)
 {
 	if (g_bfsManager)
 		g_bfsManager->ReadAhead("data/global/dynamics/tiredynamics.bed", 0);
@@ -193,7 +193,8 @@ void Race::Load(LoadingScreen *screen, int a)
 	m_unk1E248->LoadCheckpoints();
 	screen->AddProgress(0.02f);
 	screen->EndPart();
-	LoadPlayers(m_unk1E248);
+	// The exe keeps the argument that nobody reads, so it was handed on to a function that ignores it. It does not show which one, LoadPlayers is only our choice.
+	LoadPlayers(m_unk1E248, a);
 	m_world.SetTrack(g_scene->m_collision);
 	m_world.m_surfaces = g_scene->m_surfaces;
 	track = m_unk1E248;
@@ -742,13 +743,19 @@ int Unk44D260(int a, int b)
 	return Unk4D0190(a, b);
 }
 
-static const unsigned int g_unk695908[4] = { 0x234C517D, 0x73C6FCBD, 0xE697B0FD, 0x4532063D };	// 0x00695908
-static const unsigned int g_unk695918[4] = { 0x3FE819FD, 0x77CABE3D, 0xE237AA7D, 0x4DB204BD };	// 0x00695918
+unsigned int g_unk695908[4] = { 0x234C517D, 0x73C6FCBD, 0xE697B0FD, 0x4532063D };	// 0x00695908
+unsigned int g_unk695918[4] = { 0x3FE819FD, 0x77CABE3D, 0xE237AA7D, 0x4DB204BD };	// 0x00695918
 // FUNCTION: FLATOUT 0x0044d2d0
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments44D260::Arguments44D260(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk695908, g_unk695918, 0x5CAC1AC1, 0x5CAC1AC5, 0x1C80528E, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk695908, g_unk695918, 0x5CAC1AC1, 0x5CAC1AC5, 0x1C80528E, a, b, place);
 }
 
 // FUNCTION: FLATOUT 0x0044d360
@@ -793,11 +800,17 @@ int Unk44D440(int a, int b)
 	return Unk4D0790(a, b);
 }
 
-static const unsigned int g_unk6958C8[4] = { 0x13095BBD, 0x2F6C943D, 0xDC34D13D, 0x1514873D };	// 0x006958c8
-static const unsigned int g_unk6958D8[4] = { 0x4F2D133D, 0x3FE896BD, 0x88B899BD, 0x45B497BD };	// 0x006958d8
+unsigned int g_unk6958C8[4] = { 0x13095BBD, 0x2F6C943D, 0xDC34D13D, 0x1514873D };	// 0x006958c8
+unsigned int g_unk6958D8[4] = { 0x4F2D133D, 0x3FE896BD, 0x88B899BD, 0x45B497BD };	// 0x006958d8
 // FUNCTION: FLATOUT 0x0044d550
-// name: inferred - packs both arguments for the protection; the original reads esp with inline assembly, see PackArguments
+// name: inferred - packs both arguments for the protection
+// evidence: inline assembly - stores esp itself, not the address of a variable, which would take a lea, right behind a 0 in the same place
 Arguments44D3D0::Arguments44D3D0(int *a, int *b)
 {
-	PackArguments(m_unk0, g_unk6958C8, g_unk6958D8, 0x5CAC1AC1, 0x5CAC1AC5, 0x48A04002, a, b);
+	unsigned int place = 0;
+	__asm
+	{
+		mov place, esp
+	}
+	PackArguments(m_unk0, g_unk6958C8, g_unk6958D8, 0x5CAC1AC1, 0x5CAC1AC5, 0x48A04002, a, b, place);
 }
