@@ -648,7 +648,7 @@ void Race::DrawNames(CameraView *view, Player *player, int maxCount, float maxDi
 		const float *place = other->m_car->m_body.m_matrix.m[3];
 		const Matrix &matrix = view->m_worldMatrix;
 		Vector3 offset(place[0] - matrix.m[3][0], place[1] - matrix.m[3][1], place[2] - matrix.m[3][2]);
-		float depth = offset.x * matrix.m[2][0] + offset.y * matrix.m[2][1] + offset.z * matrix.m[2][2];
+		float depth = offset.Dot(*(const Vector3 *)matrix.m[2]);
 		if (depth > view->m_nearClipping && depth < maxDistance)
 		{
 			float distance = other->m_trackPosition.m_unk28 - player->m_trackPosition.m_unk28;

@@ -52,7 +52,7 @@ public:
 	void Draw(CameraView **views);			// 0x0047e080, one view for each viewport
 	void DrawRace(CameraView **views, int drawArrows, const float *fovScales);	// 0x0047c570, drawArrows: 0x450b20 for the players
 	void SetScene(Scene *scene);			// 0x0047c200, copies the light of the scene
-	void SetFixedView(int index, const CameraView *view);	// 0x0047c120
+	void SetFixedView(const CameraView *view, int index);	// 0x0047c120
 	void FindVisible(int index, const CameraView *view);	// 0x0047c390
 
 	SunLight m_light;						// +0x000
@@ -77,13 +77,12 @@ private:
 		float width;
 		float height;
 		device->GetAspectRatio(&width, &height);
-		float ratio = width / height;
 		switch (numViewports)
 		{
 		case 2:
-			return ratio * 2.0f;
+			return width / height * 2.0f;
 		}
-		return ratio;
+		return width / height;
 	}
 	// name: inferred - expanded in 0x47c570 for every layer, does nothing for the viewport that is set
 	void SetViewport(int index, const CameraView *view)

@@ -976,7 +976,8 @@ void Session::OnJoin(MessagePointer<JoinMessage> message, const MessageSender &s
 			for (i = 0; i < m_players.GetCount(); i++)
 			{
 				NetworkManager *network = g_network;
-				network->Send(connection, &m_players[i]->GetPlayerMessage(PLAYERMESSAGE_ADD), 1);
+				const PlayerMessage &added = m_players[i]->GetPlayerMessage(PLAYERMESSAGE_ADD);
+				network->Send(connection, &added, 1);
 			}
 			if (m_voiceManager)
 			{

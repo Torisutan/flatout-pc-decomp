@@ -87,7 +87,7 @@ void DynamicObject::Init(Car *car, ObjectNode *node)
 // name: inferred - last virtual function, reads mass, strength and joints from the script table with the name of the node
 void DynamicObject::Load(LuaState *lua, const Dummy *dummies, int numDummies)
 {
-	LuaStackGuard guard(lua->m_state);
+	LuaStackGuard guard(*lua);
 	LuaValue table = lua->GetGlobal(m_node->m_name.c_str());
 	if (table.IsNil())
 		FatalError("cannot find panel: %s", m_node->m_name.c_str());

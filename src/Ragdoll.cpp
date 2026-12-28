@@ -547,15 +547,17 @@ void ApplyRagdollForces(float time, void *object)
 	{
 		Vector3 direction = body->m_speed;
 		direction *= 1.0f / direction.Length();
-		float x = body->m_matrix.m[0][0] * direction.x + body->m_matrix.m[0][1] * direction.y + body->m_matrix.m[0][2] * direction.z;
-		float y = body->m_matrix.m[1][0] * direction.x + body->m_matrix.m[1][1] * direction.y + body->m_matrix.m[1][2] * direction.z;
-		float z = body->m_matrix.m[2][0] * direction.x + body->m_matrix.m[2][1] * direction.y + body->m_matrix.m[2][2] * direction.z;
+		float x = direction.Dot(*(const Vector3 *)body->m_matrix.m[0]);
+		float y = direction.Dot(*(const Vector3 *)body->m_matrix.m[1]);
+		float z = direction.Dot(*(const Vector3 *)body->m_matrix.m[2]);
 		float area = (body->m_box.m_halfSize.x * body->m_box.m_halfSize.y * 4.0f) * (z * z);
 		area += (body->m_box.m_halfSize.x * body->m_box.m_halfSize.z * 4.0f) * (y * y);
 		area += (body->m_box.m_halfSize.z * body->m_box.m_halfSize.y * 4.0f) * (x * x);
 		float drag = -(area * speedSquared * 0.30125f);
-		direction *= drag;
-		body->m_force.SetSum(force, direction);
+		Vector3 resistance = direction * drag;
+		body->m_force.x = force.x + resistance.x;
+		body->m_force.y = force.y + resistance.y;
+		body->m_force.z = force.z + resistance.z;
 	}
 }
 

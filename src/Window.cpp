@@ -3975,14 +3975,14 @@ void ListBox::Refresh()
 // name: inferred - returns the child that shows the row, NULL if none does
 Window *ListBox::GetRowWindow(int row)
 {
-	int index = GetCurrentIndex();
-	if (index != -1)
-	{
-		index = index - m_selectedRow + row;
-		if (index < (int)m_children.GetCount() && index >= 0)
-			return m_children[index];
-	}
-	return NULL;
+	int current = GetCurrentIndex();
+	if (current == -1)
+		return NULL;
+	int first = current - m_selectedRow;
+	int index = first + row;
+	if (index >= (int)m_children.GetCount() || index < 0)
+		return NULL;
+	return m_children[index];
 }
 
 // FUNCTION: FLATOUT 0x004e9540

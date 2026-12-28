@@ -23,14 +23,14 @@ The project is at an early stage. The source does not link to a playable game.
 
 *Generated from `docs/ledger.json` and `docs/instances.json`.*
 
-Byte-identical: **49.52 %** of game code bytes `###############...............`  
-Byte-identical: **85.02 %** of game functions `##########################....`
+Byte-identical: **50.34 %** of game code bytes `###############...............`  
+Byte-identical: **85.32 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 2,485 (85.02 %) | 482,249 (49.52 %) |
+| Byte-identical with the original | 2,494 (85.32 %) | 490,245 (50.34 %) |
 | of these reviewed | 0 | 0 |
-| Written, not yet byte-identical | 438 | 491,613 |
+| Written, not yet byte-identical | 429 | 483,617 |
 | Not yet written | 0 | 0 |
 | **Game code total** | **2,923** | **973,862** |
 
@@ -89,11 +89,11 @@ Bugbear changed much of this code.
 | `src/BoxBox.cpp` | 0/2 | 0.0 % |
 | `src/BoxCuller.cpp` | 1/2 | 3.5 % |
 | `src/Bzf.cpp` | 12/16 | 59.7 % |
-| `src/Camera.cpp` | 59/72 | 43.8 % |
+| `src/Camera.cpp` | 61/72 | 49.9 % |
 | `src/CameraEditor.cpp` | 33/37 | 75.6 % |
 | `src/Car.cpp` | 36/60 | 24.6 % |
 | `src/CarDamage.cpp` | 0/1 | 0.0 % |
-| `src/CarEquipment.cpp` | 11/16 | 52.2 % |
+| `src/CarEquipment.cpp` | 12/16 | 55.7 % |
 | `src/CarLid.cpp` | 4/8 | 32.6 % |
 | `src/CarLights.cpp` | 3/5 | 18.1 % |
 | `src/CarModel.cpp` | 1/2 | 2.0 % |
@@ -101,7 +101,7 @@ Bugbear changed much of this code.
 | `src/CarShadow.cpp` | 10/12 | 37.7 % |
 | `src/CarWorld.cpp` | 1/2 | 54.2 % |
 | `src/CollisionQuery.cpp` | 3/11 | 13.2 % |
-| `src/CollisionSound.cpp` | 6/8 | 32.9 % |
+| `src/CollisionSound.cpp` | 7/8 | 75.1 % |
 | `src/CollisionSpace.cpp` | 12/18 | 35.1 % |
 | `src/CommandLine.cpp` | 3/3 | 100.0 % |
 | `src/ConfigRegistry.cpp` | 2/3 | 17.8 % |
@@ -113,7 +113,7 @@ Bugbear changed much of this code.
 | `src/DeviceTexture.cpp` | 21/32 | 62.6 % |
 | `src/DisplayModes.cpp` | 2/3 | 54.8 % |
 | `src/Drivetrain.cpp` | 4/4 | 100.0 % |
-| `src/DynamicObject.cpp` | 18/25 | 35.3 % |
+| `src/DynamicObject.cpp` | 19/25 | 58.3 % |
 | `src/Encryption.cpp` | 1/1 | 100.0 % |
 | `src/Engine.cpp` | 16/16 | 100.0 % |
 | `src/EngineSound.cpp` | 5/9 | 12.9 % |
@@ -134,7 +134,7 @@ Bugbear changed much of this code.
 | `src/HingedObject.cpp` | 4/6 | 41.3 % |
 | `src/Image.cpp` | 5/8 | 39.2 % |
 | `src/IngameMap.cpp` | 1/2 | 7.9 % |
-| `src/IngameMenu.cpp` | 23/45 | 28.5 % |
+| `src/IngameMenu.cpp` | 24/45 | 31.6 % |
 | `src/InputHandler.cpp` | 6/6 | 100.0 % |
 | `src/Inventory.cpp` | 4/4 | 100.0 % |
 | `src/InventoryScript.cpp` | 5/6 | 72.0 % |
@@ -201,7 +201,7 @@ Bugbear changed much of this code.
 | `src/SaveGame.cpp` | 8/8 | 100.0 % |
 | `src/SaveScript.cpp` | 29/29 | 100.0 % |
 | `src/Scene.cpp` | 16/21 | 15.2 % |
-| `src/SceneRenderer.cpp` | 7/11 | 14.8 % |
+| `src/SceneRenderer.cpp` | 8/11 | 16.6 % |
 | `src/Scoring.cpp` | 31/36 | 50.7 % |
 | `src/ScriptError.cpp` | 2/2 | 100.0 % |
 | `src/ScriptHost.cpp` | 8/9 | 89.5 % |
@@ -242,7 +242,7 @@ Bugbear changed much of this code.
 | `src/VoiceManager.cpp` | 16/18 | 88.3 % |
 | `src/Water.cpp` | 1/2 | 26.7 % |
 | `src/Wheel.cpp` | 14/16 | 36.3 % |
-| `src/Window.cpp` | 280/298 | 83.3 % |
+| `src/Window.cpp` | 282/298 | 84.5 % |
 | `src/WindowBorder.cpp` | 3/3 | 100.0 % |
 | `src/WorldStep.cpp` | 4/5 | 84.1 % |
 | `src/lmem.c` | 0/2 | 0.0 % |

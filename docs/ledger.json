@@ -537,7 +537,7 @@
   "file": "src/CollisionSound.cpp",
   "name": "LoadCollisionSounds",
   "size": 2617,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0040d050": {
   "file": "src/CollisionSound.cpp",
@@ -1323,7 +1323,7 @@
   "file": "src/DynamicObject.cpp",
   "name": "DynamicObject::Load",
   "size": 2098,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00427900": {
   "file": "src/DynamicObject.cpp",
@@ -1449,7 +1449,7 @@
   "file": "src/CarEquipment.cpp",
   "name": "Car::SetUpWheels",
   "size": 349,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0042c280": {
   "file": "src/Car.cpp",
@@ -4551,7 +4551,7 @@
   "file": "src/IngameMenu.cpp",
   "name": "IngameMenu::UpdateStuntResults",
   "size": 960,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0045cad0": {
   "file": "src/IngameMenu.cpp",
@@ -6129,7 +6129,7 @@
   "file": "src/SceneRenderer.cpp",
   "name": "SceneRenderer::SetFixedView",
   "size": 215,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x0047c200": {
   "file": "src/SceneRenderer.cpp",
@@ -6879,7 +6879,7 @@
   "file": "src/Camera.cpp",
   "name": "CameraTracker::SetView",
   "size": 688,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00487890": {
   "file": "src/Camera.cpp",
@@ -6891,7 +6891,7 @@
   "file": "src/Camera.cpp",
   "name": "CameraTracker1::Update",
   "size": 477,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x00487b20": {
   "file": "src/Camera.cpp",
@@ -13503,7 +13503,7 @@
   "file": "src/Window.cpp",
   "name": "ListBox::GetRowWindow",
   "size": 80,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e9540": {
   "file": "src/Window.cpp",
@@ -13515,7 +13515,7 @@
   "file": "src/Window.cpp",
   "name": "ListBox::CallScript",
   "size": 512,
-  "status": "DIFF"
+  "status": "MATCHED"
  },
  "0x004e97b0": {
   "file": "src/Window.cpp",

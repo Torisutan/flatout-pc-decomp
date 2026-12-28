@@ -70,7 +70,7 @@ void SceneRenderer::SetNumViewports(int count)
 
 // FUNCTION: FLATOUT 0x0047c120
 // name: inferred - gives the device the viewport and the camera, but an angle of view of its own, nearly 83 degrees
-void SceneRenderer::SetFixedView(int index, const CameraView *view)
+void SceneRenderer::SetFixedView(const CameraView *view, int index)
 {
 	RenderDevice *device = g_renderDevice;
 	float ratio = GetAspectRatio(device, m_numViewports);
@@ -399,7 +399,7 @@ void SceneRenderer::DrawRace(CameraView **views, int drawArrows, const float *fo
 	{
 		for (i = 0; i < numViewports; i++)
 		{
-			SetFixedView(i, views[i]);
+			SetFixedView(views[i], i);
 			g_race->m_viewports[i].m_player->DrawArrow();
 		}
 	}

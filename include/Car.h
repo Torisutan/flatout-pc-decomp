@@ -39,6 +39,18 @@ public:
 	void SetNode(ObjectNode *node);	// 0x00434cb0
 	void UpdateNode();				// 0x00434d80
 
+	// name: inferred - expanded in 0x42c120, which reads the radius first and the mass last, as arguments, and stores them the other way round
+	void SetTire(float mass, float inertia, float radius)
+	{
+		m_mass = mass;
+		m_inertia = inertia;
+		m_invInertia = 1.0f / inertia;
+		m_radius = radius;
+		m_inverseRadius = 1.0f / radius;
+		m_unk1B0 = 1.0f / (radius * 3.14159265f);
+		m_unk1B4 = m_unk1B0 * 10.0f;
+	}
+
 	Vector3 m_unk130;				// +0x130, starts as the position in WheelSuspension
 	Car *m_car;						// +0x13C
 	ObjectNode *m_node;				// +0x140, the tire
@@ -165,6 +177,11 @@ struct TireDynamics
 // name: inferred - spring of one wheel, 0x42c120 fills it from AxleSuspension and AxleTires
 struct WheelSuspension
 {
+	// name: inferred - these three are expanded in 0x42c120: the exe reads the values from the last to the first, as arguments, and stores them from the first to the last
+	void SetLengths(float restLength, float minLength, float maxLength) { m_restLength = restLength; m_minLength = minLength; m_maxLength = maxLength; }
+	void SetDamping(float bumpDamp, float reboundDamp) { m_bumpDamp = bumpDamp; m_reboundDamp = reboundDamp; }
+	void SetBumper(float start, float bumperConst) { m_bumperStart = start; m_bumperConst = bumperConst; }
+
 	Vector3 m_position;				// +0x00
 	float m_springRate;				// +0x0C
 	float m_bumpDamp;				// +0x10

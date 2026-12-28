@@ -2012,7 +2012,7 @@ void ParticleRenderer::Draw(const CameraView *view, Material *material, float ne
 	g_particleViewPlane.x = matrix.m[2][0];
 	g_particleViewPlane.y = matrix.m[2][1];
 	g_particleViewPlane.z = matrix.m[2][2];
-	g_particleViewPlane.w = -(matrix.m[2][0] * matrix.m[3][0] + matrix.m[2][1] * matrix.m[3][1] + matrix.m[2][2] * matrix.m[3][2]);
+	g_particleViewPlane.w = -((const Vector3 *)matrix.m[3])->Dot(*(const Vector3 *)matrix.m[2]);
 	g_particleNearDistance = nearDistance;
 	g_particleFarDistance = view->m_farClipping;
 	g_particleViewX.x = matrix.m[0][0];

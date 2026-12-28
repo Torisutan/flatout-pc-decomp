@@ -55,7 +55,7 @@ void LoadCollisionSounds(const char *fileName)
 	String tableName;
 
 	{
-		LuaStackGuard guard(lua.m_state);
+		LuaStackGuard guard(lua);
 		LuaValue types = lua["CollisionSoundTypes"];
 		g_numCollisionTypes = types.GetCount();
 		g_collisionTypeNames = new String[g_numCollisionTypes];
@@ -82,7 +82,7 @@ void LoadCollisionSounds(const char *fileName)
 
 	for (unsigned int other = 0; other < g_numCollisionTypes; other++)
 	{
-		LuaStackGuard guard(lua.m_state);
+		LuaStackGuard guard(lua);
 		tableName = "HitTo";
 		tableName += g_collisionTypeNames[other];
 		LuaValue table = lua[tableName.c_str()];

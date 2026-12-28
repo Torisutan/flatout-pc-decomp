@@ -863,18 +863,18 @@ CameraTracker *CameraTracker2::Clone()
 }
 
 // FUNCTION: FLATOUT 0x004875e0
-// name: inferred - puts the view at a position and turns it to the target. The original has inline assembly for the cross products, stays OPEN
+// name: inferred - puts the view at a position and turns it to the target.
 void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, CameraView *view)
 {
 	ResetRaceView();
-	Vector3 direction;
-	direction.x = target.x - position.x;
-	direction.y = target.y - position.y;
-	direction.z = target.z - position.z;
 	view->m_matrix.SetPosition(position);
 	Vector3 &right = *(Vector3 *)view->m_matrix.m[0];
 	Vector3 &up = *(Vector3 *)view->m_matrix.m[1];
 	Vector3 &front = *(Vector3 *)view->m_matrix.m[2];
+	Vector3 direction = target;
+	direction.x -= position.x;
+	direction.y -= position.y;
+	direction.z -= position.z;
 	Vector3 above(0.0f, 1.0f, 0.0f);
 	if (GetType() == 1 && g_raceScreens->m_player->m_unk374)
 		front = Vector3(-direction.x, -direction.y, -direction.z);
@@ -890,13 +890,15 @@ void CameraTracker::SetView(const Vector3 &position, const Vector3 &target, Came
 	SetCross(up, front, right);
 
 	CameraZoom *zoom = m_camera->m_zoom;
-	float distance = 0.1f;
+	float distance;
 	if (zoom->Unk0C())
 	{
 		distance = direction.Length();
 		if (distance == 0.0f)
 			distance = 0.1f;
 	}
+	else
+		distance = 0.1f;
 	view->m_fov = zoom->GetFov(distance);
 }
 
