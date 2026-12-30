@@ -9,6 +9,8 @@ to verify anything. Executables, game data, toolchains, SDKs and disassembly are
 
 The project is at an early stage. The source does not link to a playable game.
 
+**SDL port:** [flatout-pc-sdl](https://github.com/Torisutan/flatout-pc-sdl), the platform independent port based on this decompilation.
+
 ## Layout
 
 | Path | What |
